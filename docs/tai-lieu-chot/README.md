@@ -18,4 +18,4 @@ nào dựa vào file CHƯA CHỐT thì đặc tả của tính năng đó phải
 | [phi-giao-hang.md](phi-giao-hang.md) | Bảng phí giao, phí xe lôi | CHƯA CHỐT |
 | [noi-quy.md](noi-quy.md) | Nội quy nhân viên | CHƯA CHỐT |
 | [luong.md](luong.md) | Phiếu lương, bảng lương | CHƯA CHỐT |
-| [phan-quyen.md](phan-quyen.md) | Vai trò, chức vụ, quyền mặc định | CHƯA CHỐT |
+| [phan-quyen.md](phan-quyen.md) | Vai trò, chức vụ, quyền mặc định | ĐANG CHỐT |

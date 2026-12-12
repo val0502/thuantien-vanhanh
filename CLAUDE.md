@@ -41,7 +41,8 @@ Thuận Tiến (Châu Phú, An Giang). Sẽ thay KiotViet. Chủ dự án: anh D
 - Không commit khi test đỏ, trừ commit wip: cuối ngày trên nhánh tính năng.
 - Message: <loai>(<phan>): <mo ta khong dau> [<ma yeu cau>], dưới 72 ký tự.
   Loại: feat, fix, test, spec, refactor, db, chore, wip.
-- Phiên bản 0.x.y tới ngày tắt KiotViet (tính năng tăng x, sửa lỗi tăng y); dùng thật = 1.0.0.
+- Phiên bản 0.x.y tới ngày tắt hẳn KiotViet (tính năng tăng x, sửa lỗi tăng y). Tắt hẳn KiotViet
+  (hết GĐ2) = 1.0.0; thu ngân bán thật từ hết GĐ1 vẫn là 0.x.
 - Thay đổi cơ sở dữ liệu = migration mới đánh số; không sửa migration đã phát hành.
 - Khi anh Dũng nói "release": kiểm checklist, mở pull request, squash merge vào main,
   ghi CHANGELOG.md (Thêm / Sửa / Thay đổi + mã yêu cầu), tag vX.Y.Z, push tag, tạo GitHub Release.
