@@ -318,7 +318,7 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 **Vấn đề và mục tiêu**
 
 - [ ] Phân việc giao hàng hiện mất khoảng bao nhiêu giờ mỗi ngày, gồm những việc gì (gọi khách, xếp xe, gọi tài xế, xếp hàng lên xe…)? (điền M3)
-- [ ] Đã chốt 12/12/2026: ưu tiên bán hàng → hàng hóa, tồn kho → điều phối giao hàng. Dự báo tồn kho làm sau.
+- [x] Đã chốt 12/12/2026: ưu tiên bán hàng → hàng hóa, tồn kho → điều phối giao hàng. Dự báo tồn kho làm sau.
 - [ ] Ai là người quản lý sẽ dùng hệ thống: đã có người dự kiến chưa? Ba có dùng không?
 
 **Luật nghiệp vụ cần chốt**
@@ -332,7 +332,7 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 
 **Kỹ thuật và nguồn lực**
 
-- [ ] Đã chốt 12/12/2026: nhân sự làm ở GĐ2 (lương chỉ mất \~1 giờ/tháng).
+- [x] Đã chốt 12/12/2026: nhân sự làm ở GĐ2 (lương chỉ mất \~1 giờ/tháng).
 - [ ] Nhà cung cấp hóa đơn điện tử đang dùng là ai, có API không? (hỏi cô Hường; không gấp, cho GĐ2)
 - [ ] Ai xây và ai bảo trì: anh tự làm cùng Claude, hay thuê lập trình viên?
 - [x] Đã chốt 12/12/2026: ngân sách chạy tối đa 250.000 đồng/tháng (PN-09).
@@ -363,6 +363,6 @@ Cách làm đã thống nhất 12/12/2026: vừa làm vừa chốt dần. Placeh
 dựa vào phần chưa chốt thì chốt phần đó khi viết đặc tả tính năng.
 
 - Tài liệu nghiệp vụ: docs/tai-lieu-chot/ — quy tắc giá, mẫu in, phí giao hàng, nội quy, lương,
-  phân quyền. Tất cả đang CHƯA CHỐT.
+  phân quyền. Phân quyền ĐANG CHỐT, còn lại CHƯA CHỐT.
 - Dữ liệu mẫu: docs/du-lieu-mau/README.md — còn thiếu danh sách NCC và công nợ NCC, lịch sử nhập
   hàng, tồn kho hiện tại, sổ quỹ, trả hàng và đặt hàng, dữ liệu nhân viên và lương.
