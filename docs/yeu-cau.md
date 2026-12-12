@@ -1,0 +1,368 @@
+# Hệ thống vận hành Thuận Tiến – Vấn đề, nhu cầu, yêu cầu
+
+Dec 12, 2026 · @Dung · Bản nháp v0.2
+
+> v0.2 (12/12/2026): thêm HH-12, HH-13 (bảng giá theo công thức, làm tròn là thiết lập), BH-12 (mẫu in tùy chỉnh), QT-07, QT-08 (thiết lập hệ thống, quyền chi tiết); mở rộng QT-01 (chức vụ); chốt PN-09 = 250.000 đ/tháng; thêm mục "Tài liệu và dữ liệu cần bổ sung".
+
+## Lộ trình phát triển
+
+Đang ở bước 1–3. Mỗi bước có đầu ra riêng; anh Dũng duyệt xong mới sang bước sau.
+
+1. **Vấn đề** – viết rõ chuyện gì đang hỏng, ai chịu, bằng chứng. *(tài liệu này)*
+2. **Người dùng và nhu cầu** – ai dùng, họ cần làm gì. *(tài liệu này)*
+3. **Yêu cầu** – hệ thống phải làm gì (chức năng), làm tốt cỡ nào (phi chức năng), ưu tiên P1/P2/P3. *(tài liệu này)*
+4. **Phạm vi và lộ trình bản phát hành** – chốt cái gì vào bản 1, bản 2; tiêu chí "xong".
+5. **Thiết kế** – sơ đồ dữ liệu (công trình, đơn, chuyến, nhân viên), luồng công việc, phác màn hình, cách nối KiotViet.
+6. **Chọn công nghệ và cách làm** – nền tảng, nơi chạy, ai làm, ai bảo trì, chi phí.
+7. **Xây dựng theo vòng lặp** – mỗi vòng 1–2 tuần ra 1 phần dùng được.
+8. **Thử nghiệm** – chạy song song với cách cũ 1–2 tuần, đối chiếu.
+9. **Triển khai và đào tạo** – hướng dẫn 1 trang cho từng vai trò.
+10. **Vận hành và cải tiến** – đo theo mục tiêu ở mục "Mục tiêu và cách đo", sửa theo phản hồi.
+
+## Vấn đề
+
+Phần việc con người của cửa hàng (phân việc giao hàng, tính lương, theo dõi nội quy, tính hoa hồng) đang chạy bằng trí nhớ và công sức của anh Dũng. Lý do gốc: thông tin cần để làm những việc đó không được ghi lại có cấu trúc ở đâu cả.
+
+**Phát biểu vấn đề:** Anh Dũng muốn rút khỏi vận hành hằng ngày trong 1–2 năm. Nhưng hiện mỗi đơn giao, mỗi kỳ lương, mỗi khoản hoa hồng đều cần anh nhớ, hỏi lại hoặc đọc ghi chú tay. KiotViet ghi được hàng bán, giá, khách đứng tên, nhưng không ghi được những gì xảy ra quanh đơn hàng.
+
+### KiotViet không ghi được
+
+| Thông tin cần | Ví dụ | Hiện ghi ở đâu |
+| --- | --- | --- |
+| Công trình | Nhà ông A ở kênh Quốc Gia | Không có; khách đứng tên = chủ nhà |
+| Vai trò quanh đơn | Chủ nhà trả tiền, thầu B dẫn khách, thợ C nhận hàng | Không có; nhớ trong đầu |
+| Một thầu nhiều công trình | Thầu B làm 3 nhà cùng lúc | Không tách được |
+| Nhiều địa chỉ giao | Cùng đơn giao 2 nơi | Ghi chú tự do |
+| Cách giao | Khách tự lấy / xe nhà / xe lôi | Ghi chú tự do, 352 đơn không ghi |
+| Người đi giao | Tài xế + 1 hoặc nhiều phụ | Ghi chú tự do, viết tắt không dấu ("tinh" = Tín) |
+| Số chuyến | Cát 5 chuyến | 1 phiếu, không đếm được chuyến |
+| Phí giao | Thu khách, trả xe lôi | "Thu khác"; 110/169 đơn xe lôi không ghi |
+| Phiếu in có các trường trên | Phiếu giao cho tài xế | Mẫu in KiotViet không có chỗ |
+
+### KiotViet cũng không quản lý được hàng hóa kiểu VLXD
+
+- **Phần dư sau khi cắt:** cắt hoặc chẻ tôn, cắt sắt, cắt tấm nano/poly xong, phần còn lại không tự vào kho, khó tìm lại, phải tự tạo mã tôn lẻ.
+- **Lô hàng:** gạch khác lô lệch tông, tôn khác cuộn lệch màu. Không giữ được hàng cùng lô cho khách đặt, không có giá vốn riêng từng lô.
+- **Sơn pha:** base + tiền màu, màu của từng thùng theo khách. Đang phải dùng mã tiền màu + ghi chú tay.
+- **Đối soát chuyển khoản:** đánh dấu đơn đã trả bằng tay.
+- **Không gắn thêm hệ thống bên cạnh được:** KiotViet không hỗ trợ kết nối API, mẫu in không thêm trường riêng.
+
+### Hệ quả đang thấy (số liệu 22/7–10/12/2026)
+
+- Không tính được lương hay phụ cấp theo chuyến, theo người: phải đọc ghi chú từng đơn.
+- Không tính được hoa hồng thầu/thợ theo công trình, không biết thầu nào dẫn bao nhiêu doanh thu.
+- Không biết chi phí thật một chuyến giao, nên không biết phí giao đang thu có đủ không.
+- Chấm công tự chấm mới đạt \~68%; khoảng 78% lương bị tạm ứng trước ngày trả. Lương đang tính tay.
+- Nội quy mới (từ 07/12/2026) có quỹ chuyên cần, ngày nghỉ, bồi thường, nhưng chưa có chỗ ghi để áp dụng đều tay.
+- Mọi quyết định phân xe, phân người trong ngày đi qua anh Dũng hoặc ba.
+
+## Mục tiêu và cách đo
+
+Mục tiêu chung: phần việc con người chạy được khi anh Dũng không có mặt, và người quản lý thuê mới tiếp quản được chỉ bằng hệ thống và tài liệu. Số hiện tại để trống là chưa có số liệu; cần đo trước khi làm để so sánh sau.
+
+| Mã | Mục tiêu | Cách đo | Hiện tại | Đích sau 3 tháng chạy |
+| --- | --- | --- | --- | --- |
+| M1 | Mọi đơn giao có đủ dữ liệu có cấu trúc | % đơn có cách giao, người giao, địa chỉ, công trình | \~80% có ghi cách giao (dạng ghi chú; 352/1.815 đơn không ghi) | ≥ 98% |
+| M2 | Lương tính từ dữ liệu, không tính tay | Số giờ anh Dũng bỏ ra mỗi kỳ lương | \~1 giờ/tháng | ≤ 1 giờ, chỉ duyệt |
+| M3 | Phân việc giao hàng không cần anh Dũng | Số lần mỗi ngày anh Dũng hoặc ba phải quyết phân xe, phân người | Nhiều lần mỗi ngày, việc tốn thời gian nhất (cần đo số giờ) | 0, người quản lý hoặc thu ngân tự làm |
+| M4 | Hoa hồng, công nợ theo công trình tính được ngay | Thời gian trả lời câu "thầu B tháng này được bao nhiêu" | Phải lục sổ | < 1 phút |
+| M5 | Nội quy áp dụng đều | % ngày nghỉ, vi phạm có ghi nhận trong hệ thống | ? | 100% |
+| M6 | Thu ngân không chậm hơn | Thời gian bán 1 đơn 5 dòng hàng, so với KiotViet | ? | Không chậm hơn KiotViet |
+
+M6 là điều kiện bắt buộc: hệ thống mới mà làm thu ngân chậm hơn thì nhân viên sẽ quay lại bấm KiotViet và bỏ trống thông tin.
+
+## Người dùng và nhu cầu
+
+Có 6 nhóm người dùng trực tiếp. Khách hàng (chủ nhà, thầu, thợ) không dùng hệ thống ở giai đoạn 1, nhưng là đối tượng được ghi nhận.
+
+| Người dùng | Số người | Thiết bị (giả định) | Việc cần làm trên hệ thống | Khó khăn hiện nay |
+| --- | --- | --- | --- | --- |
+| Chủ (anh Dũng, ba) | 2 | Điện thoại, máy tính | Xem tình hình ngày, duyệt lương, duyệt nợ và giảm giá vượt mức, xem hoa hồng | Phải có mặt hoặc hỏi lại mới biết |
+| Quản lý cửa hàng (sẽ thuê) | 1 | Máy tính, điện thoại | Điều phối chuyến giao, duyệt nghỉ, ghi vi phạm, chốt công | Chưa có người; mọi việc đang nằm ở anh Dũng |
+| Thu ngân | 2 | Máy tính quầy | Bán hàng, gắn công trình và vai trò, chia chuyến, in phiếu giao, thu tiền | Phải nhớ cách ghi chú; mẫu in thiếu trường |
+| Tài xế | 3 | Điện thoại riêng | Xem chuyến được giao, xác nhận đã giao, ghi người nhận, chụp ảnh | Nhận việc bằng miệng; không có bằng chứng giao |
+| Công nhân, phụ xe | 2 | Điện thoại riêng | Chấm công, xem lịch, xem chuyến mình đi phụ | Không thấy công của mình được tính thế nào |
+| Kế toán thuê ngoài | 1 | Máy tính | Lấy bảng lương, tạm ứng, số liệu BHXH | Nhận số liệu rời rạc |
+
+Thứ tự đưa vào dùng: **thu ngân** trước, vì bán hàng là việc chính và là bước ghi nhận nhiều thông tin nhất. Sau đó đến quản lý hàng hóa và tồn kho. Điều phối giao hàng và các nhóm còn lại dùng từ GĐ2.
+
+### Nhu cầu chính (dạng câu chuyện người dùng)
+
+- Là **thu ngân**, tôi muốn chọn công trình có sẵn khi bán, để không phải gõ lại địa chỉ và tên thầu mỗi lần.
+- Là **thu ngân**, tôi muốn chia một đơn thành nhiều chuyến giao (khác ngày, khác địa chỉ), để biết còn bao nhiêu hàng chưa giao.
+- Là **thu ngân**, tôi muốn in phiếu giao có địa chỉ, người nhận, tài xế, phụ, để tài xế không phải hỏi lại.
+- Là **quản lý**, tôi muốn thấy bảng chuyến chờ giao trong ngày và gán xe, tài xế, phụ, để không cần hỏi chủ.
+- Là **tài xế**, tôi muốn xem chuyến của mình trên điện thoại và bấm "đã giao", để chuyến được tính công.
+- Là **công nhân**, tôi muốn xem công, ngày nghỉ, tạm ứng và quỹ chuyên cần của mình, để không phải hỏi lại.
+- Là **chủ**, tôi muốn biết thầu B tháng này dẫn bao nhiêu doanh thu, đã thu bao nhiêu, được hoa hồng bao nhiêu.
+- Là **chủ**, tôi muốn bảng lương cuối tháng tự tính từ công, chuyến, phụ cấp, tạm ứng, quỹ chuyên cần, và tôi chỉ việc duyệt.
+- Là **chủ**, tôi muốn được báo khi có đơn bán dưới giá vốn, giảm giá vượt mức hoặc thiếu thông tin giao.
+
+## Giai đoạn đề xuất
+
+Không có API nên hệ thống mới không chạy cạnh KiotViet từng phần được. Đến ngày chuyển, hệ thống mới phải làm được mọi việc hằng ngày KiotViet đang làm. Trước ngày đó, KiotViet vẫn là nơi nhập liệu và lưu trữ chính.
+
+1. **GĐ0 – Chuẩn bị dữ liệu (đang làm, trên KiotViet):** chuẩn hóa danh mục, chốt sổ quỹ, kiểm kê tồn, nhân viên nhập đúng. Dữ liệu sạch thì mới chuyển sang được.
+   - Cổng qua: tồn nhóm giá trị cao (sắt, tôn, xi măng, sơn, gạch) khớp thực tế; sổ quỹ khớp tiền thật.
+2. **GĐ1 – Bản chạy được đầu tiên:** chỉ những gì cần để thu ngân bỏ KiotViet và bán trên hệ thống mới. Làm theo thứ tự: bán hàng (khách, công trình, cách giao, chia chuyến, in phiếu) → hàng hóa và bảng giá → tồn kho, lô, phần dư, nhập hàng. Mỗi đơn ghi đủ thông tin giao (địa chỉ, khu vực, cách giao, xe, người đi giao) để GĐ2 có sẵn dữ liệu. Hóa đơn điện tử tạm làm tay.
+   - Cổng qua: chạy thử 2–4 tuần, đối chiếu cuối ngày với KiotViet, lệch tồn và tiền = 0, thu ngân không chậm hơn. Sau đó tắt KiotViet.
+3. **GĐ2 – Bổ sung từng phần:** điều phối giao hàng (bảng chuyến, danh mục xe), hóa đơn điện tử, nhân sự và lương, hàng đặt theo lô, gợi ý dùng phần dư, đối soát chuyển khoản, hoa hồng, cảnh báo giá.
+4. **GĐ3 – Mở rộng:** gợi ý xếp xe tự động theo khoảng cách và tải trọng, dự báo tồn kho, quản lý khách hàng, sale ngoài, Zalo OA, bán online, website.
+
+Nguyên tắc: GĐ1 chỉ gồm những gì cần để hệ thống bắt đầu chạy; mỗi bản cập nhật sau thêm một phần nhỏ. Tính lương hiện chỉ mất khoảng 1 giờ/tháng nên chưa ưu tiên. Điều phối giao hàng cần thêm dữ liệu về nơi giao, khoảng cách, xe đang có, xe nào chạy được, nên để GĐ2; GĐ1 chỉ ghi nhận đủ thông tin giao trên từng đơn để tích dữ liệu.
+
+## Danh mục yêu cầu chức năng
+
+Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng sắp lại. Mã giữ cố định để sau này dẫn chiếu.
+
+### A. Hàng hóa và danh mục
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| HH-01 | Hàng hóa: mã, mã vạch, tên, nhóm nhiều cấp, thương hiệu, hình ảnh, mô tả | 1 |
+| HH-02 | Đơn vị tính cơ bản + đơn vị quy đổi (cây/m, hộp/que, thùng/viên/m²), mỗi đơn vị một giá | 1 |
+| HH-03 | Hàng cùng loại: sản phẩm cha + thuộc tính (độ dày, màu, sóng, khổ, mô đun, loại…) | 1 |
+| HH-04 | Combo và hàng chế biến một bước (tôn sóng = cuộn phẳng × 1, cát Loại 2 = Loại 1 × 1) | 1 |
+| HH-05 | Bảng giá: giá lẻ, giá thầu; giá theo công thức (sắt hộp = barem × đơn giá/kg; giá mét = giá cây ÷ 6 × 1,15) | 1 |
+| HH-06 | Trọng lượng / barem theo mã để quy đổi kg ↔ cây ↔ m | 1 |
+| HH-07 | Mã hàng đặt: có trong danh mục nhưng không giữ tồn | 1 |
+| HH-08 | Ngừng kinh doanh thay vì xóa; đổi mã, đổi tên không làm sai đơn cũ | 1 |
+| HH-09 | Nhập danh mục từ file xuất KiotViet (nhóm, thuộc tính, đơn vị, combo, giá) | 1 |
+| HH-10 | Vị trí trong kho, tồn tối thiểu, cảnh báo sắp hết | 2 |
+| HH-11 | Dự báo tồn kho theo tốc độ bán, gợi ý số lượng và thời điểm đặt hàng | 3 |
+| HH-12 | Bảng giá do quản trị viên thiết lập: nhiều bảng giá (lẻ, thầu…); giá từng hàng nhập tay hoặc tính bằng công thức; công thức dùng được biến thông tin hàng (giá vốn, barem/trọng lượng, thuộc tính như độ dày, khổ, dài, giá ở bảng giá khác…); xem trước kết quả trước khi lưu; đổi bảng giá có nhật ký và không làm đổi đơn cũ | 1 |
+| HH-13 | Quy tắc làm tròn giá là thiết lập (mức làm tròn, lên/xuống/gần nhất, theo dòng hay theo đơn), quản trị viên chỉnh được | 1 |
+
+### B. Kho và lô hàng
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| KH-01 | Tồn theo lô: mỗi lần nhập tạo lô (số lô NCC, ngày, tông màu gạch, số cuộn tôn) | 1 |
+| KH-02 | Bán chọn lô hoặc tự lấy lô cũ trước; cảnh báo khi một đơn phải lấy từ 2 lô khác tông, khác cuộn | 1 |
+| KH-03 | Giá vốn đích danh theo lô cho hàng có lô (gạch, tôn cuộn, sơn pha); bình quân cho hàng rời (cát, đá, xi măng) | 1 |
+| KH-04 | Kiểm kho, điều chỉnh tồn có lý do và người duyệt | 1 |
+| KH-05 | Nhập tồn đầu kỳ khi chuyển từ KiotViet (sau kiểm kê) | 1 |
+| KH-06 | Hàng hỏng, bỏ đi gắn với biên bản bồi thường theo nội quy | 2 |
+
+### C. Sản xuất và cắt hàng
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| SX-01 | Phiếu cắt: lấy nguyên liệu (cuộn, tấm, cây) → thành phẩm theo quy cách khách + phần dư + hao hụt; kho tự trừ và cộng | 1 |
+| SX-02 | Quy tắc theo loại hàng: tôn cuộn cắt theo chiều dài, chẻ theo khổ (khổ thành phẩm ≤ khổ nguyên liệu, dư = khổ còn lại × dài); sắt cây 6 m (đoạn dư theo m); tấm nano, poly, panel (dài × rộng); cán sóng (phẳng → sóng, có hệ số hao) | 1 |
+| SX-03 | Phần dư tự thành hàng trong danh mục, gắn với hàng gốc, có kích thước và giá theo công thức (vd tôn lẻ theo tấc); tìm được theo kích thước | 1 |
+| SX-04 | Trước khi cắt nguyên liệu mới, gợi ý phần dư vừa quy cách | 2 |
+| SX-05 | Giá vốn phân bổ theo chiều dài, diện tích; hao hụt ghi riêng để biết tỷ lệ hao thật | 2 |
+| SX-06 | Ghi người cắt, máy (máy cán tôn) trên phiếu cắt, làm dữ liệu công cán tôn | 2 |
+| SX-07 | Thanh lý phần dư quá nhỏ hoặc tồn quá lâu (phế liệu, bán ký) | 3 |
+
+### D. Bán hàng
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| BH-01 | Tìm hàng gõ không dấu, theo mã, thuộc tính, kích thước (tìm cả phần dư) | 1 |
+| BH-02 | Hóa đơn bán: nhiều đơn vị tính, giảm giá theo dòng và theo đơn, thu khác (phí giao), nhiều hình thức trả | 1 |
+| BH-03 | Khách đứng tên hóa đơn (thường là chủ nhà) tách với người liên quan nội bộ: thầu, thợ, người dẫn khách, người trả tiền | 1 |
+| BH-04 | Công trình: địa chỉ, chủ nhà, thầu, thợ; một thầu nhiều công trình; tạo công trình ngay lúc bán | 1 |
+| BH-05 | Báo giá → đơn đặt → hóa đơn, theo mẫu đã chốt | 1 (đơn đặt) · 2 (báo giá) |
+| BH-06 | Đơn đặt giao nhiều đợt, mỗi đợt một hóa đơn; tự tính phần còn lại | 1 |
+| BH-07 | Trả hàng, đổi hàng | 1 |
+| BH-08 | Hóa đơn điện tử: kết nối nhà cung cấp HĐĐT, đúng thuế suất từng nhóm (sắt 10%, hàng khác 8% tới 31/12/2026) | 2 (GĐ1 làm tay) |
+| BH-09 | In hóa đơn, phiếu giao, báo giá có các trường riêng và mã QR chuyển khoản | 1 |
+| BH-10 | Cảnh báo bán dưới giá vốn, giảm vượt mức, đơn vị bất thường; giảm vượt mức cần người duyệt | 2 |
+| BH-11 | Quà công trình (mỗi 70 triệu đã thu, hàng có lời) | 2 |
+| BH-12 | Mẫu in tùy chỉnh (như KiotViet): quản trị viên sửa mẫu hóa đơn, phiếu giao, báo giá, phiếu cắt…; mẫu có chỗ trống (biến) hệ thống tự điền khi in; có mẫu mặc định, xem trước, chọn khổ giấy; nhiều mẫu cho một loại phiếu | 1 (mẫu mặc định + sửa mẫu) |
+
+### E. Hàng đặt
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| HD-01 | Thu cọc trên đơn đặt, trừ khi giao | 1 |
+| HD-02 | Khách đặt vượt tồn hoặc cần cùng lô (vd còn 10 m² gạch, khách cần 100 m²): đề xuất đặt mới đủ số, giao cùng một lô; phần cũ giữ lại bán lẻ | 2 |
+| HD-03 | Đơn mua NCC gắn với đơn khách; hàng về thành lô giữ riêng cho khách đó, người khác không bán nhầm; giá vốn theo lô mới | 2 |
+| HD-04 | Tôn cùng cuộn (vd cuộn còn 20 m, khách cần 50 m): chọn cắt từ cuộn mới, ghi số cuộn trên đơn; đoạn cũ ở lại kho | 2 |
+| HD-05 | Nhắc khi hàng đặt quá hẹn chưa về hoặc khách chưa lấy | 2 |
+
+### F. Sơn pha và sơn đặt
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| SP-01 | Đơn sơn pha: hãng, dòng, base, quy cách, mã màu, số thùng, cọc | 1 |
+| SP-02 | Nhập sơn pha: mỗi thùng = base + tiền màu (mức nhạt / trung / đậm); giá vốn theo thùng; gắn với đơn khách | 1 |
+| SP-03 | Giá bán tiền màu cố định theo hãng, mức, cỡ (quy tắc 08/11/2026) | 1 |
+| SP-04 | Nhãn dán thùng có tên khách và mã màu; lịch sử màu theo khách và công trình để pha lại đúng màu | 2 |
+
+### G. Nhập hàng và nhà cung cấp
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| NH-01 | Phiếu nhập tạo lô; chi phí nhập (vận chuyển, bốc dỡ) phân bổ vào giá vốn | 1 |
+| NH-02 | Nhập theo kg thực, bán theo cây / m theo barem; ghi kg thực so với barem để biết NCC giao thiếu | 1 |
+| NH-03 | Nhập sơn pha, hàng đặt gắn với đơn khách (xem E, F) | 1 |
+| NH-04 | Công nợ NCC, phiếu trả NCC | 1 |
+| NH-05 | Đơn mua NCC; nhận đủ hay thiếu; số đo thực tế kèm ảnh (cát, đá đo trên thùng xe) | 2 |
+| NH-06 | Lịch sử giá nhập theo NCC; giá nhập đổi thì đề xuất sửa giá bán | 2 |
+
+### H. Thu tiền, công nợ, sổ quỹ
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| TC-01 | Sổ quỹ tách tiền mặt và ngân hàng; mọi khoản chi có phiếu và loại (xăng theo xe, sửa xe, lương, hoa hồng, trả NCC) | 1 |
+| TC-02 | Mã QR VietQR trên hóa đơn, nội dung chuyển khoản = mã đơn | 1 |
+| TC-03 | Công nợ khách theo khách, theo công trình, theo đợt giao | 1 |
+| TC-04 | Đối soát chuyển khoản tự động: tiền vào đúng tài khoản Sacombank 0000000000, nội dung có mã đơn, đủ tiền → đơn tự chuyển "đã thanh toán". Lệch tiền hoặc sai cú pháp → danh sách chờ xử lý | 2 |
+| TC-05 | Hạn mức nợ theo khách; người bán không tự duyệt nợ | 2 |
+| TC-06 | Hoa hồng thầu/thợ theo công trình, tính trên tiền đã thu; chủ duyệt trước khi chi | 2 |
+
+### I. Giao hàng
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| GH-01 | Mỗi đơn có cách giao bắt buộc: khách tự lấy / xe nhà / xe lôi | 1 |
+| GH-02 | Chia đơn thành nhiều chuyến: hàng, số lượng, địa chỉ, ngày | 1 |
+| GH-03 | Mỗi chuyến ghi xe, tài xế, 0 đến nhiều phụ, giờ hẹn, người nhận, số điện thoại | 1 |
+| GH-04 | Phí giao: phần thu khách, phần trả xe lôi; gợi ý theo bảng phí | 1 |
+| GH-05 | Bảng điều phối theo ngày: chuyến chờ giao, gán xe và người, xe nào đang bận | 2 |
+| GH-06 | Tài xế xem chuyến trên điện thoại, bấm "đã giao", chụp ảnh | 2 |
+| GH-07 | Chi phí chuyến (xăng dầu, phí xe lôi) → chi phí một chuyến | 2 |
+| GH-08 | Địa chỉ giao có khu vực (xã, ấp) hoặc vị trí trên bản đồ; chọn lại địa chỉ cũ của công trình | 1 |
+| GH-09 | Danh mục xe: biển số, loại xe, tải trọng, xăng hay dầu, đường nào vào được, trạng thái (rảnh, đang giao, đang sửa) | 2 |
+| GH-10 | Gợi ý xếp xe và ghép chuyến tự động theo khoảng cách, tải trọng, xe rảnh, giờ hẹn | 3 |
+
+### J. Nhân sự
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| NS-01 | Hồ sơ nhân viên: chức vụ, lương, phụ cấp, ngày vào làm; dữ liệu nhạy cảm chỉ chủ xem | 1 (tài khoản, chức vụ) · 2 (lương, hồ sơ) |
+| NS-02 | Tạm ứng, công nợ nhân viên; tự trừ vào lương | 2 |
+| NS-03 | Chấm công trên điện thoại (thay chấm công KiotViet) | 2 |
+| NS-04 | Ngày nghỉ theo nội quy: báo trước ≥ 3 ngày, 4 ngày/tháng, tự cộng hoặc trừ quỹ chuyên cần | 2 |
+| NS-05 | Tính lương tháng, xuất phiếu lương theo mẫu đã chốt | 2 |
+| NS-06 | Lịch làm và phân việc trong ngày (quầy, cán tôn, xe) | 2 |
+| NS-07 | Khoản lương theo chuyến, theo công cắt (lấy từ I và C) | 2 |
+| NS-08 | Vi phạm, biên bản, bồi thường hàng hỏng (80% / 50% / 100%) | 2 |
+
+### K. Quản trị và báo cáo
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| QT-01 | Phân quyền: mỗi người một tài khoản; mỗi tài khoản đúng một chức vụ (chủ, quản lý, thu ngân, tài xế, công nhân…); mỗi chức vụ trỏ tới một bộ quyền, tài khoản mặc định dùng chung bộ đó; sửa quyền cho riêng một tài khoản thì sao bộ quyền chức vụ thành bộ mới (id mới) của riêng tài khoản đó rồi thêm, bớt, sửa trên bộ mới | 1 |
+| QT-02 | Nhật ký sửa (ai, gì, lúc nào); không xóa cứng dữ liệu | 1 |
+| QT-03 | Báo cáo bán hàng, lãi gộp theo ngày, tháng, nhóm hàng, người bán (thay file phân tích xuất tay) | 1 |
+| QT-04 | Nhập lịch sử hóa đơn KiotViet cũ để tra cứu và so sánh | 2 |
+| QT-05 | Sao lưu tự động, xuất Excel mọi danh sách | 1 |
+| QT-06 | Báo cáo ngày gửi Zalo: đơn, chuyến, tiền, cảnh báo | 2 |
+| QT-07 | Màn hình thiết lập cho quản trị viên (bảng giá, làm tròn, mẫu in, quyền…); mỗi thiết lập có giá trị mặc định; đổi thiết lập có nhật ký (ai, từ giá trị nào sang giá trị nào, lúc nào) | 1 |
+| QT-08 | Quyền chi tiết bật/tắt theo chức vụ và quyền riêng từng tài khoản: xem giá vốn, xem lãi, xem lương và hồ sơ, giảm giá vượt mức, cho nợ, điều chỉnh tồn, sửa thiết lập. Kiểm quyền ở máy chủ | 1 |
+
+### L. Mở rộng sau
+
+| Mã | Yêu cầu | GĐ |
+| --- | --- | --- |
+| MR-01 | Quản lý khách hàng: lịch sử mua theo giai đoạn xây, nhắc chăm sóc lại | 3 |
+| MR-02 | Sale ngoài, cộng tác viên: tài khoản riêng, khách của ai, hoa hồng | 3 |
+| MR-03 | Zalo OA: nhắn khách từ hệ thống, chia hội thoại cho nhân viên, gửi báo giá và hóa đơn | 3 |
+| MR-04 | Bán online, sàn, website | 3 |
+| MR-05 | Kết nối đơn vị vận chuyển ngoài | 3 |
+| MR-06 | Quyền riêng có thời hạn: hết hạn tự thu lại (vd cho quyền duyệt giảm giá khi chủ đi vắng) | 3 |
+
+## Yêu cầu phi chức năng
+
+Những điều này quyết định nhân viên có chịu dùng hay không, và hệ thống có chạy được khi anh Dũng rút ra hay không.
+
+| Mã | Yêu cầu | Mức cần đạt |
+| --- | --- | --- |
+| PN-01 | Tốc độ bán | Bán 1 đơn 5 dòng không chậm hơn KiotViet; tìm hàng ra kết quả dưới 1 giây |
+| PN-02 | Dễ dùng | Tiếng Việt, chữ to, ít bước; người mới dùng được sau 1 buổi hướng dẫn; chỉ bắt buộc những trường thật cần |
+| PN-03 | Chạy khi có sự cố | Mất mạng vẫn bán được (chế độ ngoại tuyến hoặc phiếu tay nhập lại khi có mạng); không mất đơn |
+| PN-04 | Không lệch dữ liệu | Tồn kho, công nợ, sổ quỹ luôn khớp nhau; có báo cáo đối chiếu cuối ngày |
+| PN-05 | Thiết bị | Thu ngân trên máy tính quầy; tài xế, công nhân, chủ trên điện thoại (Android phổ thông), không cần cài ứng dụng nếu được |
+| PN-06 | In | In phiếu giao trên máy in hiện có của cửa hàng (khổ giấy cần xác nhận) |
+| PN-07 | Bảo mật | Mỗi người 1 tài khoản; lương, CCCD chỉ chủ xem; tài khoản quản trị đứng tên công ty |
+| PN-08 | Sao lưu | Sao lưu tự động mỗi ngày; khôi phục được trong 1 ngày |
+| PN-09 | Chi phí | Tổng chi phí chạy (máy chủ, API, tên miền…) tối đa 250.000 đồng/tháng, ngang KiotViet (chốt 12/12/2026) |
+| PN-10 | Bảo trì được bởi người khác | Công nghệ phổ biến, có tài liệu; một lập trình viên thuê ngoài tiếp quản được trong 1 tuần. Không phụ thuộc anh Dũng (điều cốt lõi 4) |
+| PN-11 | Chuyển từ KiotViet sang | Nhập được hàng hóa, khách, NCC, công nợ, tồn và lịch sử hóa đơn từ file xuất KiotViet; chạy thử song song trước ngày chuyển |
+
+## Ràng buộc, giả định, ngoài phạm vi
+
+### Ràng buộc
+
+- KiotViet không hỗ trợ kết nối API, nên không gắn được hệ thống bên cạnh. Đến ngày chuyển, hệ thống mới phải thay được việc bán hàng, hàng hóa, tồn kho, nhập hàng, thu tiền.
+- Trước ngày chuyển, KiotViet là nơi nhập liệu và lưu trữ chính. Dữ liệu chuyển sang bằng file xuất của KiotViet.
+- Hóa đơn điện tử tạm làm tay trên trang của nhà cung cấp; kết nối vào hệ thống ở GĐ2.
+- Tiền mặt eo hẹp: làm từng phần, chi phí chạy thấp.
+- Cửa hàng không được ngừng bán ngày nào vì hệ thống mới.
+- Nội quy (từ 07/12/2026), mẫu chứng từ và phiếu lương đã chốt là luật nghiệp vụ hệ thống phải theo.
+
+### Giả định cần kiểm tra
+
+| Giả định | Cách kiểm tra | Nếu sai |
+| --- | --- | --- |
+| Nhà cung cấp HĐĐT đang dùng có API | Hỏi kế toán, hỏi nhà cung cấp | Đổi sang nhà cung cấp có API |
+| File xuất KiotViet đủ để chuyển dữ liệu (đơn vị quy đổi, thuộc tính, combo, công nợ) | Xuất thử, nhập thử | Nhập tay phần thiếu |
+| Có dịch vụ báo giao dịch tự động dùng được với tài khoản Sacombank | Thử một dịch vụ trung gian | Đối soát bằng sao kê tải về |
+| Tài xế, công nhân có điện thoại thông minh và dùng được | Hỏi từng người | Quản lý xác nhận thay |
+| Cửa hàng có internet ổn định | Kiểm tại chỗ | Thêm mạng dự phòng 4G |
+| Máy in ở quầy in được từ trình duyệt | In thử | Mua máy in nhiệt |
+
+### Ngoài phạm vi
+
+- Kế toán, thuế, BHXH: chỉ xuất số liệu cho kế toán, không tự tính.
+- Các mục giai đoạn 3 (nhóm L) chỉ ghi để thiết kế dữ liệu không chặn đường, chưa làm.
+
+## Câu hỏi mở cho anh Dũng
+
+Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳng dưới từng câu hoặc bình luận vào đây.
+
+**Vấn đề và mục tiêu**
+
+- [ ] Phân việc giao hàng hiện mất khoảng bao nhiêu giờ mỗi ngày, gồm những việc gì (gọi khách, xếp xe, gọi tài xế, xếp hàng lên xe…)? (điền M3)
+- [ ] Đã chốt 12/12/2026: ưu tiên bán hàng → hàng hóa, tồn kho → điều phối giao hàng. Dự báo tồn kho làm sau.
+- [ ] Ai là người quản lý sẽ dùng hệ thống: đã có người dự kiến chưa? Ba có dùng không?
+
+**Luật nghiệp vụ cần chốt**
+
+- [ ] Lương tài xế và phụ: cố định theo ngày công, hay có thêm khoản theo chuyến? Theo chuyến thì tính theo số chuyến, khoảng cách, hay tải nặng?
+- [ ] Bảng phí giao thu khách: theo cách giao, khoảng cách, hay giá trị đơn? Đơn bao nhiêu thì miễn phí?
+- [ ] Xe lôi: cửa hàng trả hay khách trả? Mức trả cố định hay thỏa thuận từng chuyến?
+- [ ] Hoa hồng thầu/thợ: tỷ lệ bao nhiêu, tính trên nhóm hàng nào, trả khi nào? Thầu không dẫn khách có được không (nhật ký ghi: không trả)?
+- [ ] Công nợ công trình giao nhiều đợt: tính theo hóa đơn hay theo đợt đã giao? (đề xuất: khách lẻ theo hóa đơn, công trình theo đợt)
+- [ ] Mức giảm giá tối đa thu ngân được tự cho, theo nhóm hàng?
+
+**Kỹ thuật và nguồn lực**
+
+- [ ] Đã chốt 12/12/2026: nhân sự làm ở GĐ2 (lương chỉ mất \~1 giờ/tháng).
+- [ ] Nhà cung cấp hóa đơn điện tử đang dùng là ai, có API không? (hỏi cô Hường; không gấp, cho GĐ2)
+- [ ] Ai xây và ai bảo trì: anh tự làm cùng Claude, hay thuê lập trình viên?
+- [x] Đã chốt 12/12/2026: ngân sách chạy tối đa 250.000 đồng/tháng (PN-09).
+- [x] Đã chốt 12/12/2026: quyền = việc được làm; chức vụ = chức vụ hành chính, mang bộ quyền; tài khoản có thêm quyền riêng khi cần.
+- [x] Đã chốt 12/12/2026: một tài khoản một chức vụ; quyền riêng = bộ quyền sao từ chức vụ, id mới, sửa tự do; quản trị viên = người có quyền sửa thiết lập và sửa phân quyền; quyền có thời hạn để sau (MR-06).
+
+- [ ] Tài xế, công nhân có điện thoại thông minh không? Máy in ở quầy khổ gì?
+
+**Phân quyền** (chi tiết: docs/tai-lieu-chot/phan-quyen.md; trả lời khi viết đặc tả QT-01, QT-08)
+
+- [ ] Quyền mặc định của từng chức vụ (các ô "?" trong bảng ở phan-quyen.md).
+- [ ] Có nút "trả về quyền của chức vụ" (bỏ bộ quyền riêng, dùng lại bộ của chức vụ) không? Đề xuất: có.
+- [ ] Đổi chức vụ của tài khoản đang có quyền riêng: giữ bộ riêng hay dùng bộ của chức vụ mới? Đề xuất: dùng bộ của chức vụ mới, cảnh báo trước khi đổi.
+- [ ] Khi sửa bộ quyền chức vụ, có báo danh sách tài khoản đang có quyền riêng (sẽ không nhận thay đổi) không? Đề xuất: có.
+
+**Hàng hóa, cắt hàng, hàng đặt**
+
+- [ ] Tôn: khổ cuộn đang nhập là bao nhiêu, khách hay chẻ khổ nào? Phần dư nhỏ hơn bao nhiêu thì bỏ, không đưa vào kho?
+- [ ] Giá phần dư tính theo công thức nào cho sắt đoạn, tấm nano, poly (tôn lẻ đã có quy tắc theo tấc)?
+- [ ] Ngoài gạch, tôn cuộn, sơn pha, hàng nào cần quản lý theo lô? Lô cần ghi gì (số lô in trên thùng, tông màu, số cuộn)?
+- [ ] Hàng đặt lô mới đắt hoặc rẻ hơn lô cũ: khách trả giá bán hiện hành, hay giá theo lô mới?
+- [ ] Phần lô cũ còn lại (vd 10 m² gạch, 20 m tôn): bán lẻ bình thường hay hạ giá?
+- [ ] Đối soát chuyển khoản: cú pháp nội dung anh muốn (vd chỉ mã đơn, hay mã đơn + tên)? Khách trả gộp nhiều đơn thì xử lý thế nào?
+
+## Tài liệu và dữ liệu cần bổ sung
+
+Cách làm đã thống nhất 12/12/2026: vừa làm vừa chốt dần. Placeholder đã tạo sẵn; tính năng nào
+dựa vào phần chưa chốt thì chốt phần đó khi viết đặc tả tính năng.
+
+- Tài liệu nghiệp vụ: docs/tai-lieu-chot/ — quy tắc giá, mẫu in, phí giao hàng, nội quy, lương,
+  phân quyền. Tất cả đang CHƯA CHỐT.
+- Dữ liệu mẫu: docs/du-lieu-mau/README.md — còn thiếu danh sách NCC và công nợ NCC, lịch sử nhập
+  hàng, tồn kho hiện tại, sổ quỹ, trả hàng và đặt hàng, dữ liệu nhân viên và lương.
