@@ -1,6 +1,6 @@
 # Phạm vi và lộ trình bản phát hành (bước 4)
 
-**Trạng thái:** BẢN NHÁP, chờ anh Dũng duyệt (soạn 12/12/2026; đã ghi các quyết định ngày 12/12/2026)
+**Trạng thái:** ĐÃ CHỐT (12/12/2026)
 **Dựa trên:** docs/yeu-cau.md v0.3 (cột GĐ), constitution v1.0.0
 
 ## Nguyên tắc chia
