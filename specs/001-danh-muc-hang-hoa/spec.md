@@ -32,6 +32,13 @@ bằng script ngày 12/12/2026.
 - Que hàn Kim Tín 2.5mm: 1 hộp = 140 que (anh Dũng ước 140–150, trên hộp không ghi; sửa được).
 - Hàng nguyên / lẻ (xé hộp bán lẻ): chưa làm, ghi thành KH-07 ở GĐ2.
 
+## Quyết định khi lập kế hoạch (12/12/2026)
+
+- Công cụ **không chuyển Mô tả** từ KiotViet. Lý do: 280 hàng có mô tả, trong đó 43 mô tả ghi giá
+  vốn (vd `SH-2X4-12`: "Giá vốn = 5.787kg × 20.370đ/kg") và 268 mô tả ghi giá hoặc đ/kg, mà danh
+  mục mở cho mọi tài khoản (FR-028; constitution X). Hàng vẫn có trường mô tả, để trống, chủ tự viết
+  lại nếu cần.
+
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
 ### Câu chuyện 1 - Chuyển danh mục từ KiotViet sang (Ưu tiên: P1)
@@ -266,7 +273,8 @@ chuẩn hóa mã tiếp tục sau khi chuyển. Hóa đơn cũ (QT-04) dùng mã
 - **FR-019**: Công cụ MUST đọc file "Danh sách sản phẩm" xuất từ KiotViet (định dạng như file mẫu) và
   tạo file theo mẫu nhập của hệ thống, gồm: nhóm, mã, mã vạch, tên, thương hiệu, đơn vị cơ bản, đơn
   vị quy đổi (với mã KiotViet làm mã cũ), thuộc tính, nhóm cùng loại (từ cột "Mã HH liên quan"), hình
-  ảnh, trọng lượng, mô tả, hàng chế biến (từ combo, cột "Hàng thành phần"), đang kinh doanh.
+  ảnh, trọng lượng, hàng chế biến (từ combo, cột "Hàng thành phần"), đang kinh doanh. Cột "Mô tả"
+  KHÔNG được chuyển (có giá vốn, xem "Quyết định khi lập kế hoạch").
 - **FR-020**: Công cụ MUST tự xử lý: gộp đơn vị khác hoa thường; bỏ khoảng trắng thừa; đổi quy đổi
   0,167 thành "1 cây = 6 m" với hàng dài 6000 mm.
 - **FR-021**: Công cụ MUST nhận một **bảng sửa tay** do chủ giữ (đổi tên, gộp đơn vị; sửa quy đổi theo
@@ -345,5 +353,6 @@ không đổi dữ liệu đã có.
 - Hình ảnh chỉ lưu đường dẫn như KiotViet (Google Drive), không tải ảnh về.
 - Tìm theo tên gọi tắt của nhân viên ("tôn 4 dem 5" = tôn dày 0.45mm, "cát chấm 4") để đặc tả #4
   (BH-01).
-- Cột "Tên hàng trên hóa đơn điện tử", "Mẫu ghi chú", "Vị trí" trống trong file mẫu nên bỏ.
+- Cột "Tên hàng trên hóa đơn điện tử", "Mẫu ghi chú", "Vị trí" trống trong file mẫu nên bỏ. Cột
+  "Mô tả" bỏ vì chứa giá vốn (quyết định 12/12/2026).
 - Bảng sửa tay chứa tên mã hàng và quy đổi, không có dữ liệu khách, nên được giữ trong repo.
