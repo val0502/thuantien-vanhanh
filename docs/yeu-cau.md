@@ -1,6 +1,8 @@
 # Hệ thống vận hành Thuận Tiến – Vấn đề, nhu cầu, yêu cầu
 
-Dec 12, 2026 · @Dung · Bản nháp v0.3
+Dec 12, 2026 · @Dung · Bản nháp v0.4
+
+> v0.4 (12/12/2026, khi viết đặc tả #1): HH-04 bỏ combo, chỉ còn hàng chế biến một bước; HH-08 thêm xóa mềm cho hàng nhập sai chưa có chứng từ; HH-09 nhập qua công cụ chuyển file KiotViet sang mẫu nhập của hệ thống; thêm KH-07 (hàng nguyên / lẻ, GĐ2).
 
 > v0.3 (12/12/2026, chốt phạm vi bước 4, xem docs/pham-vi.md): dời KH-01, 02, 03 (lô, giá vốn theo lô), SX-01, 02, 03 (phiếu cắt, phần dư), HH-12 (bảng giá theo công thức), phần sửa mẫu của BH-12 sang GĐ2; thêm KHG-01 (danh mục khách); TC-03 GĐ1 tính nợ theo đơn; KiotViet tắt hẳn sau GĐ2 (còn dùng chấm công tới lúc đó). HH-05 GĐ1 nhập giá tay; QT-04 lên GĐ1 (nhập hóa đơn cũ thay số dư đầu kỳ); 1.0.0 = ngày tắt hẳn KiotViet.
 > v0.2 (12/12/2026): thêm HH-12, HH-13 (bảng giá theo công thức, làm tròn là thiết lập), BH-12 (mẫu in tùy chỉnh), QT-07, QT-08 (thiết lập hệ thống, quyền chi tiết); mở rộng QT-01 (chức vụ); chốt PN-09 = 250.000 đ/tháng; thêm mục "Tài liệu và dữ liệu cần bổ sung".
@@ -124,12 +126,12 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | HH-01 | Hàng hóa: mã, mã vạch, tên, nhóm nhiều cấp, thương hiệu, hình ảnh, mô tả | 1 |
 | HH-02 | Đơn vị tính cơ bản + đơn vị quy đổi (cây/m, hộp/que, thùng/viên/m²), mỗi đơn vị một giá | 1 |
 | HH-03 | Hàng cùng loại: sản phẩm cha + thuộc tính (độ dày, màu, sóng, khổ, mô đun, loại…) | 1 |
-| HH-04 | Combo và hàng chế biến một bước (tôn sóng = cuộn phẳng × 1, cát Loại 2 = Loại 1 × 1) | 1 |
+| HH-04 | Hàng chế biến một bước (tôn sóng = cuộn phẳng × 1, cát Loại 2 = Loại 1 × 1). Không dùng combo: combo trên KiotViet chỉ là cách lách (chốt 12/12/2026) | 1 |
 | HH-05 | Bảng giá: giá lẻ, giá thầu; giá theo công thức (sắt hộp = barem × đơn giá/kg; giá mét = giá cây ÷ 6 × 1,15). GĐ1 nhập giá tay (chốt 12/12/2026) | 1 (giá tay) · 2 (công thức) |
 | HH-06 | Trọng lượng / barem theo mã để quy đổi kg ↔ cây ↔ m | 1 |
 | HH-07 | Mã hàng đặt: có trong danh mục nhưng không giữ tồn | 1 |
-| HH-08 | Ngừng kinh doanh thay vì xóa; đổi mã, đổi tên không làm sai đơn cũ | 1 |
-| HH-09 | Nhập danh mục từ file xuất KiotViet (nhóm, thuộc tính, đơn vị, combo, giá) | 1 |
+| HH-08 | Ngừng kinh doanh thay vì xóa; đổi mã, đổi tên không làm sai đơn cũ. Hàng nhập sai, chưa có chứng từ thì xóa được: chỉ đánh dấu xóa, người dùng không thấy, quản trị viên xem và khôi phục được (chốt 12/12/2026) | 1 |
+| HH-09 | Nhập danh mục từ file xuất KiotViet (nhóm, thuộc tính, đơn vị, hàng chế biến, giá). Chốt 12/12/2026: công cụ chuyển file KiotViet sang mẫu nhập của hệ thống (dùng lúc chuyển sang); hệ thống nhập, xuất danh mục theo mẫu của mình | 1 |
 | HH-10 | Vị trí trong kho, tồn tối thiểu, cảnh báo sắp hết | 2 |
 | HH-11 | Dự báo tồn kho theo tốc độ bán, gợi ý số lượng và thời điểm đặt hàng | 3 |
 | HH-12 | Bảng giá do quản trị viên thiết lập: nhiều bảng giá (lẻ, thầu…); giá từng hàng nhập tay hoặc tính bằng công thức; công thức dùng được biến thông tin hàng (giá vốn, barem/trọng lượng, thuộc tính như độ dày, khổ, dài, giá ở bảng giá khác…); xem trước kết quả trước khi lưu; đổi bảng giá có nhật ký và không làm đổi đơn cũ | 2 |
@@ -145,6 +147,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | KH-04 | Kiểm kho, điều chỉnh tồn có lý do và người duyệt | 1 |
 | KH-05 | Nhập tồn đầu kỳ khi chuyển từ KiotViet (sau kiểm kê) | 1 |
 | KH-06 | Hàng hỏng, bỏ đi gắn với biên bản bồi thường theo nội quy | 2 |
+| KH-07 | Hàng nguyên / lẻ (que hàn hộp / que, bát nano bịch / cái, sơn xịt thùng / chai…): tồn nguyên và lẻ riêng; phiếu xé lẻ (1 hộp → số lẻ đếm thực); cảnh báo xé hộp mới khi còn hàng lẻ; nhắc xé khi bán thiếu hàng lẻ | 2 |
 
 ### C. Sản xuất và cắt hàng
 

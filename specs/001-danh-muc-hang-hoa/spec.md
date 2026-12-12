@@ -1,0 +1,349 @@
+# Đặc tả tính năng: Danh mục hàng hóa
+
+**Nhánh**: `feat/danh-muc-hang-hoa`
+
+**Ngày tạo**: 2026-12-12
+
+**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026)
+
+**Mã yêu cầu**: HH-01, HH-02, HH-03, HH-04, HH-06, HH-07, HH-08, HH-09 (docs/yeu-cau.md v0.4)
+
+**Vị trí trong lộ trình**: đặc tả #1 trong docs/pham-vi.md, bản 0.1.0
+
+**Đầu vào**: "Danh mục hàng hóa và nhập danh mục từ file xuất KiotViet. Ngoài phạm vi: giá
+(HH-05, HH-12, HH-13, đặc tả #3), lô (GĐ2), phần dư (GĐ2), vị trí kho, tồn tối thiểu (HH-10)."
+
+**Dữ liệu thật dùng trong đặc tả**: `docs/du-lieu-mau/DanhSachSanPham_KV12122026-154332-781.xlsx`
+(xuất 12/12/2026, 2.530 dòng). Mọi con số trong tiêu chí nghiệm thu lấy từ file này và đã kiểm
+bằng script ngày 12/12/2026.
+
+## Quyết định của anh Dũng khi duyệt bản nháp 1 (12/12/2026)
+
+- Nhập từ KiotViet chỉ dùng lúc chuyển sang. Làm một **công cụ chuyển đổi** (chạy ngoài hệ thống)
+  đổi file KiotViet sang **mẫu nhập của hệ thống**; dữ liệu được làm sạch ở bước này. Hệ thống chỉ
+  nhập và xuất theo mẫu của mình.
+- Bỏ combo. Combo trên KiotViet chỉ là cách lách để bán tôn sóng; thay bằng **hàng chế biến**.
+  Phiếu cán sóng, hệ số hao để GĐ2 (SX-02).
+- Có **xóa** cho hàng nhập sai: chỉ đánh dấu xóa, người dùng không thấy, quản trị viên xem và khôi
+  phục được.
+- Đơn vị quy đổi **không cần mã riêng**: hàng có một mã, khi bán chọn đơn vị. Mã đơn vị của KiotViet
+  chỉ giữ làm mã cũ.
+- Quy đổi lưu dạng số chính xác "1 [đơn vị lớn] = N [đơn vị nhỏ]" (vd 1 cây = 6 m).
+- Que hàn Kim Tín 2.5mm: 1 hộp = 140 que (anh Dũng ước 140–150, trên hộp không ghi; sửa được).
+- Hàng nguyên / lẻ (xé hộp bán lẻ): chưa làm, ghi thành KH-07 ở GĐ2.
+
+## Kịch bản người dùng và kiểm thử *(bắt buộc)*
+
+### Câu chuyện 1 - Chuyển danh mục từ KiotViet sang (Ưu tiên: P1)
+
+Chủ chạy công cụ chuyển đổi trên file "Danh sách sản phẩm" xuất từ KiotViet. Công cụ tạo file
+theo mẫu nhập của hệ thống và một báo cáo các chỗ cần xem (quy đổi bị làm tròn, đơn vị viết khác
+nhau, dòng lỗi). Chủ xem, sửa nếu cần, rồi nhập file vào hệ thống (câu chuyện 2).
+
+**Vì sao ưu tiên này**: mọi tính năng sau (bán, nhập, kho) cần danh mục; gõ tay 2.530 mã là không
+làm được. Làm sạch ở bước chuyển thì hệ thống không phải biết các lỗi riêng của KiotViet.
+
+**Kiểm độc lập**: chạy công cụ trên file mẫu, so file kết quả và báo cáo với các số dưới đây.
+
+**Tiêu chí nghiệm thu**:
+
+1. **Khi** chạy công cụ trên file mẫu, **thì** file kết quả có 2.356 hàng (2.530 dòng trừ 174 dòng
+   là đơn vị quy đổi của hàng khác), trong đó 213 hàng chế biến; 157 hàng có thêm đơn vị quy đổi
+   (174 đơn vị); 100 nhóm hàng dưới 15 nhóm cấp 1; 29 thương hiệu; 122 mã vạch.
+2. **Khi** chạy công cụ, **thì** dòng `SH-2X4-12-MET` (đơn vị "m", quy đổi 0,167) thành đơn vị "m"
+   của hàng `SH-2X4-12` với quy đổi **1 cây = 6 m**, và `SH-2X4-12-MET` thành mã cũ của đơn vị đó.
+   Cả 67 đơn vị "m" quy đổi 0,167 (đều là hàng dài 6000 mm) được đổi như vậy.
+3. **Khi** chạy công cụ, **thì** `GACH-8080-XO-VIEN` thành đơn vị "viên" của `GACH-8080-XO` (Gạch
+   men 80x80 bán xô, đơn vị cơ bản m2) với quy đổi 1 viên = 0,64 m2.
+4. **Khi** chạy công cụ, **thì** combo `TON-HS-SV-4D` (Tôn lạnh Hoa Sen AZ100, 0.40mm, 9 sóng vuông,
+   đơn vị m) thành hàng chế biến có nguyên liệu `TON-HS-PHANG-4D`, 1 m nguyên liệu cho 1 m.
+5. **Khi** chạy công cụ, **thì** đơn vị viết khác hoa thường được gộp ("cây"/"Cây" là một): 31 cách
+   viết còn 23 đơn vị. Báo cáo liệt kê 23 đơn vị và số hàng dùng mỗi đơn vị để chủ gộp thêm (vd
+   "mét" vào "m") bằng bảng sửa tay.
+6. **Khi** bảng sửa tay ghi `QUE-HAN-CAY`: 1 hộp = 140 que, **thì** file kết quả có hàng `QUE-HAN`
+   (đơn vị cơ bản hộp) với đơn vị "que" (theo bảng sửa tay đổi tên "cây" thành "que" nếu chủ ghi),
+   quy đổi 1 hộp = 140 que, thay cho 0,007 của KiotViet.
+7. **Khi** chạy lại công cụ trên file xuất mới hơn với cùng bảng sửa tay, **thì** mọi sửa tay được
+   áp lại, chủ không phải sửa lại lần nào.
+8. **Khi** file vào không phải file danh sách sản phẩm KiotViet (thiếu cột), **thì** công cụ dừng và
+   nói rõ thiếu cột nào.
+
+---
+
+### Câu chuyện 2 - Nhập và xuất danh mục theo mẫu của hệ thống (Ưu tiên: P1)
+
+Người có quyền sửa danh mục chọn file theo mẫu, hệ thống cho xem trước (bao nhiêu hàng thêm, sửa,
+không đổi; dòng lỗi và lý do), xác nhận thì ghi. Danh mục cũng xuất ra được đúng mẫu đó để sửa hàng
+loạt rồi nhập lại.
+
+**Vì sao ưu tiên này**: đây là đường đưa danh mục vào hệ thống lúc đầu và cách sửa nhiều hàng một
+lúc về sau.
+
+**Kiểm độc lập**: nhập file do công cụ tạo vào hệ thống trống; xuất ra; nhập lại.
+
+**Tiêu chí nghiệm thu**:
+
+1. **Khi** nhập file do công cụ tạo từ file mẫu vào hệ thống chưa có hàng, **thì** xem trước báo
+   2.356 hàng thêm mới; xác nhận xong danh mục có đúng 2.356 hàng.
+2. **Khi** nhập xong, **thì** hàng `SH-2X4-12` có: tên "Sắt hộp chữ nhật mạ kẽm Cường Phát", nhóm
+   SẮT THÉP > SẮT HỘP, thương hiệu "DST Cường Phát Sài Gòn", thuộc tính KÍCH THƯỚC 20x40mm, ĐỘ DÀY
+   1.2mm, CHIỀU DÀI 6000mm, đơn vị cơ bản "cây", đơn vị "m" (1 cây = 6 m), trọng lượng 5,94 kg/cây.
+3. **Khi** xuất danh mục rồi nhập lại chính file đó, **thì** xem trước báo 0 thêm, 0 sửa.
+4. **Khi** sửa trong file xuất trọng lượng của `SH-2X4-14` từ 6,87 thành 6,9 rồi nhập, **thì** xem
+   trước báo 1 hàng sửa, chỉ rõ trường và giá trị cũ, mới; hàng khác không đổi.
+5. **Khi** file nhập không có một hàng đang có trong danh mục, **thì** hàng đó giữ nguyên (nhập
+   không tự ngừng, không tự xóa hàng).
+6. **Khi** file có dòng lỗi (thiếu mã, mã trùng trong file, đơn vị không có, nguyên liệu không có,
+   nguyên liệu là hàng chế biến), **thì** xem trước liệt kê từng dòng lỗi và lý do, và không ghi gì
+   cho tới khi người nhập chọn "bỏ qua các dòng lỗi" hoặc sửa file.
+7. **Khi** hủy ở bước xem trước, hoặc lỗi giữa chừng khi ghi, **thì** danh mục y như trước khi nhập.
+8. **Khi** nhập xong, **thì** nhật ký ghi lần nhập (ai, lúc nào, tên file, số hàng thêm, sửa, bỏ
+   qua) và từng thay đổi của từng hàng.
+
+---
+
+### Câu chuyện 3 - Xem và tìm hàng (Ưu tiên: P1)
+
+Chủ, quản lý, thu ngân mở danh mục, lọc theo nhóm, thương hiệu, trạng thái; tìm theo mã, mã cũ, mã
+vạch, tên và thuộc tính gõ không dấu; mở một hàng để xem đủ thông tin.
+
+**Vì sao ưu tiên này**: phải xem được để kiểm danh mục đã khớp KiotViet chưa trước khi làm tiếp.
+
+**Kiểm độc lập**: với danh mục đã nhập từ file mẫu, tìm và lọc, so với file.
+
+**Tiêu chí nghiệm thu**:
+
+1. **Khi** gõ "sat hop 20x40", **thì** ra đúng 7 hàng: 6 cây sắt hộp 20x40mm (`SH-2X4-12`,
+   `SH-2X4-14`, `SH-DA-2X4-12`, `SH-DA-2X4-14`, `SH-HP-2X4-12`, `SH-HP-2X4-14`) và đầu bịt sắt hộp
+   `BIT-20X40` (mỗi từ gõ vào phải có trong tên hoặc thuộc tính).
+2. **Khi** gõ mã cũ `SH-2X4-12-MET`, **thì** ra hàng `SH-2X4-12`, kèm ghi chú "mã cũ của đơn vị m".
+3. **Khi** lọc nhóm SẮT THÉP, **thì** thấy hàng của mọi nhóm con (SẮT HỘP, SẮT ỐNG, SẮT VẰN…).
+4. **Khi** mở hàng `SH-2X4-12`, **thì** thấy đơn vị và quy đổi, thuộc tính, và 18 hàng cùng loại
+   "Sắt hộp chữ nhật mạ kẽm Cường Phát" (gồm chính nó), phân biệt bằng kích thước, độ dày.
+5. **Khi** mở hàng `TON-HS-PHANG-4D`, **thì** thấy 3 hàng chế biến dùng nó làm nguyên liệu: tôn 9 sóng
+   vuông, sóng la phông, sóng ngói 0.40mm.
+
+---
+
+### Câu chuyện 4 - Thêm và sửa hàng (Ưu tiên: P2)
+
+Người có quyền sửa danh mục thêm hàng mới hoặc sửa từng hàng trên màn hình.
+
+**Vì sao ưu tiên này**: cửa hàng thêm hàng mới hằng tuần; lúc đầu KiotViet vẫn là nơi nhập liệu
+chính nên việc này cần sau câu chuyện 1–3.
+
+**Kiểm độc lập**: thêm, sửa vài hàng rồi kiểm khi xem, khi tìm, và trong nhật ký.
+
+**Tiêu chí nghiệm thu**:
+
+1. **Khi** thêm hàng mới với mã đã có, hoặc trùng một mã cũ (vd `SH-2X4-12`, `SH-2X4-12-MET`),
+   **thì** hệ thống từ chối và báo trùng với hàng nào.
+2. **Khi** thêm đơn vị "m" cho sắt ống `SO-60-14` (đơn vị cơ bản "cây") với 1 cây = 6 m, **thì** 12 m
+   quy ra đúng 2 cây, và 2 cây quy ra đúng 12 m.
+3. **Khi** thêm sắt hộp 20x40 dày 1.6mm vào nhóm cùng loại của `SH-2X4-12`, **thì** hàng mới có cùng
+   tên, nhóm, thương hiệu, chỉ khác mã và thuộc tính ĐỘ DÀY.
+4. **Khi** thêm vào nhóm cùng loại đó một hàng trùng toàn bộ thuộc tính với `SH-2X4-12`, **thì** hệ
+   thống từ chối.
+5. **Khi** tạo hàng chế biến có nguyên liệu là chính nó hoặc là một hàng chế biến khác, **thì** hệ
+   thống từ chối (chế biến một bước).
+6. **Khi** đánh dấu `GACH-3060-POR` (Gạch porcelain 30x60, mẫu theo đơn) là hàng đặt, **thì** hàng
+   hiện nhãn "hàng đặt" khi xem và khi tìm.
+7. **Khi** sửa tên, nhóm, quy đổi, trọng lượng của một hàng, **thì** nhật ký ghi ai, lúc nào, trường
+   nào, giá trị cũ, giá trị mới.
+8. **Khi** người không có quyền sửa danh mục gửi yêu cầu thêm, sửa, ngừng, xóa, nhập file, **thì**
+   máy chủ từ chối, kể cả khi gửi thẳng không qua giao diện.
+
+---
+
+### Câu chuyện 5 - Ngừng kinh doanh, xóa, đổi mã, đổi tên (Ưu tiên: P2)
+
+Hàng không bán nữa thì ngừng kinh doanh. Hàng nhập sai thì xóa. Đổi mã, đổi tên không làm mất dấu.
+
+**Vì sao ưu tiên này**: KiotViet đang có mã chưa chuẩn (vd `satD10-vas` bên cạnh `SAT-VAN-PMN-D10`);
+chuẩn hóa mã tiếp tục sau khi chuyển. Hóa đơn cũ (QT-04) dùng mã cũ nên mã cũ phải tra được.
+
+**Kiểm độc lập**: ngừng, xóa, khôi phục, đổi mã, đổi tên vài hàng; kiểm tìm, xem, nhật ký.
+
+**Tiêu chí nghiệm thu**:
+
+1. **Khi** ngừng kinh doanh `satD10-vas`, **thì** hàng không còn trong kết quả tìm mặc định, vẫn
+   thấy khi lọc "đã ngừng", và cho kinh doanh lại được.
+2. **Khi** đổi mã `satD10-vas` thành `SAT-VAN-VAS-D10`, **thì** tìm `satD10-vas` vẫn ra hàng này (ghi
+   "mã cũ"), và không tạo được hàng mới với mã `satD10-vas`.
+3. **Khi** đổi tên một hàng, **thì** tên cũ còn trong nhật ký; chứng từ lập trước đó (có từ đặc tả #4)
+   vẫn hiện tên lúc lập (constitution IV).
+4. **Khi** xóa một hàng vừa thêm nhầm, chưa có chứng từ nào, **thì** người dùng không còn thấy hàng
+   đó ở bất kỳ đâu (danh mục, tìm, lọc "đã ngừng"); quản trị viên thấy nó trong mục "đã xóa", xem
+   được ai xóa, lúc nào, và khôi phục được.
+5. **Khi** xóa một hàng đã có chứng từ (từ đặc tả #4 trở đi, gồm hóa đơn cũ nhập theo QT-04), **thì**
+   hệ thống từ chối và gợi ý ngừng kinh doanh.
+6. **Khi** xóa `TON-HS-PHANG-4D` đang là nguyên liệu của hàng chế biến, **thì** hệ thống từ chối và
+   liệt kê các hàng chế biến đó. **Khi** ngừng kinh doanh nó, **thì** hệ thống cảnh báo và liệt kê
+   các hàng chế biến còn kinh doanh trước khi cho ngừng.
+7. **Khi** đã xóa một hàng, **thì** mã của nó dùng lại được cho hàng mới; **khi** khôi phục hàng đã
+   xóa mà mã đã có hàng khác dùng, **thì** hệ thống bắt đổi mã trước khi khôi phục.
+
+---
+
+### Trường hợp biên
+
+- Quy đổi KiotViet làm tròn: 0,167 (1/6) ở 67 đơn vị "m"; 0,007 ở que hàn. Công cụ đổi 0,167 cho
+  hàng dài 6000 mm; còn lại theo bảng sửa tay. Báo cáo liệt kê mọi quy đổi (26 giá trị) để chủ xem.
+- Tên nhóm có khoảng trắng thừa ("TÔN - MÁI >>TÔN LẠNH"): công cụ bỏ khoảng trắng đầu cuối.
+- Nhóm hàng có 1, 2 hoặc 3 cấp (10, 1.615, 905 dòng).
+- Trọng lượng bằng 0 hoặc trống (1.475 dòng): coi là chưa có trọng lượng, không phải 0 kg.
+- Đơn vị quy đổi có mã vạch riêng (1 trường hợp trong file mẫu): mã vạch đi theo đơn vị đó.
+- Cột giá bán, giá vốn, tồn kho, KH đặt, dự kiến hết hàng, tồn nhỏ nhất, lớn nhất có trong file
+  KiotViet nhưng công cụ không đưa vào mẫu ở đặc tả này (giá: đặc tả #3; tồn: đặc tả #11).
+- Trọng lượng của dòng đơn vị quy đổi trong KiotViet (vd 0,99198 kg/m) bị bỏ, vì hệ thống tính từ
+  trọng lượng đơn vị cơ bản.
+
+## Yêu cầu *(bắt buộc)*
+
+### Yêu cầu chức năng
+
+**Hàng hóa (HH-01)**
+
+- **FR-001**: Mỗi hàng MUST có mã (duy nhất), tên, nhóm, đơn vị cơ bản; MAY có mã vạch (duy nhất
+  nếu có), thương hiệu, hình ảnh (một hoặc nhiều đường dẫn), mô tả, trọng lượng.
+- **FR-002**: Nhóm hàng MUST là cây nhiều cấp (ít nhất 3 cấp). Lọc theo một nhóm thì gồm nhóm con.
+- **FR-003**: Thương hiệu MUST là danh sách chọn, thêm mới được.
+- **FR-004**: Danh mục MUST tìm được theo mã, mã cũ, mã vạch, tên và giá trị thuộc tính, gõ có dấu
+  hay không dấu đều ra; lọc theo nhóm, thương hiệu, trạng thái (đang kinh doanh, đã ngừng, hàng
+  đặt, hàng chế biến).
+
+**Đơn vị tính (HH-02)**
+
+- **FR-005**: Mỗi hàng MUST có một đơn vị cơ bản và MAY có thêm đơn vị quy đổi. Đơn vị quy đổi
+  không có mã riêng; MAY có mã vạch riêng (duy nhất) và mã cũ.
+- **FR-006**: Tên đơn vị MUST lấy từ danh sách đơn vị chung của cửa hàng.
+- **FR-007**: Quy đổi MUST lưu dạng "1 [đơn vị lớn] = N [đơn vị nhỏ]", N là số thập phân chính xác
+  (vd 1 cây = 6 m, 1 hộp = 140 que, 1 viên = 0,64 m2). KHÔNG dùng số thực dấu phẩy động.
+- **FR-008**: Mọi phép quy đổi MUST đi qua một chỗ duy nhất (constitution V). Quy đổi một số lượng
+  sang đơn vị khác rồi quy ngược lại MUST ra đúng số ban đầu.
+
+**Hàng cùng loại, thuộc tính (HH-03)**
+
+- **FR-009**: Hàng MAY thuộc một nhóm hàng cùng loại. Các hàng trong nhóm có chung tên, nhóm,
+  thương hiệu và phân biệt bằng thuộc tính.
+- **FR-010**: Tên thuộc tính MUST lấy từ danh sách thuộc tính chung (file mẫu có 23 loại: ĐỘ DÀY,
+  MÀU, CHIỀU DÀI, SÓNG, KÍCH THƯỚC, ĐƯỜNG KÍNH…), thêm mới được. Giá trị thuộc tính là chữ tự do.
+- **FR-011**: Trong một nhóm cùng loại MUST không có hai hàng trùng toàn bộ thuộc tính.
+
+**Hàng chế biến một bước (HH-04)**
+
+- **FR-012**: Hàng MAY là hàng chế biến: có đúng một nguyên liệu (một hàng khác, không phải hàng chế
+  biến) và tỷ lệ "1 [đơn vị cơ bản hàng chế biến] cần N [đơn vị cơ bản nguyên liệu]". Hàng chế biến
+  không giữ tồn; bán hàng chế biến thì trừ nguyên liệu (áp dụng ở đặc tả bán hàng, kho). Hệ số hao
+  để GĐ2 (SX-02).
+
+**Trọng lượng, barem (HH-06)**
+
+- **FR-013**: Hàng MAY có trọng lượng (kg trên 1 đơn vị cơ bản). Trọng lượng của đơn vị quy đổi MUST
+  tính từ trọng lượng đơn vị cơ bản và quy đổi, không nhập riêng. Dùng cho quy đổi kg ↔ cây ↔ m ở
+  đặc tả nhập hàng (NH-02).
+
+**Hàng đặt (HH-07)**
+
+- **FR-014**: Hàng MAY được đánh dấu "hàng đặt": có trong danh mục, bán được, nhưng không giữ tồn (áp
+  dụng ở đặc tả bán hàng, kho). Công cụ chuyển đổi không tự đánh dấu; báo cáo liệt kê các hàng có
+  chữ "theo đơn" trong tên để chủ đánh dấu.
+
+**Ngừng kinh doanh, xóa, đổi mã, đổi tên (HH-08)**
+
+- **FR-015**: Hàng MUST ngừng kinh doanh và cho kinh doanh lại được. Hàng ngừng không hiện trong tìm
+  kiếm mặc định.
+- **FR-016**: Hàng chưa có chứng từ nào MAY bị xóa. Xóa chỉ là đánh dấu (không xóa thật,
+  constitution IV): người dùng không thấy hàng đã xóa ở đâu cả; quản trị viên (người có quyền sửa
+  thiết lập, xem docs/tai-lieu-chot/phan-quyen.md) xem và khôi phục được. Mã của hàng đã xóa được
+  dùng lại.
+- **FR-017**: Hàng có chứng từ, hoặc đang là nguyên liệu của hàng chế biến, MUST không xóa được.
+- **FR-018**: Đổi mã hàng MUST giữ mã cũ làm mã tra cứu; mã cũ không cấp cho hàng khác. Chứng từ lưu
+  tên, mã, đơn vị tại lúc lập (constitution IV).
+
+**Công cụ chuyển từ KiotViet (HH-09)**
+
+- **FR-019**: Công cụ MUST đọc file "Danh sách sản phẩm" xuất từ KiotViet (định dạng như file mẫu) và
+  tạo file theo mẫu nhập của hệ thống, gồm: nhóm, mã, mã vạch, tên, thương hiệu, đơn vị cơ bản, đơn
+  vị quy đổi (với mã KiotViet làm mã cũ), thuộc tính, nhóm cùng loại (từ cột "Mã HH liên quan"), hình
+  ảnh, trọng lượng, mô tả, hàng chế biến (từ combo, cột "Hàng thành phần"), đang kinh doanh.
+- **FR-020**: Công cụ MUST tự xử lý: gộp đơn vị khác hoa thường; bỏ khoảng trắng thừa; đổi quy đổi
+  0,167 thành "1 cây = 6 m" với hàng dài 6000 mm.
+- **FR-021**: Công cụ MUST nhận một **bảng sửa tay** do chủ giữ (đổi tên, gộp đơn vị; sửa quy đổi theo
+  mã; …) và áp lại mỗi lần chạy.
+- **FR-022**: Công cụ MUST tạo báo cáo: số hàng, đơn vị, hàng chế biến, nhóm; mọi quy đổi đã đổi và
+  còn lại; danh sách đơn vị và số hàng dùng; hàng nghi là hàng đặt; dòng lỗi và lý do.
+- **FR-023**: Công cụ chỉ đọc file vào, không sửa file gốc; chạy được nhiều lần cho cùng kết quả.
+
+**Nhập, xuất theo mẫu của hệ thống (HH-09)**
+
+- **FR-024**: Hệ thống MUST xuất toàn bộ danh mục (trừ hàng đã xóa) ra file theo mẫu, và nhập được
+  file theo mẫu đó.
+- **FR-025**: Nhập MUST so theo mã: mã chưa có thì thêm; mã đã có thì cập nhật các trường khác đi;
+  hàng không có trong file thì giữ nguyên.
+- **FR-026**: Nhập MUST qua bước xem trước (số hàng thêm, sửa, không đổi; từng trường sửa; dòng lỗi
+  và lý do) và chỉ ghi khi người nhập xác nhận. Nhập MUST là "đủ cả hoặc không gì cả".
+
+**Quyền, nhật ký (liên quan QT-02, QT-08)**
+
+- **FR-027**: Thêm, sửa, ngừng, xóa hàng và nhập file MUST cần quyền "Sửa danh mục hàng hóa", kiểm ở
+  máy chủ. Quyền này được thêm vào bảng quyền mặc định ở docs/tai-lieu-chot/phan-quyen.md và chốt ở
+  đặc tả #2. Tới khi có đặc tả #2, chỉ chức vụ chủ có quyền này.
+- **FR-028**: Xem, tìm và xuất danh mục MUST mở cho mọi tài khoản đang làm việc (danh mục ở đặc tả
+  này không có giá, giá vốn).
+- **FR-029**: Mọi thay đổi danh mục MUST ghi nhật ký: ai, lúc nào, hàng nào, trường nào, giá trị cũ,
+  giá trị mới (constitution IV).
+
+**Thiết lập (constitution XIII)**
+
+- **FR-030**: Danh sách nhóm hàng, thương hiệu, đơn vị tính, tên thuộc tính là dữ liệu do người có
+  quyền sửa danh mục chỉnh, không viết cứng. Đặc tả này không thêm thiết lập hệ thống nào khác.
+
+### Thực thể chính
+
+- **Hàng**: mã, tên, nhóm, thương hiệu, đơn vị cơ bản, trọng lượng, mô tả, hình ảnh, trạng thái
+  (đang kinh doanh / đã ngừng / đã xóa), cờ hàng đặt.
+- **Đơn vị quy đổi**: thuộc một hàng; tên đơn vị (từ danh sách đơn vị), quy đổi "1 lớn = N nhỏ",
+  mã vạch.
+- **Nhóm hàng**: cây nhiều cấp.
+- **Nhóm hàng cùng loại**: gom các hàng chung tên, khác thuộc tính.
+- **Thuộc tính của hàng**: tên thuộc tính (từ danh sách) + giá trị.
+- **Công thức chế biến**: hàng chế biến → nguyên liệu + tỷ lệ.
+- **Mã cũ**: mã hàng đã đổi, hoặc mã KiotViet của một đơn vị; trỏ về hàng (và đơn vị) hiện tại.
+- **Lần nhập file**: ai, lúc nào, tên file, kết quả.
+- **Nhật ký thay đổi**: ai, lúc nào, đối tượng, trường, giá trị cũ, giá trị mới.
+
+Chừa đường mở rộng (constitution VI): giá theo bảng giá (đặc tả #3), tồn (đặc tả #7), lô và phần dư
+gắn với hàng gốc (GĐ2), hệ số hao của hàng chế biến (SX-02, GĐ2), hàng nguyên / lẻ (KH-07, GĐ2),
+vị trí kho, tồn tối thiểu (HH-10) gắn vào **Hàng**, **Đơn vị quy đổi**, **Công thức chế biến** mà
+không đổi dữ liệu đã có.
+
+## Tiêu chí thành công *(bắt buộc)*
+
+### Kết quả đo được
+
+- **SC-001**: Từ file KiotViet tới danh mục trong hệ thống (chạy công cụ, xem báo cáo, nhập) mất dưới
+  10 phút, không kể thời gian chủ sửa bảng sửa tay.
+- **SC-002**: Đối chiếu từng trường (FR-019) của 2.356 hàng với file KiotViet cho 0 chỗ lệch, ngoài
+  các chỗ công cụ đã sửa và ghi trong báo cáo.
+- **SC-003**: Tìm hàng bằng tên và thuộc tính gõ không dấu (vd "sat hop 20x40") ra kết quả dưới 1
+  giây trên danh mục 2.356 hàng (constitution VII).
+- **SC-004**: Quy đổi qua lại giữa các đơn vị của mọi hàng trong file mẫu lệch 0 (vd 12 m → 2 cây →
+  12 m).
+- **SC-005**: Anh Dũng mở ngẫu nhiên 20 hàng trong hệ thống mới và trên KiotViet, thấy giống nhau về
+  tên, nhóm, đơn vị, quy đổi (trừ chỗ đã sửa có chủ đích), thuộc tính, hàng chế biến.
+
+## Giả định
+
+- Đặc tả này làm trước đặc tả #2 (tài khoản, phân quyền). Bản 0.1.0 có tài khoản chủ tối thiểu đủ
+  để kiểm quyền và ghi nhật ký "ai"; đặc tả #2 thay bằng phân quyền đầy đủ.
+- KiotViet vẫn là nơi nhập liệu chính tới khi thu ngân chuyển sang. Trong lúc xây, công cụ và nhập
+  file chạy nhiều lần trên hệ thống thử; lần chuyển thật chạy lại công cụ trên file xuất mới nhất
+  với cùng bảng sửa tay. Cái gì sửa được trên KiotViet (tên đơn vị, mã chưa chuẩn) nên sửa ngay trên
+  KiotViet (việc của GĐ0).
+- Giá không có trong mẫu ở đặc tả này; đặc tả #3 thêm giá vào mẫu và công cụ.
+- Hình ảnh chỉ lưu đường dẫn như KiotViet (Google Drive), không tải ảnh về.
+- Tìm theo tên gọi tắt của nhân viên ("tôn 4 dem 5" = tôn dày 0.45mm, "cát chấm 4") để đặc tả #4
+  (BH-01).
+- Cột "Tên hàng trên hóa đơn điện tử", "Mẫu ghi chú", "Vị trí" trống trong file mẫu nên bỏ.
+- Bảng sửa tay chứa tên mã hàng và quy đổi, không có dữ liệu khách, nên được giữ trong repo.

@@ -51,3 +51,4 @@
 | Xem lương, hồ sơ nhân viên | ✓ | ✗ | ✗ | ✗ | ✗ |
 | Sửa thiết lập (bảng giá, mẫu in, làm tròn) | ✓ | ? | ✗ | ✗ | ✗ |
 | Sửa phân quyền (chức vụ, quyền riêng) | ✓ | ✗ | ✗ | ✗ | ✗ |
+| Sửa danh mục hàng hóa (thêm, sửa, ngừng, xóa, nhập file) — thêm 12/12/2026 từ đặc tả 001 | ✓ | ? | ? | ✗ | ✗ |
