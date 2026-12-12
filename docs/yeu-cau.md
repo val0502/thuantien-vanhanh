@@ -2,7 +2,7 @@
 
 Dec 12, 2026 · @Dung · Bản nháp v0.3
 
-> v0.3 (12/12/2026, chốt phạm vi bước 4, xem docs/pham-vi.md): dời KH-01, 02, 03 (lô, giá vốn theo lô), SX-01, 02, 03 (phiếu cắt, phần dư), HH-12 (bảng giá theo công thức), phần sửa mẫu của BH-12 sang GĐ2; thêm KHG-01 (danh mục khách); TC-03 GĐ1 tính nợ theo đơn; KiotViet tắt hẳn sau GĐ2 (còn dùng chấm công tới lúc đó).
+> v0.3 (12/12/2026, chốt phạm vi bước 4, xem docs/pham-vi.md): dời KH-01, 02, 03 (lô, giá vốn theo lô), SX-01, 02, 03 (phiếu cắt, phần dư), HH-12 (bảng giá theo công thức), phần sửa mẫu của BH-12 sang GĐ2; thêm KHG-01 (danh mục khách); TC-03 GĐ1 tính nợ theo đơn; KiotViet tắt hẳn sau GĐ2 (còn dùng chấm công tới lúc đó). HH-05 GĐ1 nhập giá tay; QT-04 lên GĐ1 (nhập hóa đơn cũ thay số dư đầu kỳ); 1.0.0 = ngày tắt hẳn KiotViet.
 > v0.2 (12/12/2026): thêm HH-12, HH-13 (bảng giá theo công thức, làm tròn là thiết lập), BH-12 (mẫu in tùy chỉnh), QT-07, QT-08 (thiết lập hệ thống, quyền chi tiết); mở rộng QT-01 (chức vụ); chốt PN-09 = 250.000 đ/tháng; thêm mục "Tài liệu và dữ liệu cần bổ sung".
 
 ## Lộ trình phát triển
@@ -125,7 +125,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | HH-02 | Đơn vị tính cơ bản + đơn vị quy đổi (cây/m, hộp/que, thùng/viên/m²), mỗi đơn vị một giá | 1 |
 | HH-03 | Hàng cùng loại: sản phẩm cha + thuộc tính (độ dày, màu, sóng, khổ, mô đun, loại…) | 1 |
 | HH-04 | Combo và hàng chế biến một bước (tôn sóng = cuộn phẳng × 1, cát Loại 2 = Loại 1 × 1) | 1 |
-| HH-05 | Bảng giá: giá lẻ, giá thầu; giá theo công thức (sắt hộp = barem × đơn giá/kg; giá mét = giá cây ÷ 6 × 1,15) | 1 |
+| HH-05 | Bảng giá: giá lẻ, giá thầu; giá theo công thức (sắt hộp = barem × đơn giá/kg; giá mét = giá cây ÷ 6 × 1,15). GĐ1 nhập giá tay (chốt 12/12/2026) | 1 (giá tay) · 2 (công thức) |
 | HH-06 | Trọng lượng / barem theo mã để quy đổi kg ↔ cây ↔ m | 1 |
 | HH-07 | Mã hàng đặt: có trong danh mục nhưng không giữ tồn | 1 |
 | HH-08 | Ngừng kinh doanh thay vì xóa; đổi mã, đổi tên không làm sai đơn cũ | 1 |
@@ -252,7 +252,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | QT-01 | Phân quyền: mỗi người một tài khoản; mỗi tài khoản đúng một chức vụ (chủ, quản lý, thu ngân, tài xế, công nhân…); mỗi chức vụ trỏ tới một bộ quyền, tài khoản mặc định dùng chung bộ đó; sửa quyền cho riêng một tài khoản thì sao bộ quyền chức vụ thành bộ mới (id mới) của riêng tài khoản đó rồi thêm, bớt, sửa trên bộ mới | 1 |
 | QT-02 | Nhật ký sửa (ai, gì, lúc nào); không xóa cứng dữ liệu | 1 |
 | QT-03 | Báo cáo bán hàng, lãi gộp theo ngày, tháng, nhóm hàng, người bán (thay file phân tích xuất tay) | 1 |
-| QT-04 | Nhập lịch sử hóa đơn KiotViet cũ để tra cứu và so sánh | 2 |
+| QT-04 | Nhập lịch sử hóa đơn KiotViet cũ để tra cứu và so sánh. Chốt 12/12/2026: nhập toàn bộ hóa đơn cũ, không mất lịch sử; hệ thống mới dùng các thông tin dùng được của hóa đơn cũ (vd công nợ theo đơn); công nợ lệch thì sửa bằng phiếu thu trên hệ thống mới; thay cho nhập số dư đầu kỳ | 1 |
 | QT-05 | Sao lưu tự động, xuất Excel mọi danh sách | 1 |
 | QT-06 | Báo cáo ngày gửi Zalo: đơn, chuyến, tiền, cảnh báo | 2 |
 | QT-07 | Màn hình thiết lập cho quản trị viên (bảng giá, làm tròn, mẫu in, quyền…); mỗi thiết lập có giá trị mặc định; đổi thiết lập có nhật ký (ai, từ giá trị nào sang giá trị nào, lúc nào) | 1 |
