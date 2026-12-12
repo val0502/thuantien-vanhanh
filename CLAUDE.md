@@ -16,6 +16,9 @@ Thuận Tiến (Châu Phú, An Giang). Sẽ thay KiotViet. Chủ dự án: anh D
 - Tài liệu nghiệp vụ đã chốt (quy tắc giá, mẫu in, nội quy, lương, phí giao):
   docs/tai-lieu-chot/. File có trạng thái CHƯA CHỐT là placeholder: không lấy làm luật,
   gặp thì hỏi anh Dũng rồi ghi câu trả lời vào đó.
+- Câu hỏi chưa trả lời: docs/yeu-cau.md, mục "Câu hỏi mở cho anh Dũng" (danh sách chung;
+  chi tiết trong từng file docs/tai-lieu-chot/). Làm tới phần nào thì nhắc anh Dũng các câu của
+  phần đó trước khi viết đặc tả. Anh trả lời xong: ghi vào tài liệu, đánh dấu [x] kèm ngày.
 - Nguyên tắc dự án: constitution của Spec Kit (.specify/memory/constitution.md). Đọc trước khi làm;
   file này mâu thuẫn với constitution thì constitution thắng.
 

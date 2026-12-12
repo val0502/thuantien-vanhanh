@@ -338,7 +338,13 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Đã chốt 12/12/2026: ngân sách chạy tối đa 250.000 đồng/tháng (PN-09).
 - [x] Đã chốt 12/12/2026: quyền = việc được làm; chức vụ = chức vụ hành chính, mang bộ quyền; tài khoản có thêm quyền riêng khi cần.
 - [x] Đã chốt 12/12/2026: một tài khoản một chức vụ; quyền riêng = bộ quyền sao từ chức vụ, id mới, sửa tự do; quản trị viên = người có quyền sửa thiết lập và sửa phân quyền; quyền có thời hạn để sau (MR-06).
-- [ ] Phân quyền còn hỏi: quyền mặc định từng chức vụ, và 3 câu nhỏ trong docs/tai-lieu-chot/phan-quyen.md.
+
+**Phân quyền** (chi tiết: docs/tai-lieu-chot/phan-quyen.md; trả lời khi viết đặc tả QT-01, QT-08)
+
+- [ ] Quyền mặc định của từng chức vụ (các ô "?" trong bảng ở phan-quyen.md).
+- [ ] Có nút "trả về quyền của chức vụ" (bỏ bộ quyền riêng, dùng lại bộ của chức vụ) không? Đề xuất: có.
+- [ ] Đổi chức vụ của tài khoản đang có quyền riêng: giữ bộ riêng hay dùng bộ của chức vụ mới? Đề xuất: dùng bộ của chức vụ mới, cảnh báo trước khi đổi.
+- [ ] Khi sửa bộ quyền chức vụ, có báo danh sách tài khoản đang có quyền riêng (sẽ không nhận thay đổi) không? Đề xuất: có.
 - [ ] Tài xế, công nhân có điện thoại thông minh không? Máy in ở quầy khổ gì?
 
 **Hàng hóa, cắt hàng, hàng đặt**
