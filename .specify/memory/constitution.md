@@ -187,8 +187,8 @@ lại phụ thuộc một người (nguyên tắc IX).
   - Không commit khi test đỏ, trừ commit `wip:` cuối ngày trên nhánh tính năng.
   - Message: `<loai>(<phan>): <mo ta khong dau> [<ma yeu cau>]`, dưới 72 ký tự. Loại: feat, fix,
     test, spec, refactor, db, chore, wip.
-- Phiên bản phần mềm 0.x.y tới ngày tắt KiotViet (tính năng tăng x, sửa lỗi tăng y); dùng thật =
-  1.0.0.
+- Phiên bản phần mềm 0.x.y tới ngày tắt hẳn KiotViet (tính năng tăng x, sửa lỗi tăng y). Tắt hẳn
+  KiotViet (hết GĐ2) = 1.0.0; thu ngân bán thật từ hết GĐ1 vẫn là 0.x (làm rõ 12/12/2026).
 - Release (khi anh Dũng nói "release"): kiểm checklist (gồm nghiệm thu bằng file xuất KiotViet),
   mở pull request, squash merge vào `main`, ghi `CHANGELOG.md` (Thêm / Sửa / Thay đổi + mã yêu
   cầu), tag `vX.Y.Z`, push tag, tạo GitHub Release.
@@ -206,4 +206,4 @@ lại phụ thuộc một người (nguyên tắc IX).
   MUST kiểm đúng các nguyên tắc này. Vi phạm có chủ đích MUST ghi lý do trong kế hoạch (mục độ
   phức tạp) và được anh Dũng chấp nhận.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-12
+**Version**: 1.0.1 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-12
