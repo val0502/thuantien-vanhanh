@@ -99,3 +99,17 @@ func TestKhongCoBangSuaTay(t *testing.T) {
 		t.Fatalf("mã thoát %d: %s", code, e.String())
 	}
 }
+
+// FR-023: không bao giờ ghi đè file gốc.
+func TestKhongGhiDeFileGoc(t *testing.T) {
+	var o, e bytes.Buffer
+	for _, args := range [][]string{
+		{"-in", "a.xlsx", "-out", "a.xlsx", "-report", "r.xlsx"},
+		{"-in", "a.xlsx", "-out", "o.xlsx", "-report", "./a.xlsx"},
+		{"-in", "a.xlsx", "-out", "o.xlsx", "-report", "o.xlsx"},
+	} {
+		if code := run(args, &o, &e); code != 2 {
+			t.Errorf("%v: mã thoát %d", args, code)
+		}
+	}
+}

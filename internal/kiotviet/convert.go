@@ -88,20 +88,21 @@ type unitRow struct {
 }
 
 type converter struct {
-	rep       *Report
-	products  []*catalogfile.ProductRow
-	byCode    map[string]*catalogfile.ProductRow
-	units     []*unitRow
-	byKVCode  map[string]*unitRow
-	spellings map[string]map[string]bool // cách viết gốc → tên đơn vị lúc đọc (trước sửa tay)
-	origUnit  map[*string]string         // ô đơn vị → cách viết gốc
+	rep      *Report
+	products []*catalogfile.ProductRow
+	byCode   map[string]*catalogfile.ProductRow
+	units    []*unitRow
+	byKVCode map[string]*unitRow
+	rejected map[string]bool    // mã hàng bị loại (dòng lỗi): đơn vị trỏ tới nó cũng bị loại
+	lineOf   map[string]int     // mã hàng → dòng KiotViet
+	origUnit map[*string]string // ô đơn vị → cách viết gốc
 }
 
 // Convert đổi các dòng KiotViet sang mẫu nhập: chuyển cột, luật tự động (FR-020), rồi bảng sửa tay
 // (FR-021, áp sau nên luôn thắng). Không dừng vì dòng lỗi: dòng lỗi vào trang Loi.
 func Convert(rows []Row, fixes []Fix) (*catalogfile.File, *Report) {
 	cv := &converter{rep: &Report{}, byCode: map[string]*catalogfile.ProductRow{}, byKVCode: map[string]*unitRow{},
-		spellings: map[string]map[string]bool{}, origUnit: map[*string]string{}}
+		rejected: map[string]bool{}, lineOf: map[string]int{}, origUnit: map[*string]string{}}
 	cv.rep.Summary.Lines = len(rows)
 	families := map[string]bool{}
 	for _, r := range rows {
@@ -142,11 +143,11 @@ func (cv *converter) product(r Row, families map[string]bool) {
 		cv.fail(r, "thiếu mã hàng")
 		return
 	}
-	if _, dup := cv.byCode[code]; dup {
-		cv.fail(r, "mã %s trùng với một hàng khác khi đổi sang in hoa", code)
+	if _, dup := cv.byCode[code]; dup || cv.rejected[code] {
+		cv.fail(r, "mã %s trùng với một hàng khác khi đổi sang in hoa; bỏ dòng này", code)
+		cv.reject(code)
 		return
 	}
-	cv.upper(CodeKindProduct, r.Code)
 	p := &catalogfile.ProductRow{Code: code, Name: catalog.NormalizeName(r.Name), Brand: catalog.NormalizeName(r.Brand),
 		BaseUnit: cv.unitName(r.Unit), Barcode: r.Barcode, ImageURLs: catalogfile.SplitList(r.Images), Active: r.Active != "0"}
 	cv.origUnit[&p.BaseUnit] = r.Unit
@@ -157,12 +158,14 @@ func (cv *converter) product(r Row, families map[string]bool) {
 		p.CategoryPath = catalog.JoinCategoryPath(parts)
 	}
 	if w, err := catalogfile.ParseNumber(r.Weight); err != nil {
-		cv.fail(r, "trọng lượng: %v", err)
+		cv.fail(r, "trọng lượng: %v; để trống trọng lượng", err)
 	} else if w != nil && w.Sign() > 0 {
 		p.WeightKg = w
 	}
 	if a, err := catalogfile.ParseAttributes(r.Attributes); err != nil {
-		cv.fail(r, "thuộc tính: %v", err)
+		cv.fail(r, "thuộc tính: %v; bỏ dòng này", err)
+		cv.rejected[code] = true
+		return
 	} else {
 		p.Attributes = a
 	}
@@ -180,20 +183,28 @@ func (cv *converter) product(r Row, families map[string]bool) {
 		qty, err := catalogfile.ParseNumber(strings.TrimSpace(q))
 		switch {
 		case len(parts) > 1:
-			cv.fail(r, "combo có %d thành phần; hàng chế biến chỉ có một nguyên liệu", len(parts))
+			cv.fail(r, "combo có %d thành phần; hàng chế biến chỉ có một nguyên liệu; bỏ dòng này", len(parts))
+			cv.rejected[code] = true
+			return
 		case !ok || err != nil || qty == nil || qty.Sign() <= 0:
-			cv.fail(r, "cột %s viết sai dạng MÃ:số lượng (%q)", ColComponents, r.Components)
+			cv.fail(r, "cột %s viết sai dạng MÃ:số lượng (%q); bỏ dòng này", ColComponents, r.Components)
+			cv.rejected[code] = true
+			return
 		default:
 			p.MaterialCode, p.MaterialQty = catalog.NormalizeCode(m), qty
 		}
 	} else if r.Type == TypeCombo {
-		cv.fail(r, "combo không có hàng thành phần")
+		cv.fail(r, "combo không có hàng thành phần; bỏ dòng này")
+		cv.rejected[code] = true
+		return
 	}
+	cv.upper(CodeKindProduct, r.Code)
 	if strings.Contains(textnorm.Fold(p.Name), "theo don") {
 		cv.rep.MadeToOrder = append(cv.rep.MadeToOrder, code)
 	}
 	cv.products = append(cv.products, p)
 	cv.byCode[code] = p
+	cv.lineOf[code] = r.Line
 }
 
 var six = big.NewRat(6, 1)
@@ -202,15 +213,20 @@ var rounded6 = big.NewRat(167, 1000)
 func (cv *converter) unit(r Row) {
 	base := catalog.NormalizeCode(r.BaseCode)
 	p, ok := cv.byCode[base]
-	if !ok {
+	switch {
+	case cv.rejected[base]:
+		cv.fail(r, "hàng cơ bản %s bị bỏ (xem dòng lỗi của nó) nên bỏ cả đơn vị này", base)
+		return
+	case !ok:
 		cv.fail(r, "dòng đơn vị trỏ tới mã %s không có", base)
 		return
 	}
-	kv := cv.upper(CodeKindUnit, r.Code)
+	kv := catalog.NormalizeCode(r.Code)
 	if _, dup := cv.byKVCode[kv]; dup || cv.byCode[kv] != nil {
-		cv.fail(r, "mã %s trùng với một mã khác khi đổi sang in hoa", kv)
+		cv.fail(r, "mã %s trùng với một mã khác khi đổi sang in hoa; bỏ dòng này", kv)
 		return
 	}
+	cv.upper(CodeKindUnit, r.Code)
 	q, err := catalogfile.ParseNumber(r.Conversion)
 	if err != nil || q == nil || q.Sign() <= 0 {
 		cv.fail(r, "quy đổi %q phải là số dương", r.Conversion)
@@ -229,6 +245,21 @@ func (cv *converter) unit(r Row) {
 	cv.byKVCode[kv] = u
 }
 
+// reject loại hẳn một mã hàng đã nhận: mã trùng sau khi in hoa thì không biết dòng nào đúng.
+func (cv *converter) reject(code string) {
+	cv.rejected[code] = true
+	if p, ok := cv.byCode[code]; ok {
+		delete(cv.byCode, code)
+		for i, q := range cv.products {
+			if q == p {
+				cv.products = append(cv.products[:i], cv.products[i+1:]...)
+				break
+			}
+		}
+		cv.fail(Row{Line: cv.lineOf[code], Code: code}, "mã %s trùng với một hàng khác khi đổi sang in hoa; bỏ dòng này", code)
+	}
+}
+
 func hasAttr(as []catalog.Attr, name, value string) bool {
 	for _, a := range as {
 		if textnorm.Fold(a.Name) == textnorm.Fold(name) && textnorm.Fold(a.Value) == textnorm.Fold(value) {
@@ -238,8 +269,54 @@ func hasAttr(as []catalog.Attr, name, value string) bool {
 	return false
 }
 
-// apply áp một dòng sửa tay; không áp được thì nói lý do.
+// apply áp một dòng sửa tay; không áp được thì nói lý do. Áp xong mà một hàng có đơn vị trùng đơn vị
+// cơ bản hoặc trùng nhau thì trả lại như trước và báo không áp.
 func (cv *converter) apply(f Fix) FixResult {
+	type unitState struct{ unit, big string }
+	bases := make([]string, len(cv.products))
+	for i, p := range cv.products {
+		bases[i] = p.BaseUnit
+	}
+	us := make([]unitState, len(cv.units))
+	for i, u := range cv.units {
+		us[i] = unitState{u.Unit, u.BigUnit}
+	}
+	res := cv.applyFix(f)
+	if !res.Applied {
+		return res
+	}
+	if bad := cv.unitClash(); bad != "" {
+		for i, p := range cv.products {
+			p.BaseUnit = bases[i]
+		}
+		for i, u := range cv.units {
+			u.Unit, u.BigUnit = us[i].unit, us[i].big
+		}
+		res.Applied, res.Note = false, "không áp: "+bad
+	}
+	return res
+}
+
+// unitClash tìm hàng có đơn vị quy đổi trùng đơn vị cơ bản hoặc trùng nhau.
+func (cv *converter) unitClash() string {
+	names := map[string]map[string]bool{}
+	for _, u := range cv.units {
+		p := cv.byCode[u.ProductCode]
+		if u.Unit == p.BaseUnit {
+			return fmt.Sprintf("đơn vị %q của hàng %s trùng đơn vị cơ bản", u.Unit, p.Code)
+		}
+		if names[p.Code] == nil {
+			names[p.Code] = map[string]bool{}
+		}
+		if names[p.Code][u.Unit] {
+			return fmt.Sprintf("hàng %s có hai đơn vị %q (trùng)", p.Code, u.Unit)
+		}
+		names[p.Code][u.Unit] = true
+	}
+	return ""
+}
+
+func (cv *converter) applyFix(f Fix) FixResult {
 	res := FixResult{Fix: f}
 	no := func(format string, args ...any) FixResult { res.Note = fmt.Sprintf(format, args...); return res }
 	ok := func(format string, args ...any) FixResult {
@@ -269,8 +346,8 @@ func (cv *converter) apply(f Fix) FixResult {
 		}
 		return ok("đổi %d chỗ", n)
 	case FixRenameUnit:
-		if f.New == "" {
-			return no("thiếu tên đơn vị mới")
+		if f.Old == "" || f.New == "" {
+			return no("thiếu đơn vị cũ hoặc mới")
 		}
 		if u, found := cv.byKVCode[f.Code]; found {
 			if u.Unit != f.Old {

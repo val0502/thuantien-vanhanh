@@ -13,6 +13,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"thuantien/internal/catalogfile"
 	"thuantien/internal/kiotviet"
@@ -35,6 +37,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if *in == "" || *out == "" || *report == "" || fs.NArg() > 0 {
 		fmt.Fprintln(stderr, "Cần -in, -out, -report (-fixes không bắt buộc).")
 		fs.Usage()
+		return 2
+	}
+	same := func(a, b string) bool {
+		pa, err1 := filepath.Abs(a)
+		pb, err2 := filepath.Abs(b)
+		return err1 == nil && err2 == nil && strings.EqualFold(pa, pb)
+	}
+	if same(*in, *out) || same(*in, *report) || same(*out, *report) {
+		fmt.Fprintln(stderr, "-in, -out, -report phải là ba file khác nhau (không ghi đè file gốc).")
 		return 2
 	}
 	fail := func(format string, a ...any) int {
