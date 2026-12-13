@@ -178,7 +178,7 @@ thật của 2.1, 2.2, 2.9 kiểm ở T050.
   `TestUS2_AC7_HuyHoacLoiGiuaChungDanhMucYNhuCu`, `TestUS2_AC8_NhatKyLanNhap`,
   `TestUS2_AC9_TuTaoTenMoi` (xem trước liệt kê từng tên sẽ tạo kèm số hàng, vd thương hiệu "Hoa Sem",
   1 hàng; xác nhận thì tạo)
-- [ ] T032 [P] [US2] Viết test internal/web/import_test.go: tải file lên → trang xem trước (số thêm,
+- [x] T032 [P] [US2] Viết test internal/web/import_test.go: tải file lên → trang xem trước (số thêm,
   sửa, không đổi; từng trường sửa; "Sẽ tạo mới"; dòng lỗi) → xác nhận hoặc hủy; tải file xuất về có
   tên `DanhMucHangHoa_<yyyyMMdd-HHmm>.xlsx`
 
@@ -201,7 +201,7 @@ thật của 2.1, 2.2, 2.9 kiểm ở T050.
   import_batches.skip_error_rows, import_batches.file_content; product_codes.kind) cho xanh T031
 - [x] T038 [US2] Làm internal/catalog/export.go (mọi hàng chưa xóa, cả hàng đã ngừng; data-model.md
   products.deleted_at) và nối với `catalogfile.Write` cho xanh `TestUS2_AC3`
-- [ ] T039 [US2] Làm internal/web/catalog_import.go, internal/web/catalog_export.go và
+- [x] T039 [US2] Làm internal/web/catalog_import.go, internal/web/catalog_export.go và
   internal/web/templates/import_upload.html, import_preview.html theo contracts/man-hinh.md
   (`/catalog/import`, `/catalog/import/{batch}/confirm`, `/catalog/import/{batch}/cancel`,
   `/catalog/export`; ghi cần "Sửa DM", xuất cần "Xem") cho xanh T032

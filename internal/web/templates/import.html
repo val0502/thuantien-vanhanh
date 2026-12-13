@@ -1,0 +1,70 @@
+{{define "content"}}
+{{with .Data}}
+{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+
+{{if .Result}}
+<h1>Đã nhập</h1>
+<p class="ok">Thêm {{.Result.Added}}, sửa {{.Result.Updated}}, không đổi {{.Result.Unchanged}}, bỏ qua {{.Result.Skipped}}.</p>
+<p><a href="/products">Xem danh mục</a> · <a href="/catalog/import">Nhập file khác</a></p>
+
+{{else if .Preview}}
+{{with .Preview}}
+<h1>Xem trước: {{.FileName}}</h1>
+<p>Thêm mới: {{len .Added}} · Sửa: {{len .Updated}} · Không đổi: {{.Unchanged}}{{if .BadProducts}} · <span class="error">Hàng lỗi: {{.BadProducts}}</span>{{end}}</p>
+{{if .ExtraColumns}}<p class="note">Cột không thuộc mẫu, bỏ qua: {{join .ExtraColumns ", "}}</p>{{end}}
+
+<form method="post">
+  {{if .Errors}}
+  <p><label><input type="checkbox" name="skip_errors" value="1"> Bỏ qua các dòng lỗi, nhập phần còn lại</label></p>
+  {{end}}
+  <button type="submit" formaction="/catalog/import/{{.BatchID}}/confirm">Xác nhận nhập</button>
+  <button type="submit" formaction="/catalog/import/{{.BatchID}}/cancel">Hủy</button>
+</form>
+
+{{if .Errors}}
+<h2>Dòng lỗi ({{len .Errors}})</h2>
+<table>
+<tr><th>Trang</th><th class="num">Dòng</th><th>Mã hàng</th><th>Lý do</th></tr>
+{{range .Errors}}<tr><td>{{.Sheet}}</td><td class="num">{{.Row}}</td><td>{{.Code}}</td><td class="error">{{.Reason}}</td></tr>{{end}}
+</table>
+{{end}}
+
+{{with .NewNames}}{{if or .Categories .Brands .Units .Attributes}}
+<h2>Sẽ tạo mới</h2>
+<p class="note">Tên chưa có trong hệ thống, sẽ tự tạo khi xác nhận. Xem kỹ để bắt tên gõ sai; tạo nhầm thì sửa sau ở màn hình Danh sách.</p>
+<table>
+<tr><th>Loại</th><th>Tên</th><th class="num">Số hàng dùng</th></tr>
+{{range .Categories}}<tr><td>Nhóm hàng</td><td>{{.Name}}</td><td class="num">{{.Count}}</td></tr>{{end}}
+{{range .Brands}}<tr><td>Thương hiệu</td><td>{{.Name}}</td><td class="num">{{.Count}}</td></tr>{{end}}
+{{range .Units}}<tr><td>Đơn vị</td><td>{{.Name}}</td><td class="num">{{.Count}}</td></tr>{{end}}
+{{range .Attributes}}<tr><td>Thuộc tính</td><td>{{.Name}}</td><td class="num">{{.Count}}</td></tr>{{end}}
+</table>
+{{end}}{{end}}
+
+{{if .Updated}}
+<h2>Sửa ({{len .Updated}})</h2>
+<table>
+<tr><th>Mã hàng</th><th>Trường</th><th>Cũ</th><th>Mới</th></tr>
+{{range .Updated}}{{$code := .Code}}{{range .Changes}}<tr><td>{{$code}}</td><td>{{.Label}}</td><td>{{.Old}}</td><td>{{.New}}</td></tr>{{end}}{{end}}
+</table>
+{{end}}
+
+{{if .Added}}
+<h2>Thêm mới ({{len .Added}})</h2>
+<table>
+<tr><th>Mã hàng</th><th>Tên hàng</th></tr>
+{{range .Added}}<tr><td>{{.Code}}</td><td>{{.Name}}</td></tr>{{end}}
+</table>
+{{end}}
+{{end}}
+
+{{else}}
+<h1>Nhập danh mục từ file</h1>
+<p>File Excel theo mẫu của hệ thống (2 trang <code>HangHoa</code>, <code>DonViQuyDoi</code>). Cách lấy mẫu: <a href="/catalog/export">xuất danh mục</a>, sửa, rồi nhập lại.</p>
+<form method="post" action="/catalog/import" enctype="multipart/form-data">
+  <p><input type="file" name="file" accept=".xlsx" required></p>
+  <p><button type="submit">Xem trước</button></p>
+</form>
+{{end}}
+{{end}}
+{{end}}

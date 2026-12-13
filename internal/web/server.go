@@ -51,6 +51,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.mux.HandleFunc("POST /login", s.loginSubmit)
 	s.mux.HandleFunc("POST /logout", s.logout)
 	s.route("GET /{$}", auth.PermView, s.home)
+	s.catalogRoutes()
 	s.handler = http.NewCrossOriginProtection().Handler(s.withUser(s.mux))
 	return s, nil
 }
