@@ -70,13 +70,13 @@ câu chuyện 1 (T050).
   (5,94 kg/cây → 0,99 kg/m)
 - [x] T007 Làm internal/units/units.go bằng `math/big.Rat` cho xanh T006 (không `float64`; chỗ duy
   nhất làm quy đổi, constitution V)
-- [ ] T008 [P] Viết test internal/textnorm/textnorm_test.go: bỏ dấu, chữ thường, `đ` → `d`, gộp khoảng
+- [x] T008 [P] Viết test internal/textnorm/textnorm_test.go: bỏ dấu, chữ thường, `đ` → `d`, gộp khoảng
   trắng ("Sắt hộp  20x40" → "sat hop 20x40")
-- [ ] T009 Làm internal/textnorm/textnorm.go (golang.org/x/text) cho xanh T008
-- [ ] T010 [P] Viết test internal/catalog/normalize_test.go cho `NormalizeCode` (bỏ khoảng trắng đầu
+- [x] T009 Làm internal/textnorm/textnorm.go (golang.org/x/text) cho xanh T008
+- [x] T010 [P] Viết test internal/catalog/normalize_test.go cho `NormalizeCode` (bỏ khoảng trắng đầu
   cuối, in hoa: `satD10-vas` → `SATD10-VAS`; data-model.md product_codes.code) và `NormalizeUnitName`
   (viết thường: `Cây` → `cây`, `M2` → `m2`; data-model.md units.name)
-- [ ] T011 Làm internal/catalog/normalize.go cho xanh T010
+- [x] T011 Làm internal/catalog/normalize.go cho xanh T010
 
 ### Cơ sở dữ liệu
 
