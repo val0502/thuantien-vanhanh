@@ -114,10 +114,10 @@ câu chuyện 1 (T050).
 
 ### Nhật ký
 
-- [ ] T019 [P] Viết test internal/audit/audit_test.go: dòng nhật ký ghi trong cùng giao dịch (rollback
+- [x] T019 [P] Viết test internal/audit/audit_test.go: dòng nhật ký ghi trong cùng giao dịch (rollback
   thì không còn dòng nào); giá trị cũ, mới dạng JSONB có `id` và `text` (data-model.md
   audit_log.old_value, audit_log.new_value); `create`, `delete`, `restore` chép toàn bộ hàng
-- [ ] T020 Làm internal/audit/audit.go (một hàm `Record(ctx, tx, Entry)` là đường ghi nhật ký duy
+- [x] T020 Làm internal/audit/audit.go (một hàm `Record(ctx, tx, Entry)` là đường ghi nhật ký duy
   nhất) cho xanh T019
 
 ### Tài khoản tối thiểu, khung web
