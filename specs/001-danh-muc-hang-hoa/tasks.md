@@ -80,23 +80,23 @@ câu chuyện 1 (T050).
 
 ### Cơ sở dữ liệu
 
-- [ ] T012 Làm internal/db/db.go (nối pgx pool, `WithTx` chạy hàm trong một giao dịch) và
+- [x] T012 Làm internal/db/db.go (nối pgx pool, `WithTx` chạy hàm trong một giao dịch) và
   internal/db/numeric.go (NUMERIC ↔ `big.Rat` không mất chữ số), kèm test
   internal/db/numeric_test.go viết trước
-- [ ] T013 Làm internal/testkit/db.go: đọc `TEST_DATABASE_URL` (thiếu thì `t.Fatal` nói rõ), chạy
+- [x] T013 Làm internal/testkit/db.go: đọc `TEST_DATABASE_URL` (thiếu thì `t.Fatal` nói rõ), chạy
   migration một lần, mỗi test một giao dịch rollback khi xong (research R10)
-- [ ] T014 Viết test internal/db/migrations_test.go cho các ràng buộc ở T015–T018: mã chữ thường bị
+- [x] T014 Viết test internal/db/migrations_test.go cho các ràng buộc ở T015–T018: mã chữ thường bị
   từ chối (data-model.md products.code, product_families.code, product_codes.code); đơn vị chữ hoa bị
   từ chối (data-model.md units.name); trùng mã chưa giải phóng bị từ chối, trùng mã đã giải phóng
   được (data-model.md product_codes.released_at, barcodes.released_at); nguyên liệu là chính nó hoặc
   là hàng chế biến bị trigger chặn (data-model.md product_recipes.material_id); trùng thuộc tính
   trong nhóm cùng loại bị chặn (data-model.md products.attr_signature)
-- [ ] T015 Viết migration internal/db/migrations/00001_lists.sql: `categories`, `brands`, `units`,
+- [x] T015 Viết migration internal/db/migrations/00001_lists.sql: `categories`, `brands`, `units`,
   `attributes` (data-model.md categories.parent_id, categories.name, brands.name, units.name,
   attributes.name)
-- [ ] T016 Viết migration internal/db/migrations/00002_users.sql: `users`, `sessions` (data-model.md
+- [x] T016 Viết migration internal/db/migrations/00002_users.sql: `users`, `sessions` (data-model.md
   users.username, users.role, sessions.token_hash)
-- [ ] T017 Viết migration internal/db/migrations/00003_products.sql: `product_families`, `products`,
+- [x] T017 Viết migration internal/db/migrations/00003_products.sql: `product_families`, `products`,
   `product_attributes`, `product_units`, `product_recipes` (kèm trigger), `product_codes`, `barcodes`
   (data-model.md product_families.code, products.code, products.name, products.category_id,
   products.base_unit_id, products.weight_kg, products.image_urls, products.family_id,
@@ -106,7 +106,7 @@ câu chuyện 1 (T050).
   product_recipes.material_id, product_recipes.material_qty, product_codes.code,
   product_codes.kind, product_codes.product_unit_id, product_codes.released_at, barcodes.barcode,
   barcodes.product_unit_id, barcodes.released_at)
-- [ ] T018 Viết migration internal/db/migrations/00004_audit_import.sql: `audit_log`,
+- [x] T018 Viết migration internal/db/migrations/00004_audit_import.sql: `audit_log`,
   `import_batches` (data-model.md audit_log.action, audit_log.entity_type, audit_log.old_value,
   audit_log.new_value, audit_log.import_batch_id, import_batches.status,
   import_batches.file_content, import_batches.skip_error_rows), nhúng mọi migration bằng `embed`
