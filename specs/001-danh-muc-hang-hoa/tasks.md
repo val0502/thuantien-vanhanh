@@ -271,7 +271,7 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 
 ### Test câu chuyện 6 (viết trước, thấy đỏ)
 
-- [ ] T077 [US6] Viết migration internal/db/migrations/00006_login_security.sql (data-model.md
+- [x] T077 [US6] Viết migration internal/db/migrations/00006_login_security.sql (data-model.md
   `sessions.created_at`, `sessions.last_seen_at`, `login_events`) cùng test trong
   internal/db/migrations_test.go: `login_events` không sửa, xóa, truncate được
 - [ ] T078 [P] [US6] Viết test internal/auth/password_test.go `TestUS6_AC5_MatKhauManh` (dưới 10 ký

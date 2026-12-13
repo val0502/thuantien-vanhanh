@@ -166,3 +166,20 @@ func TestMigrations_VaiTroVaTrangThaiNhap(t *testing.T) {
 	expectFail(t, tx, "trạng thái nhập lạ", `INSERT INTO import_batches (created_by, file_name, file_content, status) VALUES ($1, 'a.xlsx', '\x00', 'done')`, f.user)
 	mustExec(t, tx, `INSERT INTO import_batches (created_by, file_name, file_content) VALUES ($1, 'a.xlsx', '\x00')`, f.user)
 }
+
+// data-model.md login_events (FR-031, FR-035), sessions.last_seen_at.
+func TestMigrations_NhatKyDangNhap(t *testing.T) {
+	tx := testkit.Tx(t)
+	f := setup(t, tx)
+	mustExec(t, tx, `INSERT INTO login_events (username, user_id, ip, result) VALUES ('chu_test', $1, '10.0.0.1', 'ok')`, f.user)
+	mustExec(t, tx, `INSERT INTO login_events (username, ip, result) VALUES ('khong_co', '10.0.0.1', 'bad_password')`)
+	expectFail(t, tx, "kết quả lạ", `INSERT INTO login_events (username, ip, result) VALUES ('a', '1', 'hack')`)
+	expectFail(t, tx, "sửa nhật ký đăng nhập", `UPDATE login_events SET result = 'ok'`)
+	expectFail(t, tx, "xóa nhật ký đăng nhập", `DELETE FROM login_events`)
+	expectFail(t, tx, "truncate nhật ký đăng nhập", `TRUNCATE login_events`)
+	mustExec(t, tx, `INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ('\x01', $1, now() + interval '7 days')`, f.user)
+	var seen bool
+	if err := tx.QueryRow(context.Background(), `SELECT last_seen_at IS NOT NULL FROM sessions WHERE token_hash = '\x01'`).Scan(&seen); err != nil || !seen {
+		t.Fatalf("last_seen_at phải có mặc định: %v", err)
+	}
+}
