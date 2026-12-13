@@ -1,0 +1,483 @@
+---
+description: "Danh sách việc: Danh mục hàng hóa (đặc tả #1, bản 0.1.0)"
+---
+
+# Việc: Danh mục hàng hóa
+
+**Đầu vào**: `specs/001-danh-muc-hang-hoa/` (spec.md, plan.md, research.md, data-model.md,
+contracts/, quickstart.md)
+
+**Mã yêu cầu**: HH-01, HH-02, HH-03, HH-04, HH-06, HH-07, HH-08, HH-09
+
+**Trạng thái**: Đã duyệt (anh Dũng, 13/12/2026)
+
+**Test**: bắt buộc (constitution II, CLAUDE.md "Quy trình bắt buộc" 3). Mỗi tiêu chí nghiệm thu có
+test tên `TestUS<x>_AC<y>_…`; mỗi SC đo được có `TestSC00x_…`. Việc test đứng **trước** việc code
+của cùng phần; chạy thấy đỏ rồi mới làm việc code.
+
+## Cách đọc
+
+- `[P]`: làm song song được (khác file, không chờ việc chưa xong).
+- `[USx]`: thuộc câu chuyện x trong spec.md.
+- Ràng buộc của cột ghi một chỗ ở data-model.md; việc trích dạng `data-model.md products.code`, không
+  chép lại.
+- Đường dẫn theo plan.md, mục "Mã nguồn". Thêm một gói ngoài plan: `internal/testkit/` (nối
+  PostgreSQL test, nạp file mẫu) để test các gói dùng chung.
+- Test có cơ sở dữ liệu thiếu `TEST_DATABASE_URL` thì **báo lỗi**, không tự bỏ qua (research R10).
+- Mỗi việc xong (test xanh + review theo superpowers:requesting-code-review) thì commit và push
+  (CLAUDE.md, mục Git).
+
+## Thứ tự câu chuyện
+
+Câu chuyện 1, 2, 3 cùng ưu tiên P1. Làm câu chuyện 2 (mẫu nhập, nhập, xuất) **trước** câu chuyện 1
+(công cụ chuyển đổi) vì công cụ ghi file qua chính `catalogfile` (plan.md "Thứ tự làm", research
+R12). Tiêu chí 2.1, 2.2 và số liệu của 2.9 cần file do công cụ tạo, nên test của chúng nằm ở phase
+câu chuyện 1 (T050).
+
+---
+
+## Phase 1: Chuẩn bị
+
+**Mục đích**: máy phát triển, module Go, file khung.
+
+- [ ] T001 Cài Go và PostgreSQL 17 trên Windows, tạo cơ sở dữ liệu `thuantien` và `thuantien_test`,
+  tạo `.env` theo specs/001-danh-muc-hang-hoa/quickstart.md mục 1 (việc tay, không commit `.env`)
+- [ ] T002 Tạo module `thuantien` và thêm thư viện đã duyệt (pgx/v5, goose/v3, excelize/v2,
+  golang.org/x/text, golang.org/x/crypto; research.md bảng cuối) trong go.mod
+- [ ] T003 [P] Tạo .env.example (`DATABASE_URL`, `TEST_DATABASE_URL`, `SESSION_SECRET`, không có giá
+  trị thật) và thêm `.env`, `tmp/` vào .gitignore
+- [ ] T004 [P] Đặt htmx 2.x vào internal/web/static/htmx.min.js và một file CSS đơn giản
+  internal/web/static/style.css (ghi phiên bản htmx trong comment đầu file CSS)
+- [ ] T005 [P] Tạo bảng sửa tay data/kiotviet/bang-sua-tay.csv theo contracts/cong-cu-chuyen-doi.md:
+  tiêu đề `loai,ma,cu,moi,ghi_chu`; hai dòng cho `QUE-HAN-CAY` (`doi_don_vi` cây → que, `quy_doi`
+  `1 hộp = 140 que`). Không gộp `mét` vào `m` (tiêu chí 1.5 cần còn 23 đơn vị; chủ quyết sau)
+
+---
+
+## Phase 2: Nền tảng (chặn mọi câu chuyện)
+
+**Mục đích**: quy đổi, chuẩn hóa chữ và mã, cơ sở dữ liệu, nhật ký, đăng nhập, khung web.
+
+**⚠️ Chưa xong phase này thì chưa làm câu chuyện nào.**
+
+### Quy đổi và chuẩn hóa (không cần cơ sở dữ liệu)
+
+- [ ] T006 [P] Viết test internal/units/units_test.go: quy đổi hai chiều cho cả hai kiểu câu
+  (data-model.md product_units.big_side, product_units.factor); ví dụ `SH-2X4-12` (1 cây = 6 m),
+  `GACH-8080-XO` (1 viên = 0,64 m2), `QUE-HAN` (1 hộp = 140 que); `TestUS4_AC2_SatOng12mRa2Cay`
+  (12 m → 2 cây, 2 cây → 12 m, đúng tuyệt đối); quy đi rồi quy về ra đúng số ban đầu (FR-008); đọc
+  và viết câu `1 hộp = 140 que`; trọng lượng một đơn vị quy đổi từ data-model.md products.weight_kg
+  (5,94 kg/cây → 0,99 kg/m)
+- [ ] T007 Làm internal/units/units.go bằng `math/big.Rat` cho xanh T006 (không `float64`; chỗ duy
+  nhất làm quy đổi, constitution V)
+- [ ] T008 [P] Viết test internal/textnorm/textnorm_test.go: bỏ dấu, chữ thường, `đ` → `d`, gộp khoảng
+  trắng ("Sắt hộp  20x40" → "sat hop 20x40")
+- [ ] T009 Làm internal/textnorm/textnorm.go (golang.org/x/text) cho xanh T008
+- [ ] T010 [P] Viết test internal/catalog/normalize_test.go cho `NormalizeCode` (bỏ khoảng trắng đầu
+  cuối, in hoa: `satD10-vas` → `SATD10-VAS`; data-model.md product_codes.code) và `NormalizeUnitName`
+  (viết thường: `Cây` → `cây`, `M2` → `m2`; data-model.md units.name)
+- [ ] T011 Làm internal/catalog/normalize.go cho xanh T010
+
+### Cơ sở dữ liệu
+
+- [ ] T012 Làm internal/db/db.go (nối pgx pool, `WithTx` chạy hàm trong một giao dịch) và
+  internal/db/numeric.go (NUMERIC ↔ `big.Rat` không mất chữ số), kèm test
+  internal/db/numeric_test.go viết trước
+- [ ] T013 Làm internal/testkit/db.go: đọc `TEST_DATABASE_URL` (thiếu thì `t.Fatal` nói rõ), chạy
+  migration một lần, mỗi test một giao dịch rollback khi xong (research R10)
+- [ ] T014 Viết test internal/db/migrations_test.go cho các ràng buộc ở T015–T018: mã chữ thường bị
+  từ chối (data-model.md products.code, product_families.code, product_codes.code); đơn vị chữ hoa bị
+  từ chối (data-model.md units.name); trùng mã chưa giải phóng bị từ chối, trùng mã đã giải phóng
+  được (data-model.md product_codes.released_at, barcodes.released_at); nguyên liệu là chính nó hoặc
+  là hàng chế biến bị trigger chặn (data-model.md product_recipes.material_id); trùng thuộc tính
+  trong nhóm cùng loại bị chặn (data-model.md products.attr_signature)
+- [ ] T015 Viết migration internal/db/migrations/00001_lists.sql: `categories`, `brands`, `units`,
+  `attributes` (data-model.md categories.parent_id, categories.name, brands.name, units.name,
+  attributes.name)
+- [ ] T016 Viết migration internal/db/migrations/00002_users.sql: `users`, `sessions` (data-model.md
+  users.username, users.role, sessions.token_hash)
+- [ ] T017 Viết migration internal/db/migrations/00003_products.sql: `product_families`, `products`,
+  `product_attributes`, `product_units`, `product_recipes` (kèm trigger), `product_codes`, `barcodes`
+  (data-model.md product_families.code, products.code, products.name, products.category_id,
+  products.base_unit_id, products.weight_kg, products.image_urls, products.family_id,
+  products.attr_signature, products.is_made_to_order, products.status, products.deleted_at,
+  products.search_text, product_attributes.attribute_id, product_units.unit_id,
+  product_units.big_side, product_units.factor, product_recipes.product_id,
+  product_recipes.material_id, product_recipes.material_qty, product_codes.code,
+  product_codes.kind, product_codes.product_unit_id, product_codes.released_at, barcodes.barcode,
+  barcodes.product_unit_id, barcodes.released_at)
+- [ ] T018 Viết migration internal/db/migrations/00004_audit_import.sql: `audit_log`,
+  `import_batches` (data-model.md audit_log.action, audit_log.entity_type, audit_log.old_value,
+  audit_log.new_value, audit_log.import_batch_id, import_batches.status,
+  import_batches.file_content, import_batches.skip_error_rows), nhúng mọi migration bằng `embed`
+  trong internal/db/migrate.go; chạy cho xanh T014
+
+### Nhật ký
+
+- [ ] T019 [P] Viết test internal/audit/audit_test.go: dòng nhật ký ghi trong cùng giao dịch (rollback
+  thì không còn dòng nào); giá trị cũ, mới dạng JSONB có `id` và `text` (data-model.md
+  audit_log.old_value, audit_log.new_value); `create`, `delete`, `restore` chép toàn bộ hàng
+- [ ] T020 Làm internal/audit/audit.go (một hàm `Record(ctx, tx, Entry)` là đường ghi nhật ký duy
+  nhất) cho xanh T019
+
+### Tài khoản tối thiểu, khung web
+
+- [ ] T021 [P] Viết test internal/auth/auth_test.go: mật khẩu bcrypt; phiên lưu băm của token
+  (data-model.md sessions.token_hash); `auth.Can`: chủ có mọi quyền, nhân viên chỉ "Xem"
+  (data-model.md users.role; contracts/man-hinh.md mục quyền)
+- [ ] T022 Làm internal/auth/users.go, internal/auth/sessions.go, internal/auth/can.go cho xanh T021
+- [ ] T023 Viết test internal/web/login_test.go: chưa đăng nhập thì chuyển về `/login`; đăng nhập
+  đúng, sai; đăng xuất; thiếu quyền thì `403` và trang "Anh/chị không có quyền …"
+- [ ] T024 Làm internal/web/server.go (định tuyến `net/http` Go 1.22+, middleware đăng nhập, gắn
+  `http.CrossOriginProtection`, hàm `requirePerm`), internal/web/login.go, internal/web/templates/
+  layout.html, login.html, forbidden.html cho xanh T023
+- [ ] T025 Làm cmd/thuantien/main.go: lệnh `serve`, `migrate`, `user add -username -role` (đọc
+  `.env`; mật khẩu hỏi khi chạy, không nhận qua tham số)
+
+### Danh sách chung và đọc hàng (dùng cho mọi câu chuyện)
+
+- [ ] T026 [P] Viết test internal/catalog/lists_test.go: tìm hoặc tạo nhóm theo đường dẫn
+  `SẮT THÉP>>SẮT HỘP` (tạo cấp còn thiếu), thương hiệu, đơn vị, thuộc tính, so không phân biệt hoa
+  thường (`hoa sen` dùng lại `Hoa Sen`); mỗi tên tạo mới có dòng nhật ký
+- [ ] T027 Làm internal/catalog/lists.go cho xanh T026 (data-model.md categories.parent_id,
+  categories.name, brands.name, units.name, attributes.name)
+- [ ] T028 Làm internal/catalog/product.go (kiểu `Product` đầy đủ: đơn vị quy đổi, thuộc tính, mã cũ,
+  mã vạch, công thức, nhóm cùng loại) và internal/catalog/store.go (đọc một hàng theo id, theo mã;
+  đọc mọi hàng chưa xóa), kèm test internal/catalog/store_test.go viết trước; hàm tính
+  `attr_signature` và `search_text` (data-model.md products.attr_signature, products.search_text)
+  nằm ở đây
+
+**Mốc**: nền xong, bắt đầu các câu chuyện.
+
+---
+
+## Phase 3: Câu chuyện 2 - Nhập và xuất theo mẫu của hệ thống (P1) 🎯 MVP
+
+**Mục tiêu**: đọc, ghi, kiểm mẫu 2 trang (contracts/mau-nhap-danh-muc.md); xem trước; ghi đủ cả hoặc
+không gì cả; xuất.
+
+**Kiểm độc lập**: với file nhỏ dựng trong test, nhập vào hệ thống trống, xuất ra, nhập lại; số liệu
+thật của 2.1, 2.2, 2.9 kiểm ở T050.
+
+### Test câu chuyện 2 (viết trước, thấy đỏ)
+
+- [ ] T029 [P] [US2] Viết test internal/catalogfile/file_test.go (không cần cơ sở dữ liệu): ghi rồi đọc
+  lại ra y hệt; đọc theo tên cột, thứ tự cột không quan trọng, cột thừa được báo; số đọc theo giá trị
+  ô (`6` và `6.000` là một, `0.64` dạng chữ); cột Thuộc tính `TÊN:giá trị|…`; mã đổi in hoa, đơn vị
+  đổi viết thường khi đọc (quy tắc 0); nhiều hình ảnh, nhiều mã cũ cách nhau dấu phẩy
+- [ ] T030 [P] [US2] Viết test internal/catalogfile/validate_test.go cho dòng lỗi kiểm được chỉ từ
+  file (quy tắc 5): thiếu mã; mã trùng trong file; thiếu tên, nhóm, đơn vị cơ bản; cột Thuộc tính sai
+  dạng; đơn vị quy đổi trùng đơn vị cơ bản; "Đơn vị lớn" không phải đơn vị cơ bản hay chính đơn vị
+  dòng; N không phải số dương; hàng cùng mã nhóm khác tên, nhóm hoặc thương hiệu
+- [ ] T031 [US2] Viết test nghiệm thu internal/catalogfile/acceptance_test.go với file nhỏ dựng trong
+  test (vài hàng sắt hộp, một hàng chế biến, một hàng có đơn vị quy đổi):
+  `TestUS2_AC3_XuatNhapLai0Sua`, `TestUS2_AC4_SuaTrongLuong1Hang` (`SH-2X4-14` 6,87 → 6,9: 1 hàng
+  sửa, chỉ rõ trường và giá trị cũ, mới), `TestUS2_AC5_HangKhongCoTrongFileGiuNguyen`,
+  `TestUS2_AC6_DongLoiKhongGhi` (thiếu mã, mã trùng trong file, nguyên liệu không có, nguyên liệu là
+  hàng chế biến; chọn "bỏ qua các dòng lỗi" thì ghi phần còn lại),
+  `TestUS2_AC7_HuyHoacLoiGiuaChungDanhMucYNhuCu`, `TestUS2_AC8_NhatKyLanNhap`,
+  `TestUS2_AC9_TuTaoTenMoi` (xem trước liệt kê từng tên sẽ tạo kèm số hàng, vd thương hiệu "Hoa Sem",
+  1 hàng; xác nhận thì tạo)
+- [ ] T032 [P] [US2] Viết test internal/web/import_test.go: tải file lên → trang xem trước (số thêm,
+  sửa, không đổi; từng trường sửa; "Sẽ tạo mới"; dòng lỗi) → xác nhận hoặc hủy; tải file xuất về có
+  tên `DanhMucHangHoa_<yyyyMMdd-HHmm>.xlsx`
+
+### Làm câu chuyện 2
+
+- [ ] T033 [US2] Làm internal/catalogfile/model.go và internal/catalogfile/read.go (excelize, đọc giá
+  trị ô thô; áp quy tắc 0) cho phần đọc của T029
+- [ ] T034 [US2] Làm internal/catalogfile/write.go (2 trang `HangHoa`, `DonViQuyDoi`; sắp theo mã;
+  số ghi dạng ô số, không làm tròn) cho xanh T029
+- [ ] T035 [US2] Làm internal/catalogfile/validate.go cho xanh T030
+- [ ] T036 [US2] Làm internal/catalogfile/diff.go: so file với danh mục đang có (đọc qua `catalog`)
+  theo Mã hàng, hàng chưa xóa; đơn vị quy đổi, thuộc tính, mã cũ so như một phần của hàng (quy tắc
+  1–4); kiểm thêm dòng lỗi cần danh mục: mã trùng mã, mã cũ, mã vạch của hàng khác; nguyên liệu không
+  có, là hàng chế biến hoặc chính nó; trùng toàn bộ thuộc tính trong nhóm cùng loại; lập danh sách tên
+  sẽ tạo mới kèm số hàng. Ra kiểu `Preview`
+- [ ] T037 [US2] Làm internal/catalog/import.go: ghi một `Preview` đã xác nhận trong **một** giao dịch,
+  kiểm lại trong giao dịch (research R11); tạo tên còn thiếu qua `lists.go`; ghi hàng, nhóm cùng loại,
+  thuộc tính, đơn vị quy đổi, mã cũ, mã vạch, công thức; nhật ký từng thay đổi qua `audit.Record` gắn
+  `import_batch_id`; cập nhật bản ghi lần nhập (data-model.md import_batches.status,
+  import_batches.skip_error_rows, import_batches.file_content; product_codes.kind) cho xanh T031
+- [ ] T038 [US2] Làm internal/catalog/export.go (mọi hàng chưa xóa, cả hàng đã ngừng; data-model.md
+  products.deleted_at) và nối với `catalogfile.Write` cho xanh `TestUS2_AC3`
+- [ ] T039 [US2] Làm internal/web/catalog_import.go, internal/web/catalog_export.go và
+  internal/web/templates/import_upload.html, import_preview.html theo contracts/man-hinh.md
+  (`/catalog/import`, `/catalog/import/{batch}/confirm`, `/catalog/import/{batch}/cancel`,
+  `/catalog/export`; ghi cần "Sửa DM", xuất cần "Xem") cho xanh T032
+
+**Mốc**: nhập, xuất chạy được trên file mẫu nhỏ.
+
+---
+
+## Phase 4: Câu chuyện 1 - Chuyển danh mục từ KiotViet sang (P1) 🎯 MVP
+
+**Mục tiêu**: lệnh `kvconvert` đổi file KiotViet sang mẫu nhập, áp luật tự động và bảng sửa tay, ra
+báo cáo 7 trang (contracts/cong-cu-chuyen-doi.md).
+
+**Kiểm độc lập**: chạy trên docs/du-lieu-mau/DanhSachSanPham_KV12122026-154332-781.xlsx, so với số
+trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
+
+### Test câu chuyện 1 (viết trước, thấy đỏ)
+
+- [ ] T040 [P] [US1] Viết test internal/kiotviet/read_test.go: `TestUS1_AC8_ThieuCot` (file thiếu cột
+  thì dừng, nêu từng cột thiếu, không tạo file); đọc đủ 15 cột cần có; bỏ cột `Mô tả`, giá, tồn
+- [ ] T041 [P] [US1] Viết test internal/kiotviet/fixes_test.go: đọc bảng sửa tay ba loại `gop_don_vi`,
+  `doi_don_vi`, `quy_doi`; `ma`, `cu`, `moi` không phân biệt hoa thường; dòng không áp được thì vào
+  báo cáo, không dừng
+- [ ] T042 [US1] Viết test nghiệm thu internal/kiotviet/acceptance_test.go trên file mẫu thật:
+  `TestUS1_AC1_SoLieuTongHop` (2.356 hàng, 213 chế biến, 157 hàng có 174 đơn vị quy đổi, 100 nhóm
+  dưới 15 nhóm cấp 1, 29 thương hiệu, 122 mã vạch), `TestUS1_AC2_SatHop6m` (`SH-2X4-12`: 1 cây = 6 m,
+  `SH-2X4-12-MET` thành mã cũ; đủ 67 đơn vị), `TestUS1_AC3_GachVien` (1 viên = 0,64 m2),
+  `TestUS1_AC4_ComboThanhCheBien` (`TON-HS-SV-4D` ← `TON-HS-PHANG-4D`, 1),
+  `TestUS1_AC5_Gop23DonVi` (31 cách viết → 23 đơn vị viết thường, báo cáo có số hàng mỗi đơn vị),
+  `TestUS1_AC6_QueHan140` (với T005: `QUE-HAN` 1 hộp = 140 que), `TestUS1_AC7_ChayLaiApLaiSuaTay`
+  (chạy hai lần ra cùng nội dung; file gốc không đổi, FR-023); mã chữ thường thành in hoa (20 mã
+  hàng, 4 mã nhóm cùng loại, trang `DoiMa`); không có cột Mô tả trong kết quả
+- [ ] T043 [P] [US1] Viết test cmd/kvconvert/main_test.go: mã thoát `0` (xong, kể cả có dòng lỗi),
+  `1` (thiếu cột, không đọc được), `2` (sai tham số)
+
+### Làm câu chuyện 1
+
+- [ ] T044 [US1] Làm internal/kiotviet/read.go (đọc theo tên cột, kiểm đủ cột) cho xanh T040
+- [ ] T045 [US1] Làm internal/kiotviet/convert.go: dòng hàng → `HangHoa`; dòng có `Mã ĐVT Cơ bản` →
+  `DonViQuyDoi` (mã KiotViet thành Mã cũ, mã vạch đi theo); combo → Nguyên liệu, Số lượng; `Mã HH Liên
+  quan` → Mã nhóm cùng loại; trọng lượng 0 hoặc trống → trống, trọng lượng dòng đơn vị bỏ; bỏ khoảng
+  trắng đầu cuối và quanh `>>`; ra kiểu của `catalogfile`
+- [ ] T046 [US1] Làm internal/kiotviet/rules.go: ba luật tự động (đơn vị viết thường và gộp; mã in hoa;
+  `m` 0.167 với `CHIỀU DÀI:6000mm` → 1 [đơn vị cơ bản] = 6 m)
+- [ ] T047 [US1] Làm internal/kiotviet/fixes.go: áp bảng sửa tay **sau** luật tự động, ghi đã áp vào
+  đâu hoặc vì sao không áp cho xanh T041
+- [ ] T048 [US1] Làm internal/kiotviet/report.go: 7 trang `TongHop`, `QuyDoi`, `DonVi`, `DoiMa`,
+  `NghiHangDat`, `SuaTay`, `Loi`; ghi file kết quả qua `catalogfile.Write`; cho xanh T042
+- [ ] T049 [US1] Làm cmd/kvconvert/main.go (`-in`, `-fixes`, `-out`, `-report`) cho xanh T043
+- [ ] T050 [US1] Viết test và làm internal/testkit/sample.go (chạy công cụ trên file mẫu rồi nhập vào
+  cơ sở dữ liệu test, dùng lại cho câu chuyện 3–5) cùng test internal/kiotviet/import_e2e_test.go:
+  `TestUS2_AC1_NhapFileMau2356Hang`, `TestUS2_AC2_SatHopSauKhiNhap` (đủ các trường của `SH-2X4-12`
+  trong tiêu chí 2.2), `TestUS2_AC9_XemTruocTaoMoi100Nhom` (100 nhóm, 29 thương hiệu, 23 đơn vị, 23
+  thuộc tính). Phải đếm lại trên file mẫu: nếu 100 nhóm không gồm 15 nhóm cấp 1 thì báo anh Dũng sửa
+  đặc tả, không sửa test
+
+**Mốc**: từ file KiotViet tới danh mục trong hệ thống chạy được.
+
+---
+
+## Phase 5: Câu chuyện 3 - Xem và tìm hàng (P1) 🎯 MVP
+
+**Mục tiêu**: danh sách, tìm không dấu, lọc, trang chi tiết.
+
+**Kiểm độc lập**: trên danh mục nạp từ file mẫu (T050), tìm và lọc, so với file.
+
+### Test câu chuyện 3 (viết trước, thấy đỏ)
+
+- [ ] T051 [P] [US3] Viết test nghiệm thu internal/catalog/acceptance_us3_test.go (gói `catalog_test`,
+  dùng `testkit.LoadSample`): `TestUS3_AC1_TimSatHop20x40` (đúng 7 hàng, kể tên trong tiêu chí),
+  `TestUS3_AC2_TimMaCuDonVi` (ghi chú "mã cũ của đơn vị m"), `TestUS3_AC3_LocNhomGomNhomCon`,
+  `TestUS3_AC4_ChiTietVaHangCungLoai` (18 hàng cùng loại), `TestUS3_AC5_NguyenLieuCo3HangCheBien`;
+  thêm: gõ mã chữ thường vẫn ra; hàng đã ngừng không có trong tìm mặc định
+- [ ] T052 [P] [US3] Viết test internal/catalog/search_speed_test.go `TestSC003_TimDuoi1Giay`
+  ("sat hop 20x40" trên 2.356 hàng dưới 1 giây)
+- [ ] T053 [P] [US3] Viết test internal/web/products_view_test.go: `/products` trả trang đủ và trả
+  mảnh bảng khi có header `HX-Request`; `/products/{id}`; mã hiện in hoa, đơn vị viết thường; nhân
+  viên xem được
+
+### Làm câu chuyện 3
+
+- [ ] T054 [US3] Làm internal/catalog/search.go: mọi từ gõ vào có trong data-model.md
+  products.search_text, hợp với khớp đúng hoặc đầu mã, mã cũ, mã vạch (data-model.md
+  product_codes.kind, product_codes.product_unit_id, barcodes.barcode), khớp mã xếp trước; lọc nhóm
+  (đệ quy, data-model.md categories.parent_id), thương hiệu, trạng thái (data-model.md
+  products.status, products.is_made_to_order; hàng chế biến là có dòng `product_recipes`); luôn lọc
+  data-model.md products.deleted_at; cho xanh T051 phần tìm, lọc và T052
+- [ ] T055 [US3] Làm internal/catalog/detail.go: câu quy đổi và trọng lượng từng đơn vị qua
+  `internal/units`; thuộc tính; hàng cùng loại; nguyên liệu, hoặc các hàng chế biến dùng nó; mã cũ;
+  cho xanh T051 phần chi tiết
+- [ ] T056 [US3] Làm internal/web/products.go và internal/web/templates/product_list.html,
+  product_rows.html, product_detail.html (ô tìm `hx-trigger="input changed delay:200ms"`; nhãn "hàng
+  đặt", "chế biến"; nút sửa chỉ hiện khi có quyền) cho xanh T053
+
+**Mốc**: MVP xong: chuyển, nhập, xuất, xem, tìm. Có thể dừng ở đây để anh Dũng kiểm trên dữ liệu thật
+(SC-005).
+
+---
+
+## Phase 6: Câu chuyện 4 - Thêm và sửa hàng (P2)
+
+**Mục tiêu**: thêm, sửa từng hàng; sửa chung nhóm cùng loại; sửa danh sách chung; kiểm quyền ở máy
+chủ.
+
+**Kiểm độc lập**: thêm, sửa vài hàng rồi kiểm khi xem, khi tìm, trong nhật ký.
+
+### Test câu chuyện 4 (viết trước, thấy đỏ)
+
+- [ ] T057 [P] [US4] Viết test nghiệm thu internal/catalog/acceptance_us4_test.go:
+  `TestUS4_AC1_TrungMaHoacMaCu` (`SH-2X4-12`, `SH-2X4-12-MET`, cả gõ chữ thường; báo trùng với hàng
+  nào), `TestUS4_AC2_ThemDonViMChoSatOng` (`SO-60-14`, qua dịch vụ, khác T006 ở chỗ ghi vào cơ sở dữ
+  liệu), `TestUS4_AC3_ThemVaoNhomCungLoai` (dày 1.6mm), `TestUS4_AC4_TrungToanBoThuocTinh`,
+  `TestUS4_AC5_NguyenLieuLaChinhNoHoacHangCheBien`, `TestUS4_AC6_HangDat` (`GACH-3060-POR`),
+  `TestUS4_AC7_NhatKySua` (tên, nhóm, quy đổi, trọng lượng: ai, lúc nào, trường, cũ, mới); sửa
+  tên, nhóm, thương hiệu ở nhóm cùng loại đổi cho mọi hàng, nhật ký từng hàng
+- [ ] T058 [P] [US4] Viết test internal/web/permission_test.go `TestUS4_AC8_KhongQuyenBiTuChoi`: phiên
+  nhân viên gửi thẳng mọi địa chỉ ghi trong contracts/man-hinh.md (thêm, sửa, ngừng, kinh doanh lại,
+  đổi mã, xóa, khôi phục, nhập, xác nhận nhập, sửa nhóm cùng loại, sửa danh sách) → `403`, dữ liệu
+  không đổi, nhật ký không có dòng mới. Địa chỉ của câu chuyện 5 chưa có thì test đỏ tới T069
+- [ ] T059 [P] [US4] Viết test internal/web/products_edit_test.go: form thêm (cả `?family={id}` điền
+  sẵn), sửa, sửa nhóm cùng loại, `/lists/{kind}` thêm và đổi tên; lỗi hiện trên form bằng tiếng Việt
+
+### Làm câu chuyện 4
+
+- [ ] T060 [US4] Làm internal/catalog/create.go: kiểm mã với mọi mã chưa giải phóng và mã vạch
+  (data-model.md product_codes.code, product_codes.released_at, barcodes.barcode); kiểm trùng thuộc
+  tính trong nhóm (data-model.md products.attr_signature); kiểm công thức (data-model.md
+  product_recipes.material_id, product_recipes.material_qty); hàng vào nhóm cùng loại lấy tên, nhóm,
+  thương hiệu của nhóm; nhật ký `create` chép toàn bộ hàng
+- [ ] T061 [US4] Làm internal/catalog/update.go: sửa trường, đơn vị quy đổi (data-model.md
+  product_units.big_side, product_units.factor), thuộc tính, công thức, cờ hàng đặt (data-model.md
+  products.is_made_to_order); tính lại `search_text`, `attr_signature`; nhật ký từng trường; cho
+  xanh T057 trừ phần nhóm cùng loại
+- [ ] T062 [US4] Làm internal/catalog/family.go: sửa tên, nhóm, thương hiệu ở nhóm cùng loại, đổi mọi
+  hàng trong cùng giao dịch, nhật ký từng hàng (data-model.md product_families.code) cho xanh phần
+  còn lại của T057
+- [ ] T063 [US4] Thêm đổi tên vào internal/catalog/lists.go (tên trùng không phân biệt hoa thường bị
+  từ chối; đơn vị viết thường; nhật ký) kèm test trong internal/catalog/lists_test.go viết trước
+- [ ] T064 [US4] Làm internal/web/products_edit.go, internal/web/families.go, internal/web/lists.go và
+  templates product_form.html, family.html, lists.html; mọi handler ghi gọi `requirePerm` trước khi
+  đọc form; cho xanh T059 và phần câu chuyện 4 của T058
+
+**Mốc**: thêm, sửa trên màn hình chạy được.
+
+---
+
+## Phase 7: Câu chuyện 5 - Ngừng kinh doanh, xóa, đổi mã, đổi tên (P2)
+
+**Mục tiêu**: ngừng, kinh doanh lại, đổi mã giữ mã cũ, xóa mềm giải phóng mã, khôi phục, lịch sử.
+
+**Kiểm độc lập**: ngừng, xóa, khôi phục, đổi mã, đổi tên vài hàng; kiểm tìm, xem, nhật ký.
+
+### Test câu chuyện 5 (viết trước, thấy đỏ)
+
+- [ ] T065 [P] [US5] Viết test nghiệm thu internal/catalog/acceptance_us5_test.go:
+  `TestUS5_AC1_NgungVaKinhDoanhLai` (`SATD10-VAS`), `TestUS5_AC2_DoiMaGiuMaCu` (→ `SAT-VAN-VAS-D10`;
+  tìm `satD10-vas` ra hàng, ghi "mã cũ"; không tạo được hàng mới với mã đó),
+  `TestUS5_AC3_DoiTenTenCuTrongNhatKy` (phần chứng từ giữ tên lúc lập kiểm ở đặc tả #4),
+  `TestUS5_AC4_XoaChiQuanTriThay`, `TestUS5_AC5_CoChungTuKhongXoaDuoc` (đăng ký một `UsageChecker` giả
+  trong test, vì chưa có chứng từ thật), `TestUS5_AC6_NguyenLieuKhongXoaDuocVaCanhBaoKhiNgung`
+  (`TON-HS-PHANG-4D`), `TestUS5_AC7_XoaGiaiPhongMaKhoiPhucBatDoiMa` (cả mã cũ, mã vạch)
+- [ ] T066 [P] [US5] Viết test internal/web/products_status_test.go: ngừng (trang cảnh báo rồi gửi
+  lại kèm `confirm=1`), kinh doanh lại, đổi mã, xóa (từ chối kèm lý do), `/products/deleted` và khôi
+  phục chỉ cho "Quản trị", khôi phục đòi `new_code` khi mã đã bị dùng, `/products/{id}/history`
+
+### Làm câu chuyện 5
+
+- [ ] T067 [US5] Làm internal/catalog/status.go: ngừng, kinh doanh lại (data-model.md
+  products.status); ngừng nguyên liệu thì trả danh sách hàng chế biến còn kinh doanh để cảnh báo
+- [ ] T068 [US5] Làm internal/catalog/code.go: đổi mã trong một giao dịch, dòng `current` cũ thành
+  `former`, thêm `current` mới, cập nhật data-model.md products.code (data-model.md
+  product_codes.kind); nhật ký `change_code`
+- [ ] T069 [US5] Làm internal/catalog/delete.go: danh sách `UsageChecker` (0.1.0 có một: "là nguyên
+  liệu của hàng chế biến"; data-model.md mục "Kiểm có chứng từ"); xóa đặt data-model.md
+  products.deleted_at và giải phóng mọi mã, mã vạch (data-model.md product_codes.released_at,
+  barcodes.released_at); khôi phục kiểm lại mọi mã, có `new_code` thì đổi mã trước; nhật ký `delete`,
+  `restore` chép toàn bộ hàng; cho xanh T065
+- [ ] T070 [US5] Làm internal/web/products_status.go, internal/web/history.go và templates
+  discontinue_warning.html, deleted_list.html, restore_form.html, history.html (lịch sử hiện phần
+  `text` của data-model.md audit_log.old_value, audit_log.new_value) cho xanh T066 và phần còn lại
+  của T058
+
+**Mốc**: đủ 5 câu chuyện, đủ 37 tiêu chí nghiệm thu.
+
+---
+
+## Phase 8: Hoàn thiện và đối chiếu
+
+**Mục đích**: tiêu chí thành công đo được, nhật ký đủ, kiểm từ đầu tới cuối.
+
+- [ ] T071 [P] Viết và cho xanh internal/kiotviet/sc002_test.go `TestSC002_DoiChieuTungTruong`: so từng
+  trường FR-019 của 2.356 hàng (sau khi nhập) với file KiotViet; chỉ chấp nhận khác biệt có trong báo
+  cáo của công cụ
+- [ ] T072 [P] Viết và cho xanh internal/catalog/sc004_test.go `TestSC004_QuyDoiQuaLaiLech0`: mọi đơn
+  vị quy đổi của mọi hàng trong file mẫu, quy đi rồi quy về lệch 0
+- [ ] T073 [P] Viết và cho xanh internal/catalog/audit_coverage_test.go: mỗi hàm ghi của `catalog`
+  (thêm, sửa, sửa nhóm cùng loại, danh sách, nhập, ngừng, kinh doanh lại, đổi mã, xóa, khôi phục) đều
+  sinh dòng nhật ký có `id` trong giá trị cũ, mới (data-model.md audit_log.old_value; giữ đường để
+  thêm "quay lại giá trị cũ" sau)
+- [ ] T074 Chạy specs/001-danh-muc-hang-hoa/quickstart.md mục 1–6 trên máy phát triển, đo SC-001 (từ
+  chạy công cụ tới nhập xong dưới 10 phút), ghi kết quả đo vào cuối quickstart.md
+- [ ] T075 `gofmt`, `go vet ./...`, `go test ./...` xanh; review toàn nhánh theo
+  superpowers:requesting-code-review (đúng đặc tả trước, chất lượng code sau)
+- [ ] T076 Anh Dũng mở ngẫu nhiên 20 hàng trên hệ thống mới và trên KiotViet (SC-005); ghi kết quả vào
+  specs/001-danh-muc-hang-hoa/quickstart.md
+
+---
+
+## Phụ thuộc và thứ tự
+
+### Giữa các phase
+
+- Phase 1 → Phase 2 → các câu chuyện.
+- Câu chuyện 2 (Phase 3) trước câu chuyện 1 (Phase 4): `kiotviet` ghi qua `catalogfile`.
+- Câu chuyện 3 (Phase 5) cần `testkit.LoadSample` (T050) để test trên dữ liệu thật.
+- Câu chuyện 4, 5 cần câu chuyện 3 (trang chi tiết là nơi đặt nút sửa, ngừng, xóa) và `LoadSample`.
+  Câu chuyện 4 và 5 độc lập với nhau, trừ T058 (test quyền) chỉ xanh hẳn sau T070.
+- Phase 8 sau mọi câu chuyện.
+
+### Trong một phase
+
+- Test trước, thấy đỏ; rồi code cho xanh.
+- `catalog` (dịch vụ) trước `web` (handler).
+- Migration (T015–T018) trước mọi việc chạm cơ sở dữ liệu.
+
+### Đồ thị gọn
+
+```text
+T001–T005 → T006–T011 (song song) ─┐
+           → T012–T018 → T019–T020 ─┼→ T021–T025 → T026–T028
+                                     │
+T026–T028 → Phase 3 (US2) → Phase 4 (US1, T050) → Phase 5 (US3) → Phase 6 (US4) ┐
+                                                                  → Phase 7 (US5) ┴→ Phase 8
+```
+
+## Làm song song
+
+- Phase 1: T003, T004, T005 cùng lúc.
+- Phase 2: T006, T008, T010 cùng lúc (không cần cơ sở dữ liệu); T019, T021, T026 cùng lúc sau T018.
+- Câu chuyện 2: T029, T030, T032 cùng lúc; rồi T033–T035 (cùng gói, làm lần lượt).
+- Câu chuyện 1: T040, T041, T043 cùng lúc.
+- Câu chuyện 3: T051, T052, T053 cùng lúc.
+- Câu chuyện 4: T057, T058, T059 cùng lúc.
+- Câu chuyện 5: T065, T066 cùng lúc. Phase 6 và Phase 7 chạy song song được nếu có hai người.
+- Phase 8: T071, T072, T073 cùng lúc.
+
+Ví dụ câu chuyện 1:
+
+```text
+Cùng lúc: T040 internal/kiotviet/read_test.go
+          T041 internal/kiotviet/fixes_test.go
+          T043 cmd/kvconvert/main_test.go
+Sau đó:   T042 → T044 → T045 → T046 → T047 → T048 → T049 → T050
+```
+
+## Cách giao
+
+### MVP (bản 0.1.0 dùng được để kiểm)
+
+Phase 1–5: chuyển từ KiotViet, nhập, xuất, xem, tìm. Đủ để anh Dũng so danh mục với KiotViet
+(SC-005) trước khi làm thêm, sửa trên màn hình. Dừng ở mốc Phase 5, anh Dũng kiểm.
+
+### Tăng dần
+
+1. Phase 1–2: nền.
+2. Phase 3: nhập, xuất theo mẫu (thử bằng file nhỏ).
+3. Phase 4: công cụ chuyển đổi; nhập được cả danh mục thật.
+4. Phase 5: xem, tìm. **Mốc kiểm của anh Dũng.**
+5. Phase 6: thêm, sửa.
+6. Phase 7: ngừng, xóa, đổi mã.
+7. Phase 8: đối chiếu, đo, review. Xong thì anh Dũng nói "release" cho 0.1.0.
+
+## Ghi chú
+
+- 37 tiêu chí nghiệm thu đều có test: câu chuyện 1 (8) ở T040, T042; câu chuyện 2 (9) ở T031, T050;
+  câu chuyện 3 (5) ở T051; câu chuyện 4 (8) ở T006, T057, T058; câu chuyện 5 (7) ở T065.
+- SC-002, SC-003, SC-004 có test (T071, T052, T072); SC-001 đo tay (T074); SC-005 anh Dũng kiểm
+  (T076).
+- Test sai so với đặc tả thì báo anh Dũng, không sửa test cho qua (CLAUDE.md).
