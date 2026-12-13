@@ -161,7 +161,7 @@ thật của 2.1, 2.2, 2.9 kiểm ở T050.
 
 ### Test câu chuyện 2 (viết trước, thấy đỏ)
 
-- [ ] T029 [P] [US2] Viết test internal/catalogfile/file_test.go (không cần cơ sở dữ liệu): ghi rồi đọc
+- [x] T029 [P] [US2] Viết test internal/catalogfile/file_test.go (không cần cơ sở dữ liệu): ghi rồi đọc
   lại ra y hệt; đọc theo tên cột, thứ tự cột không quan trọng, cột thừa được báo; số đọc theo giá trị
   ô (`6` và `6.000` là một, `0.64` dạng chữ); cột Thuộc tính `TÊN:giá trị|…`; mã đổi in hoa, đơn vị
   đổi viết thường khi đọc (quy tắc 0); nhiều hình ảnh, nhiều mã cũ cách nhau dấu phẩy
@@ -184,9 +184,9 @@ thật của 2.1, 2.2, 2.9 kiểm ở T050.
 
 ### Làm câu chuyện 2
 
-- [ ] T033 [US2] Làm internal/catalogfile/model.go và internal/catalogfile/read.go (excelize, đọc giá
+- [x] T033 [US2] Làm internal/catalogfile/model.go và internal/catalogfile/read.go (excelize, đọc giá
   trị ô thô; áp quy tắc 0) cho phần đọc của T029
-- [ ] T034 [US2] Làm internal/catalogfile/write.go (2 trang `HangHoa`, `DonViQuyDoi`; sắp theo mã;
+- [x] T034 [US2] Làm internal/catalogfile/write.go (2 trang `HangHoa`, `DonViQuyDoi`; sắp theo mã;
   số ghi dạng ô số, không làm tròn) cho xanh T029
 - [ ] T035 [US2] Làm internal/catalogfile/validate.go cho xanh T030
 - [ ] T036 [US2] Làm internal/catalogfile/diff.go: so file với danh mục đang có (đọc qua `catalog`)
