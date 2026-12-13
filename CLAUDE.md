@@ -7,6 +7,10 @@ Thuận Tiến (Châu Phú, An Giang). Sẽ thay KiotViet. Chủ dự án: anh D
 - Trò chuyện, đặc tả, giao diện: tiếng Việt. Tên biến, hàm, bảng trong code: tiếng Anh.
 - Gọi hàng hóa theo cách nhân viên cửa hàng gọi (tôn 4 dem 5, sắt hộp 20x40, cát chấm 4).
 
+## Công nghệ (chốt 12/12/2026)
+- Go + PostgreSQL; HTML dựng ở máy chủ + htmx, không SPA, giao diện đơn giản.
+- Thư viện đã duyệt và lý do: specs/001-danh-muc-hang-hoa/research.md.
+
 ## Tài liệu gốc
 - Yêu cầu: docs/yeu-cau.md. Mỗi yêu cầu có mã cố định (BH-01, KH-03…).
   Đặc tả, test, commit phải ghi mã yêu cầu liên quan.

@@ -39,6 +39,21 @@ bằng script ngày 12/12/2026.
   mục mở cho mọi tài khoản (FR-028; constitution X). Hàng vẫn có trường mô tả, để trống, chủ tự viết
   lại nếu cần.
 
+## Quyết định khi duyệt kế hoạch (13/12/2026)
+
+- **Mã** (mã hàng, mã cũ, mã nhóm cùng loại) không phân biệt hoa thường: `satD10-vas` và `SATD10-VAS`
+  là một. Hệ thống lưu và hiển thị mã **in hoa**; gõ chữ thường khi tìm, thêm, nhập file vẫn được.
+  File mẫu có 20 mã hàng chữ thường (vd `satD10-vas`, `satD6-cuon-vas`) và 4 mã nhóm cùng loại chữ
+  thường; công cụ đổi sang in hoa và ghi trong báo cáo.
+- **Xóa hàng** thì mọi mã của nó (mã hiện tại, mã cũ, mã vạch) được dùng lại; khôi phục thì kiểm lại
+  tất cả.
+- **Hàng cùng loại**: tên, nhóm, thương hiệu sửa chung ở nhóm cùng loại, đổi cho mọi hàng trong nhóm.
+- **Đơn vị tính** lưu và hiển thị **viết thường hết** ("Cây" → "cây", "M2" → "m2"). Gộp đơn vị khác
+  hoa thường thì dùng bản viết thường.
+- **Nhập file tự tạo mới** nhóm hàng, thương hiệu, đơn vị, tên thuộc tính chưa có (không bắt tạo trước,
+  vì phiền). Xem trước liệt kê các tên sẽ tạo để thấy tên gõ sai; tạo nhầm thì sửa sau trên màn hình
+  danh sách. Bỏ "đơn vị không có" khỏi dòng lỗi ở tiêu chí 2.6, thêm tiêu chí 2.9.
+
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
 ### Câu chuyện 1 - Chuyển danh mục từ KiotViet sang (Ưu tiên: P1)
@@ -100,12 +115,16 @@ lúc về sau.
    trước báo 1 hàng sửa, chỉ rõ trường và giá trị cũ, mới; hàng khác không đổi.
 5. **Khi** file nhập không có một hàng đang có trong danh mục, **thì** hàng đó giữ nguyên (nhập
    không tự ngừng, không tự xóa hàng).
-6. **Khi** file có dòng lỗi (thiếu mã, mã trùng trong file, đơn vị không có, nguyên liệu không có,
-   nguyên liệu là hàng chế biến), **thì** xem trước liệt kê từng dòng lỗi và lý do, và không ghi gì
+6. **Khi** file có dòng lỗi (thiếu mã, mã trùng trong file, nguyên liệu không có, nguyên liệu là
+   hàng chế biến), **thì** xem trước liệt kê từng dòng lỗi và lý do, và không ghi gì
    cho tới khi người nhập chọn "bỏ qua các dòng lỗi" hoặc sửa file.
 7. **Khi** hủy ở bước xem trước, hoặc lỗi giữa chừng khi ghi, **thì** danh mục y như trước khi nhập.
 8. **Khi** nhập xong, **thì** nhật ký ghi lần nhập (ai, lúc nào, tên file, số hàng thêm, sửa, bỏ
    qua) và từng thay đổi của từng hàng.
+9. **Khi** file dùng nhóm hàng, thương hiệu, đơn vị, tên thuộc tính chưa có trong hệ thống, **thì**
+   hệ thống tự tạo mới khi xác nhận, và xem trước liệt kê riêng từng tên sẽ tạo kèm số hàng dùng tên
+   đó (để thấy tên gõ sai, vd "Hoa Sem"). Nhập file do công cụ tạo vào hệ thống trống thì xem trước báo
+   tạo mới 100 nhóm, 29 thương hiệu, 23 đơn vị, 23 thuộc tính.
 
 ---
 
@@ -211,8 +230,9 @@ chuẩn hóa mã tiếp tục sau khi chuyển. Hóa đơn cũ (QT-04) dùng mã
 
 **Hàng hóa (HH-01)**
 
-- **FR-001**: Mỗi hàng MUST có mã (duy nhất), tên, nhóm, đơn vị cơ bản; MAY có mã vạch (duy nhất
-  nếu có), thương hiệu, hình ảnh (một hoặc nhiều đường dẫn), mô tả, trọng lượng.
+- **FR-001**: Mỗi hàng MUST có mã (duy nhất, không phân biệt hoa thường, lưu và hiển thị in hoa),
+  tên, nhóm, đơn vị cơ bản; MAY có mã vạch (duy nhất nếu có), thương hiệu, hình ảnh (một hoặc nhiều
+  đường dẫn), mô tả, trọng lượng.
 - **FR-002**: Nhóm hàng MUST là cây nhiều cấp (ít nhất 3 cấp). Lọc theo một nhóm thì gồm nhóm con.
 - **FR-003**: Thương hiệu MUST là danh sách chọn, thêm mới được.
 - **FR-004**: Danh mục MUST tìm được theo mã, mã cũ, mã vạch, tên và giá trị thuộc tính, gõ có dấu
@@ -223,7 +243,8 @@ chuẩn hóa mã tiếp tục sau khi chuyển. Hóa đơn cũ (QT-04) dùng mã
 
 - **FR-005**: Mỗi hàng MUST có một đơn vị cơ bản và MAY có thêm đơn vị quy đổi. Đơn vị quy đổi
   không có mã riêng; MAY có mã vạch riêng (duy nhất) và mã cũ.
-- **FR-006**: Tên đơn vị MUST lấy từ danh sách đơn vị chung của cửa hàng.
+- **FR-006**: Tên đơn vị MUST lấy từ danh sách đơn vị chung của cửa hàng. Tên đơn vị lưu và hiển
+  thị viết thường (quyết định 13/12/2026).
 - **FR-007**: Quy đổi MUST lưu dạng "1 [đơn vị lớn] = N [đơn vị nhỏ]", N là số thập phân chính xác
   (vd 1 cây = 6 m, 1 hộp = 140 que, 1 viên = 0,64 m2). KHÔNG dùng số thực dấu phẩy động.
 - **FR-008**: Mọi phép quy đổi MUST đi qua một chỗ duy nhất (constitution V). Quy đổi một số lượng
@@ -275,8 +296,8 @@ chuẩn hóa mã tiếp tục sau khi chuyển. Hóa đơn cũ (QT-04) dùng mã
   vị quy đổi (với mã KiotViet làm mã cũ), thuộc tính, nhóm cùng loại (từ cột "Mã HH liên quan"), hình
   ảnh, trọng lượng, hàng chế biến (từ combo, cột "Hàng thành phần"), đang kinh doanh. Cột "Mô tả"
   KHÔNG được chuyển (có giá vốn, xem "Quyết định khi lập kế hoạch").
-- **FR-020**: Công cụ MUST tự xử lý: gộp đơn vị khác hoa thường; bỏ khoảng trắng thừa; đổi quy đổi
-  0,167 thành "1 cây = 6 m" với hàng dài 6000 mm.
+- **FR-020**: Công cụ MUST tự xử lý: gộp đơn vị khác hoa thường thành bản viết thường; đổi mọi mã
+  sang in hoa; bỏ khoảng trắng thừa; đổi quy đổi 0,167 thành "1 cây = 6 m" với hàng dài 6000 mm.
 - **FR-021**: Công cụ MUST nhận một **bảng sửa tay** do chủ giữ (đổi tên, gộp đơn vị; sửa quy đổi theo
   mã; …) và áp lại mỗi lần chạy.
 - **FR-022**: Công cụ MUST tạo báo cáo: số hàng, đơn vị, hàng chế biến, nhóm; mọi quy đổi đã đổi và
@@ -289,8 +310,9 @@ chuẩn hóa mã tiếp tục sau khi chuyển. Hóa đơn cũ (QT-04) dùng mã
   file theo mẫu đó.
 - **FR-025**: Nhập MUST so theo mã: mã chưa có thì thêm; mã đã có thì cập nhật các trường khác đi;
   hàng không có trong file thì giữ nguyên.
-- **FR-026**: Nhập MUST qua bước xem trước (số hàng thêm, sửa, không đổi; từng trường sửa; dòng lỗi
-  và lý do) và chỉ ghi khi người nhập xác nhận. Nhập MUST là "đủ cả hoặc không gì cả".
+- **FR-026**: Nhập MUST qua bước xem trước (số hàng thêm, sửa, không đổi; từng trường sửa; nhóm
+  hàng, thương hiệu, đơn vị, tên thuộc tính sẽ tạo mới; dòng lỗi và lý do) và chỉ ghi khi người nhập
+  xác nhận. Tên chưa có thì tự tạo mới (quyết định 13/12/2026). Nhập MUST là "đủ cả hoặc không gì cả".
 
 **Quyền, nhật ký (liên quan QT-02, QT-08)**
 

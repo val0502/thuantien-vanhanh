@@ -344,7 +344,7 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Đã chốt 12/12/2026: ngân sách chạy tối đa 250.000 đồng/tháng (PN-09).
 - [x] Đã chốt 12/12/2026 (bước 6, khi lập kế hoạch đặc tả #1): Go + PostgreSQL, trang dựng ở máy
   chủ + htmx, không làm ứng dụng một trang (SPA); giao diện đơn giản. 0.1.0 chạy trên máy phát triển,
-  chọn VPS sau. Lý do và phương án đã cân nhắc: specs/001-danh-muc-hang-hoa/research.md.
+  nơi chạy chốt khi lên staging (dự kiến Cloud Run + Neon). Lý do và phương án đã cân nhắc: specs/001-danh-muc-hang-hoa/research.md.
 - [x] Đã chốt 12/12/2026: quyền = việc được làm; chức vụ = chức vụ hành chính, mang bộ quyền; tài khoản có thêm quyền riêng khi cần.
 - [x] Đã chốt 12/12/2026: một tài khoản một chức vụ; quyền riêng = bộ quyền sao từ chức vụ, id mới, sửa tự do; quản trị viên = người có quyền sửa thiết lập và sửa phân quyền; quyền có thời hạn để sau (MR-06).
 
