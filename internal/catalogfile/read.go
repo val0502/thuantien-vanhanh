@@ -169,24 +169,30 @@ func (f *File) readUnit(c cells) {
 // excelDigits là số chữ số có nghĩa Excel giữ cho một ô số.
 const excelDigits = 15
 
-// number đọc một ô số. Ô số Excel lưu dạng nhị phân (vd 6.9000000000000004) nên được làm tròn về
-// 15 chữ số có nghĩa như Excel hiển thị; ô chữ phải dùng dấu chấm thập phân.
-func (rr *rowReader) number(s, col string) *big.Rat {
+// ParseNumber đọc một ô số. Ô số Excel lưu dạng nhị phân (vd 6.9000000000000004) nên được làm tròn
+// về 15 chữ số có nghĩa như Excel hiển thị; ô chữ phải dùng dấu chấm thập phân. Ô trống: nil, nil.
+func ParseNumber(s string) (*big.Rat, error) {
 	if s == "" {
-		return nil
+		return nil, nil
 	}
 	if r, err := units.ParseDecimal(s); err == nil && significantDigits(s) <= excelDigits {
-		return r
+		return r, nil
 	}
 	fl, err := strconv.ParseFloat(s, 64)
 	if err != nil || strings.Contains(s, ",") {
-		rr.fail("cột %s: %q không phải số (dùng dấu chấm thập phân, vd 0.64)", col, s)
-		return nil
+		return nil, fmt.Errorf("%q không phải số (dùng dấu chấm thập phân, vd 0.64)", s)
 	}
 	r, ok := new(big.Rat).SetString(strconv.FormatFloat(fl, 'g', excelDigits, 64))
 	if !ok {
-		rr.fail("cột %s: %q không phải số", col, s)
-		return nil
+		return nil, fmt.Errorf("%q không phải số", s)
+	}
+	return r, nil
+}
+
+func (rr *rowReader) number(s, col string) *big.Rat {
+	r, err := ParseNumber(s)
+	if err != nil {
+		rr.fail("cột %s: %v", col, err)
 	}
 	return r
 }
@@ -210,10 +216,10 @@ func (rr *rowReader) flag(s, col string, empty bool) bool {
 	return empty
 }
 
-// attributes đọc "TÊN:giá trị|TÊN:giá trị" (cách viết như KiotViet).
-func (rr *rowReader) attributes(s string) []catalog.Attr {
+// ParseAttributes đọc "TÊN:giá trị|TÊN:giá trị" (cách viết như KiotViet).
+func ParseAttributes(s string) ([]catalog.Attr, error) {
 	if s == "" {
-		return nil
+		return nil, nil
 	}
 	var out []catalog.Attr
 	seen := map[string]bool{}
@@ -221,19 +227,28 @@ func (rr *rowReader) attributes(s string) []catalog.Attr {
 		name, value, ok := strings.Cut(part, ":")
 		name, value = catalog.NormalizeName(name), strings.TrimSpace(value)
 		if !ok || name == "" || value == "" {
-			rr.fail("cột %s viết sai dạng TÊN:giá trị|TÊN:giá trị (%q)", ColAttributes, part)
-			return nil
+			return nil, fmt.Errorf("viết sai dạng TÊN:giá trị|TÊN:giá trị (%q)", part)
 		}
 		k := strings.ToLower(name)
 		if seen[k] {
-			rr.fail("cột %s: thuộc tính %q ghi hai lần", ColAttributes, name)
-			return nil
+			return nil, fmt.Errorf("thuộc tính %q ghi hai lần", name)
 		}
 		seen[k] = true
 		out = append(out, catalog.Attr{Name: name, Value: value})
 	}
-	return out
+	return out, nil
 }
+
+func (rr *rowReader) attributes(s string) []catalog.Attr {
+	a, err := ParseAttributes(s)
+	if err != nil {
+		rr.fail("cột %s %v", ColAttributes, err)
+	}
+	return a
+}
+
+// SplitList tách danh sách cách nhau bằng dấu phẩy, bỏ phần tử trống.
+func SplitList(s string) []string { return splitList(s) }
 
 func splitList(s string) []string {
 	var out []string

@@ -220,12 +220,12 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 
 ### Test câu chuyện 1 (viết trước, thấy đỏ)
 
-- [ ] T040 [P] [US1] Viết test internal/kiotviet/read_test.go: `TestUS1_AC8_ThieuCot` (file thiếu cột
+- [x] T040 [P] [US1] Viết test internal/kiotviet/read_test.go: `TestUS1_AC8_ThieuCot` (file thiếu cột
   thì dừng, nêu từng cột thiếu, không tạo file); đọc đủ 15 cột cần có; bỏ cột `Mô tả`, giá, tồn
-- [ ] T041 [P] [US1] Viết test internal/kiotviet/fixes_test.go: đọc bảng sửa tay ba loại `gop_don_vi`,
+- [x] T041 [P] [US1] Viết test internal/kiotviet/fixes_test.go: đọc bảng sửa tay ba loại `gop_don_vi`,
   `doi_don_vi`, `quy_doi`; `ma`, `cu`, `moi` không phân biệt hoa thường; dòng không áp được thì vào
   báo cáo, không dừng
-- [ ] T042 [US1] Viết test nghiệm thu internal/kiotviet/acceptance_test.go trên file mẫu thật:
+- [x] T042 [US1] Viết test nghiệm thu internal/kiotviet/acceptance_test.go trên file mẫu thật:
   `TestUS1_AC1_SoLieuTongHop` (2.356 hàng, 213 chế biến, 157 hàng có 174 đơn vị quy đổi, 100 nhóm
   dưới 15 nhóm cấp 1, 29 thương hiệu, 122 mã vạch), `TestUS1_AC2_SatHop6m` (`SH-2X4-12`: 1 cây = 6 m,
   `SH-2X4-12-MET` thành mã cũ; đủ 67 đơn vị), `TestUS1_AC3_GachVien` (1 viên = 0,64 m2),
@@ -239,16 +239,16 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 
 ### Làm câu chuyện 1
 
-- [ ] T044 [US1] Làm internal/kiotviet/read.go (đọc theo tên cột, kiểm đủ cột) cho xanh T040
-- [ ] T045 [US1] Làm internal/kiotviet/convert.go: dòng hàng → `HangHoa`; dòng có `Mã ĐVT Cơ bản` →
+- [x] T044 [US1] Làm internal/kiotviet/read.go (đọc theo tên cột, kiểm đủ cột) cho xanh T040
+- [x] T045 [US1] Làm internal/kiotviet/convert.go: dòng hàng → `HangHoa`; dòng có `Mã ĐVT Cơ bản` →
   `DonViQuyDoi` (mã KiotViet thành Mã cũ, mã vạch đi theo); combo → Nguyên liệu, Số lượng; `Mã HH Liên
   quan` → Mã nhóm cùng loại; trọng lượng 0 hoặc trống → trống, trọng lượng dòng đơn vị bỏ; bỏ khoảng
   trắng đầu cuối và quanh `>>`; ra kiểu của `catalogfile`
-- [ ] T046 [US1] Làm internal/kiotviet/rules.go: ba luật tự động (đơn vị viết thường và gộp; mã in hoa;
+- [x] T046 [US1] Làm internal/kiotviet/rules.go: ba luật tự động (đơn vị viết thường và gộp; mã in hoa;
   `m` 0.167 với `CHIỀU DÀI:6000mm` → 1 [đơn vị cơ bản] = 6 m)
-- [ ] T047 [US1] Làm internal/kiotviet/fixes.go: áp bảng sửa tay **sau** luật tự động, ghi đã áp vào
+- [x] T047 [US1] Làm internal/kiotviet/fixes.go: áp bảng sửa tay **sau** luật tự động, ghi đã áp vào
   đâu hoặc vì sao không áp cho xanh T041
-- [ ] T048 [US1] Làm internal/kiotviet/report.go: 7 trang `TongHop`, `QuyDoi`, `DonVi`, `DoiMa`,
+- [x] T048 [US1] Làm internal/kiotviet/report.go: 7 trang `TongHop`, `QuyDoi`, `DonVi`, `DoiMa`,
   `NghiHangDat`, `SuaTay`, `Loi`; ghi file kết quả qua `catalogfile.Write`; cho xanh T042
 - [ ] T049 [US1] Làm cmd/kvconvert/main.go (`-in`, `-fixes`, `-out`, `-report`) cho xanh T043
 - [ ] T050 [US1] Viết test và làm internal/testkit/sample.go (chạy công cụ trên file mẫu rồi nhập vào
