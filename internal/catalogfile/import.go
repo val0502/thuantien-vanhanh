@@ -32,17 +32,24 @@ type Preview struct {
 	ExtraColumns []string
 }
 
+// FormatError: file không đúng mẫu (không đọc được, thiếu trang, thiếu cột). Lời báo dành cho người
+// nhập.
+type FormatError struct{ Err error }
+
+func (e *FormatError) Error() string { return e.Err.Error() }
+func (e *FormatError) Unwrap() error { return e.Err }
+
 // Upload lưu file thành một lần nhập chờ xác nhận và trả xem trước. Không ghi hàng nào.
 func Upload(ctx context.Context, c db.Conn, op catalog.Op, fileName string, content []byte) (int64, *Preview, error) {
 	f, err := Read(bytes.NewReader(content))
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, &FormatError{err}
 	}
-	id, err := catalog.CreateBatch(ctx, c, op, fileName, content)
+	pv, err := preview(ctx, c, f)
 	if err != nil {
 		return 0, nil, err
 	}
-	pv, err := preview(ctx, c, f)
+	id, err := catalog.CreateBatch(ctx, c, op, fileName, content)
 	if err != nil {
 		return 0, nil, err
 	}

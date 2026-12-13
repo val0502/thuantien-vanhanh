@@ -16,7 +16,8 @@ import (
 // Read đọc file mẫu. Lỗi trả về khi không đọc được file, thiếu trang hoặc thiếu cột bắt buộc; ô sai
 // dạng thì vào File.Errors.
 func Read(r io.Reader) (*File, error) {
-	x, err := excelize.OpenReader(r)
+	// Giới hạn giải nén: file nén nhỏ có thể bung ra rất lớn.
+	x, err := excelize.OpenReader(r, excelize.Options{UnzipSizeLimit: 200 << 20, UnzipXMLSizeLimit: 64 << 20})
 	if err != nil {
 		return nil, fmt.Errorf("không đọc được file Excel: %w", err)
 	}

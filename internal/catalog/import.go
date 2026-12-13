@@ -66,6 +66,9 @@ func (p *ImportPlan) Count(k Kind) int {
 // ErrHasErrors: còn dòng lỗi mà người nhập chưa chọn "bỏ qua các dòng lỗi" (tiêu chí 2.6).
 var ErrHasErrors = errors.New("file còn dòng lỗi: sửa file hoặc chọn bỏ qua các dòng lỗi")
 
+// ErrBatchClosed: lần nhập không còn chờ xác nhận.
+var ErrBatchClosed = errors.New("lần nhập này không còn chờ xác nhận")
+
 // PlanImport so các hàng (đã qua kiểm trong file, mã không trùng nhau) với danh mục đang có: thêm,
 // sửa (từng trường), không đổi, hoặc lỗi cần danh mục mới thấy (quy tắc 5): mã trùng mã, mã cũ, mã
 // vạch của hàng khác; nguyên liệu không có hoặc là hàng chế biến; nhóm cùng loại không khớp. Không
@@ -235,8 +238,18 @@ func familyErrors(plan *ImportPlan, byCode map[string]*Product, final func(strin
 	}
 	changed := false
 	for fam, codes := range members {
-		sort.Strings(codes)
-		first, _ := final(codes[0])
+		// Hàng không ghi trong lần nhập này (không có trong file, hoặc dòng lỗi) giữ nguyên: là mốc để so.
+		// Hàng ghi được so sau; nhóm toàn hàng trong file thì lấy hàng đầu (theo mã) làm mốc.
+		sort.SliceStable(codes, func(i, j int) bool {
+			ci, cj := items[codes[i]], items[codes[j]]
+			fi := ci == nil || len(ci.Errors) > 0
+			fj := cj == nil || len(cj.Errors) > 0
+			if fi != fj {
+				return fi
+			}
+			return codes[i] < codes[j]
+		})
+		ref, _ := final(codes[0])
 		sig := map[string]string{}
 		for _, code := range codes {
 			in, _ := final(code)
@@ -245,7 +258,7 @@ func familyErrors(plan *ImportPlan, byCode map[string]*Product, final func(strin
 				sig[AttrSignature(in.Attributes)] = code
 				continue
 			}
-			if !strings.EqualFold(in.Name, first.Name) || !strings.EqualFold(in.CategoryPath, first.CategoryPath) || !strings.EqualFold(in.Brand, first.Brand) {
+			if code != codes[0] && (!strings.EqualFold(in.Name, ref.Name) || !strings.EqualFold(in.CategoryPath, ref.CategoryPath) || !strings.EqualFold(in.Brand, ref.Brand)) {
 				it.Errors = append(it.Errors, fmt.Sprintf("hàng cùng mã nhóm cùng loại %s khác tên, nhóm hoặc thương hiệu với hàng %s", fam, codes[0]))
 				changed = true
 				continue
@@ -356,7 +369,7 @@ func ApplyImport(ctx context.Context, c db.Conn, op Op, batchID int64, inputs []
 			return fmt.Errorf("lần nhập %d: %w", batchID, err)
 		}
 		if status != "pending" {
-			return fmt.Errorf("lần nhập %d đã %s", batchID, map[string]string{"confirmed": "xác nhận", "cancelled": "hủy"}[status])
+			return fmt.Errorf("%w (%s)", ErrBatchClosed, map[string]string{"confirmed": "đã xác nhận", "cancelled": "đã hủy"}[status])
 		}
 		plan, err := PlanImport(ctx, tx, inputs)
 		if err != nil {
@@ -439,7 +452,7 @@ func CancelBatch(ctx context.Context, c db.Conn, op Op, id int64) error {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("lần nhập %d không còn chờ xác nhận", id)
+		return ErrBatchClosed
 	}
 	return nil
 }

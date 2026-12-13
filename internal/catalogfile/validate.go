@@ -77,6 +77,9 @@ func Validate(f *File) *Result {
 		if count[p.Code] > 1 {
 			r.add(SheetProducts, row, p.Code, "mã %s trùng trong file (%d dòng)", p.Code, count[p.Code])
 		}
+		if p.WeightKg != nil && p.WeightKg.Sign() <= 0 {
+			r.add(SheetProducts, row, p.Code, "trọng lượng phải lớn hơn 0 (bỏ trống nếu chưa biết)")
+		}
 		if p.Name == "" {
 			r.add(SheetProducts, row, p.Code, "thiếu tên hàng")
 		}

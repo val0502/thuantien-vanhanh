@@ -53,10 +53,22 @@ func (s *Server) importUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	_, pv, err := catalogfile.Upload(r.Context(), s.DB, op(r), hdr.Filename, content)
 	if err != nil {
-		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: err.Error()})
+		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: userMessage(err)})
 		return
 	}
 	s.render(w, r, http.StatusOK, "import", "Xem trước khi nhập", importPage{Preview: pv})
+}
+
+// userMessage trả lời báo cho người dùng: lỗi nghiệp vụ nói nguyên văn; lỗi khác (cơ sở dữ liệu…)
+// ghi log, chỉ báo chung để không lộ chi tiết kỹ thuật.
+func userMessage(err error) string {
+	var fe *catalogfile.FormatError
+	switch {
+	case errors.As(err, &fe), errors.Is(err, catalog.ErrHasErrors), errors.Is(err, catalog.ErrBatchClosed):
+		return err.Error()
+	}
+	log.Printf("nhập danh mục: %v", err)
+	return "lỗi hệ thống, chưa ghi gì. Thử lại hoặc báo quản trị viên."
 }
 
 func batchID(r *http.Request) (int64, error) {
@@ -80,7 +92,7 @@ func (s *Server) importConfirm(w http.ResponseWriter, r *http.Request) {
 		if perr != nil {
 			log.Printf("xem trước lần nhập %d: %v", id, perr)
 		}
-		s.render(w, r, status, "import", "Xem trước khi nhập", importPage{Error: "Chưa nhập: " + err.Error(), Preview: pv})
+		s.render(w, r, status, "import", "Xem trước khi nhập", importPage{Error: "Chưa nhập: " + userMessage(err), Preview: pv})
 		return
 	}
 	s.render(w, r, http.StatusOK, "import", "Đã nhập", importPage{Result: res})
@@ -93,7 +105,7 @@ func (s *Server) importCancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := catalogfile.Cancel(r.Context(), s.DB, op(r), id); err != nil {
-		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: err.Error()})
+		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: userMessage(err)})
 		return
 	}
 	http.Redirect(w, r, "/catalog/import", http.StatusSeeOther)
