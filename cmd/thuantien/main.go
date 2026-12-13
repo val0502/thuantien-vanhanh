@@ -3,8 +3,11 @@
 //	thuantien serve [-addr :8080]     chạy web (Cloud Run đặt biến PORT)
 //	thuantien migrate                 chạy migration cơ sở dữ liệu
 //	thuantien user add -username U -role owner|staff   tạo tài khoản (mật khẩu hỏi khi chạy)
+//	thuantien user passwd -username U                 đổi mật khẩu (đăng xuất mọi máy của U)
+//	thuantien user disable|enable -username U         khóa / mở khóa tài khoản (đăng xuất mọi máy)
 //
-// Cấu hình đọc từ biến môi trường hoặc file .env (DATABASE_URL, COOKIE_SECURE=1 khi chạy HTTPS).
+// Cấu hình đọc từ biến môi trường hoặc file .env (DATABASE_URL, COOKIE_SECURE=1 khi chạy HTTPS,
+// TRUST_PROXY=1 khi chạy sau proxy như Cloud Run).
 package main
 
 import (
@@ -28,7 +31,9 @@ func usage() {
 	fmt.Fprintln(os.Stderr, `Cách dùng:
   thuantien serve [-addr :8080]
   thuantien migrate
-  thuantien user add -username <tên> -role owner|staff`)
+  thuantien user add -username <tên> -role owner|staff
+  thuantien user passwd -username <tên>
+  thuantien user disable|enable -username <tên>`)
 	os.Exit(2)
 }
 
@@ -53,10 +58,17 @@ func main() {
 	case "serve":
 		serve(ctx, url, os.Args[2:])
 	case "user":
-		if len(os.Args) < 3 || os.Args[2] != "add" {
+		if len(os.Args) < 3 {
 			usage()
 		}
-		userAdd(ctx, url, os.Args[3:])
+		switch os.Args[2] {
+		case "add":
+			userAdd(ctx, url, os.Args[3:])
+		case "passwd", "disable", "enable":
+			userChange(ctx, url, os.Args[2], os.Args[3:])
+		default:
+			usage()
+		}
 	default:
 		usage()
 	}
@@ -86,6 +98,7 @@ func serve(ctx context.Context, url string, args []string) {
 		log.Fatal(err)
 	}
 	s.SecureCookie = os.Getenv("COOKIE_SECURE") == "1"
+	s.TrustProxy = os.Getenv("TRUST_PROXY") == "1"
 	srv := &http.Server{Addr: *addr, Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("Đang chạy ở http://localhost%s", *addr)
 	log.Fatal(srv.ListenAndServe())
@@ -99,12 +112,7 @@ func userAdd(ctx context.Context, url string, args []string) {
 	if *username == "" {
 		usage()
 	}
-	fmt.Printf("Mật khẩu cho %s (ít nhất %d ký tự; chữ hiện trên màn hình, gõ xong nhấn Enter): ", *username, auth.MinPasswordLen)
-	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
-	if err != nil && line == "" {
-		log.Fatal("không đọc được mật khẩu")
-	}
-	password := strings.TrimRight(line, "\r\n")
+	password := readPassword(*username)
 	pool, err := db.Open(ctx, url)
 	if err != nil {
 		log.Fatal(err)
@@ -115,4 +123,50 @@ func userAdd(ctx context.Context, url string, args []string) {
 		log.Fatal(err)
 	}
 	fmt.Printf("Đã tạo tài khoản %s (%s).\n", u.Username, u.Role)
+}
+
+// readPassword hỏi mật khẩu (chữ hiện trên màn hình) và kiểm luật FR-032 trước khi nối cơ sở dữ liệu.
+func readPassword(username string) string {
+	fmt.Printf("Mật khẩu cho %s (ít nhất %d ký tự, không trùng tên, không dễ đoán; chữ hiện trên màn hình, gõ xong nhấn Enter): ",
+		username, auth.MinPasswordLen)
+	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+	if err != nil && line == "" {
+		log.Fatal("không đọc được mật khẩu")
+	}
+	password := strings.TrimRight(line, "\r\n")
+	if err := auth.CheckPassword(username, password); err != nil {
+		log.Fatal(err)
+	}
+	return password
+}
+
+// userChange đổi mật khẩu, khóa hoặc mở khóa một tài khoản (FR-034); cả ba đều hủy mọi phiên của nó.
+func userChange(ctx context.Context, url, cmd string, args []string) {
+	fs := flag.NewFlagSet("user "+cmd, flag.ExitOnError)
+	username := fs.String("username", "", "tên đăng nhập")
+	_ = fs.Parse(args)
+	if *username == "" {
+		usage()
+	}
+	var password string
+	if cmd == "passwd" {
+		password = readPassword(*username)
+	}
+	pool, err := db.Open(ctx, url)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer pool.Close()
+	switch cmd {
+	case "passwd":
+		err = auth.SetPassword(ctx, pool, *username, password)
+	case "disable":
+		err = auth.SetActive(ctx, pool, *username, false)
+	case "enable":
+		err = auth.SetActive(ctx, pool, *username, true)
+	}
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Xong: %s %s. Mọi máy đang đăng nhập bằng tài khoản này đã bị đăng xuất.\n", cmd, *username)
 }

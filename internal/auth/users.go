@@ -18,12 +18,6 @@ var ErrBadLogin = errors.New("sai tên đăng nhập hoặc mật khẩu")
 // dummyHash dùng khi không có tài khoản, để thời gian trả lời như khi sai mật khẩu.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("khong-co-tai-khoan"), bcrypt.DefaultCost)
 
-// MinPasswordLen là độ dài mật khẩu tối thiểu.
-const MinPasswordLen = 8
-
-// MaxPasswordBytes: bcrypt chỉ dùng 72 byte đầu.
-const MaxPasswordBytes = 72
-
 // CreateUser tạo tài khoản; mật khẩu lưu dạng bcrypt.
 func CreateUser(ctx context.Context, c db.Conn, username, password string, role Role) (*User, error) {
 	username = strings.TrimSpace(username)
@@ -33,11 +27,8 @@ func CreateUser(ctx context.Context, c db.Conn, username, password string, role 
 	if role != RoleOwner && role != RoleStaff {
 		return nil, fmt.Errorf("vai trò %q không có (owner hoặc staff)", role)
 	}
-	if len(password) < MinPasswordLen {
-		return nil, fmt.Errorf("mật khẩu phải có ít nhất %d ký tự", MinPasswordLen)
-	}
-	if len(password) > MaxPasswordBytes {
-		return nil, fmt.Errorf("mật khẩu dài quá %d byte", MaxPasswordBytes)
+	if err := CheckPassword(username, password); err != nil {
+		return nil, err
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -71,4 +62,33 @@ func Authenticate(ctx context.Context, c db.Conn, username, password string) (*U
 	}
 	u.Role = Role(role)
 	return &u, nil
+}
+
+// SetPassword đổi mật khẩu một tài khoản và hủy mọi phiên của nó (tiêu chí 6.4).
+func SetPassword(ctx context.Context, c db.Conn, username, password string) error {
+	if err := CheckPassword(username, password); err != nil {
+		return err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	return updateUser(ctx, c, username, `UPDATE users SET password_hash = $2 WHERE lower(username) = lower($1) RETURNING id`, string(hash))
+}
+
+// SetActive khóa (false) hoặc mở khóa (true) một tài khoản; khóa hay mở đều hủy mọi phiên của nó.
+func SetActive(ctx context.Context, c db.Conn, username string, active bool) error {
+	return updateUser(ctx, c, username, `UPDATE users SET active = $2 WHERE lower(username) = lower($1) RETURNING id`, active)
+}
+
+func updateUser(ctx context.Context, c db.Conn, username, sql string, arg any) error {
+	var id int64
+	err := c.QueryRow(ctx, sql, strings.TrimSpace(username), arg).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("không có tài khoản %q", username)
+	}
+	if err != nil {
+		return err
+	}
+	return DeleteUserSessions(ctx, c, id)
 }

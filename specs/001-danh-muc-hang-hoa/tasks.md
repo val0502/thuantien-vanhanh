@@ -274,31 +274,31 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 - [x] T077 [US6] Viết migration internal/db/migrations/00006_login_security.sql (data-model.md
   `sessions.created_at`, `sessions.last_seen_at`, `login_events`) cùng test trong
   internal/db/migrations_test.go: `login_events` không sửa, xóa, truncate được
-- [ ] T078 [P] [US6] Viết test internal/auth/password_test.go `TestUS6_AC5_MatKhauManh` (dưới 10 ký
+- [x] T078 [P] [US6] Viết test internal/auth/password_test.go `TestUS6_AC5_MatKhauManh` (dưới 10 ký
   tự, trùng tên đăng nhập không phân biệt hoa thường, mật khẩu trong danh sách đều bị từ chối, có lý
   do). Sửa test cũ của `CreateUser` từ 8 lên 10 ký tự theo FR-032 (đặc tả đổi, không phải sửa test
   cho qua)
-- [ ] T079 [P] [US6] Viết test internal/auth/login_test.go: `TestUS6_AC1_Khoa5LanSai` (lần 6 gõ đúng
+- [x] T079 [P] [US6] Viết test internal/auth/login_test.go: `TestUS6_AC1_Khoa5LanSai` (lần 6 gõ đúng
   vẫn bị chặn; sau 15 phút vào được; tên không có cũng cùng lời báo), `TestUS6_AC2_KhoaDiaChi20Lan`
   (20 tên khác nhau từ một địa chỉ; địa chỉ khác vẫn vào), `TestUS6_AC3_DungThiDemVe0`,
   `TestUS6_AC6_NhatKyDangNhap` (đủ 4 kết quả, không có mật khẩu)
-- [ ] T080 [P] [US6] Viết test internal/auth/sessions_test.go: `TestUS6_AC7_PhienHetHan` (12 giờ
+- [x] T080 [P] [US6] Viết test internal/auth/sessions_test.go: `TestUS6_AC7_PhienHetHan` (12 giờ
   không thao tác; 7 ngày dù vẫn dùng), `TestUS6_AC4_DoiMatKhauKhoaTaiKhoanHuyPhien`
-- [ ] T081 [P] [US6] Viết test internal/web/login_security_test.go: khóa tạm qua HTTP (lời báo giống
+- [x] T081 [P] [US6] Viết test internal/web/login_security_test.go: khóa tạm qua HTTP (lời báo giống
   nhau), đăng nhập lại thì cookie cũ hết dùng (tiêu chí 6.3), `/admin/login-log` chỉ chủ xem,
   `TestUS6_AC8_TieuDeVaBieuMauGia` (đủ 4 tiêu đề trên mọi trang; POST có `Origin` khác bị 403);
   địa chỉ lấy từ `X-Forwarded-For` chỉ khi `TRUST_PROXY=1`
 
 ### Làm câu chuyện 6
 
-- [ ] T082 [US6] Làm internal/auth/password.go (+ common_passwords.txt nhúng) cho xanh T078
-- [ ] T083 [US6] Làm internal/auth/login.go (`Login`, đếm từ `login_events`), sửa
+- [x] T082 [US6] Làm internal/auth/password.go (+ common_passwords.txt nhúng) cho xanh T078
+- [x] T083 [US6] Làm internal/auth/login.go (`Login`, đếm từ `login_events`), sửa
   internal/auth/sessions.go (hạn 12 giờ / 7 ngày, `last_seen_at`), `SetPassword`, `SetActive` trong
   internal/auth/users.go cho xanh T079, T080
-- [ ] T084 [US6] Sửa internal/web/login.go dùng `auth.Login`; middleware tiêu đề trong
+- [x] T084 [US6] Sửa internal/web/login.go dùng `auth.Login`; middleware tiêu đề trong
   internal/web/server.go; internal/web/admin.go + templates/login_log.html (`/admin/login-log`) cho
   xanh T081
-- [ ] T085 [US6] Thêm `user passwd|disable|enable` vào cmd/thuantien/main.go (mật khẩu hỏi khi chạy,
+- [x] T085 [US6] Thêm `user passwd|disable|enable` vào cmd/thuantien/main.go (mật khẩu hỏi khi chạy,
   qua `auth.SetPassword`); cập nhật quickstart.md
 
 **Mốc**: đăng nhập chịu được đoán mật khẩu; chủ đổi mật khẩu, khóa tài khoản được.

@@ -60,7 +60,7 @@ func TestCreateUserVaDangNhap(t *testing.T) {
 		t.Fatalf("không có tài khoản: got %v", err)
 	}
 	if _, err := auth.CreateUser(ctx, tx, "x", "ngan", auth.RoleStaff); err == nil {
-		t.Fatal("mật khẩu dưới 8 ký tự phải bị từ chối")
+		t.Fatal("mật khẩu dưới 10 ký tự phải bị từ chối (FR-032)")
 	}
 	if _, err := auth.CreateUser(ctx, tx, "z", strings.Repeat("a", 73), auth.RoleStaff); err == nil {
 		t.Fatal("mật khẩu quá 72 byte phải bị từ chối")
@@ -78,7 +78,8 @@ func TestPhien(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	token, err := auth.NewSession(ctx, tx, u.ID, time.Hour)
+	now := time.Now()
+	token, err := auth.NewSession(ctx, tx, u.ID, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,25 +93,25 @@ func TestPhien(t *testing.T) {
 	if n != 0 {
 		t.Fatal("không được lưu token gốc")
 	}
-	got, err := auth.UserBySession(ctx, tx, token)
+	got, err := auth.UserBySession(ctx, tx, token, now)
 	if err != nil || got.ID != u.ID || got.Role != auth.RoleStaff {
 		t.Fatalf("đọc phiên: %v %+v", err, got)
 	}
-	if _, err := auth.UserBySession(ctx, tx, token+"x"); !errors.Is(err, auth.ErrNoSession) {
+	if _, err := auth.UserBySession(ctx, tx, token+"x", now); !errors.Is(err, auth.ErrNoSession) {
 		t.Fatalf("token sai: got %v", err)
 	}
 	if err := auth.DeleteSession(ctx, tx, token); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := auth.UserBySession(ctx, tx, token); !errors.Is(err, auth.ErrNoSession) {
+	if _, err := auth.UserBySession(ctx, tx, token, now); !errors.Is(err, auth.ErrNoSession) {
 		t.Fatalf("đã đăng xuất: got %v", err)
 	}
 
-	expired, err := auth.NewSession(ctx, tx, u.ID, -time.Minute)
+	expired, err := auth.NewSession(ctx, tx, u.ID, now.Add(-8*24*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := auth.UserBySession(ctx, tx, expired); !errors.Is(err, auth.ErrNoSession) {
+	if _, err := auth.UserBySession(ctx, tx, expired, now); !errors.Is(err, auth.ErrNoSession) {
 		t.Fatalf("phiên hết hạn: got %v", err)
 	}
 }

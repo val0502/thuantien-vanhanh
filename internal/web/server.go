@@ -10,8 +10,10 @@ import (
 	"html/template"
 	"io/fs"
 	"log"
+	"net"
 	"net/http"
 	"strings"
+	"time"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/db"
@@ -30,6 +32,11 @@ type Server struct {
 	DB db.Conn
 	// SecureCookie đặt cờ Secure cho cookie phiên (bật khi chạy qua HTTPS).
 	SecureCookie bool
+	// TrustProxy: chạy sau proxy (Cloud Run) thì lấy địa chỉ máy khách từ giá trị cuối của
+	// X-Forwarded-For (giá trị đầu do máy khách tự gửi, giả được).
+	TrustProxy bool
+	// Now là đồng hồ (test thay được).
+	Now func() time.Time
 
 	mux     *http.ServeMux
 	handler http.Handler
@@ -38,7 +45,7 @@ type Server struct {
 
 // New dựng máy chủ với mọi địa chỉ.
 func New(conn db.Conn) (*Server, error) {
-	s := &Server{DB: conn, mux: http.NewServeMux()}
+	s := &Server{DB: conn, mux: http.NewServeMux(), Now: time.Now}
 	if err := s.loadTemplates(); err != nil {
 		return nil, err
 	}
@@ -52,12 +59,42 @@ func New(conn db.Conn) (*Server, error) {
 	s.mux.HandleFunc("POST /logout", s.logout)
 	s.route("GET /{$}", auth.PermView, s.home)
 	s.catalogRoutes()
-	s.handler = http.NewCrossOriginProtection().Handler(s.withUser(s.mux))
+	s.route("GET /admin/login-log", auth.PermAdmin, s.loginLog)
+	s.handler = securityHeaders(http.NewCrossOriginProtection().Handler(s.withUser(s.mux)))
 	return s, nil
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.handler.ServeHTTP(w, r)
+}
+
+// securityHeaders đặt tiêu đề bảo mật cho mọi trả lời (FR-036): chặn nhúng khung, chặn đoán kiểu nội
+// dung, không gửi đường dẫn sang trang khác.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Content-Security-Policy", "frame-ancestors 'none'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "same-origin")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// clientIP là địa chỉ mạng của máy gửi yêu cầu (FR-031).
+func (s *Server) clientIP(r *http.Request) string {
+	if s.TrustProxy {
+		if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
+			parts := strings.Split(xff, ",")
+			if ip := strings.TrimSpace(parts[len(parts)-1]); ip != "" {
+				return ip
+			}
+		}
+	}
+	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		return host
+	}
+	return r.RemoteAddr
 }
 
 type ctxKey struct{}
@@ -66,7 +103,7 @@ type ctxKey struct{}
 func (s *Server) withUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if ck, err := r.Cookie(sessionCookie); err == nil {
-			if u, err := auth.UserBySession(r.Context(), s.DB, ck.Value); err == nil {
+			if u, err := auth.UserBySession(r.Context(), s.DB, ck.Value, s.Now()); err == nil {
 				r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, u))
 			}
 		}

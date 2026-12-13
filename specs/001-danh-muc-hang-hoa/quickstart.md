@@ -60,6 +60,15 @@ go run ./cmd/thuantien user add -username thungan -role staff
 go run ./cmd/thuantien serve
 ```
 
+Mật khẩu ít nhất 10 ký tự, không trùng tên, không dễ đoán (FR-032). Đổi mật khẩu, khóa, mở khóa
+(đăng xuất mọi máy của tài khoản đó, FR-034):
+
+```powershell
+go run ./cmd/thuantien user passwd -username thungan
+go run ./cmd/thuantien user disable -username thungan
+go run ./cmd/thuantien user enable -username thungan
+```
+
 Mở `http://localhost:8080`, đăng nhập `chu`:
 
 1. Hàng hóa → Nhập file → chọn `tmp/MauNhap.xlsx`. Xem trước: 2.356 thêm mới, 0 lỗi; sẽ tạo mới
@@ -80,3 +89,12 @@ Mở `http://localhost:8080`, đăng nhập `chu`:
 Test `TestSC002_DoiChieuTungTruong` so từng trường của 2.356 hàng với file KiotViet; chỉ chấp nhận
 khác biệt có trong báo cáo của công cụ. Anh Dũng mở ngẫu nhiên 20 hàng trên hai hệ thống để kiểm
 bằng mắt (SC-005).
+
+## Đăng nhập an toàn (câu chuyện 6)
+
+1. Gõ sai mật khẩu `thungan` 5 lần: lần 6 gõ đúng vẫn báo "Đăng nhập tạm khóa, thử lại sau 15 phút".
+2. Đăng nhập `chu`, mở "Nhật ký đăng nhập": thấy 5 lần sai, 1 lần bị chặn; không có mật khẩu.
+3. Đăng nhập `thungan` ở một trình duyệt, chạy `user passwd -username thungan`: bấm gì cũng về
+   trang đăng nhập.
+4. Chạy thật trên Cloud Run: đặt `COOKIE_SECURE=1`, `TRUST_PROXY=1`; kiểm nhật ký đăng nhập ghi đúng
+   địa chỉ máy (không phải địa chỉ của Google).

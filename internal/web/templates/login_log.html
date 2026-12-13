@@ -1,0 +1,8 @@
+{{define "content"}}
+<h1>Nhật ký đăng nhập</h1>
+<p class="note">500 lần gần nhất. Tên đăng nhập là tên đã gõ (có thể không phải tài khoản nào). Không ghi mật khẩu.</p>
+<table>
+<tr><th>Lúc</th><th>Tên đăng nhập</th><th>Địa chỉ mạng</th><th>Kết quả</th></tr>
+{{range .Data}}<tr><td>{{.At}}</td><td>{{.Username}}{{if not .Known}} <span class="note">(không có tài khoản)</span>{{end}}</td><td>{{.IP}}</td><td>{{.Result}}</td></tr>{{end}}
+</table>
+{{end}}
