@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-12
 
-**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026)
+**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026
 
 **Mã yêu cầu**: HH-01, HH-02, HH-03, HH-04, HH-06, HH-07, HH-08, HH-09 (docs/yeu-cau.md v0.4)
 
@@ -53,6 +53,13 @@ bằng script ngày 12/12/2026.
 - **Nhập file tự tạo mới** nhóm hàng, thương hiệu, đơn vị, tên thuộc tính chưa có (không bắt tạo trước,
   vì phiền). Xem trước liệt kê các tên sẽ tạo để thấy tên gõ sai; tạo nhầm thì sửa sau trên màn hình
   danh sách. Bỏ "đơn vị không có" khỏi dòng lỗi ở tiêu chí 2.6, thêm tiêu chí 2.9.
+
+## Quyết định khi làm (13/12/2026)
+
+- **Nhập file không xóa mã cũ**: mã cũ chỉ thêm qua nhập file; mã cũ của hàng không có trong file
+  vẫn giữ (FR-018: mã cũ phải tra được mãi). Bỏ mã cũ nhập nhầm làm ở màn hình sửa hàng.
+- **Bảo mật đăng nhập**: thêm câu chuyện 6 và FR-031–FR-036 (anh Dũng yêu cầu tăng bảo mật sau
+  review mã nguồn).
 
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
@@ -209,6 +216,37 @@ chuẩn hóa mã tiếp tục sau khi chuyển. Hóa đơn cũ (QT-04) dùng mã
 7. **Khi** đã xóa một hàng, **thì** mã của nó dùng lại được cho hàng mới; **khi** khôi phục hàng đã
    xóa mà mã đã có hàng khác dùng, **thì** hệ thống bắt đổi mã trước khi khôi phục.
 
+### Câu chuyện 6 - Đăng nhập an toàn (Ưu tiên: P1)
+
+Chỉ người có tài khoản vào được hệ thống; người lạ không đoán được mật khẩu; tài khoản bị khóa hoặc
+đổi mật khẩu thì các máy đang đăng nhập bằng nó bị đẩy ra.
+
+**Vì sao ưu tiên này**: hệ thống chạy trên Internet (Cloud Run), ai có đường dẫn cũng mở được trang
+đăng nhập. Danh mục chưa có giá vốn nhưng các đặc tả sau có (constitution X).
+
+**Kiểm độc lập**: gửi thẳng yêu cầu đăng nhập sai nhiều lần, đổi mật khẩu, khóa tài khoản; kiểm
+phiên, nhật ký đăng nhập, tiêu đề trả về.
+
+**Tiêu chí nghiệm thu**:
+
+1. **Khi** gõ sai mật khẩu của một tài khoản 5 lần liên tiếp trong 15 phút, **thì** tài khoản đó
+   tạm khóa đăng nhập 15 phút: gõ đúng mật khẩu cũng không vào được; lời báo "Đăng nhập tạm khóa,
+   thử lại sau 15 phút" giống nhau dù tên đăng nhập có hay không có (không lộ tên nào tồn tại).
+2. **Khi** một địa chỉ mạng gõ sai 20 lần trong 15 phút (dù thử nhiều tên khác nhau), **thì** địa
+   chỉ đó tạm không đăng nhập được 15 phút; máy ở địa chỉ khác vẫn đăng nhập bình thường.
+3. **Khi** đăng nhập đúng, **thì** đếm lần sai của tài khoản về 0, và hệ thống cấp phiên mới (mã phiên
+   cũ trong trình duyệt, nếu có, không dùng được nữa).
+4. **Khi** chủ đổi mật khẩu một tài khoản hoặc khóa tài khoản đó, **thì** mọi phiên đang mở của tài
+   khoản đó hết hiệu lực ngay (lần bấm kế tiếp phải đăng nhập lại).
+5. **Khi** đặt mật khẩu ngắn hơn 10 ký tự, trùng tên đăng nhập, hoặc nằm trong danh sách mật khẩu hay
+   bị đoán (vd `12345678`, `password`, `thuantien`), **thì** hệ thống từ chối và nói lý do.
+6. **Khi** đăng nhập thành công, sai, hoặc bị chặn vì khóa tạm, **thì** nhật ký đăng nhập ghi: tên
+   đăng nhập đã gõ, lúc nào, địa chỉ mạng, kết quả. Không ghi mật khẩu. Chủ xem được nhật ký này.
+7. **Khi** để trình duyệt không thao tác quá 12 giờ, hoặc quá 7 ngày kể từ lúc đăng nhập dù vẫn
+   dùng, **thì** phiên hết hạn và phải đăng nhập lại.
+8. **Khi** trang khác (không phải hệ thống) nhúng trang của hệ thống vào khung, hoặc gửi biểu mẫu
+   giả sang hệ thống, **thì** trình duyệt không hiện và máy chủ từ chối.
+
 ---
 
 ### Trường hợp biên
@@ -323,6 +361,25 @@ chuẩn hóa mã tiếp tục sau khi chuyển. Hóa đơn cũ (QT-04) dùng mã
   này không có giá, giá vốn).
 - **FR-029**: Mọi thay đổi danh mục MUST ghi nhật ký: ai, lúc nào, hàng nào, trường nào, giá trị cũ,
   giá trị mới (constitution IV).
+
+**Bảo mật đăng nhập (PN-07, constitution X)**
+
+- **FR-031**: Đăng nhập sai MUST bị giới hạn: 5 lần sai liên tiếp / 15 phút cho một tên đăng nhập,
+  20 lần sai / 15 phút cho một địa chỉ mạng; vượt thì chặn 15 phút. Đếm lưu ở cơ sở dữ liệu (không
+  mất khi khởi động lại máy chủ, đúng khi chạy nhiều máy chủ). Lời báo không lộ tên đăng nhập có tồn
+  tại hay không.
+- **FR-032**: Mật khẩu MUST dài ít nhất 10 ký tự, không trùng tên đăng nhập, không thuộc danh sách
+  mật khẩu hay bị đoán; lưu băm bcrypt, không bao giờ lưu hoặc ghi log mật khẩu.
+- **FR-033**: Đăng nhập thành công MUST cấp phiên mới. Phiên hết hạn sau 12 giờ không thao tác hoặc
+  7 ngày kể từ lúc đăng nhập. Đăng xuất, đổi mật khẩu, khóa tài khoản MUST hủy phiên ở máy chủ (đổi
+  mật khẩu, khóa tài khoản: hủy mọi phiên của tài khoản đó).
+- **FR-034**: Đặc tả này cho chủ đổi mật khẩu, khóa, mở khóa tài khoản bằng lệnh quản trị
+  (`thuantien user passwd|disable|enable`); màn hình quản lý tài khoản để đặc tả #2.
+- **FR-035**: Hệ thống MUST ghi nhật ký đăng nhập (tiêu chí 6.6), chỉ thêm không sửa, và cho chủ xem
+  ở trang "Nhật ký đăng nhập".
+- **FR-036**: Mọi trang MUST gửi tiêu đề chặn nhúng khung, chặn đoán kiểu nội dung, hạn chế gửi
+  đường dẫn sang trang khác; cookie phiên HttpOnly, SameSite, Secure khi chạy HTTPS; biểu mẫu ghi dữ
+  liệu từ trang khác bị từ chối.
 
 **Thiết lập (constitution XIII)**
 
