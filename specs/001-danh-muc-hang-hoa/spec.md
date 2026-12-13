@@ -92,7 +92,8 @@ làm được. Làm sạch ở bước chuyển thì hệ thống không phải 
 3. **Khi** chạy công cụ, **thì** `GACH-8080-XO-VIEN` thành đơn vị "viên" của `GACH-8080-XO` (Gạch
    men 80x80 bán xô, đơn vị cơ bản m2) với quy đổi 1 viên = 0,64 m2.
 4. **Khi** chạy công cụ, **thì** combo `TON-HS-SV-4D` (Tôn lạnh Hoa Sen AZ100, 0.40mm, 9 sóng vuông,
-   đơn vị m) thành hàng chế biến có nguyên liệu `TON-HS-PHANG-4D`, 1 m nguyên liệu cho 1 m.
+   đơn vị m, gộp thành mét) thành hàng chế biến có nguyên liệu `TON-HS-PHANG-4D`, 1 mét nguyên liệu
+   cho 1 mét.
 5. **Khi** chạy công cụ, **thì** đơn vị viết khác hoa thường được gộp ("cây"/"Cây" là một): 31 cách
    viết còn 23 đơn vị. Báo cáo liệt kê các đơn vị và số hàng dùng mỗi đơn vị để chủ gộp thêm (vd
    "m" vào "mét") bằng bảng sửa tay; với bảng sửa tay trong repo còn 22 đơn vị.
