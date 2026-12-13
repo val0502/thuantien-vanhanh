@@ -180,7 +180,31 @@ Sổ đăng ký mọi mã dùng để tra một hàng.
 
 ### `sessions`
 
-`token_hash` (khóa chính, lưu băm của token, không lưu token), `user_id`, `expires_at`.
+`token_hash` (khóa chính, lưu băm của token, không lưu token), `user_id`, `expires_at`,
+`created_at`, `last_seen_at` (migration 00006, câu chuyện 6).
+
+- Còn hiệu lực khi `last_seen_at > now() - 12 giờ` và `created_at > now() - 7 ngày` (FR-033).
+  `expires_at` = `created_at` + 7 ngày. `last_seen_at` cập nhật khi đã cũ hơn 1 phút (không ghi mỗi
+  lần bấm).
+- Đổi mật khẩu, khóa tài khoản: xóa mọi phiên của tài khoản đó (tiêu chí 6.4).
+
+### `login_events` (FR-031, FR-035)
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL | |
+| `at` | TIMESTAMPTZ | |
+| `username` | TEXT | Tên đã gõ, viết thường (có thể không phải tài khoản nào) |
+| `user_id` | BIGINT NULL → users | Có khi tên đăng nhập đúng một tài khoản |
+| `ip` | TEXT | Địa chỉ mạng của máy gõ |
+| `result` | TEXT | `ok`, `bad_password` (sai mật khẩu, tên không có, tài khoản đã khóa), `locked_user`, `locked_ip` |
+
+- Chỉ thêm (trigger chặn UPDATE, DELETE, TRUNCATE như `audit_log`). Chỉ mục (`username`, `at`),
+  (`ip`, `at`).
+- Khóa tạm tính từ bảng này, không có cột trạng thái riêng: tên đăng nhập bị khóa tới (lần sai thứ 5
+  trong chuỗi sai liên tiếp, các lần cách nhau không quá 15 phút tính từ lần đầu) + 15 phút. Địa chỉ
+  mạng tương tự với 20 lần sai. Lần bị chặn (`locked_*`) không tính là lần sai, nên khóa không kéo
+  dài mãi.
 
 ## Nhật ký và nhập file
 

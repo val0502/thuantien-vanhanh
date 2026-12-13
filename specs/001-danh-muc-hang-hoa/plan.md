@@ -4,7 +4,7 @@
 
 **Mã yêu cầu**: HH-01, HH-02, HH-03, HH-04, HH-06, HH-07, HH-08, HH-09 | **Bản**: 0.1.0
 
-**Trạng thái**: Đã duyệt (anh Dũng, 13/12/2026)
+**Trạng thái**: Đã duyệt (anh Dũng, 13/12/2026); phần câu chuyện 6 duyệt 13/12/2026
 
 ## Tóm tắt
 
@@ -83,6 +83,26 @@ Anh Dũng chốt 13/12/2026 (đã ghi vào spec.md, mục "Quyết định khi d
 6. **Nhập file tự tạo mới** nhóm hàng, thương hiệu, đơn vị, tên thuộc tính chưa có; xem trước liệt kê
    các tên sẽ tạo để bắt tên gõ sai; sửa sau trên màn hình danh sách. Đặc tả đổi tiêu chí 2.6, thêm
    tiêu chí 2.9. Mẫu nhập còn 2 trang (`HangHoa`, `DonViQuyDoi`).
+
+## Bổ sung 13/12/2026: câu chuyện 6, đăng nhập an toàn
+
+- **Không thêm thư viện.** Băm mật khẩu vẫn bcrypt (`golang.org/x/crypto`, đã có); đếm lần sai từ
+  bảng `login_events` (data-model.md), không dùng bộ đếm trong bộ nhớ vì Cloud Run có thể chạy nhiều
+  máy và khởi động lại.
+- `auth.Login(ctx, c, username, password, ip, now)` là đường đăng nhập duy nhất: kiểm khóa tạm, kiểm
+  mật khẩu, ghi `login_events`, tạo phiên. `now` truyền vào để test khóa 15 phút, phiên 12 giờ / 7
+  ngày không phải chờ.
+- Danh sách mật khẩu hay bị đoán: file chữ nhúng vào chương trình (`internal/auth/common_passwords.txt`,
+  vài trăm mật khẩu phổ biến + từ của cửa hàng như `thuantien`, `chauphu`).
+- Địa chỉ mạng: `r.RemoteAddr`; khi `TRUST_PROXY=1` (chạy sau Cloud Run) lấy giá trị **cuối** của
+  `X-Forwarded-For` (giá trị đầu do máy khách tự gửi, giả được). Kiểm lại cách Cloud Run ghi tiêu đề
+  này khi triển khai staging.
+- Tiêu đề bảo mật đặt ở một middleware trong `web`: `X-Frame-Options: DENY`,
+  `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: same-origin`. Chống biểu mẫu giả: `http.CrossOriginProtection` (đã có).
+- Lệnh `thuantien user passwd|disable|enable -username U` gọi `auth.SetPassword`, `auth.SetActive`
+  (cả hai xóa phiên). Trang `/admin/login-log` cần quyền quản trị (chỉ chủ).
+- Migration mới `00006_login_security.sql` (không sửa 00002).
 
 ## Cấu trúc
 

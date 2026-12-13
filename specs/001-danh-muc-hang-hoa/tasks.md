@@ -262,6 +262,49 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 
 ---
 
+## Phase 4b: Câu chuyện 6 - Đăng nhập an toàn (P1)
+
+**Mục tiêu**: khóa tạm khi đoán mật khẩu, mật khẩu đủ mạnh, phiên hết hạn và bị hủy đúng lúc, nhật ký
+đăng nhập, tiêu đề bảo mật (spec.md câu chuyện 6, FR-031–FR-036; plan.md "Bổ sung 13/12/2026").
+
+**Kiểm độc lập**: gửi thẳng yêu cầu đăng nhập qua `httptest`; thời gian truyền vào, không chờ thật.
+
+### Test câu chuyện 6 (viết trước, thấy đỏ)
+
+- [ ] T077 [US6] Viết migration internal/db/migrations/00006_login_security.sql (data-model.md
+  `sessions.created_at`, `sessions.last_seen_at`, `login_events`) cùng test trong
+  internal/db/migrations_test.go: `login_events` không sửa, xóa, truncate được
+- [ ] T078 [P] [US6] Viết test internal/auth/password_test.go `TestUS6_AC5_MatKhauManh` (dưới 10 ký
+  tự, trùng tên đăng nhập không phân biệt hoa thường, mật khẩu trong danh sách đều bị từ chối, có lý
+  do). Sửa test cũ của `CreateUser` từ 8 lên 10 ký tự theo FR-032 (đặc tả đổi, không phải sửa test
+  cho qua)
+- [ ] T079 [P] [US6] Viết test internal/auth/login_test.go: `TestUS6_AC1_Khoa5LanSai` (lần 6 gõ đúng
+  vẫn bị chặn; sau 15 phút vào được; tên không có cũng cùng lời báo), `TestUS6_AC2_KhoaDiaChi20Lan`
+  (20 tên khác nhau từ một địa chỉ; địa chỉ khác vẫn vào), `TestUS6_AC3_DungThiDemVe0`,
+  `TestUS6_AC6_NhatKyDangNhap` (đủ 4 kết quả, không có mật khẩu)
+- [ ] T080 [P] [US6] Viết test internal/auth/sessions_test.go: `TestUS6_AC7_PhienHetHan` (12 giờ
+  không thao tác; 7 ngày dù vẫn dùng), `TestUS6_AC4_DoiMatKhauKhoaTaiKhoanHuyPhien`
+- [ ] T081 [P] [US6] Viết test internal/web/login_security_test.go: khóa tạm qua HTTP (lời báo giống
+  nhau), đăng nhập lại thì cookie cũ hết dùng (tiêu chí 6.3), `/admin/login-log` chỉ chủ xem,
+  `TestUS6_AC8_TieuDeVaBieuMauGia` (đủ 4 tiêu đề trên mọi trang; POST có `Origin` khác bị 403);
+  địa chỉ lấy từ `X-Forwarded-For` chỉ khi `TRUST_PROXY=1`
+
+### Làm câu chuyện 6
+
+- [ ] T082 [US6] Làm internal/auth/password.go (+ common_passwords.txt nhúng) cho xanh T078
+- [ ] T083 [US6] Làm internal/auth/login.go (`Login`, đếm từ `login_events`), sửa
+  internal/auth/sessions.go (hạn 12 giờ / 7 ngày, `last_seen_at`), `SetPassword`, `SetActive` trong
+  internal/auth/users.go cho xanh T079, T080
+- [ ] T084 [US6] Sửa internal/web/login.go dùng `auth.Login`; middleware tiêu đề trong
+  internal/web/server.go; internal/web/admin.go + templates/login_log.html (`/admin/login-log`) cho
+  xanh T081
+- [ ] T085 [US6] Thêm `user passwd|disable|enable` vào cmd/thuantien/main.go (mật khẩu hỏi khi chạy,
+  qua `auth.SetPassword`); cập nhật quickstart.md
+
+**Mốc**: đăng nhập chịu được đoán mật khẩu; chủ đổi mật khẩu, khóa tài khoản được.
+
+---
+
 ## Phase 5: Câu chuyện 3 - Xem và tìm hàng (P1) 🎯 MVP
 
 **Mục tiêu**: danh sách, tìm không dấu, lọc, trang chi tiết.
@@ -419,6 +462,7 @@ chủ.
 - Câu chuyện 3 (Phase 5) cần `testkit.LoadSample` (T050) để test trên dữ liệu thật.
 - Câu chuyện 4, 5 cần câu chuyện 3 (trang chi tiết là nơi đặt nút sửa, ngừng, xóa) và `LoadSample`.
   Câu chuyện 4 và 5 độc lập với nhau, trừ T058 (test quyền) chỉ xanh hẳn sau T070.
+- Câu chuyện 6 (Phase 4b) chỉ cần Phase 2; làm sau Phase 4, trước Phase 5.
 - Phase 8 sau mọi câu chuyện.
 
 ### Trong một phase
@@ -433,7 +477,7 @@ chủ.
 T001–T005 → T006–T011 (song song) ─┐
            → T012–T018 → T019–T020 ─┼→ T021–T025 → T026–T028
                                      │
-T026–T028 → Phase 3 (US2) → Phase 4 (US1, T050) → Phase 5 (US3) → Phase 6 (US4) ┐
+T026–T028 → Phase 3 (US2) → Phase 4 (US1, T050) → Phase 4b (US6) → Phase 5 (US3) → Phase 6 (US4) ┐
                                                                   → Phase 7 (US5) ┴→ Phase 8
 ```
 
@@ -443,6 +487,7 @@ T026–T028 → Phase 3 (US2) → Phase 4 (US1, T050) → Phase 5 (US3) → Phas
 - Phase 2: T006, T008, T010 cùng lúc (không cần cơ sở dữ liệu); T019, T021, T026 cùng lúc sau T018.
 - Câu chuyện 2: T029, T030, T032 cùng lúc; rồi T033–T035 (cùng gói, làm lần lượt).
 - Câu chuyện 1: T040, T041, T043 cùng lúc.
+- Câu chuyện 6: T078, T079, T080, T081 cùng lúc sau T077.
 - Câu chuyện 3: T051, T052, T053 cùng lúc.
 - Câu chuyện 4: T057, T058, T059 cùng lúc.
 - Câu chuyện 5: T065, T066 cùng lúc. Phase 6 và Phase 7 chạy song song được nếu có hai người.
@@ -468,7 +513,7 @@ Phase 1–5: chuyển từ KiotViet, nhập, xuất, xem, tìm. Đủ để anh 
 
 1. Phase 1–2: nền.
 2. Phase 3: nhập, xuất theo mẫu (thử bằng file nhỏ).
-3. Phase 4: công cụ chuyển đổi; nhập được cả danh mục thật.
+3. Phase 4: công cụ chuyển đổi; nhập được cả danh mục thật. Phase 4b: đăng nhập an toàn.
 4. Phase 5: xem, tìm. **Mốc kiểm của anh Dũng.**
 5. Phase 6: thêm, sửa.
 6. Phase 7: ngừng, xóa, đổi mã.
@@ -476,8 +521,8 @@ Phase 1–5: chuyển từ KiotViet, nhập, xuất, xem, tìm. Đủ để anh 
 
 ## Ghi chú
 
-- 37 tiêu chí nghiệm thu đều có test: câu chuyện 1 (8) ở T040, T042; câu chuyện 2 (9) ở T031, T050;
-  câu chuyện 3 (5) ở T051; câu chuyện 4 (8) ở T006, T057, T058; câu chuyện 5 (7) ở T065.
+- 45 tiêu chí nghiệm thu đều có test: câu chuyện 1 (8) ở T040, T042; câu chuyện 2 (9) ở T031, T050;
+  câu chuyện 3 (5) ở T051; câu chuyện 4 (8) ở T006, T057, T058; câu chuyện 5 (7) ở T065; câu chuyện 6 (8) ở T078–T081.
 - SC-002, SC-003, SC-004 có test (T071, T052, T072); SC-001 đo tay (T074); SC-005 anh Dũng kiểm
   (T076).
 - Test sai so với đặc tả thì báo anh Dũng, không sửa test cho qua (CLAUDE.md).
