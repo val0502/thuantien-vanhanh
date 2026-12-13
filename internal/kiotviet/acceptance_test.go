@@ -300,3 +300,25 @@ func hashFile(t *testing.T, path string) string {
 	}
 	return sha(b)
 }
+
+// Hàng gốc mà "Mã HH Liên quan" trỏ tới cũng thuộc nhóm cùng loại (tiêu chí 3.4: 18 hàng gồm
+// SH-13X26-9 và 17 hàng trỏ về nó). File mẫu: 65 nhóm, 905 hàng.
+func TestUS1_HangGocThuocNhomCungLoai(t *testing.T) {
+	f, _ := convertSample(t)
+	if p := product(t, f, "SH-13X26-9"); p.FamilyCode != "SH-13X26-9" {
+		t.Fatalf("SH-13X26-9 phải thuộc nhóm của chính nó: %+v", p)
+	}
+	members := map[string]int{}
+	for _, p := range f.Products {
+		if p.FamilyCode != "" {
+			members[p.FamilyCode]++
+		}
+	}
+	total := 0
+	for _, n := range members {
+		total += n
+	}
+	if members["SH-13X26-9"] != 18 || len(members) != 65 || total != 905 {
+		t.Fatalf("SH-13X26-9 có %d hàng; %d nhóm, %d hàng", members["SH-13X26-9"], len(members), total)
+	}
+}

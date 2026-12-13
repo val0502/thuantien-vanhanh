@@ -110,6 +110,12 @@ func Convert(rows []Row, fixes []Fix) (*catalogfile.File, *Report) {
 			cv.product(r, families)
 		}
 	}
+	// Hàng gốc mà "Mã HH Liên quan" trỏ tới (để trống cột này) cũng thuộc nhóm cùng loại đó.
+	for fam := range families {
+		if p, ok := cv.byCode[fam]; ok && p.FamilyCode == "" {
+			p.FamilyCode = fam
+		}
+	}
 	for _, r := range rows {
 		if r.BaseCode != "" {
 			cv.unit(r)
