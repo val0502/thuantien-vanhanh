@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -36,6 +37,11 @@ func Pool(t testing.TB) *pgxpool.Pool {
 			return
 		}
 		ctx := context.Background()
+		// Mỗi gói test một schema riêng: các gói chạy song song không khóa chéo nhau.
+		url, poolErr = packageSchema(ctx, url)
+		if poolErr != nil {
+			return
+		}
 		if poolErr = db.Migrate(ctx, url); poolErr != nil {
 			return
 		}
@@ -45,6 +51,33 @@ func Pool(t testing.TB) *pgxpool.Pool {
 		t.Fatalf("cơ sở dữ liệu test: %v", poolErr)
 	}
 	return pool
+}
+
+// packageSchema tạo (nếu chưa có) schema t_<tên thư mục gói> và trả url đặt search_path vào đó.
+func packageSchema(ctx context.Context, url string) (string, error) {
+	wd, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	name := "t_" + strings.Map(func(r rune) rune {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			return r
+		}
+		return '_'
+	}, strings.ToLower(filepath.Base(wd)))
+	conn, err := pgx.Connect(ctx, url)
+	if err != nil {
+		return "", err
+	}
+	defer conn.Close(ctx)
+	if _, err := conn.Exec(ctx, `CREATE SCHEMA IF NOT EXISTS `+name); err != nil {
+		return "", err
+	}
+	sep := "?"
+	if strings.Contains(url, "?") {
+		sep = "&"
+	}
+	return url + sep + "search_path=" + name, nil
 }
 
 type testErr string

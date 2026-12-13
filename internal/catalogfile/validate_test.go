@@ -128,6 +128,13 @@ func TestValidate_NhomCungLoai(t *testing.T) {
 	}
 }
 
+func TestValidate_MaVachTrungTrongFile(t *testing.T) {
+	a, b := ok("A"), ok("B")
+	a.Barcode, b.Barcode = "0893000000012", "0893000000012"
+	res := Validate(&File{Products: []ProductRow{a, b}})
+	expectErr(t, res.Errors, "B", "mã vạch 0893000000012 trùng")
+}
+
 func TestValidate_FileDung(t *testing.T) {
 	res := Validate(sample())
 	if len(res.Errors) != 0 {

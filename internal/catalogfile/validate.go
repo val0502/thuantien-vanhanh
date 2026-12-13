@@ -55,6 +55,18 @@ func Validate(f *File) *Result {
 			owner[p.Code] = p.Code
 		}
 	}
+	// barcodeOwner: mã vạch → mã hàng sở hữu (mã vạch của hàng và của đơn vị quy đổi).
+	barcodeOwner := map[string]string{}
+	claimBarcode := func(sheet string, row int, bc, by string) {
+		if bc == "" {
+			return
+		}
+		if o, ok := barcodeOwner[bc]; ok {
+			r.add(sheet, row, by, "mã vạch %s trùng với mã vạch của hàng %s trong file", bc, o)
+			return
+		}
+		barcodeOwner[bc] = by
+	}
 
 	for _, p := range f.Products {
 		row := p.Row
@@ -77,6 +89,7 @@ func Validate(f *File) *Result {
 		for _, oc := range p.OldCodes {
 			claim(SheetProducts, row, oc, p.Code)
 		}
+		claimBarcode(SheetProducts, row, p.Barcode, p.Code)
 		switch {
 		case p.MaterialCode == "" && p.MaterialQty != nil:
 			r.add(SheetProducts, row, p.Code, "có số lượng nguyên liệu nhưng không có nguyên liệu")
@@ -126,6 +139,7 @@ func Validate(f *File) *Result {
 		for _, oc := range u.OldCodes {
 			claim(SheetUnits, row, oc, u.ProductCode)
 		}
+		claimBarcode(SheetUnits, row, u.Barcode, u.ProductCode)
 	}
 
 	validateFamilies(f, r)
