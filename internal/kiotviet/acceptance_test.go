@@ -102,7 +102,8 @@ func TestUS1_AC2_SatHop6m(t *testing.T) {
 		t.Fatalf("SH-2X4-12 = %+v", p)
 	}
 	us := unitsOf(f, "SH-2X4-12")
-	if len(us) != 1 || us[0].Unit != "m" || us[0].BigUnit != "cây" || !eq(us[0].N, "6") ||
+	// Luật tự động ra "m"; bảng sửa tay gộp "m" vào "mét" (quyết định 13/12/2026).
+	if len(us) != 1 || us[0].Unit != "mét" || us[0].BigUnit != "cây" || !eq(us[0].N, "6") ||
 		len(us[0].OldCodes) != 1 || us[0].OldCodes[0] != "SH-2X4-12-MET" {
 		t.Fatalf("đơn vị của SH-2X4-12 = %+v", us)
 	}
@@ -110,7 +111,7 @@ func TestUS1_AC2_SatHop6m(t *testing.T) {
 	for _, c := range rep.Conversions {
 		if c.How == HowRule6000 {
 			n++
-			if c.Unit != "m" || c.KiotViet != "0.167" || c.Sentence != "1 "+product(t, f, c.Code).BaseUnit+" = 6 m" {
+			if c.Unit != "mét" || c.KiotViet != "0.167" || c.Sentence != "1 "+product(t, f, c.Code).BaseUnit+" = 6 mét" {
 				t.Errorf("quy đổi luật 6000mm: %+v", c)
 			}
 		}
@@ -137,13 +138,13 @@ func TestUS1_AC3_GachVien(t *testing.T) {
 func TestUS1_AC4_ComboThanhCheBien(t *testing.T) {
 	f, _ := convertSample(t)
 	p := product(t, f, "TON-HS-SV-4D")
-	if p.MaterialCode != "TON-HS-PHANG-4D" || !eq(p.MaterialQty, "1") || p.BaseUnit != "m" || p.WeightKg != nil {
+	if p.MaterialCode != "TON-HS-PHANG-4D" || !eq(p.MaterialQty, "1") || p.BaseUnit != "mét" || p.WeightKg != nil {
 		t.Fatalf("TON-HS-SV-4D = %+v", p)
 	}
 }
 
-// Tiêu chí 1.5 nói về luật tự động: 31 cách viết còn 23 đơn vị. Bảng sửa tay trong repo đổi "cây"
-// của QUE-HAN-CAY thành "que" (đơn vị chưa có), nên chạy kèm bảng sửa tay ra 24.
+// Tiêu chí 1.5: luật tự động cho 31 cách viết còn 23 đơn vị; bảng sửa tay trong repo gộp "m" vào
+// "mét" nên còn 22.
 func TestUS1_AC5_Gop23DonVi(t *testing.T) {
 	_, rep := Convert(readSample(t), nil)
 	if len(rep.Units) != 23 {
@@ -164,7 +165,7 @@ func TestUS1_AC5_Gop23DonVi(t *testing.T) {
 	for _, u := range rep.Units {
 		names[u.Name] = true
 	}
-	if len(rep.Units) != 24 || !names["que"] || names["Cây"] {
+	if len(rep.Units) != 22 || !names["mét"] || names["m"] || names["que"] {
 		t.Errorf("kèm bảng sửa tay: %d đơn vị %v", len(rep.Units), names)
 	}
 	for _, p := range f.Products {
@@ -180,7 +181,7 @@ func TestUS1_AC6_QueHan140(t *testing.T) {
 		t.Fatalf("QUE-HAN = %+v", p)
 	}
 	us := unitsOf(f, "QUE-HAN")
-	if len(us) != 1 || us[0].Unit != "que" || us[0].BigUnit != "hộp" || !eq(us[0].N, "140") || us[0].OldCodes[0] != "QUE-HAN-CAY" {
+	if len(us) != 1 || us[0].Unit != "cây" || us[0].BigUnit != "hộp" || !eq(us[0].N, "140") || us[0].OldCodes[0] != "QUE-HAN-CAY" {
 		t.Fatalf("đơn vị của QUE-HAN = %+v", us)
 	}
 	for _, fx := range rep.Fixes {
@@ -194,7 +195,7 @@ func TestUS1_AC6_QueHan140(t *testing.T) {
 			c = &rep.Conversions[i]
 		}
 	}
-	if c == nil || c.How != HowFix || c.KiotViet != "0.007" || c.Sentence != "1 hộp = 140 que" {
+	if c == nil || c.How != HowFix || c.KiotViet != "0.007" || c.Sentence != "1 hộp = 140 cây" {
 		t.Fatalf("QuyDoi của QUE-HAN = %+v", c)
 	}
 }

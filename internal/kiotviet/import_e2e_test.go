@@ -33,8 +33,9 @@ func TestUS2_AC1_AC2_AC9_NhapFileMau(t *testing.T) {
 	}
 	nn := pv.NewNames
 	t.Logf("tạo mới: %d nhóm, %d thương hiệu, %d đơn vị, %d thuộc tính", len(nn.Categories), len(nn.Brands), len(nn.Units), len(nn.Attributes))
-	if len(nn.Brands) != 29 || len(nn.Attributes) != 23 {
-		t.Errorf("tiêu chí 2.9: %d thương hiệu, %d thuộc tính; muốn 29, 23", len(nn.Brands), len(nn.Attributes))
+	if len(nn.Categories) != 121 || len(nn.Brands) != 29 || len(nn.Units) != 22 || len(nn.Attributes) != 23 {
+		t.Errorf("tiêu chí 2.9: %d nhóm, %d thương hiệu, %d đơn vị, %d thuộc tính; muốn 121, 29, 22, 23",
+			len(nn.Categories), len(nn.Brands), len(nn.Units), len(nn.Attributes))
 	}
 	t0 := time.Now()
 	res, err := catalogfile.Confirm(ctx, tx, op, id, catalog.ImportOptions{})
@@ -60,7 +61,7 @@ func TestUS2_AC1_AC2_AC9_NhapFileMau(t *testing.T) {
 	}
 	if p.Name != "Sắt hộp chữ nhật mạ kẽm Cường Phát" || p.CategoryPath != "SẮT THÉP>>SẮT HỘP" || p.Brand != "DST Cường Phát Sài Gòn" ||
 		attrs["KÍCH THƯỚC"] != "20x40mm" || attrs["ĐỘ DÀY"] != "1.2mm" || attrs["CHIỀU DÀI"] != "6000mm" || p.BaseUnit != "cây" ||
-		p.WeightKg == nil || p.WeightKg.Cmp(units.MustDecimal("5.94")) != 0 || len(p.Units) != 1 || p.Units[0].Sentence(p.BaseUnit) != "1 cây = 6 m" {
+		p.WeightKg == nil || p.WeightKg.Cmp(units.MustDecimal("5.94")) != 0 || len(p.Units) != 1 || p.Units[0].Sentence(p.BaseUnit) != "1 cây = 6 mét" {
 		t.Fatalf("tiêu chí 2.2: SH-2X4-12 = %+v", p)
 	}
 	// Tiêu chí 2.3 trên dữ liệu thật: xuất rồi nhập lại thì 0 thêm, 0 sửa.

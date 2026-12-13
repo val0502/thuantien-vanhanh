@@ -50,7 +50,7 @@ câu chuyện 1 (T050).
   internal/web/static/style.css (ghi phiên bản htmx trong comment đầu file CSS)
 - [x] T005 [P] Tạo bảng sửa tay data/kiotviet/bang-sua-tay.csv theo contracts/cong-cu-chuyen-doi.md:
   tiêu đề `loai,ma,cu,moi,ghi_chu`; hai dòng cho `QUE-HAN-CAY` (`doi_don_vi` cây → que, `quy_doi`
-  `1 hộp = 140 que`). Không gộp `mét` vào `m` (tiêu chí 1.5 cần còn 23 đơn vị; chủ quyết sau)
+  `1 hộp = 140 que`). Đổi 13/12/2026: bảng giờ là `gop_don_vi` m → mét và `quy_doi` `1 hộp = 140 cây`
 
 ---
 
@@ -227,11 +227,11 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
   báo cáo, không dừng
 - [x] T042 [US1] Viết test nghiệm thu internal/kiotviet/acceptance_test.go trên file mẫu thật:
   `TestUS1_AC1_SoLieuTongHop` (2.356 hàng, 213 chế biến, 157 hàng có 174 đơn vị quy đổi, 100 nhóm
-  dưới 15 nhóm cấp 1, 29 thương hiệu, 122 mã vạch), `TestUS1_AC2_SatHop6m` (`SH-2X4-12`: 1 cây = 6 m,
+  dưới 15 nhóm cấp 1, 29 thương hiệu, 122 mã vạch), `TestUS1_AC2_SatHop6m` (`SH-2X4-12`: 1 cây = 6 mét sau sửa tay,
   `SH-2X4-12-MET` thành mã cũ; đủ 67 đơn vị), `TestUS1_AC3_GachVien` (1 viên = 0,64 m2),
   `TestUS1_AC4_ComboThanhCheBien` (`TON-HS-SV-4D` ← `TON-HS-PHANG-4D`, 1),
-  `TestUS1_AC5_Gop23DonVi` (31 cách viết → 23 đơn vị viết thường, báo cáo có số hàng mỗi đơn vị),
-  `TestUS1_AC6_QueHan140` (với T005: `QUE-HAN` 1 hộp = 140 que), `TestUS1_AC7_ChayLaiApLaiSuaTay`
+  `TestUS1_AC5_Gop23DonVi` (31 cách viết → 23 đơn vị viết thường, 22 sau sửa tay; báo cáo có số hàng mỗi đơn vị),
+  `TestUS1_AC6_QueHan140` (với T005: `QUE-HAN` 1 hộp = 140 cây), `TestUS1_AC7_ChayLaiApLaiSuaTay`
   (chạy hai lần ra cùng nội dung; file gốc không đổi, FR-023); mã chữ thường thành in hoa (20 mã
   hàng, 4 mã nhóm cùng loại, trang `DoiMa`); không có cột Mô tả trong kết quả
 - [x] T043 [P] [US1] Viết test cmd/kvconvert/main_test.go: mã thoát `0` (xong, kể cả có dòng lỗi),
@@ -251,12 +251,12 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 - [x] T048 [US1] Làm internal/kiotviet/report.go: 7 trang `TongHop`, `QuyDoi`, `DonVi`, `DoiMa`,
   `NghiHangDat`, `SuaTay`, `Loi`; ghi file kết quả qua `catalogfile.Write`; cho xanh T042
 - [x] T049 [US1] Làm cmd/kvconvert/main.go (`-in`, `-fixes`, `-out`, `-report`) cho xanh T043
-- [ ] T050 [US1] Viết test và làm internal/testkit/sample.go (chạy công cụ trên file mẫu rồi nhập vào
+- [x] T050 [US1] Viết test và làm internal/testkit/sample.go (chạy công cụ trên file mẫu rồi nhập vào
   cơ sở dữ liệu test, dùng lại cho câu chuyện 3–5) cùng test internal/kiotviet/import_e2e_test.go:
   `TestUS2_AC1_NhapFileMau2356Hang`, `TestUS2_AC2_SatHopSauKhiNhap` (đủ các trường của `SH-2X4-12`
-  trong tiêu chí 2.2), `TestUS2_AC9_XemTruocTaoMoi100Nhom` (100 nhóm, 29 thương hiệu, 23 đơn vị, 23
-  thuộc tính). Phải đếm lại trên file mẫu: nếu 100 nhóm không gồm 15 nhóm cấp 1 thì báo anh Dũng sửa
-  đặc tả, không sửa test
+  trong tiêu chí 2.2), `TestUS2_AC9_XemTruocTaoMoi100Nhom` (121 nhóm, 29 thương hiệu, 22 đơn vị, 23
+  thuộc tính; đặc tả sửa 13/12/2026 sau khi đếm lại). Làm thành một test
+  `TestUS2_AC1_AC2_AC9_NhapFileMau`
 
 **Mốc**: từ file KiotViet tới danh mục trong hệ thống chạy được.
 
