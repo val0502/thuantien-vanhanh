@@ -86,26 +86,66 @@ func TestUS6_AC8_TieuDeVaBieuMauGia(t *testing.T) {
 func TestUS6_DiaChiMang(t *testing.T) {
 	s, _, _ := newTestServer(t)
 	c := &client{t: t, srv: s}
-	// Không tin proxy: kẻ gian đổi X-Forwarded-For mỗi lần cũng không né được khóa theo địa chỉ.
-	for i := 0; i < 20; i++ {
-		postLogin(c, "ten"+string(rune('a'+i)), "sai-mat-khau", "X-Forwarded-For", "1.2.3."+string(rune('0'+i%10)))
+	// Không tin proxy: kẻ gian đổi X-Forwarded-For mỗi lần cũng không né được khóa tên + địa chỉ.
+	for i := 0; i < 5; i++ {
+		postLogin(c, "thungan", "sai-mat-khau", "X-Forwarded-For", "1.2.3."+string(rune('0'+i)))
 	}
-	if code := postLogin(c, "chu", "mat-khau-chu-1"); code != http.StatusTooManyRequests {
+	if code := postLogin(c, "thungan", "mat-khau-tn-1"); code != http.StatusTooManyRequests {
 		t.Fatalf("không tin proxy: địa chỉ thật phải bị chặn, got %d", code)
 	}
 }
 
+// Tiêu chí 6.2 qua HTTP sau proxy: cùng tên, địa chỉ khác vẫn vào; tên khác cùng địa chỉ vẫn vào.
 func TestUS6_DiaChiMangSauProxy(t *testing.T) {
 	s2, _, _ := newTestServer(t)
 	s2.TrustProxy = true
 	c2 := &client{t: t, srv: s2}
-	for i := 0; i < 20; i++ {
-		postLogin(c2, "ten"+string(rune('a'+i)), "sai-mat-khau", "X-Forwarded-For", "9.9.9.9, 203.0.113.7")
+	for i := 0; i < 5; i++ {
+		postLogin(c2, "thungan", "sai-mat-khau", "X-Forwarded-For", "9.9.9.9, 203.0.113.7")
 	}
-	if code := postLogin(c2, "chu", "mat-khau-chu-1", "X-Forwarded-For", "9.9.9.9, 198.51.100.1"); code != http.StatusSeeOther {
-		t.Fatalf("tin proxy, máy khác (giá trị cuối khác): %d", code)
+	if code := postLogin(c2, "thungan", "mat-khau-tn-1", "X-Forwarded-For", "8.8.8.8, 203.0.113.7"); code != http.StatusTooManyRequests {
+		t.Fatalf("cùng tên, cùng giá trị cuối: %d", code)
 	}
-	if code := postLogin(c2, "chu", "mat-khau-chu-1", "X-Forwarded-For", "8.8.8.8, 203.0.113.7"); code != http.StatusTooManyRequests {
-		t.Fatalf("tin proxy, cùng giá trị cuối: %d", code)
+	if code := postLogin(c2, "chu", "mat-khau-chu-1", "X-Forwarded-For", "8.8.8.8, 203.0.113.7"); code != http.StatusSeeOther {
+		t.Fatalf("tên khác, cùng địa chỉ: %d", code)
+	}
+	if code := postLogin(&client{t: t, srv: s2}, "thungan", "mat-khau-tn-1", "X-Forwarded-For", "9.9.9.9, 198.51.100.1"); code != http.StatusSeeOther {
+		t.Fatalf("cùng tên, địa chỉ khác: %d", code)
+	}
+}
+
+// Tiêu chí 6.9, 6.10, 6.11 qua HTTP: đăng nhập đúng cấp cookie máy; khi tài khoản bị dò từ nhiều địa
+// chỉ, máy có cookie đó vẫn vào, máy lạ bị chặn và nhật ký ghi rõ.
+func TestUS6_AC9_MayQuenQuaWeb(t *testing.T) {
+	s, owner, _ := newTestServer(t)
+	s.TrustProxy = true
+	quay := &client{t: t, srv: s}
+	if code := postLogin(quay, "thungan", "mat-khau-tn-1", "X-Forwarded-For", "10.0.0.1"); code != http.StatusSeeOther {
+		t.Fatalf("đăng nhập ở quầy: %d", code)
+	}
+	d := quay.device
+	if d == nil || !d.HttpOnly || d.MaxAge < 364*24*3600 || len(d.Value) < 40 {
+		t.Fatalf("cookie máy: %+v", d)
+	}
+	for i := 0; i < 10; i++ {
+		postLogin(&client{t: t, srv: s}, "thungan", "sai-mat-khau", "X-Forwarded-For", "198.51.100."+string(rune('0'+i)))
+	}
+	la := &client{t: t, srv: s}
+	if code := postLogin(la, "thungan", "mat-khau-tn-1", "X-Forwarded-For", "192.0.2.50"); code != http.StatusTooManyRequests {
+		t.Fatalf("máy lạ: %d", code)
+	}
+	if la.device == nil || la.device.Value == d.Value {
+		t.Fatal("máy lạ cũng được cấp mã máy riêng")
+	}
+	quay.cookie = nil
+	if code := postLogin(quay, "thungan", "mat-khau-tn-1", "X-Forwarded-For", "10.0.0.1"); code != http.StatusSeeOther {
+		t.Fatalf("máy quen: %d", code)
+	}
+	if quay.device.Value != d.Value {
+		t.Fatal("máy quen giữ nguyên mã máy")
+	}
+	body := owner.do("GET", "/admin/login-log", nil).Body.String()
+	if !strings.Contains(body, "Bị chặn: tài khoản đang bị dò, chỉ máy quen vào được") {
+		t.Fatalf("nhật ký thiếu dòng chặn máy lạ: %s", body)
 	}
 }

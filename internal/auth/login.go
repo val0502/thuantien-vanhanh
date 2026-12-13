@@ -2,6 +2,8 @@ package auth
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"errors"
 	"strings"
 	"time"
@@ -15,20 +17,26 @@ import (
 // hay không có.
 var ErrLocked = errors.New("Đăng nhập tạm khóa, thử lại sau 15 phút")
 
-// Giới hạn đăng nhập sai (FR-031).
+// Giới hạn đăng nhập sai (FR-031, sửa 13/12/2026).
 const (
-	UserMaxFails = 5  // lần sai liên tiếp của một tên đăng nhập
-	IPMaxFails   = 20 // lần sai của một địa chỉ mạng
+	UserMaxFails = 5 // lớp 1: lần sai liên tiếp của một cặp tên đăng nhập + địa chỉ mạng
 	FailWindow   = 15 * time.Minute
 	LockFor      = 15 * time.Minute
+
+	AccountMaxFails = 10 // lớp 2: lần sai của một tên đăng nhập, mọi địa chỉ cộng lại
+	AccountWindow   = time.Hour
+	AccountLockFor  = time.Hour // chặn máy lạ; máy quen vẫn vào
+
+	TrustedFor = 365 * 24 * time.Hour // máy quen tính từ lần đăng nhập đúng gần nhất
 )
 
 // Kết quả ghi trong login_events.
 const (
-	ResultOK          = "ok"
-	ResultBadPassword = "bad_password"
-	ResultLockedUser  = "locked_user"
-	ResultLockedIP    = "locked_ip"
+	ResultOK            = "ok"
+	ResultBadPassword   = "bad_password"
+	ResultLockedUser    = "locked_user"    // cặp tên + địa chỉ đang khóa
+	ResultLockedAccount = "locked_account" // máy lạ bị chặn vì tài khoản đang bị dò
+	ResultLockedIP      = "locked_ip"      // không dùng nữa (khóa theo địa chỉ bỏ 13/12/2026); còn trong dòng cũ
 )
 
 // maxLogged: tên đăng nhập, địa chỉ ghi vào nhật ký tối đa chừng này ký tự.
@@ -41,17 +49,38 @@ func clip(s string) string {
 	return s
 }
 
-// Login là đường đăng nhập duy nhất: kiểm khóa tạm, kiểm mật khẩu, ghi nhật ký đăng nhập, tạo phiên.
-// Trả tài khoản và token phiên. Không bao giờ ghi mật khẩu. Chạy trong một giao dịch giữ khóa theo
-// tên đăng nhập và theo địa chỉ, để nhiều yêu cầu cùng lúc không vượt giới hạn (tiêu chí 6.1).
-func Login(ctx context.Context, c db.Conn, username, password, ip string, now time.Time) (*User, string, error) {
+// Attempt là một lần đăng nhập. Device là mã máy trong cookie của trình duyệt (rỗng: không có).
+type Attempt struct {
+	Username, Password, IP, Device string
+	At                             time.Time
+}
+
+// NewDeviceID tạo mã máy mới cho trình duyệt chưa có (32 byte ngẫu nhiên).
+func NewDeviceID() (string, error) {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(b), nil
+}
+
+// ValidDeviceID: mã máy đúng dạng NewDeviceID tạo.
+func ValidDeviceID(id string) bool {
+	b, err := base64.RawURLEncoding.DecodeString(id)
+	return err == nil && len(b) == 32
+}
+
+// Login là đường đăng nhập duy nhất: kiểm khóa tạm, kiểm mật khẩu, ghi nhật ký đăng nhập, nhớ máy
+// quen, tạo phiên. Trả tài khoản và token phiên. Không bao giờ ghi mật khẩu. Chạy trong một giao dịch
+// giữ khóa theo tên đăng nhập, để nhiều yêu cầu cùng lúc không vượt giới hạn.
+func Login(ctx context.Context, c db.Conn, a Attempt) (*User, string, error) {
 	var (
 		u      *User
 		token  string
 		result error
 	)
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
-		u, token, result = login(ctx, tx, username, password, ip, now)
+		u, token, result = login(ctx, tx, a)
 		if result != nil && !errors.Is(result, ErrBadLogin) && !errors.Is(result, ErrLocked) {
 			return result
 		}
@@ -63,23 +92,23 @@ func Login(ctx context.Context, c db.Conn, username, password, ip string, now ti
 	return u, token, result
 }
 
-func login(ctx context.Context, c db.Conn, username, password, ip string, now time.Time) (*User, string, error) {
-	name := clip(strings.ToLower(strings.TrimSpace(username)))
-	ip = clip(ip)
-	// Khóa theo thứ tự cố định (tên rồi địa chỉ) để hai yêu cầu không chờ nhau mãi.
-	if _, err := c.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('login-user:' || $1, 0)),
-		pg_advisory_xact_lock(hashtextextended('login-ip:' || $2, 0))`, name, ip); err != nil {
+func login(ctx context.Context, c db.Conn, a Attempt) (*User, string, error) {
+	name := clip(strings.ToLower(strings.TrimSpace(a.Username)))
+	ip, now := clip(a.IP), a.At
+	// Cả hai lớp khóa đều theo tên đăng nhập: một khóa tranh chấp theo tên là đủ. Khóa này có hiệu lực
+	// trên cả cơ sở dữ liệu, nên tính theo schema đang dùng (mỗi gói test một schema riêng).
+	if _, err := c.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':login-user:' || $1, 0))`, name); err != nil {
 		return nil, "", err
 	}
-	userLock, err := lockedUntil(ctx, c, `SELECT at, result FROM login_events WHERE username = $1 AND at > $2 AND at <= $3
-		AND result IN ('ok', 'bad_password') ORDER BY at, id`,
-		name, now, UserMaxFails, true)
+	pairLock, err := lockedUntil(ctx, c, `SELECT at, result FROM login_events
+		WHERE username = $1 AND ip = $2 AND at > $3 AND at <= $4 AND result IN ('ok', 'bad_password') ORDER BY at, id`,
+		[]any{name, ip}, now, UserMaxFails, FailWindow, LockFor, true)
 	if err != nil {
 		return nil, "", err
 	}
-	ipLock, err := lockedUntil(ctx, c, `SELECT at, result FROM login_events WHERE ip = $1 AND at > $2 AND at <= $3
-		AND result = 'bad_password' ORDER BY at, id`,
-		ip, now, IPMaxFails, false)
+	accountLock, err := lockedUntil(ctx, c, `SELECT at, result FROM login_events
+		WHERE username = $1 AND at > $2 AND at <= $3 AND result = 'bad_password' ORDER BY at, id`,
+		[]any{name}, now, AccountMaxFails, AccountWindow, AccountLockFor, false)
 	if err != nil {
 		return nil, "", err
 	}
@@ -89,13 +118,19 @@ func login(ctx context.Context, c db.Conn, username, password, ip string, now ti
 	} else if ok {
 		uid = &id
 	}
-	switch {
-	case userLock.After(now):
+	if pairLock.After(now) {
 		return nil, "", record(ctx, c, now, name, uid, ip, ResultLockedUser, ErrLocked)
-	case ipLock.After(now):
-		return nil, "", record(ctx, c, now, name, uid, ip, ResultLockedIP, ErrLocked)
 	}
-	u, err := Authenticate(ctx, c, username, password)
+	if accountLock.After(now) {
+		trusted, err := isTrusted(ctx, c, a.Device, uid, now)
+		if err != nil {
+			return nil, "", err
+		}
+		if !trusted {
+			return nil, "", record(ctx, c, now, name, uid, ip, ResultLockedAccount, ErrLocked)
+		}
+	}
+	u, err := Authenticate(ctx, c, a.Username, a.Password)
 	if errors.Is(err, ErrBadLogin) {
 		return nil, "", record(ctx, c, now, name, uid, ip, ResultBadPassword, ErrBadLogin)
 	}
@@ -105,11 +140,29 @@ func login(ctx context.Context, c db.Conn, username, password, ip string, now ti
 	if err := record(ctx, c, now, name, &u.ID, ip, ResultOK, nil); err != nil {
 		return nil, "", err
 	}
+	if a.Device != "" {
+		if _, err := c.Exec(ctx, `INSERT INTO trusted_devices (device_hash, user_id, created_at, expires_at)
+			VALUES ($1, $2, $3, $4) ON CONFLICT (device_hash, user_id) DO UPDATE SET expires_at = EXCLUDED.expires_at`,
+			hashToken(a.Device), u.ID, now, now.Add(TrustedFor)); err != nil {
+			return nil, "", err
+		}
+	}
 	token, err := NewSession(ctx, c, u.ID, now)
 	if err != nil {
 		return nil, "", err
 	}
 	return u, token, nil
+}
+
+// isTrusted: máy (mã máy device) là máy quen của tài khoản uid lúc now.
+func isTrusted(ctx context.Context, c db.Conn, device string, uid *int64, now time.Time) (bool, error) {
+	if device == "" || uid == nil {
+		return false, nil
+	}
+	var ok bool
+	err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM trusted_devices WHERE device_hash = $1 AND user_id = $2 AND expires_at > $3)`,
+		hashToken(device), *uid, now).Scan(&ok)
+	return ok, err
 }
 
 func record(ctx context.Context, c db.Conn, at time.Time, name string, uid *int64, ip, result string, ret error) error {
@@ -132,11 +185,12 @@ func userID(ctx context.Context, c db.Conn, name string) (int64, bool, error) {
 	return id, true, nil
 }
 
-// lockedUntil đọc các lần đăng nhập gần đây (khóa tạm chỉ có thể bắt đầu trong FailWindow + LockFor
-// vừa qua) và trả lúc hết khóa: max lần sai liên tiếp trong FailWindow, khóa LockFor tính từ lần sai
-// thứ max. Lần bị chặn không tính là lần sai. resetOnOK: lần đúng làm đếm lại từ 0 (theo tên đăng nhập).
-func lockedUntil(ctx context.Context, c db.Conn, sql, key string, now time.Time, max int, resetOnOK bool) (time.Time, error) {
-	rows, err := c.Query(ctx, sql, key, now.Add(-FailWindow-LockFor), now)
+// lockedUntil đọc các lần đăng nhập gần đây (khóa chỉ có thể bắt đầu trong window + lockFor vừa qua)
+// và trả lúc hết khóa: max lần sai trong window, khóa lockFor tính từ lần sai thứ max. Lần bị chặn
+// không tính là lần sai. resetOnOK: lần đúng làm đếm lại từ 0. sql nhận keys rồi tới (từ, tới).
+func lockedUntil(ctx context.Context, c db.Conn, sql string, keys []any, now time.Time, max int,
+	window, lockFor time.Duration, resetOnOK bool) (time.Time, error) {
+	rows, err := c.Query(ctx, sql, append(keys, now.Add(-window-lockFor), now)...)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -156,14 +210,14 @@ func lockedUntil(ctx context.Context, c db.Conn, sql, key string, now time.Time,
 			}
 		case ResultBadPassword:
 			if at.Before(until) {
-				continue // đang khóa thì không có lần sai mới (phòng hờ)
+				continue // trong lúc khóa: lần sai của máy quen không kéo dài khóa
 			}
 			fails = append(fails, at)
-			for len(fails) > 0 && at.Sub(fails[0]) > FailWindow {
+			for len(fails) > 0 && at.Sub(fails[0]) > window {
 				fails = fails[1:]
 			}
 			if len(fails) >= max {
-				until = at.Add(LockFor)
+				until = at.Add(lockFor)
 				fails = fails[:0]
 			}
 		}

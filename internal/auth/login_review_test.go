@@ -42,7 +42,7 @@ func TestLogin_CungLucKhongVuotGioiHan(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			auth.Login(ctx, pool, name, "sai-mat-khau", "10.1.1."+hex.EncodeToString(b[:1]), t0)
+			auth.Login(ctx, pool, auth.Attempt{Username: name, Password: "sai-mat-khau", IP: "10.1.1." + hex.EncodeToString(b[:1]), At: t0})
 		}()
 	}
 	wg.Wait()

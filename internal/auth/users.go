@@ -81,7 +81,7 @@ func SetActive(ctx context.Context, c db.Conn, username string, active bool) err
 	return updateUser(ctx, c, username, `UPDATE users SET active = $2 WHERE lower(username) = lower($1) RETURNING id`, active)
 }
 
-// updateUser sửa tài khoản và hủy mọi phiên của nó trong một giao dịch.
+// updateUser sửa tài khoản, hủy mọi phiên và máy quen của nó trong một giao dịch.
 func updateUser(ctx context.Context, c db.Conn, username, sql string, arg any) error {
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		var id int64
@@ -90,6 +90,10 @@ func updateUser(ctx context.Context, c db.Conn, username, sql string, arg any) e
 			return fmt.Errorf("không có tài khoản %q", username)
 		}
 		if err != nil {
+			return err
+		}
+		// Đổi mật khẩu, khóa tài khoản: bỏ mọi máy quen (tiêu chí 6.10).
+		if _, err := tx.Exec(ctx, `DELETE FROM trusted_devices WHERE user_id = $1`, id); err != nil {
 			return err
 		}
 		return DeleteUserSessions(ctx, tx, id)

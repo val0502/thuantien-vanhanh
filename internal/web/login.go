@@ -14,7 +14,29 @@ func (s *Server) loginForm(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
 	username := r.PostFormValue("username")
-	_, token, err := auth.Login(r.Context(), s.DB, username, r.PostFormValue("password"), s.clientIP(r), s.Now())
+	// Mã máy (tiêu chí 6.10): trình duyệt chưa có hoặc sai dạng thì cấp mới; mỗi lần gửi gia hạn 1 năm.
+	device := ""
+	if ck, err := r.Cookie(deviceCookie); err == nil && auth.ValidDeviceID(ck.Value) {
+		device = ck.Value
+	} else if id, err := auth.NewDeviceID(); err == nil {
+		device = id
+	} else {
+		log.Printf("tạo mã máy: %v", err)
+	}
+	if device != "" {
+		http.SetCookie(w, &http.Cookie{
+			Name:     deviceCookie,
+			Value:    device,
+			Path:     "/",
+			MaxAge:   int(auth.TrustedFor.Seconds()),
+			HttpOnly: true,
+			Secure:   s.SecureCookie,
+			SameSite: http.SameSiteLaxMode,
+		})
+	}
+	_, token, err := auth.Login(r.Context(), s.DB, auth.Attempt{
+		Username: username, Password: r.PostFormValue("password"), IP: s.clientIP(r), Device: device, At: s.Now(),
+	})
 	switch {
 	case errors.Is(err, auth.ErrLocked):
 		s.render(w, r, http.StatusTooManyRequests, "login", "Đăng nhập",
@@ -59,10 +81,11 @@ func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 }
 
 var loginResults = map[string]string{
-	auth.ResultOK:          "Đăng nhập được",
-	auth.ResultBadPassword: "Sai mật khẩu hoặc tên",
-	auth.ResultLockedUser:  "Bị chặn: tên đăng nhập tạm khóa",
-	auth.ResultLockedIP:    "Bị chặn: địa chỉ tạm khóa",
+	auth.ResultOK:            "Đăng nhập được",
+	auth.ResultBadPassword:   "Sai mật khẩu hoặc tên",
+	auth.ResultLockedUser:    "Bị chặn: tên đăng nhập tạm khóa ở địa chỉ này",
+	auth.ResultLockedIP:      "Bị chặn: địa chỉ tạm khóa",
+	auth.ResultLockedAccount: "Bị chặn: tài khoản đang bị dò, chỉ máy quen vào được",
 }
 
 type loginLogRow struct {

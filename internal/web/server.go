@@ -25,7 +25,10 @@ var templateFS embed.FS
 //go:embed static
 var staticFS embed.FS
 
-const sessionCookie = "tt_session"
+const (
+	sessionCookie = "tt_session"
+	deviceCookie  = "tt_device" // mã máy quen (tiêu chí 6.10)
+)
 
 // Server là ứng dụng web.
 type Server struct {

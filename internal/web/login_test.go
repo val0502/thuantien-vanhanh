@@ -16,7 +16,8 @@ import (
 type client struct {
 	t      *testing.T
 	srv    http.Handler
-	cookie *http.Cookie
+	cookie *http.Cookie // phiên
+	device *http.Cookie // mã máy (máy quen)
 }
 
 func (c *client) do(method, path string, form url.Values, hdr ...string) *httptest.ResponseRecorder {
@@ -37,9 +38,15 @@ func (c *client) do(method, path string, form url.Values, hdr ...string) *httpte
 	if c.cookie != nil {
 		req.AddCookie(c.cookie)
 	}
+	if c.device != nil {
+		req.AddCookie(c.device)
+	}
 	rec := httptest.NewRecorder()
 	c.srv.ServeHTTP(rec, req)
 	for _, ck := range rec.Result().Cookies() {
+		if ck.Name == deviceCookie {
+			c.device = ck
+		}
 		if ck.Name == sessionCookie {
 			if ck.MaxAge < 0 || ck.Value == "" {
 				c.cookie = nil

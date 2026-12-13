@@ -55,7 +55,7 @@ func TestUS6_AC4_DoiMatKhauKhoaTaiKhoanHuyPhien(t *testing.T) {
 			t.Fatalf("đổi mật khẩu phải hủy phiên: %v", err)
 		}
 	}
-	if _, _, err := auth.Login(ctx, tx, "thungan", "mat-khau-moi-2026", "1.1.1.1", t0.Add(time.Minute)); err != nil {
+	if _, _, err := auth.Login(ctx, tx, auth.Attempt{Username: "thungan", Password: "mat-khau-moi-2026", IP: "1.1.1.1", At: t0.Add(time.Minute)}); err != nil {
 		t.Fatalf("mật khẩu mới: %v", err)
 	}
 	c, _ := auth.NewSession(ctx, tx, u.ID, t0)
@@ -65,13 +65,13 @@ func TestUS6_AC4_DoiMatKhauKhoaTaiKhoanHuyPhien(t *testing.T) {
 	if _, err := auth.UserBySession(ctx, tx, c, t0.Add(time.Minute)); !errors.Is(err, auth.ErrNoSession) {
 		t.Fatalf("khóa tài khoản phải hủy phiên: %v", err)
 	}
-	if _, _, err := auth.Login(ctx, tx, "thungan", "mat-khau-moi-2026", "1.1.1.1", t0.Add(2*time.Minute)); !errors.Is(err, auth.ErrBadLogin) {
+	if _, _, err := auth.Login(ctx, tx, auth.Attempt{Username: "thungan", Password: "mat-khau-moi-2026", IP: "1.1.1.1", At: t0.Add(2 * time.Minute)}); !errors.Is(err, auth.ErrBadLogin) {
 		t.Fatalf("tài khoản khóa không đăng nhập được: %v", err)
 	}
 	if err := auth.SetActive(ctx, tx, "thungan", true); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := auth.Login(ctx, tx, "thungan", "mat-khau-moi-2026", "1.1.1.1", t0.Add(3*time.Minute)); err != nil {
+	if _, _, err := auth.Login(ctx, tx, auth.Attempt{Username: "thungan", Password: "mat-khau-moi-2026", IP: "1.1.1.1", At: t0.Add(3 * time.Minute)}); err != nil {
 		t.Fatalf("mở khóa: %v", err)
 	}
 	if err := auth.SetActive(ctx, tx, "khong_co", false); err == nil {
