@@ -40,15 +40,15 @@ câu chuyện 1 (T050).
 
 **Mục đích**: máy phát triển, module Go, file khung.
 
-- [ ] T001 Cài Go và PostgreSQL 17 trên Windows, tạo cơ sở dữ liệu `thuantien` và `thuantien_test`,
+- [x] T001 Cài Go và PostgreSQL 17 trên Windows, tạo cơ sở dữ liệu `thuantien` và `thuantien_test`,
   tạo `.env` theo specs/001-danh-muc-hang-hoa/quickstart.md mục 1 (việc tay, không commit `.env`)
-- [ ] T002 Tạo module `thuantien` và thêm thư viện đã duyệt (pgx/v5, goose/v3, excelize/v2,
+- [x] T002 Tạo module `thuantien` và thêm thư viện đã duyệt (pgx/v5, goose/v3, excelize/v2,
   golang.org/x/text, golang.org/x/crypto; research.md bảng cuối) trong go.mod
-- [ ] T003 [P] Tạo .env.example (`DATABASE_URL`, `TEST_DATABASE_URL`, `SESSION_SECRET`, không có giá
+- [x] T003 [P] Tạo .env.example (`DATABASE_URL`, `TEST_DATABASE_URL`, `SESSION_SECRET`, không có giá
   trị thật) và thêm `.env`, `tmp/` vào .gitignore
-- [ ] T004 [P] Đặt htmx 2.x vào internal/web/static/htmx.min.js và một file CSS đơn giản
+- [x] T004 [P] Đặt htmx 2.x vào internal/web/static/htmx.min.js và một file CSS đơn giản
   internal/web/static/style.css (ghi phiên bản htmx trong comment đầu file CSS)
-- [ ] T005 [P] Tạo bảng sửa tay data/kiotviet/bang-sua-tay.csv theo contracts/cong-cu-chuyen-doi.md:
+- [x] T005 [P] Tạo bảng sửa tay data/kiotviet/bang-sua-tay.csv theo contracts/cong-cu-chuyen-doi.md:
   tiêu đề `loai,ma,cu,moi,ghi_chu`; hai dòng cho `QUE-HAN-CAY` (`doi_don_vi` cây → que, `quy_doi`
   `1 hộp = 140 que`). Không gộp `mét` vào `m` (tiêu chí 1.5 cần còn 23 đơn vị; chủ quyết sau)
 

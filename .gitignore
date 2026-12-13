@@ -27,3 +27,8 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Go
+*.exe
+*.test
+*.out
