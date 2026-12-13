@@ -47,7 +47,7 @@ func TestUS6_AC1_Khoa5LanSai(t *testing.T) {
 		}
 	}
 	err := login(tx, "THUNGAN", pass, "10.0.0.1", t0.Add(5*time.Minute))
-	if !errors.Is(err, auth.ErrLocked) || !strings.Contains(err.Error(), "thử lại sau 15 phút") {
+	if !errors.Is(err, auth.ErrLocked) || !strings.Contains(err.Error(), "Đăng nhập tạm khóa, thử lại sau.") || strings.Contains(err.Error(), "15") {
 		t.Fatalf("lần 6 gõ đúng phải bị khóa: %v", err)
 	}
 	// Khóa 15 phút tính từ lần sai thứ 5 (phút 4): phút 18 còn khóa, phút 19 vào được.

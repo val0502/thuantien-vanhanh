@@ -40,7 +40,7 @@ func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, auth.ErrLocked):
 		s.render(w, r, http.StatusTooManyRequests, "login", "Đăng nhập",
-			map[string]string{"Error": auth.ErrLocked.Error() + ".", "Username": username})
+			map[string]string{"Error": auth.ErrLocked.Error(), "Username": username})
 		return
 	case errors.Is(err, auth.ErrBadLogin):
 		s.render(w, r, http.StatusUnauthorized, "login", "Đăng nhập",

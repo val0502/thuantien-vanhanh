@@ -13,9 +13,9 @@ import (
 	"thuantien/internal/db"
 )
 
-// ErrLocked: đăng nhập tạm khóa vì sai quá nhiều lần (FR-031). Lời báo giống nhau dù tên đăng nhập có
-// hay không có.
-var ErrLocked = errors.New("Đăng nhập tạm khóa, thử lại sau 15 phút")
+// ErrLocked: đăng nhập tạm khóa vì sai quá nhiều lần (FR-031). Lời báo chung chung, không nói khóa vì
+// đâu, bao lâu; giống nhau dù tên đăng nhập có hay không có.
+var ErrLocked = errors.New("Đăng nhập tạm khóa, thử lại sau.")
 
 // Giới hạn đăng nhập sai (FR-031, sửa 13/12/2026).
 const (

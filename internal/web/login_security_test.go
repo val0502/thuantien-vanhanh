@@ -22,14 +22,14 @@ func TestUS6_KhoaTamQuaWeb(t *testing.T) {
 		}
 	}
 	rec := c.do("POST", "/login", url.Values{"username": {"thungan"}, "password": {"mat-khau-tn-1"}})
-	if rec.Code != http.StatusTooManyRequests || !strings.Contains(rec.Body.String(), "Đăng nhập tạm khóa, thử lại sau 15 phút") || c.cookie != nil {
+	if rec.Code != http.StatusTooManyRequests || !strings.Contains(rec.Body.String(), "Đăng nhập tạm khóa, thử lại sau.") || strings.Contains(rec.Body.String(), "15 phút") || c.cookie != nil {
 		t.Fatalf("lần 6: %d %s", rec.Code, rec.Body.String())
 	}
 	for i := 0; i < 5; i++ {
 		postLogin(c, "khong-co-ai", "sai-mat-khau")
 	}
 	rec2 := c.do("POST", "/login", url.Values{"username": {"khong-co-ai"}, "password": {"x"}})
-	if rec2.Code != rec.Code || !strings.Contains(rec2.Body.String(), "Đăng nhập tạm khóa, thử lại sau 15 phút") {
+	if rec2.Code != rec.Code || !strings.Contains(rec2.Body.String(), "Đăng nhập tạm khóa, thử lại sau.") || strings.Contains(rec.Body.String(), "15 phút") {
 		t.Fatalf("tên không có: %d", rec2.Code)
 	}
 }
