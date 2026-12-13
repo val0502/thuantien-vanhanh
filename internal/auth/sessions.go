@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"log"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -70,8 +71,9 @@ func UserBySession(ctx context.Context, c db.Conn, token string, now time.Time) 
 		return nil, err
 	}
 	if now.Sub(lastSeen) >= touchEvery {
+		// Ghi giờ dùng phiên lỗi thì ghi log, không đẩy người dùng ra.
 		if _, err := c.Exec(ctx, `UPDATE sessions SET last_seen_at = $2 WHERE token_hash = $1`, h, now); err != nil {
-			return nil, err
+			log.Printf("ghi giờ dùng phiên: %v", err)
 		}
 	}
 	u.Role = Role(role)

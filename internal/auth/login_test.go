@@ -116,12 +116,15 @@ func TestUS6_AC6_NhatKyDangNhap(t *testing.T) {
 		login(tx, fmt.Sprintf("x%d", i), "sai", "10.9.9.9", t0)
 	}
 	login(tx, "y", "sai", "10.9.9.9", t0)
-	evs, err := auth.LoginEvents(context.Background(), tx, 100)
+	evs, err := auth.LoginEvents(context.Background(), tx, 1000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	got := map[string]int{}
 	for _, e := range evs {
+		if strings.HasPrefix(e.Username, "dong_thoi_") {
+			continue // dòng đã commit của TestLogin_CungLucKhongVuotGioiHan (chạy trên pool, không rollback)
+		}
 		got[e.Result]++
 		if strings.Contains(e.Username, "mat-khau") || strings.Contains(e.Username, pass) {
 			t.Fatal("nhật ký không được có mật khẩu")

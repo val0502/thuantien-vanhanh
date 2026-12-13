@@ -31,16 +31,54 @@ const (
 	ResultLockedIP    = "locked_ip"
 )
 
+// maxLogged: tên đăng nhập, địa chỉ ghi vào nhật ký tối đa chừng này ký tự.
+const maxLogged = 64
+
+func clip(s string) string {
+	if r := []rune(s); len(r) > maxLogged {
+		return string(r[:maxLogged])
+	}
+	return s
+}
+
 // Login là đường đăng nhập duy nhất: kiểm khóa tạm, kiểm mật khẩu, ghi nhật ký đăng nhập, tạo phiên.
-// Trả tài khoản và token phiên. Không bao giờ ghi mật khẩu.
+// Trả tài khoản và token phiên. Không bao giờ ghi mật khẩu. Chạy trong một giao dịch giữ khóa theo
+// tên đăng nhập và theo địa chỉ, để nhiều yêu cầu cùng lúc không vượt giới hạn (tiêu chí 6.1).
 func Login(ctx context.Context, c db.Conn, username, password, ip string, now time.Time) (*User, string, error) {
-	name := strings.ToLower(strings.TrimSpace(username))
-	userLock, err := lockedUntil(ctx, c, `SELECT at, result FROM login_events WHERE username = $1 AND at > $2 AND at <= $3 ORDER BY at, id`,
+	var (
+		u      *User
+		token  string
+		result error
+	)
+	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		u, token, result = login(ctx, tx, username, password, ip, now)
+		if result != nil && !errors.Is(result, ErrBadLogin) && !errors.Is(result, ErrLocked) {
+			return result
+		}
+		return nil // lần sai, lần bị chặn vẫn ghi nhật ký
+	})
+	if err != nil {
+		return nil, "", err
+	}
+	return u, token, result
+}
+
+func login(ctx context.Context, c db.Conn, username, password, ip string, now time.Time) (*User, string, error) {
+	name := clip(strings.ToLower(strings.TrimSpace(username)))
+	ip = clip(ip)
+	// Khóa theo thứ tự cố định (tên rồi địa chỉ) để hai yêu cầu không chờ nhau mãi.
+	if _, err := c.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('login-user:' || $1, 0)),
+		pg_advisory_xact_lock(hashtextextended('login-ip:' || $2, 0))`, name, ip); err != nil {
+		return nil, "", err
+	}
+	userLock, err := lockedUntil(ctx, c, `SELECT at, result FROM login_events WHERE username = $1 AND at > $2 AND at <= $3
+		AND result IN ('ok', 'bad_password') ORDER BY at, id`,
 		name, now, UserMaxFails, true)
 	if err != nil {
 		return nil, "", err
 	}
-	ipLock, err := lockedUntil(ctx, c, `SELECT at, result FROM login_events WHERE ip = $1 AND at > $2 AND at <= $3 ORDER BY at, id`,
+	ipLock, err := lockedUntil(ctx, c, `SELECT at, result FROM login_events WHERE ip = $1 AND at > $2 AND at <= $3
+		AND result = 'bad_password' ORDER BY at, id`,
 		ip, now, IPMaxFails, false)
 	if err != nil {
 		return nil, "", err
