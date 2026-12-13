@@ -159,6 +159,51 @@ func TestUS3(t *testing.T) {
 		}
 	})
 
+	// Review phase 5: ký tự % _ gõ vào là chữ thường, không phải ký tự đại diện.
+	t.Run("KyTuDaiDien", func(t *testing.T) {
+		for _, q := range []string{"%", "_", "sh-2x4-1_"} {
+			if hits := search(t, catalog.SearchQuery{Text: q}); len(hits) != 0 {
+				t.Fatalf("%q ra %d hàng", q, len(hits))
+			}
+		}
+	})
+
+	// Lọc thương hiệu, hàng đặt; giới hạn số hàng; mã cũ không gắn đơn vị; khớp mã xếp trước khớp chữ.
+	t.Run("LocThuongHieuHangDatGioiHan", func(t *testing.T) {
+		var brand int64
+		if err := tx.QueryRow(ctx, `SELECT brand_id FROM products WHERE code = 'SH-2X4-12'`).Scan(&brand); err != nil {
+			t.Fatal(err)
+		}
+		for _, h := range search(t, catalog.SearchQuery{Text: "sat hop 20x40", BrandID: brand}) {
+			if h.Brand != "DST Cường Phát Sài Gòn" {
+				t.Fatalf("lọc thương hiệu: %+v", h)
+			}
+		}
+		if got := codes(search(t, catalog.SearchQuery{Text: "sat hop 20x40", BrandID: brand})); !contains(got, "SH-2X4-12") || contains(got, "BIT-20X40") && len(got) == 7 {
+			t.Fatalf("lọc thương hiệu: %v", got)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE products SET is_made_to_order = true WHERE code = 'SH-2X4-14'`); err != nil {
+			t.Fatal(err)
+		}
+		if got := codes(search(t, catalog.SearchQuery{Text: "sat hop 20x40", Status: catalog.FilterMadeToOrder})); strings.Join(got, " ") != "SH-2X4-14" {
+			t.Fatalf("hàng đặt: %v", got)
+		}
+		if hits := search(t, catalog.SearchQuery{Limit: 25}); len(hits) != 25 {
+			t.Fatalf("giới hạn: %d", len(hits))
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO product_codes (product_id, code, kind)
+			SELECT id, 'SATD10-VAS-CU', 'former' FROM products WHERE code = 'SH-2X4-12'`); err != nil {
+			t.Fatal(err)
+		}
+		if hits := search(t, catalog.SearchQuery{Text: "satd10-vas-cu"}); len(hits) != 1 || hits[0].Code != "SH-2X4-12" || hits[0].Note != "mã cũ" {
+			t.Fatalf("mã cũ: %+v", hits)
+		}
+		// Khớp đầu mã: "sh-2x4-1" ra đúng hai mã bắt đầu bằng nó, theo thứ tự mã.
+		if hits := search(t, catalog.SearchQuery{Text: "sh-2x4-1"}); len(hits) != 2 || hits[0].Code != "SH-2X4-12" || hits[1].Code != "SH-2X4-14" {
+			t.Fatalf("đầu mã: %+v", hits)
+		}
+	})
+
 	// SC-003: tìm trên 2.356 hàng dưới 1 giây (T052; nằm đây để khỏi nạp mẫu lần nữa).
 	t.Run("TestSC003_TimDuoi1Giay", func(t *testing.T) {
 		start := time.Now()

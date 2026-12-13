@@ -7,7 +7,7 @@
   {{if .Recipe}}<span class="tag tag-proc">chế biến</span>{{end}}
   {{if eq .Status "discontinued"}}<span class="tag">đã ngừng</span>{{end}}
   {{if .DeletedAt}}<span class="tag error">đã xóa ({{.DeletedBy}})</span>{{end}}
-  {{if $.Can "edit_catalog"}}<a href="/products/{{.ID}}/edit">Sửa</a>{{end}}
+  {{if and ($.Can "edit_catalog") (not .DeletedAt)}}<a href="/products/{{.ID}}/edit">Sửa</a>{{end}}
 </p>
 <table>
 <tr><th>Nhóm</th><td>{{.CategoryPath}}</td></tr>

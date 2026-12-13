@@ -45,8 +45,8 @@ type Hit struct {
 
 // Hạng khớp: số nhỏ xếp trước (khớp mã xếp trước khớp chữ).
 const (
-	rankCode = iota
-	rankOldCode
+	rankCode    = iota
+	rankOldCode // cả mã vạch
 	rankCodePrefix
 	rankText
 )
@@ -110,7 +110,7 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 	if q.CategoryID != 0 {
 		cte = fmt.Sprintf(`cat AS (
 			SELECT id FROM categories WHERE id = %s
-			UNION ALL
+			UNION -- không ALL: dữ liệu lỡ có vòng cũng không lặp mãi
 			SELECT c.id FROM categories c JOIN cat ON c.parent_id = cat.id), `, arg(q.CategoryID))
 		where = append(where, "p.category_id IN (SELECT id FROM cat)")
 	}

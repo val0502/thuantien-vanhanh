@@ -132,3 +132,42 @@ func TestUS3_ChiTietQuaWeb(t *testing.T) {
 		}
 	}
 }
+
+// Review phase 5: htmx khôi phục lịch sử (nút Back) phải nhận trang đủ; trang và mảnh khác nhau theo
+// HX-Request nên phải báo Vary để trình duyệt không lấy nhầm từ bộ nhớ đệm.
+func TestUS3_LichSuVaBoNhoDem(t *testing.T) {
+	s, _, staff := newTestServer(t)
+	loadSmall(t, s)
+	rec := staff.do("GET", "/products?q=sat", nil, "HX-Request", "true", "HX-History-Restore-Request", "true")
+	if !strings.Contains(rec.Body.String(), "<html") {
+		t.Fatalf("khôi phục lịch sử phải là trang đủ: %s", rec.Body.String())
+	}
+	for _, hdr := range [][]string{nil, {"HX-Request", "true"}} {
+		if v := staff.do("GET", "/products", nil, hdr...).Header().Values("Vary"); !strings.Contains(strings.Join(v, ","), "HX-Request") {
+			t.Errorf("thiếu Vary: HX-Request (%v): %v", hdr, v)
+		}
+	}
+	_, body := get(staff, "/products", nil)
+	if !strings.Contains(body, `hx-replace-url="true"`) || strings.Contains(body, "hx-push-url") || !strings.Contains(body, `hx-sync="this:replace"`) {
+		t.Errorf("ô tìm: thay địa chỉ (không chồng lịch sử), yêu cầu mới bỏ yêu cầu cũ")
+	}
+}
+
+// Hàng đã xóa: nhân viên không thấy; quản trị viên thấy, kèm nhãn đã xóa, không có nút sửa.
+func TestUS3_ChiTietHangDaXoa(t *testing.T) {
+	s, owner, staff := newTestServer(t)
+	loadSmall(t, s)
+	id := productID(t, s, "SH-2X4-12")
+	if _, err := s.DB.Exec(context.Background(), `UPDATE products SET deleted_at = now(),
+		deleted_by = (SELECT id FROM users WHERE username = 'chu') WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/products/%d", id)
+	if code, _ := get(staff, path, nil); code != http.StatusNotFound {
+		t.Fatalf("nhân viên: %d", code)
+	}
+	code, body := get(owner, path, nil)
+	if code != http.StatusOK || !strings.Contains(body, "đã xóa") || strings.Contains(body, path+"/edit") {
+		t.Fatalf("quản trị viên: %d %s", code, body)
+	}
+}

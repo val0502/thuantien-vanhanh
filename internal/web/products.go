@@ -31,8 +31,10 @@ var statusFilters = map[string]bool{
 
 // productList là màn hình danh sách hàng: tìm, lọc (câu chuyện 3). htmx gọi thì chỉ trả mảnh bảng.
 func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
+	// Trang đủ và mảnh bảng cùng một địa chỉ: báo trình duyệt đừng lấy nhầm từ bộ nhớ đệm.
+	w.Header().Add("Vary", "HX-Request")
 	q := r.URL.Query()
-	d := productListData{Q: q.Get("q"), Status: q.Get("status")}
+	d := productListData{Q: clipQuery(q.Get("q")), Status: q.Get("status")}
 	if !statusFilters[d.Status] {
 		http.Error(w, "bộ lọc trạng thái không có", http.StatusBadRequest)
 		return
@@ -56,7 +58,8 @@ func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 		hits, d.More = hits[:listLimit], true
 	}
 	d.Hits = hits
-	if r.Header.Get("HX-Request") != "" {
+	// htmx khôi phục lịch sử (nút Back) cần trang đủ.
+	if r.Header.Get("HX-Request") != "" && r.Header.Get("HX-History-Restore-Request") == "" {
 		s.renderBlock(w, r, http.StatusOK, "product_list", "rows", "Hàng hóa", d)
 		return
 	}
@@ -87,6 +90,14 @@ func (s *Server) productDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, http.StatusOK, "product_detail", d.Product.Code, d)
+}
+
+// clipQuery cắt chữ tìm quá dài (không ai gõ hơn 200 ký tự để tìm hàng).
+func clipQuery(s string) string {
+	if r := []rune(s); len(r) > 200 {
+		return string(r[:200])
+	}
+	return s
 }
 
 func optID(s string) (int64, error) {

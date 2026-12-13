@@ -1,7 +1,7 @@
 {{define "content"}}
 {{with .Data}}
 <h1>Hàng hóa</h1>
-<form method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="input changed delay:200ms from:input[name=q], change from:select" hx-push-url="true">
+<form method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="input changed delay:200ms from:input[name=q], change from:select" hx-replace-url="true" hx-sync="this:replace">
   <p>
     <input class="search" type="search" name="q" value="{{.Q}}" placeholder="Mã, mã cũ, mã vạch, tên, thuộc tính (gõ không dấu được)" autofocus>
   </p>
