@@ -181,3 +181,12 @@ func ParseSentence(s string) (bigUnit, smallUnit string, n *big.Rat, err error) 
 	}
 	return strings.ToLower(m[1]), strings.ToLower(m[3]), n, nil
 }
+
+// MustDecimal như ParseDecimal nhưng panic khi sai; chỉ dùng cho hằng trong code và test.
+func MustDecimal(s string) *big.Rat {
+	r, err := ParseDecimal(s)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}

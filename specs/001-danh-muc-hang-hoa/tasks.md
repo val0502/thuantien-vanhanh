@@ -136,12 +136,12 @@ câu chuyện 1 (T050).
 
 ### Danh sách chung và đọc hàng (dùng cho mọi câu chuyện)
 
-- [ ] T026 [P] Viết test internal/catalog/lists_test.go: tìm hoặc tạo nhóm theo đường dẫn
+- [x] T026 [P] Viết test internal/catalog/lists_test.go: tìm hoặc tạo nhóm theo đường dẫn
   `SẮT THÉP>>SẮT HỘP` (tạo cấp còn thiếu), thương hiệu, đơn vị, thuộc tính, so không phân biệt hoa
   thường (`hoa sen` dùng lại `Hoa Sen`); mỗi tên tạo mới có dòng nhật ký
-- [ ] T027 Làm internal/catalog/lists.go cho xanh T026 (data-model.md categories.parent_id,
+- [x] T027 Làm internal/catalog/lists.go cho xanh T026 (data-model.md categories.parent_id,
   categories.name, brands.name, units.name, attributes.name)
-- [ ] T028 Làm internal/catalog/product.go (kiểu `Product` đầy đủ: đơn vị quy đổi, thuộc tính, mã cũ,
+- [x] T028 Làm internal/catalog/product.go (kiểu `Product` đầy đủ: đơn vị quy đổi, thuộc tính, mã cũ,
   mã vạch, công thức, nhóm cùng loại) và internal/catalog/store.go (đọc một hàng theo id, theo mã;
   đọc mọi hàng chưa xóa), kèm test internal/catalog/store_test.go viết trước; hàm tính
   `attr_signature` và `search_text` (data-model.md products.attr_signature, products.search_text)
