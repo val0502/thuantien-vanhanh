@@ -62,13 +62,13 @@ câu chuyện 1 (T050).
 
 ### Quy đổi và chuẩn hóa (không cần cơ sở dữ liệu)
 
-- [ ] T006 [P] Viết test internal/units/units_test.go: quy đổi hai chiều cho cả hai kiểu câu
+- [x] T006 [P] Viết test internal/units/units_test.go: quy đổi hai chiều cho cả hai kiểu câu
   (data-model.md product_units.big_side, product_units.factor); ví dụ `SH-2X4-12` (1 cây = 6 m),
   `GACH-8080-XO` (1 viên = 0,64 m2), `QUE-HAN` (1 hộp = 140 que); `TestUS4_AC2_SatOng12mRa2Cay`
   (12 m → 2 cây, 2 cây → 12 m, đúng tuyệt đối); quy đi rồi quy về ra đúng số ban đầu (FR-008); đọc
   và viết câu `1 hộp = 140 que`; trọng lượng một đơn vị quy đổi từ data-model.md products.weight_kg
   (5,94 kg/cây → 0,99 kg/m)
-- [ ] T007 Làm internal/units/units.go bằng `math/big.Rat` cho xanh T006 (không `float64`; chỗ duy
+- [x] T007 Làm internal/units/units.go bằng `math/big.Rat` cho xanh T006 (không `float64`; chỗ duy
   nhất làm quy đổi, constitution V)
 - [ ] T008 [P] Viết test internal/textnorm/textnorm_test.go: bỏ dấu, chữ thường, `đ` → `d`, gộp khoảng
   trắng ("Sắt hộp  20x40" → "sat hop 20x40")
