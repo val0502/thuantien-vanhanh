@@ -92,7 +92,7 @@ bằng mắt (SC-005).
 
 ## Đăng nhập an toàn (câu chuyện 6)
 
-1. Gõ sai mật khẩu `thungan` 5 lần: lần 6 gõ đúng vẫn báo "Đăng nhập tạm khóa, thử lại sau 15 phút".
+1. Gõ sai mật khẩu `thungan` 5 lần: lần 6 gõ đúng vẫn báo "Đăng nhập tạm khóa, thử lại sau.".
 2. Đăng nhập `chu`, mở "Nhật ký đăng nhập": thấy 5 lần sai, 1 lần bị chặn; không có mật khẩu.
 3. Đăng nhập `thungan` ở một trình duyệt, chạy `user passwd -username thungan`: bấm gì cũng về
    trang đăng nhập.

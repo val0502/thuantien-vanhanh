@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-12
 
-**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026; khóa theo tài khoản + mạng, máy quen duyệt 13/12/2026
+**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026; khóa theo tài khoản + mạng, máy quen, lời báo chung duyệt 13/12/2026
 
 **Mã yêu cầu**: HH-01, HH-02, HH-03, HH-04, HH-06, HH-07, HH-08, HH-09 (docs/yeu-cau.md v0.4)
 
@@ -70,6 +70,8 @@ bằng script ngày 12/12/2026.
 - **Máy quen** chống dò mật khẩu bằng cách đổi địa chỉ (VPN): một tài khoản bị gõ sai tổng cộng 10 lần
   trong 1 giờ (mọi địa chỉ cộng lại) thì mọi máy lạ bị chặn với tài khoản đó 1 giờ; máy đã từng đăng
   nhập đúng tài khoản đó (máy quen) vẫn vào được. Thêm tiêu chí 6.9–6.11.
+- **Lời báo khóa chung chung** "Đăng nhập tạm khóa, thử lại sau." cho mọi kiểu khóa: không cho người
+  gõ biết khóa theo địa chỉ (để đổi địa chỉ) hay khóa bao lâu. Lý do chi tiết chỉ chủ thấy trong nhật ký.
 - **Nhật ký đăng nhập giữ mãi**, không tự xóa (ít người dùng, chỉ là chữ).
 - **Bảo mật đăng nhập**: thêm câu chuyện 6 và FR-031–FR-036 (anh Dũng yêu cầu tăng bảo mật sau
   review mã nguồn).
@@ -245,7 +247,8 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 
 1. **Khi** từ một địa chỉ mạng gõ sai mật khẩu của một tên đăng nhập 5 lần liên tiếp trong 15 phút,
    **thì** tên đó tạm khóa 15 phút **ở địa chỉ mạng đó**: gõ đúng mật khẩu cũng không vào được; lời
-   báo "Đăng nhập tạm khóa, thử lại sau 15 phút" giống nhau dù tên đăng nhập có hay không có (không
+   báo chung chung "Đăng nhập tạm khóa, thử lại sau." giống nhau dù tên đăng nhập có hay không có, không
+   nói khóa vì đâu, bao lâu, ở địa chỉ nào (không
    lộ tên nào tồn tại).
 2. **Khi** tên `chu` đang tạm khóa ở địa chỉ mạng A, **thì** `chu` ở địa chỉ B vẫn đăng nhập được
    (nếu tài khoản chưa bị chặn máy lạ theo tiêu chí 6.9), và tên khác (vd `thungan`) ở chính địa chỉ
