@@ -169,7 +169,7 @@ thật của 2.1, 2.2, 2.9 kiểm ở T050.
   file (quy tắc 5): thiếu mã; mã trùng trong file; thiếu tên, nhóm, đơn vị cơ bản; cột Thuộc tính sai
   dạng; đơn vị quy đổi trùng đơn vị cơ bản; "Đơn vị lớn" không phải đơn vị cơ bản hay chính đơn vị
   dòng; N không phải số dương; hàng cùng mã nhóm khác tên, nhóm hoặc thương hiệu
-- [ ] T031 [US2] Viết test nghiệm thu internal/catalogfile/acceptance_test.go với file nhỏ dựng trong
+- [x] T031 [US2] Viết test nghiệm thu internal/catalogfile/acceptance_test.go với file nhỏ dựng trong
   test (vài hàng sắt hộp, một hàng chế biến, một hàng có đơn vị quy đổi):
   `TestUS2_AC3_XuatNhapLai0Sua`, `TestUS2_AC4_SuaTrongLuong1Hang` (`SH-2X4-14` 6,87 → 6,9: 1 hàng
   sửa, chỉ rõ trường và giá trị cũ, mới), `TestUS2_AC5_HangKhongCoTrongFileGiuNguyen`,
@@ -189,17 +189,17 @@ thật của 2.1, 2.2, 2.9 kiểm ở T050.
 - [x] T034 [US2] Làm internal/catalogfile/write.go (2 trang `HangHoa`, `DonViQuyDoi`; sắp theo mã;
   số ghi dạng ô số, không làm tròn) cho xanh T029
 - [x] T035 [US2] Làm internal/catalogfile/validate.go cho xanh T030
-- [ ] T036 [US2] Làm internal/catalogfile/diff.go: so file với danh mục đang có (đọc qua `catalog`)
+- [x] T036 [US2] Làm internal/catalogfile/diff.go: so file với danh mục đang có (đọc qua `catalog`)
   theo Mã hàng, hàng chưa xóa; đơn vị quy đổi, thuộc tính, mã cũ so như một phần của hàng (quy tắc
   1–4); kiểm thêm dòng lỗi cần danh mục: mã trùng mã, mã cũ, mã vạch của hàng khác; nguyên liệu không
   có, là hàng chế biến hoặc chính nó; trùng toàn bộ thuộc tính trong nhóm cùng loại; lập danh sách tên
   sẽ tạo mới kèm số hàng. Ra kiểu `Preview`
-- [ ] T037 [US2] Làm internal/catalog/import.go: ghi một `Preview` đã xác nhận trong **một** giao dịch,
+- [x] T037 [US2] Làm internal/catalog/import.go: ghi một `Preview` đã xác nhận trong **một** giao dịch,
   kiểm lại trong giao dịch (research R11); tạo tên còn thiếu qua `lists.go`; ghi hàng, nhóm cùng loại,
   thuộc tính, đơn vị quy đổi, mã cũ, mã vạch, công thức; nhật ký từng thay đổi qua `audit.Record` gắn
   `import_batch_id`; cập nhật bản ghi lần nhập (data-model.md import_batches.status,
   import_batches.skip_error_rows, import_batches.file_content; product_codes.kind) cho xanh T031
-- [ ] T038 [US2] Làm internal/catalog/export.go (mọi hàng chưa xóa, cả hàng đã ngừng; data-model.md
+- [x] T038 [US2] Làm internal/catalog/export.go (mọi hàng chưa xóa, cả hàng đã ngừng; data-model.md
   products.deleted_at) và nối với `catalogfile.Write` cho xanh `TestUS2_AC3`
 - [ ] T039 [US2] Làm internal/web/catalog_import.go, internal/web/catalog_export.go và
   internal/web/templates/import_upload.html, import_preview.html theo contracts/man-hinh.md

@@ -1,0 +1,445 @@
+package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+
+	"github.com/jackc/pgx/v5"
+
+	"thuantien/internal/audit"
+	"thuantien/internal/db"
+)
+
+// Kind là việc sẽ làm với một hàng khi nhập.
+type Kind string
+
+const (
+	KindAdd       Kind = "add"
+	KindUpdate    Kind = "update"
+	KindUnchanged Kind = "unchanged"
+	KindError     Kind = "error"
+)
+
+// ImportItem là một hàng trong lần nhập.
+type ImportItem struct {
+	Input    ProductInput
+	Existing *Product
+	Kind     Kind
+	Changes  []FieldChange
+	Errors   []string
+}
+
+// NameUse là một tên sẽ tạo mới và số hàng dùng tên đó (tiêu chí 2.9).
+type NameUse struct {
+	Name  string
+	Count int
+}
+
+// NewNames là các tên sẽ tạo mới khi xác nhận nhập.
+type NewNames struct {
+	Categories []NameUse // đường dẫn đầy đủ của từng nhóm (mọi cấp) chưa có
+	Brands     []NameUse
+	Units      []NameUse
+	Attributes []NameUse
+}
+
+// ImportPlan là kết quả so file với danh mục đang có (FR-025, FR-026).
+type ImportPlan struct {
+	Items    []*ImportItem
+	NewNames NewNames
+}
+
+// Count đếm số hàng theo việc.
+func (p *ImportPlan) Count(k Kind) int {
+	n := 0
+	for _, it := range p.Items {
+		if it.Kind == k {
+			n++
+		}
+	}
+	return n
+}
+
+// ErrHasErrors: còn dòng lỗi mà người nhập chưa chọn "bỏ qua các dòng lỗi" (tiêu chí 2.6).
+var ErrHasErrors = errors.New("file còn dòng lỗi: sửa file hoặc chọn bỏ qua các dòng lỗi")
+
+// PlanImport so các hàng (đã qua kiểm trong file, mã không trùng nhau) với danh mục đang có: thêm,
+// sửa (từng trường), không đổi, hoặc lỗi cần danh mục mới thấy (quy tắc 5): mã trùng mã, mã cũ, mã
+// vạch của hàng khác; nguyên liệu không có hoặc là hàng chế biến; nhóm cùng loại không khớp. Không
+// ghi gì.
+func PlanImport(ctx context.Context, c db.Conn, inputs []ProductInput) (*ImportPlan, error) {
+	all, err := ListProducts(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	byCode := map[string]*Product{}
+	for _, p := range all {
+		byCode[p.Code] = p
+	}
+	codeOwner, err := liveCodes(ctx, c, `SELECT pc.code, p.code FROM product_codes pc JOIN products p ON p.id = pc.product_id
+		WHERE pc.released_at IS NULL AND p.deleted_at IS NULL`)
+	if err != nil {
+		return nil, err
+	}
+	barcodeOwner, err := liveCodes(ctx, c, `SELECT b.barcode, p.code FROM barcodes b JOIN products p ON p.id = b.product_id
+		WHERE b.released_at IS NULL AND p.deleted_at IS NULL`)
+	if err != nil {
+		return nil, err
+	}
+
+	plan := &ImportPlan{}
+	inFile := map[string]*ImportItem{}
+	for _, in := range inputs {
+		in.Normalize()
+		it := &ImportItem{Input: in, Existing: byCode[in.Code]}
+		plan.Items = append(plan.Items, it)
+		inFile[in.Code] = it
+		fail := func(format string, args ...any) { it.Errors = append(it.Errors, fmt.Sprintf(format, args...)) }
+		check := func(owners map[string]string, what, code string) {
+			if o, ok := owners[code]; ok && o != in.Code {
+				fail("%s %s đã thuộc hàng %s", what, code, o)
+			}
+		}
+		check(codeOwner, "mã", in.Code)
+		for _, oc := range allOldCodes(in) {
+			check(codeOwner, "mã", oc)
+		}
+		check(barcodeOwner, "mã vạch", in.Barcode)
+		for _, u := range in.Units {
+			check(barcodeOwner, "mã vạch", u.Barcode)
+		}
+	}
+
+	// Trạng thái sau khi nhập: hàng trong file (không lỗi) thay bản đang có. Lặp tới khi không còn lỗi
+	// mới, vì một hàng lỗi bị bỏ qua có thể làm hàng khác lỗi theo (vd nó là nguyên liệu).
+	for {
+		changed := false
+		final := func(code string) (ProductInput, bool) {
+			if it, ok := inFile[code]; ok && len(it.Errors) == 0 {
+				return it.Input, true
+			}
+			if p, ok := byCode[code]; ok {
+				return p.Input(), true
+			}
+			return ProductInput{}, false
+		}
+		usedBy := map[string][]string{} // nguyên liệu → hàng chế biến (trạng thái sau nhập)
+		codes := map[string]bool{}
+		for code := range byCode {
+			codes[code] = true
+		}
+		for code := range inFile {
+			codes[code] = true
+		}
+		for code := range codes {
+			if in, ok := final(code); ok && in.MaterialCode != "" {
+				usedBy[in.MaterialCode] = append(usedBy[in.MaterialCode], code)
+			}
+		}
+		for _, it := range plan.Items {
+			if len(it.Errors) > 0 {
+				continue
+			}
+			in := it.Input
+			if in.MaterialCode != "" {
+				m, ok := final(in.MaterialCode)
+				switch {
+				case !ok:
+					it.Errors = append(it.Errors, fmt.Sprintf("nguyên liệu %s không có", in.MaterialCode))
+				case m.MaterialCode != "":
+					it.Errors = append(it.Errors, fmt.Sprintf("nguyên liệu %s là hàng chế biến (chỉ chế biến một bước)", in.MaterialCode))
+				}
+				if users := usedBy[in.Code]; len(users) > 0 && len(it.Errors) == 0 {
+					sort.Strings(users)
+					it.Errors = append(it.Errors, fmt.Sprintf("hàng đang là nguyên liệu của %s nên không thành hàng chế biến được", strings.Join(users, ", ")))
+				}
+			}
+			if len(it.Errors) > 0 {
+				changed = true
+			}
+		}
+		if familyErrors(plan, byCode, final) {
+			changed = true
+		}
+		if !changed {
+			break
+		}
+	}
+
+	for _, it := range plan.Items {
+		switch {
+		case len(it.Errors) > 0:
+			it.Kind = KindError
+		case it.Existing == nil:
+			it.Kind = KindAdd
+		default:
+			it.Changes = Diff(it.Existing.Input(), it.Input)
+			if len(it.Changes) == 0 {
+				it.Kind = KindUnchanged
+			} else {
+				it.Kind = KindUpdate
+			}
+		}
+	}
+	names, err := LoadNames(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	plan.NewNames = newNames(plan, names)
+	return plan, nil
+}
+
+func liveCodes(ctx context.Context, c db.Conn, sql string) (map[string]string, error) {
+	rows, err := c.Query(ctx, sql)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var code, owner string
+		if err := rows.Scan(&code, &owner); err != nil {
+			return nil, err
+		}
+		out[code] = owner
+	}
+	return out, rows.Err()
+}
+
+// familyErrors kiểm nhóm cùng loại theo trạng thái sau nhập: cùng tên, nhóm, thương hiệu; không trùng
+// toàn bộ thuộc tính (FR-009, FR-011). Trả true nếu có lỗi mới.
+func familyErrors(plan *ImportPlan, byCode map[string]*Product, final func(string) (ProductInput, bool)) bool {
+	members := map[string][]string{}
+	seen := map[string]bool{}
+	add := func(code string) {
+		if seen[code] {
+			return
+		}
+		seen[code] = true
+		if in, ok := final(code); ok && in.FamilyCode != "" {
+			members[in.FamilyCode] = append(members[in.FamilyCode], code)
+		}
+	}
+	for _, it := range plan.Items {
+		add(it.Input.Code)
+	}
+	for code := range byCode {
+		add(code)
+	}
+	items := map[string]*ImportItem{}
+	for _, it := range plan.Items {
+		items[it.Input.Code] = it
+	}
+	changed := false
+	for fam, codes := range members {
+		sort.Strings(codes)
+		first, _ := final(codes[0])
+		sig := map[string]string{}
+		for _, code := range codes {
+			in, _ := final(code)
+			it := items[code]
+			if it == nil || len(it.Errors) > 0 {
+				sig[AttrSignature(in.Attributes)] = code
+				continue
+			}
+			if !strings.EqualFold(in.Name, first.Name) || !strings.EqualFold(in.CategoryPath, first.CategoryPath) || !strings.EqualFold(in.Brand, first.Brand) {
+				it.Errors = append(it.Errors, fmt.Sprintf("hàng cùng mã nhóm cùng loại %s khác tên, nhóm hoặc thương hiệu với hàng %s", fam, codes[0]))
+				changed = true
+				continue
+			}
+			s := AttrSignature(in.Attributes)
+			if o, ok := sig[s]; ok && o != code {
+				it.Errors = append(it.Errors, fmt.Sprintf("trùng toàn bộ thuộc tính với hàng %s trong nhóm cùng loại %s", o, fam))
+				changed = true
+				continue
+			}
+			sig[s] = code
+		}
+	}
+	return changed
+}
+
+// newNames liệt kê tên chưa có mà các hàng (không lỗi) sẽ dùng, kèm số hàng.
+func newNames(plan *ImportPlan, names *Names) NewNames {
+	type counter struct {
+		order []string
+		shown map[string]string
+		count map[string]int
+	}
+	newCounter := func() *counter { return &counter{shown: map[string]string{}, count: map[string]int{}} }
+	cats, brands, unitsC, attrs := newCounter(), newCounter(), newCounter(), newCounter()
+	use := func(c *counter, key, shown string, perProduct map[*counter]map[string]bool) {
+		if perProduct[c] == nil {
+			perProduct[c] = map[string]bool{}
+		}
+		if perProduct[c][key] {
+			return
+		}
+		perProduct[c][key] = true
+		if _, ok := c.shown[key]; !ok {
+			c.shown[key] = shown
+			c.order = append(c.order, key)
+		}
+		c.count[key]++
+	}
+	for _, it := range plan.Items {
+		if it.Kind == KindError {
+			continue
+		}
+		in := it.Input
+		seen := map[*counter]map[string]bool{}
+		if parts, err := SplitCategoryPath(in.CategoryPath); err == nil {
+			for i := range parts {
+				p := JoinCategoryPath(parts[:i+1])
+				if !names.HasCategory(p) {
+					use(cats, strings.ToLower(p), p, seen)
+				}
+			}
+		}
+		if in.Brand != "" && !names.HasBrand(in.Brand) {
+			use(brands, strings.ToLower(in.Brand), in.Brand, seen)
+		}
+		for _, u := range append([]string{in.BaseUnit}, unitNames(in)...) {
+			if u != "" && !names.HasUnit(u) {
+				use(unitsC, u, u, seen)
+			}
+		}
+		for _, a := range in.Attributes {
+			if !names.HasAttribute(a.Name) {
+				use(attrs, strings.ToLower(a.Name), a.Name, seen)
+			}
+		}
+	}
+	list := func(c *counter) []NameUse {
+		out := make([]NameUse, 0, len(c.order))
+		for _, k := range c.order {
+			out = append(out, NameUse{Name: c.shown[k], Count: c.count[k]})
+		}
+		sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+		return out
+	}
+	return NewNames{Categories: list(cats), Brands: list(brands), Units: list(unitsC), Attributes: list(attrs)}
+}
+
+func unitNames(in ProductInput) []string {
+	out := make([]string, 0, len(in.Units))
+	for _, u := range in.Units {
+		out = append(out, u.Unit)
+	}
+	return out
+}
+
+// ImportOptions là lựa chọn khi xác nhận nhập.
+type ImportOptions struct {
+	// SkipErrors: người nhập chọn "bỏ qua các dòng lỗi".
+	SkipErrors bool
+	// FailAfter > 0: báo lỗi sau khi ghi đủ số hàng này. Chỉ dùng trong test (tiêu chí 2.7).
+	FailAfter int
+}
+
+// ImportResult là kết quả một lần nhập.
+type ImportResult struct {
+	Added, Updated, Unchanged, Skipped int
+}
+
+// ApplyImport ghi một lần nhập trong MỘT giao dịch: lập lại kế hoạch ngay trong giao dịch (danh mục
+// có thể đã đổi từ lúc xem trước), ghi hàng, nhật ký từng thay đổi, cập nhật lần nhập batchID. fileErrors
+// là số hàng đã lỗi ở bước kiểm trong file (không có trong inputs). Lỗi giữa chừng: không ghi gì.
+func ApplyImport(ctx context.Context, c db.Conn, op Op, batchID int64, inputs []ProductInput, fileErrors int, opts ImportOptions) (*ImportResult, error) {
+	var res *ImportResult
+	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		var status string
+		if err := tx.QueryRow(ctx, `SELECT status FROM import_batches WHERE id = $1 FOR UPDATE`, batchID).Scan(&status); err != nil {
+			return fmt.Errorf("lần nhập %d: %w", batchID, err)
+		}
+		if status != "pending" {
+			return fmt.Errorf("lần nhập %d đã %s", batchID, map[string]string{"confirmed": "xác nhận", "cancelled": "hủy"}[status])
+		}
+		plan, err := PlanImport(ctx, tx, inputs)
+		if err != nil {
+			return err
+		}
+		errs := plan.Count(KindError)
+		if (errs > 0 || fileErrors > 0) && !opts.SkipErrors {
+			return ErrHasErrors
+		}
+		res = &ImportResult{Unchanged: plan.Count(KindUnchanged), Skipped: errs + fileErrors}
+		// Hàng không chế biến trước, để nguyên liệu có trước công thức.
+		var todo []*ImportItem
+		for _, it := range plan.Items {
+			if it.Kind == KindAdd || it.Kind == KindUpdate {
+				todo = append(todo, it)
+			}
+		}
+		sort.SliceStable(todo, func(i, j int) bool {
+			return todo[i].Input.MaterialCode == "" && todo[j].Input.MaterialCode != ""
+		})
+		bop := op
+		bop.BatchID = &batchID
+		for i, it := range todo {
+			if opts.FailAfter > 0 && i == opts.FailAfter {
+				return errors.New("lỗi giả lập giữa chừng (test)")
+			}
+			if _, err := SaveProduct(ctx, tx, bop, it.Input, it.Existing); err != nil {
+				return err
+			}
+			if it.Kind == KindAdd {
+				res.Added++
+			} else {
+				res.Updated++
+			}
+		}
+		if _, err := tx.Exec(ctx, `UPDATE import_batches SET status = 'confirmed', confirmed_at = now(), skip_error_rows = $2,
+				added = $3, updated = $4, unchanged = $5, skipped = $6 WHERE id = $1`,
+			batchID, opts.SkipErrors, res.Added, res.Updated, res.Unchanged, res.Skipped); err != nil {
+			return err
+		}
+		summary := fmt.Sprintf("thêm %d, sửa %d, không đổi %d, bỏ qua %d", res.Added, res.Updated, res.Unchanged, res.Skipped)
+		return bop.record(ctx, tx, audit.Entry{Action: audit.Import, EntityType: audit.ImportBatch, EntityID: batchID, New: audit.Text(summary)})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return res, nil
+}
+
+// CreateBatch lưu file vừa tải lên thành một lần nhập chờ xác nhận.
+func CreateBatch(ctx context.Context, c db.Conn, op Op, fileName string, content []byte) (int64, error) {
+	var id int64
+	err := c.QueryRow(ctx, `INSERT INTO import_batches (created_by, file_name, file_content) VALUES ($1, $2, $3) RETURNING id`,
+		op.ActorID, fileName, content).Scan(&id)
+	return id, err
+}
+
+// Batch là một lần nhập.
+type Batch struct {
+	ID       int64
+	FileName string
+	Content  []byte
+	Status   string
+}
+
+// GetBatch đọc một lần nhập.
+func GetBatch(ctx context.Context, c db.Conn, id int64) (*Batch, error) {
+	b := &Batch{ID: id}
+	err := c.QueryRow(ctx, `SELECT file_name, file_content, status FROM import_batches WHERE id = $1`, id).Scan(&b.FileName, &b.Content, &b.Status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("không có lần nhập %d", id)
+	}
+	return b, err
+}
+
+// CancelBatch hủy một lần nhập đang chờ (tiêu chí 2.7).
+func CancelBatch(ctx context.Context, c db.Conn, op Op, id int64) error {
+	tag, err := c.Exec(ctx, `UPDATE import_batches SET status = 'cancelled' WHERE id = $1 AND status = 'pending'`, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("lần nhập %d không còn chờ xác nhận", id)
+	}
+	return nil
+}
