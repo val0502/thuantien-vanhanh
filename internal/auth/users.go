@@ -21,6 +21,9 @@ var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("khong-co-tai-khoan"), bcr
 // MinPasswordLen là độ dài mật khẩu tối thiểu.
 const MinPasswordLen = 8
 
+// MaxPasswordBytes: bcrypt chỉ dùng 72 byte đầu.
+const MaxPasswordBytes = 72
+
 // CreateUser tạo tài khoản; mật khẩu lưu dạng bcrypt.
 func CreateUser(ctx context.Context, c db.Conn, username, password string, role Role) (*User, error) {
 	username = strings.TrimSpace(username)
@@ -32,6 +35,9 @@ func CreateUser(ctx context.Context, c db.Conn, username, password string, role 
 	}
 	if len(password) < MinPasswordLen {
 		return nil, fmt.Errorf("mật khẩu phải có ít nhất %d ký tự", MinPasswordLen)
+	}
+	if len(password) > MaxPasswordBytes {
+		return nil, fmt.Errorf("mật khẩu dài quá %d byte", MaxPasswordBytes)
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {

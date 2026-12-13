@@ -32,6 +32,10 @@ func NewSession(ctx context.Context, c db.Conn, userID int64, ttl time.Duration)
 		return "", err
 	}
 	token := base64.RawURLEncoding.EncodeToString(b)
+	// Dọn phiên đã hết hạn để bảng không lớn mãi.
+	if _, err := c.Exec(ctx, `DELETE FROM sessions WHERE expires_at < now() - interval '1 day'`); err != nil {
+		return "", err
+	}
 	_, err := c.Exec(ctx, `INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)`,
 		hashToken(token), userID, time.Now().Add(ttl))
 	if err != nil {

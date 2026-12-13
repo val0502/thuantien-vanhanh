@@ -153,6 +153,7 @@ func TestMigrations_NhatKyKhongSuaXoa(t *testing.T) {
 	mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'create', 'product', 1)`, f.user)
 	expectFail(t, tx, "sửa nhật ký", `UPDATE audit_log SET action = 'update'`)
 	expectFail(t, tx, "xóa nhật ký", `DELETE FROM audit_log`)
+	expectFail(t, tx, "truncate nhật ký", `TRUNCATE audit_log`)
 	expectFail(t, tx, "hành động lạ", `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'hack', 'product', 1)`, f.user)
 }
 

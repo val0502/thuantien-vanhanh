@@ -62,6 +62,9 @@ func TestCreateUserVaDangNhap(t *testing.T) {
 	if _, err := auth.CreateUser(ctx, tx, "x", "ngan", auth.RoleStaff); err == nil {
 		t.Fatal("mật khẩu dưới 8 ký tự phải bị từ chối")
 	}
+	if _, err := auth.CreateUser(ctx, tx, "z", strings.Repeat("a", 73), auth.RoleStaff); err == nil {
+		t.Fatal("mật khẩu quá 72 byte phải bị từ chối")
+	}
 	if _, err := auth.CreateUser(ctx, tx, "y", "mat-khau-dai-du", "admin"); err == nil {
 		t.Fatal("vai trò lạ phải bị từ chối")
 	}

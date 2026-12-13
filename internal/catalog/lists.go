@@ -34,18 +34,22 @@ func EnsureCategoryPath(ctx context.Context, c db.Conn, op Op, path string) (int
 	var parent *int64
 	var id int64
 	for i, name := range parts {
-		err := c.QueryRow(ctx, `SELECT id FROM categories WHERE COALESCE(parent_id, 0) = COALESCE($1, 0) AND lower(name) = lower($2)`,
-			parent, name).Scan(&id)
-		if errors.Is(err, pgx.ErrNoRows) {
-			if err := c.QueryRow(ctx, `INSERT INTO categories (parent_id, name) VALUES ($1, $2) RETURNING id`, parent, name).Scan(&id); err != nil {
-				return 0, fmt.Errorf("tạo nhóm %q: %w", name, err)
-			}
+		// INSERT ... ON CONFLICT DO NOTHING: hai người cùng tạo một tên thì người sau dùng lại, không lỗi.
+		err := c.QueryRow(ctx, `INSERT INTO categories (parent_id, name) VALUES ($1, $2)
+			ON CONFLICT (COALESCE(parent_id, 0), lower(name)) DO NOTHING RETURNING id`, parent, name).Scan(&id)
+		switch {
+		case err == nil:
 			full := JoinCategoryPath(parts[:i+1])
 			if err := op.record(ctx, c, audit.Entry{Action: audit.Create, EntityType: audit.Category, EntityID: id, New: audit.Text(full)}); err != nil {
 				return 0, err
 			}
-		} else if err != nil {
-			return 0, err
+		case errors.Is(err, pgx.ErrNoRows):
+			if err := c.QueryRow(ctx, `SELECT id FROM categories WHERE COALESCE(parent_id, 0) = COALESCE($1, 0) AND lower(name) = lower($2)`,
+				parent, name).Scan(&id); err != nil {
+				return 0, err
+			}
+		default:
+			return 0, fmt.Errorf("tạo nhóm %q: %w", name, err)
 		}
 		pid := id
 		parent = &pid
@@ -85,14 +89,17 @@ func ensureName(ctx context.Context, c db.Conn, op Op, table string, et audit.En
 		return 0, errors.New("tên trống")
 	}
 	var id int64
-	err := c.QueryRow(ctx, `SELECT id FROM `+table+` WHERE lower(name) = lower($1)`, name).Scan(&id)
-	if err == nil {
-		return id, nil
+	// Bảng units có chỉ mục duy nhất trên name (luôn viết thường), các bảng khác trên lower(name).
+	target := "(lower(name))"
+	if table == "units" {
+		target = "(name)"
 	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return 0, err
+	err := c.QueryRow(ctx, `INSERT INTO `+table+` (name) VALUES ($1) ON CONFLICT `+target+` DO NOTHING RETURNING id`, name).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = c.QueryRow(ctx, `SELECT id FROM `+table+` WHERE lower(name) = lower($1)`, name).Scan(&id)
+		return id, err
 	}
-	if err := c.QueryRow(ctx, `INSERT INTO `+table+` (name) VALUES ($1) RETURNING id`, name).Scan(&id); err != nil {
+	if err != nil {
 		return 0, fmt.Errorf("tạo %q: %w", name, err)
 	}
 	if err := op.record(ctx, c, audit.Entry{Action: audit.Create, EntityType: et, EntityID: id, New: audit.Text(name)}); err != nil {
