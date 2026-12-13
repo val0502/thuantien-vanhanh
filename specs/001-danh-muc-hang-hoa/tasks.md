@@ -165,7 +165,7 @@ thật của 2.1, 2.2, 2.9 kiểm ở T050.
   lại ra y hệt; đọc theo tên cột, thứ tự cột không quan trọng, cột thừa được báo; số đọc theo giá trị
   ô (`6` và `6.000` là một, `0.64` dạng chữ); cột Thuộc tính `TÊN:giá trị|…`; mã đổi in hoa, đơn vị
   đổi viết thường khi đọc (quy tắc 0); nhiều hình ảnh, nhiều mã cũ cách nhau dấu phẩy
-- [ ] T030 [P] [US2] Viết test internal/catalogfile/validate_test.go cho dòng lỗi kiểm được chỉ từ
+- [x] T030 [P] [US2] Viết test internal/catalogfile/validate_test.go cho dòng lỗi kiểm được chỉ từ
   file (quy tắc 5): thiếu mã; mã trùng trong file; thiếu tên, nhóm, đơn vị cơ bản; cột Thuộc tính sai
   dạng; đơn vị quy đổi trùng đơn vị cơ bản; "Đơn vị lớn" không phải đơn vị cơ bản hay chính đơn vị
   dòng; N không phải số dương; hàng cùng mã nhóm khác tên, nhóm hoặc thương hiệu
@@ -188,7 +188,7 @@ thật của 2.1, 2.2, 2.9 kiểm ở T050.
   trị ô thô; áp quy tắc 0) cho phần đọc của T029
 - [x] T034 [US2] Làm internal/catalogfile/write.go (2 trang `HangHoa`, `DonViQuyDoi`; sắp theo mã;
   số ghi dạng ô số, không làm tròn) cho xanh T029
-- [ ] T035 [US2] Làm internal/catalogfile/validate.go cho xanh T030
+- [x] T035 [US2] Làm internal/catalogfile/validate.go cho xanh T030
 - [ ] T036 [US2] Làm internal/catalogfile/diff.go: so file với danh mục đang có (đọc qua `catalog`)
   theo Mã hàng, hàng chưa xóa; đơn vị quy đổi, thuộc tính, mã cũ so như một phần của hàng (quy tắc
   1–4); kiểm thêm dòng lỗi cần danh mục: mã trùng mã, mã cũ, mã vạch của hàng khác; nguyên liệu không

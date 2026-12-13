@@ -110,7 +110,9 @@ type rowReader struct {
 	errs []string
 }
 
-func (rr *rowReader) fail(format string, args ...any) { rr.errs = append(rr.errs, fmt.Sprintf(format, args...)) }
+func (rr *rowReader) fail(format string, args ...any) {
+	rr.errs = append(rr.errs, fmt.Sprintf(format, args...))
+}
 
 func (f *File) readProduct(c cells) {
 	rr := &rowReader{}
