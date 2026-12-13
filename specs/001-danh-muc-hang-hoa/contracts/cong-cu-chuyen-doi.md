@@ -52,13 +52,15 @@ CSV UTF-8, dấu phẩy, dòng 1 là tiêu đề: `loai,ma,cu,moi,ghi_chu`.
 
 | `loai` | `ma` | `cu` | `moi` | Ý nghĩa |
 | --- | --- | --- | --- | --- |
-| `gop_don_vi` | (trống) | `mét` | `m` | Mọi chỗ dùng đơn vị `mét` đổi thành `m` |
-| `doi_don_vi` | `QUE-HAN-CAY` | `cây` | `que` | Đổi tên đơn vị của đúng một dòng KiotViet (theo mã KiotViet) |
-| `quy_doi` | `QUE-HAN-CAY` | (trống) | `1 hộp = 140 que` | Đặt quy đổi cho dòng đơn vị đó, viết như câu đọc |
+| `gop_don_vi` | (trống) | `m` | `mét` | Mọi chỗ dùng đơn vị `m` đổi thành `mét` (viết tắt gộp vào viết đủ) |
+| `doi_don_vi` | `QUE-HAN-CAY` | `cây` | `que` | Đổi tên đơn vị của đúng một dòng KiotViet (theo mã KiotViet). Ví dụ; bảng trong repo không dùng |
+| `quy_doi` | `QUE-HAN-CAY` | (trống) | `1 hộp = 140 cây` | Đặt quy đổi cho dòng đơn vị đó, viết như câu đọc |
 
 - `ma` là mã KiotViet (mã hàng hoặc mã dòng đơn vị), không phân biệt hoa thường; `cu`, `moi` của
   đơn vị cũng không phân biệt hoa thường, kết quả viết thường. Để chạy lại trên file xuất mới vẫn áp được
   (tiêu chí 1.7).
+- Sửa tay làm một hàng có đơn vị trùng đơn vị cơ bản hoặc hai đơn vị trùng tên thì không áp, giữ như
+  trước, ghi lý do.
 - Dòng sửa tay không áp được (mã không còn, đơn vị trong câu quy đổi không khớp) thì ghi vào báo cáo,
   không dừng.
 - Loại sửa khác thêm sau khi cần, mỗi loại thêm vào bảng này kèm test.
@@ -71,7 +73,7 @@ File xlsx, mỗi trang một phần:
 | --- | --- |
 | `TongHop` | Số dòng đọc; số hàng, hàng chế biến, hàng có đơn vị quy đổi, đơn vị quy đổi, nhóm hàng (và nhóm cấp 1), thương hiệu, mã vạch, nhóm cùng loại. Với file mẫu: 2.356 / 213 / 157 / 174 / 100 (15) / 29 / 122 / 65 |
 | `QuyDoi` | Mọi quy đổi: mã hàng, đơn vị, giá trị KiotViet, câu quy đổi mới, cách đổi (giữ / luật 6000mm / sửa tay) |
-| `DonVi` | 23 đơn vị (viết thường) sau khi gộp, các cách viết gốc, số hàng dùng |
+| `DonVi` | Đơn vị (viết thường) sau khi gộp và sửa tay, các cách viết gốc, số hàng dùng. File mẫu: 23 sau luật tự động, 22 với bảng sửa tay trong repo |
 | `DoiMa` | Mã đã đổi sang in hoa: mã KiotViet, mã mới (20 mã hàng, 4 mã nhóm cùng loại với file mẫu) |
 | `NghiHangDat` | Hàng có chữ "theo đơn" trong tên (FR-014) |
 | `SuaTay` | Từng dòng bảng sửa tay: đã áp vào đâu, hoặc vì sao không áp được |

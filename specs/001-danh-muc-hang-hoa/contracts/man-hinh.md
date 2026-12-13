@@ -39,5 +39,5 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 - Mã gõ chữ thường hay in hoa đều tìm ra (`satd10-vas` ra hàng có mã cũ `SATD10-VAS`). Mã luôn hiện
   in hoa, đơn vị luôn hiện viết thường. Ô nhập mã trên form thêm, sửa, đổi mã tự đổi sang in hoa khi
   lưu.
-- Kết quả trùng mã cũ hiện ghi chú, vd "mã cũ của đơn vị m" (tiêu chí 3.2), "mã cũ" (tiêu chí 5.2).
+- Kết quả trùng mã cũ hiện ghi chú, vd "mã cũ của đơn vị mét" (tiêu chí 3.2), "mã cũ" (tiêu chí 5.2).
 - Hàng đặt hiện nhãn "hàng đặt" (tiêu chí 4.6); hàng chế biến hiện nhãn "chế biến".

@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-12
 
-**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026
+**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026
 
 **Mã yêu cầu**: HH-01, HH-02, HH-03, HH-04, HH-06, HH-07, HH-08, HH-09 (docs/yeu-cau.md v0.4)
 
@@ -28,8 +28,9 @@ bằng script ngày 12/12/2026.
   phục được.
 - Đơn vị quy đổi **không cần mã riêng**: hàng có một mã, khi bán chọn đơn vị. Mã đơn vị của KiotViet
   chỉ giữ làm mã cũ.
-- Quy đổi lưu dạng số chính xác "1 [đơn vị lớn] = N [đơn vị nhỏ]" (vd 1 cây = 6 m).
-- Que hàn Kim Tín 2.5mm: 1 hộp = 140 que (anh Dũng ước 140–150, trên hộp không ghi; sửa được).
+- Quy đổi lưu dạng số chính xác "1 [đơn vị lớn] = N [đơn vị nhỏ]" (vd 1 cây = 6 mét).
+- Que hàn Kim Tín 2.5mm: 1 hộp = 140 cây (anh Dũng ước 140–150, trên hộp không ghi; sửa được). Đơn vị
+  nhỏ giữ tên "cây" như KiotViet (anh Dũng chốt 13/12/2026).
 - Hàng nguyên / lẻ (xé hộp bán lẻ): chưa làm, ghi thành KH-07 ở GĐ2.
 
 ## Quyết định khi lập kế hoạch (12/12/2026)
@@ -58,6 +59,11 @@ bằng script ngày 12/12/2026.
 
 - **Nhập file không xóa mã cũ**: mã cũ chỉ thêm qua nhập file; mã cũ của hàng không có trong file
   vẫn giữ (FR-018: mã cũ phải tra được mãi). Bỏ mã cũ nhập nhầm làm ở màn hình sửa hàng.
+- **Đơn vị viết tắt và viết đủ cùng nghĩa thì gộp, giữ bản viết đủ**: `m` gộp vào `mét` (bảng sửa
+  tay). File mẫu chỉ có cặp này; `m2`, `kg`, `g` giữ nguyên vì không có bản viết đủ đi kèm. Que hàn
+  giữ đơn vị "cây" (không đổi thành "que").
+- **Xem trước liệt kê mọi cấp nhóm sẽ tạo**: nhập file mẫu vào hệ thống trống tạo 121 nhóm (100 nhóm
+  cuối và 21 nhóm cha), xem trước liệt kê đủ 121 để bắt tên gõ sai ở cả nhóm cha.
 - **Bảo mật đăng nhập**: thêm câu chuyện 6 và FR-031–FR-036 (anh Dũng yêu cầu tăng bảo mật sau
   review mã nguồn).
 
@@ -81,17 +87,17 @@ làm được. Làm sạch ở bước chuyển thì hệ thống không phải 
    (174 đơn vị); 100 nhóm hàng dưới 15 nhóm cấp 1; 29 thương hiệu; 122 mã vạch.
 2. **Khi** chạy công cụ, **thì** dòng `SH-2X4-12-MET` (đơn vị "m", quy đổi 0,167) thành đơn vị "m"
    của hàng `SH-2X4-12` với quy đổi **1 cây = 6 m**, và `SH-2X4-12-MET` thành mã cũ của đơn vị đó.
-   Cả 67 đơn vị "m" quy đổi 0,167 (đều là hàng dài 6000 mm) được đổi như vậy.
+   Cả 67 đơn vị "m" quy đổi 0,167 (đều là hàng dài 6000 mm) được đổi như vậy. Với bảng sửa tay gộp
+   "m" vào "mét", file kết quả ghi **1 cây = 6 mét**.
 3. **Khi** chạy công cụ, **thì** `GACH-8080-XO-VIEN` thành đơn vị "viên" của `GACH-8080-XO` (Gạch
    men 80x80 bán xô, đơn vị cơ bản m2) với quy đổi 1 viên = 0,64 m2.
 4. **Khi** chạy công cụ, **thì** combo `TON-HS-SV-4D` (Tôn lạnh Hoa Sen AZ100, 0.40mm, 9 sóng vuông,
    đơn vị m) thành hàng chế biến có nguyên liệu `TON-HS-PHANG-4D`, 1 m nguyên liệu cho 1 m.
 5. **Khi** chạy công cụ, **thì** đơn vị viết khác hoa thường được gộp ("cây"/"Cây" là một): 31 cách
-   viết còn 23 đơn vị. Báo cáo liệt kê 23 đơn vị và số hàng dùng mỗi đơn vị để chủ gộp thêm (vd
-   "mét" vào "m") bằng bảng sửa tay.
-6. **Khi** bảng sửa tay ghi `QUE-HAN-CAY`: 1 hộp = 140 que, **thì** file kết quả có hàng `QUE-HAN`
-   (đơn vị cơ bản hộp) với đơn vị "que" (theo bảng sửa tay đổi tên "cây" thành "que" nếu chủ ghi),
-   quy đổi 1 hộp = 140 que, thay cho 0,007 của KiotViet.
+   viết còn 23 đơn vị. Báo cáo liệt kê các đơn vị và số hàng dùng mỗi đơn vị để chủ gộp thêm (vd
+   "m" vào "mét") bằng bảng sửa tay; với bảng sửa tay trong repo còn 22 đơn vị.
+6. **Khi** bảng sửa tay ghi `QUE-HAN-CAY`: 1 hộp = 140 cây, **thì** file kết quả có hàng `QUE-HAN`
+   (đơn vị cơ bản hộp) với đơn vị "cây", quy đổi 1 hộp = 140 cây, thay cho 0,007 của KiotViet.
 7. **Khi** chạy lại công cụ trên file xuất mới hơn với cùng bảng sửa tay, **thì** mọi sửa tay được
    áp lại, chủ không phải sửa lại lần nào.
 8. **Khi** file vào không phải file danh sách sản phẩm KiotViet (thiếu cột), **thì** công cụ dừng và
@@ -116,7 +122,7 @@ lúc về sau.
    2.356 hàng thêm mới; xác nhận xong danh mục có đúng 2.356 hàng.
 2. **Khi** nhập xong, **thì** hàng `SH-2X4-12` có: tên "Sắt hộp chữ nhật mạ kẽm Cường Phát", nhóm
    SẮT THÉP > SẮT HỘP, thương hiệu "DST Cường Phát Sài Gòn", thuộc tính KÍCH THƯỚC 20x40mm, ĐỘ DÀY
-   1.2mm, CHIỀU DÀI 6000mm, đơn vị cơ bản "cây", đơn vị "m" (1 cây = 6 m), trọng lượng 5,94 kg/cây.
+   1.2mm, CHIỀU DÀI 6000mm, đơn vị cơ bản "cây", đơn vị "mét" (1 cây = 6 mét), trọng lượng 5,94 kg/cây.
 3. **Khi** xuất danh mục rồi nhập lại chính file đó, **thì** xem trước báo 0 thêm, 0 sửa.
 4. **Khi** sửa trong file xuất trọng lượng của `SH-2X4-14` từ 6,87 thành 6,9 rồi nhập, **thì** xem
    trước báo 1 hàng sửa, chỉ rõ trường và giá trị cũ, mới; hàng khác không đổi.
@@ -131,7 +137,7 @@ lúc về sau.
 9. **Khi** file dùng nhóm hàng, thương hiệu, đơn vị, tên thuộc tính chưa có trong hệ thống, **thì**
    hệ thống tự tạo mới khi xác nhận, và xem trước liệt kê riêng từng tên sẽ tạo kèm số hàng dùng tên
    đó (để thấy tên gõ sai, vd "Hoa Sem"). Nhập file do công cụ tạo vào hệ thống trống thì xem trước báo
-   tạo mới 100 nhóm, 29 thương hiệu, 23 đơn vị, 23 thuộc tính.
+   tạo mới 121 nhóm (100 nhóm cuối và 21 nhóm cha), 29 thương hiệu, 22 đơn vị, 23 thuộc tính.
 
 ---
 
@@ -149,7 +155,7 @@ vạch, tên và thuộc tính gõ không dấu; mở một hàng để xem đ�
 1. **Khi** gõ "sat hop 20x40", **thì** ra đúng 7 hàng: 6 cây sắt hộp 20x40mm (`SH-2X4-12`,
    `SH-2X4-14`, `SH-DA-2X4-12`, `SH-DA-2X4-14`, `SH-HP-2X4-12`, `SH-HP-2X4-14`) và đầu bịt sắt hộp
    `BIT-20X40` (mỗi từ gõ vào phải có trong tên hoặc thuộc tính).
-2. **Khi** gõ mã cũ `SH-2X4-12-MET`, **thì** ra hàng `SH-2X4-12`, kèm ghi chú "mã cũ của đơn vị m".
+2. **Khi** gõ mã cũ `SH-2X4-12-MET`, **thì** ra hàng `SH-2X4-12`, kèm ghi chú "mã cũ của đơn vị mét".
 3. **Khi** lọc nhóm SẮT THÉP, **thì** thấy hàng của mọi nhóm con (SẮT HỘP, SẮT ỐNG, SẮT VẰN…).
 4. **Khi** mở hàng `SH-2X4-12`, **thì** thấy đơn vị và quy đổi, thuộc tính, và 18 hàng cùng loại
    "Sắt hộp chữ nhật mạ kẽm Cường Phát" (gồm chính nó), phân biệt bằng kích thước, độ dày.
@@ -171,8 +177,8 @@ chính nên việc này cần sau câu chuyện 1–3.
 
 1. **Khi** thêm hàng mới với mã đã có, hoặc trùng một mã cũ (vd `SH-2X4-12`, `SH-2X4-12-MET`),
    **thì** hệ thống từ chối và báo trùng với hàng nào.
-2. **Khi** thêm đơn vị "m" cho sắt ống `SO-60-14` (đơn vị cơ bản "cây") với 1 cây = 6 m, **thì** 12 m
-   quy ra đúng 2 cây, và 2 cây quy ra đúng 12 m.
+2. **Khi** thêm đơn vị "mét" cho sắt ống `SO-60-14` (đơn vị cơ bản "cây") với 1 cây = 6 mét, **thì**
+   12 mét quy ra đúng 2 cây, và 2 cây quy ra đúng 12 mét.
 3. **Khi** thêm sắt hộp 20x40 dày 1.6mm vào nhóm cùng loại của `SH-2X4-12`, **thì** hàng mới có cùng
    tên, nhóm, thương hiệu, chỉ khác mã và thuộc tính ĐỘ DÀY.
 4. **Khi** thêm vào nhóm cùng loại đó một hàng trùng toàn bộ thuộc tính với `SH-2X4-12`, **thì** hệ
@@ -284,7 +290,7 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **FR-006**: Tên đơn vị MUST lấy từ danh sách đơn vị chung của cửa hàng. Tên đơn vị lưu và hiển
   thị viết thường (quyết định 13/12/2026).
 - **FR-007**: Quy đổi MUST lưu dạng "1 [đơn vị lớn] = N [đơn vị nhỏ]", N là số thập phân chính xác
-  (vd 1 cây = 6 m, 1 hộp = 140 que, 1 viên = 0,64 m2). KHÔNG dùng số thực dấu phẩy động.
+  (vd 1 cây = 6 mét, 1 hộp = 140 cây, 1 viên = 0,64 m2). KHÔNG dùng số thực dấu phẩy động.
 - **FR-008**: Mọi phép quy đổi MUST đi qua một chỗ duy nhất (constitution V). Quy đổi một số lượng
   sang đơn vị khác rồi quy ngược lại MUST ra đúng số ban đầu.
 
@@ -415,8 +421,8 @@ không đổi dữ liệu đã có.
   các chỗ công cụ đã sửa và ghi trong báo cáo.
 - **SC-003**: Tìm hàng bằng tên và thuộc tính gõ không dấu (vd "sat hop 20x40") ra kết quả dưới 1
   giây trên danh mục 2.356 hàng (constitution VII).
-- **SC-004**: Quy đổi qua lại giữa các đơn vị của mọi hàng trong file mẫu lệch 0 (vd 12 m → 2 cây →
-  12 m).
+- **SC-004**: Quy đổi qua lại giữa các đơn vị của mọi hàng trong file mẫu lệch 0 (vd 12 mét → 2 cây →
+  12 mét).
 - **SC-005**: Anh Dũng mở ngẫu nhiên 20 hàng trong hệ thống mới và trên KiotViet, thấy giống nhau về
   tên, nhóm, đơn vị, quy đổi (trừ chỗ đã sửa có chủ đích), thuộc tính, hàng chế biến.
 

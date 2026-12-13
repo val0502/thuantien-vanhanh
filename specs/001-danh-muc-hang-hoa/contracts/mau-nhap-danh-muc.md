@@ -50,14 +50,14 @@ liệu `1`.
 | Cột | Bắt buộc | `SH-2X4-12` | `GACH-8080-XO` | `QUE-HAN` |
 | --- | --- | --- | --- | --- |
 | Mã hàng | ✓ | `SH-2X4-12` | `GACH-8080-XO` | `QUE-HAN` |
-| Đơn vị | ✓ | `m` | `viên` | `que` |
+| Đơn vị | ✓ | `mét` | `viên` | `cây` |
 | Đơn vị lớn | ✓ | `cây` | `viên` | `hộp` |
 | N | ✓ | `6` | `0.64` | `140` |
 | Mã vạch | | | | |
 | Mã cũ | | `SH-2X4-12-MET` | `GACH-8080-XO-VIEN` | `QUE-HAN-CAY` |
 
 Đọc là "1 [Đơn vị lớn] = N [đơn vị còn lại]". "Đơn vị lớn" phải là đơn vị cơ bản của hàng hoặc chính
-đơn vị của dòng. Xem trước hiện câu đầy đủ, vd "1 cây = 6 m".
+đơn vị của dòng. Xem trước hiện câu đầy đủ, vd "1 cây = 6 mét".
 
 ## Quy tắc nhập (FR-025, FR-026)
 
