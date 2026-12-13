@@ -122,10 +122,10 @@ câu chuyện 1 (T050).
 
 ### Tài khoản tối thiểu, khung web
 
-- [ ] T021 [P] Viết test internal/auth/auth_test.go: mật khẩu bcrypt; phiên lưu băm của token
+- [x] T021 [P] Viết test internal/auth/auth_test.go: mật khẩu bcrypt; phiên lưu băm của token
   (data-model.md sessions.token_hash); `auth.Can`: chủ có mọi quyền, nhân viên chỉ "Xem"
   (data-model.md users.role; contracts/man-hinh.md mục quyền)
-- [ ] T022 Làm internal/auth/users.go, internal/auth/sessions.go, internal/auth/can.go cho xanh T021
+- [x] T022 Làm internal/auth/users.go, internal/auth/sessions.go, internal/auth/can.go cho xanh T021
 - [ ] T023 Viết test internal/web/login_test.go: chưa đăng nhập thì chuyển về `/login`; đăng nhập
   đúng, sai; đăng xuất; thiếu quyền thì `403` và trang "Anh/chị không có quyền …"
 - [ ] T024 Làm internal/web/server.go (định tuyến `net/http` Go 1.22+, middleware đăng nhập, gắn
