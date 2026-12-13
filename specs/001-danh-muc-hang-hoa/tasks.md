@@ -330,7 +330,7 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
   thêm: gõ mã chữ thường vẫn ra; hàng đã ngừng không có trong tìm mặc định
 - [x] T052 [P] [US3] Viết test `TestSC003_TimDuoi1Giay` ("sat hop 20x40" trên 2.356 hàng dưới 1
   giây); đặt làm test con trong internal/catalog/acceptance_us3_test.go để khỏi nạp mẫu lần nữa
-- [ ] T053 [P] [US3] Viết test internal/web/products_view_test.go: `/products` trả trang đủ và trả
+- [x] T053 [P] [US3] Viết test internal/web/products_view_test.go: `/products` trả trang đủ và trả
   mảnh bảng khi có header `HX-Request`; `/products/{id}`; mã hiện in hoa, đơn vị viết thường; nhân
   viên xem được
 
@@ -345,8 +345,8 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 - [x] T055 [US3] Làm internal/catalog/detail.go: câu quy đổi và trọng lượng từng đơn vị qua
   `internal/units`; thuộc tính; hàng cùng loại; nguyên liệu, hoặc các hàng chế biến dùng nó; mã cũ;
   cho xanh T051 phần chi tiết
-- [ ] T056 [US3] Làm internal/web/products.go và internal/web/templates/product_list.html,
-  product_rows.html, product_detail.html (ô tìm `hx-trigger="input changed delay:200ms"`; nhãn "hàng
+- [x] T056 [US3] Làm internal/web/products.go và internal/web/templates/product_list.html (mảnh bảng
+  là block `rows` trong file này), product_detail.html (ô tìm `hx-trigger="input changed delay:200ms"`; nhãn "hàng
   đặt", "chế biến"; nút sửa chỉ hiện khi có quyền) cho xanh T053
 
 **Mốc**: MVP xong: chuyển, nhập, xuất, xem, tìm. Có thể dừng ở đây để anh Dũng kiểm trên dữ liệu thật

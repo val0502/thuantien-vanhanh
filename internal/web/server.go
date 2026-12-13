@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"io/fs"
 	"log"
+	"math/big"
 	"net"
 	"net/http"
 	"strings"
@@ -17,6 +18,7 @@ import (
 
 	"thuantien/internal/auth"
 	"thuantien/internal/db"
+	"thuantien/internal/units"
 )
 
 //go:embed templates/*.html
@@ -62,6 +64,8 @@ func New(conn db.Conn) (*Server, error) {
 	s.mux.HandleFunc("POST /logout", s.logout)
 	s.route("GET /{$}", auth.PermView, s.home)
 	s.catalogRoutes()
+	s.route("GET /products", auth.PermView, s.productList)
+	s.route("GET /products/{id}", auth.PermView, s.productDetail)
 	s.route("GET /admin/login-log", auth.PermAdmin, s.loginLog)
 	s.handler = securityHeaders(http.NewCrossOriginProtection().Handler(s.withUser(s.mux)))
 	return s, nil
@@ -163,6 +167,14 @@ func (p page) Can(perm string) bool { return auth.Can(p.User, auth.Perm(perm)) }
 
 var funcs = template.FuncMap{
 	"join": strings.Join,
+	// dec viết số thập phân (big.Rat) để hiển thị.
+	"dec": func(r *big.Rat) string {
+		if r == nil {
+			return ""
+		}
+		s, _ := units.FormatDecimal(r)
+		return s
+	},
 }
 
 // loadTemplates đọc layout.html và mỗi trang thành một bộ template riêng (mỗi trang định nghĩa

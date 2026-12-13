@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -182,4 +183,42 @@ func LoadNames(ctx context.Context, c db.Conn) (*Names, error) {
 		}
 	}
 	return n, nil
+}
+
+// Option là một dòng chọn trong ô lọc (nhóm, thương hiệu).
+type Option struct {
+	ID   int64
+	Name string
+}
+
+// CategoryOptions là mọi nhóm, tên là đường dẫn đầy đủ ("SẮT THÉP>>SẮT HỘP"), sắp theo đường dẫn.
+func CategoryOptions(ctx context.Context, c db.Conn) ([]Option, error) {
+	paths, err := categoryPaths(ctx, c)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Option, 0, len(paths))
+	for id, p := range paths {
+		out = append(out, Option{ID: id, Name: p})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
+}
+
+// BrandOptions là mọi thương hiệu, sắp theo tên.
+func BrandOptions(ctx context.Context, c db.Conn) ([]Option, error) {
+	rows, err := c.Query(ctx, `SELECT id, name FROM brands ORDER BY name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Option
+	for rows.Next() {
+		var o Option
+		if err := rows.Scan(&o.ID, &o.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	return out, rows.Err()
 }
