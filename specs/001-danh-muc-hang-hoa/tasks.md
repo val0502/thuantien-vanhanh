@@ -323,26 +323,26 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 
 ### Test câu chuyện 3 (viết trước, thấy đỏ)
 
-- [ ] T051 [P] [US3] Viết test nghiệm thu internal/catalog/acceptance_us3_test.go (gói `catalog_test`,
+- [x] T051 [P] [US3] Viết test nghiệm thu internal/catalog/acceptance_us3_test.go (gói `catalog_test`,
   dùng `testkit.LoadSample`): `TestUS3_AC1_TimSatHop20x40` (đúng 7 hàng, kể tên trong tiêu chí),
   `TestUS3_AC2_TimMaCuDonVi` (ghi chú "mã cũ của đơn vị m"), `TestUS3_AC3_LocNhomGomNhomCon`,
   `TestUS3_AC4_ChiTietVaHangCungLoai` (18 hàng cùng loại), `TestUS3_AC5_NguyenLieuCo3HangCheBien`;
   thêm: gõ mã chữ thường vẫn ra; hàng đã ngừng không có trong tìm mặc định
-- [ ] T052 [P] [US3] Viết test internal/catalog/search_speed_test.go `TestSC003_TimDuoi1Giay`
-  ("sat hop 20x40" trên 2.356 hàng dưới 1 giây)
+- [x] T052 [P] [US3] Viết test `TestSC003_TimDuoi1Giay` ("sat hop 20x40" trên 2.356 hàng dưới 1
+  giây); đặt làm test con trong internal/catalog/acceptance_us3_test.go để khỏi nạp mẫu lần nữa
 - [ ] T053 [P] [US3] Viết test internal/web/products_view_test.go: `/products` trả trang đủ và trả
   mảnh bảng khi có header `HX-Request`; `/products/{id}`; mã hiện in hoa, đơn vị viết thường; nhân
   viên xem được
 
 ### Làm câu chuyện 3
 
-- [ ] T054 [US3] Làm internal/catalog/search.go: mọi từ gõ vào có trong data-model.md
+- [x] T054 [US3] Làm internal/catalog/search.go: mọi từ gõ vào có trong data-model.md
   products.search_text, hợp với khớp đúng hoặc đầu mã, mã cũ, mã vạch (data-model.md
   product_codes.kind, product_codes.product_unit_id, barcodes.barcode), khớp mã xếp trước; lọc nhóm
   (đệ quy, data-model.md categories.parent_id), thương hiệu, trạng thái (data-model.md
   products.status, products.is_made_to_order; hàng chế biến là có dòng `product_recipes`); luôn lọc
   data-model.md products.deleted_at; cho xanh T051 phần tìm, lọc và T052
-- [ ] T055 [US3] Làm internal/catalog/detail.go: câu quy đổi và trọng lượng từng đơn vị qua
+- [x] T055 [US3] Làm internal/catalog/detail.go: câu quy đổi và trọng lượng từng đơn vị qua
   `internal/units`; thuộc tính; hàng cùng loại; nguyên liệu, hoặc các hàng chế biến dùng nó; mã cũ;
   cho xanh T051 phần chi tiết
 - [ ] T056 [US3] Làm internal/web/products.go và internal/web/templates/product_list.html,

@@ -1,0 +1,241 @@
+package catalog_test
+
+import (
+	"context"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"thuantien/internal/auth"
+	"thuantien/internal/catalog"
+	"thuantien/internal/testkit"
+)
+
+// Câu chuyện 3 trên danh mục mẫu thật (2.356 hàng). Nạp mẫu mất khoảng 12 giây nên nạp một lần,
+// mỗi tiêu chí là một test con.
+func TestUS3(t *testing.T) {
+	tx := testkit.Tx(t)
+	ctx := context.Background()
+	u, err := auth.CreateUser(ctx, tx, "chu_us3", "mat-khau-dai-du", auth.RoleOwner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	testkit.LoadSample(t, tx, catalog.Op{ActorID: u.ID})
+
+	search := func(t *testing.T, q catalog.SearchQuery) []catalog.Hit {
+		t.Helper()
+		hits, err := catalog.Search(ctx, tx, q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return hits
+	}
+	codes := func(hits []catalog.Hit) []string {
+		var out []string
+		for _, h := range hits {
+			out = append(out, h.Code)
+		}
+		sort.Strings(out)
+		return out
+	}
+	byCode := func(t *testing.T, code string) *catalog.Product {
+		t.Helper()
+		p, err := catalog.GetProductByCode(ctx, tx, code)
+		if err != nil {
+			t.Fatalf("%s: %v", code, err)
+		}
+		return p
+	}
+
+	// Tiêu chí 3.1: mỗi từ gõ vào phải có trong tên hoặc thuộc tính, gõ không dấu.
+	t.Run("TestUS3_AC1_TimSatHop20x40", func(t *testing.T) {
+		got := codes(search(t, catalog.SearchQuery{Text: "sat hop 20x40"}))
+		want := []string{"BIT-20X40", "SH-2X4-12", "SH-2X4-14", "SH-DA-2X4-12", "SH-DA-2X4-14", "SH-HP-2X4-12", "SH-HP-2X4-14"}
+		if strings.Join(got, " ") != strings.Join(want, " ") {
+			t.Fatalf("got %v, muốn %v", got, want)
+		}
+		// Gõ có dấu, hoa thường lẫn lộn cũng như nhau.
+		if got2 := codes(search(t, catalog.SearchQuery{Text: "  SẮT   Hộp 20X40 "})); strings.Join(got2, " ") != strings.Join(want, " ") {
+			t.Fatalf("gõ có dấu: %v", got2)
+		}
+	})
+
+	// Tiêu chí 3.2.
+	t.Run("TestUS3_AC2_TimMaCuDonVi", func(t *testing.T) {
+		hits := search(t, catalog.SearchQuery{Text: "SH-2X4-12-MET"})
+		if len(hits) == 0 || hits[0].Code != "SH-2X4-12" || hits[0].Note != "mã cũ của đơn vị mét" {
+			t.Fatalf("%+v", hits)
+		}
+	})
+
+	// Gõ mã chữ thường vẫn ra; khớp mã xếp trước khớp chữ.
+	t.Run("MaChuThuong", func(t *testing.T) {
+		hits := search(t, catalog.SearchQuery{Text: "sh-2x4-12"})
+		if len(hits) == 0 || hits[0].Code != "SH-2X4-12" {
+			t.Fatalf("%+v", hits)
+		}
+		if hits := search(t, catalog.SearchQuery{Text: "ton-hs-phang-4d"}); len(hits) == 0 || hits[0].Code != "TON-HS-PHANG-4D" {
+			t.Fatalf("%+v", hits)
+		}
+	})
+
+	// Tìm theo mã vạch.
+	t.Run("MaVach", func(t *testing.T) {
+		var code, barcode string
+		if err := tx.QueryRow(ctx, `SELECT p.code, b.barcode FROM barcodes b JOIN products p ON p.id = b.product_id
+			WHERE b.product_unit_id IS NULL ORDER BY b.id LIMIT 1`).Scan(&code, &barcode); err != nil {
+			t.Fatal(err)
+		}
+		hits := search(t, catalog.SearchQuery{Text: barcode})
+		if len(hits) == 0 || hits[0].Code != code || hits[0].Note != "mã vạch" {
+			t.Fatalf("mã vạch %s của %s: %+v", barcode, code, hits)
+		}
+	})
+
+	// Tiêu chí 3.3: lọc nhóm gồm mọi nhóm con.
+	t.Run("TestUS3_AC3_LocNhomGomNhomCon", func(t *testing.T) {
+		var cat int64
+		if err := tx.QueryRow(ctx, `SELECT id FROM categories WHERE name = 'SẮT THÉP' AND parent_id IS NULL`).Scan(&cat); err != nil {
+			t.Fatal(err)
+		}
+		hits := search(t, catalog.SearchQuery{CategoryID: cat})
+		paths := map[string]int{}
+		for _, h := range hits {
+			if !strings.HasPrefix(h.CategoryPath, "SẮT THÉP>>") {
+				t.Fatalf("hàng ngoài nhóm: %+v", h)
+			}
+			paths[h.CategoryPath]++
+		}
+		if len(hits) != 275 || paths["SẮT THÉP>>SẮT HỘP"] != 135 || paths["SẮT THÉP>>SẮT ỐNG"] != 66 || paths["SẮT THÉP>>SẮT VẰN"] != 35 {
+			t.Fatalf("%d hàng: %v", len(hits), paths)
+		}
+		// Lọc nhóm hợp với chữ gõ.
+		for _, h := range search(t, catalog.SearchQuery{Text: "20x40", CategoryID: cat}) {
+			if !strings.HasPrefix(h.CategoryPath, "SẮT THÉP>>") {
+				t.Fatalf("lọc nhóm + chữ: %+v", h)
+			}
+		}
+		if got := codes(search(t, catalog.SearchQuery{Text: "20x40", CategoryID: cat})); !contains(got, "SH-2X4-12") {
+			t.Fatalf("lọc nhóm + chữ: %v", got)
+		}
+	})
+
+	// Hàng đã ngừng không có trong tìm mặc định, có khi lọc "đã ngừng" hoặc "tất cả" (FR-015).
+	t.Run("HangNgungAnMacDinh", func(t *testing.T) {
+		if _, err := tx.Exec(ctx, `UPDATE products SET status = 'discontinued' WHERE code = 'SH-2X4-14'`); err != nil {
+			t.Fatal(err)
+		}
+		defer tx.Exec(ctx, `UPDATE products SET status = 'active' WHERE code = 'SH-2X4-14'`)
+		if got := codes(search(t, catalog.SearchQuery{Text: "sat hop 20x40"})); len(got) != 6 {
+			t.Fatalf("mặc định: %v", got)
+		}
+		if got := codes(search(t, catalog.SearchQuery{Text: "sat hop 20x40", Status: catalog.FilterDiscontinued})); strings.Join(got, " ") != "SH-2X4-14" {
+			t.Fatalf("đã ngừng: %v", got)
+		}
+		if got := codes(search(t, catalog.SearchQuery{Text: "sat hop 20x40", Status: catalog.FilterAll})); len(got) != 7 {
+			t.Fatalf("tất cả: %v", got)
+		}
+	})
+
+	// Lọc hàng chế biến; hàng đã xóa không bao giờ ra.
+	t.Run("LocCheBienVaDaXoa", func(t *testing.T) {
+		got := codes(search(t, catalog.SearchQuery{Text: "ton lanh hoa sen", Status: catalog.FilterProcessed}))
+		for _, c := range []string{"TON-HS-SLP-4D", "TON-HS-SN-4D", "TON-HS-SV-4D"} {
+			if !contains(got, c) {
+				t.Fatalf("thiếu hàng chế biến %s: %v", c, got)
+			}
+		}
+		if contains(got, "TON-HS-PHANG-4D") {
+			t.Fatalf("nguyên liệu không phải hàng chế biến: %v", got)
+		}
+		if _, err := tx.Exec(ctx, `UPDATE products SET deleted_at = now(), deleted_by = $1 WHERE code = 'BIT-20X40'`, u.ID); err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range []catalog.StatusFilter{catalog.FilterActive, catalog.FilterAll} {
+			if got := codes(search(t, catalog.SearchQuery{Text: "bit-20x40", Status: f})); contains(got, "BIT-20X40") {
+				t.Fatalf("hàng đã xóa vẫn ra (%s): %v", f, got)
+			}
+		}
+	})
+
+	// SC-003: tìm trên 2.356 hàng dưới 1 giây (T052; nằm đây để khỏi nạp mẫu lần nữa).
+	t.Run("TestSC003_TimDuoi1Giay", func(t *testing.T) {
+		start := time.Now()
+		search(t, catalog.SearchQuery{Text: "sat hop 20x40"})
+		if d := time.Since(start); d > time.Second {
+			t.Fatalf("tìm mất %v", d)
+		}
+	})
+
+	// Tiêu chí 3.4.
+	t.Run("TestUS3_AC4_ChiTietVaHangCungLoai", func(t *testing.T) {
+		d, err := catalog.GetDetail(ctx, tx, byCode(t, "SH-2X4-12").ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(d.Units) != 1 || d.Units[0].Unit != "mét" || d.Units[0].Sentence != "1 cây = 6 mét" {
+			t.Fatalf("đơn vị: %+v", d.Units)
+		}
+		if !contains(d.Units[0].OldCodes, "SH-2X4-12-MET") {
+			t.Fatalf("mã cũ của đơn vị: %+v", d.Units[0])
+		}
+		attrs := map[string]string{}
+		for _, a := range d.Product.Attributes {
+			attrs[a.Name] = a.Value
+		}
+		if attrs["KÍCH THƯỚC"] != "20x40mm" || attrs["ĐỘ DÀY"] != "1.2mm" {
+			t.Fatalf("thuộc tính: %v", attrs)
+		}
+		if len(d.Family) != 18 {
+			t.Fatalf("hàng cùng loại: %d", len(d.Family))
+		}
+		self, seen := false, map[string]bool{}
+		for _, m := range d.Family {
+			if m.Name != "Sắt hộp chữ nhật mạ kẽm Cường Phát" {
+				t.Fatalf("hàng cùng loại khác tên: %+v", m)
+			}
+			self = self || m.Code == "SH-2X4-12"
+			if seen[m.Attrs] || m.Attrs == "" {
+				t.Fatalf("hàng cùng loại phải phân biệt được bằng thuộc tính: %+v", m)
+			}
+			seen[m.Attrs] = true
+		}
+		if !self {
+			t.Fatal("hàng cùng loại phải gồm chính nó")
+		}
+	})
+
+	// Tiêu chí 3.5.
+	t.Run("TestUS3_AC5_NguyenLieuCo3HangCheBien", func(t *testing.T) {
+		d, err := catalog.GetDetail(ctx, tx, byCode(t, "TON-HS-PHANG-4D").ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, r := range d.UsedBy {
+			got = append(got, r.Code)
+		}
+		sort.Strings(got)
+		if strings.Join(got, " ") != "TON-HS-SLP-4D TON-HS-SN-4D TON-HS-SV-4D" {
+			t.Fatalf("hàng chế biến dùng nó: %v", got)
+		}
+		// Chiều ngược lại: hàng chế biến thấy nguyên liệu của nó.
+		d2, err := catalog.GetDetail(ctx, tx, byCode(t, "TON-HS-SV-4D").ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d2.Product.Recipe == nil || d2.Product.Recipe.MaterialCode != "TON-HS-PHANG-4D" || len(d2.UsedBy) != 0 {
+			t.Fatalf("nguyên liệu: %+v", d2.Product.Recipe)
+		}
+	})
+}
+
+func contains(xs []string, s string) bool {
+	for _, x := range xs {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
