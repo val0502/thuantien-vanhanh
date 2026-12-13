@@ -1,0 +1,8 @@
+{{define "content"}}
+<h1>Chào {{.User.Username}}</h1>
+<ul>
+  <li><a href="/products">Hàng hóa</a></li>
+  <li><a href="/catalog/export">Xuất danh mục ra Excel</a></li>
+  {{if .Can "edit_catalog"}}<li><a href="/catalog/import">Nhập danh mục từ file</a></li>{{end}}
+</ul>
+{{end}}

@@ -126,12 +126,12 @@ câu chuyện 1 (T050).
   (data-model.md sessions.token_hash); `auth.Can`: chủ có mọi quyền, nhân viên chỉ "Xem"
   (data-model.md users.role; contracts/man-hinh.md mục quyền)
 - [x] T022 Làm internal/auth/users.go, internal/auth/sessions.go, internal/auth/can.go cho xanh T021
-- [ ] T023 Viết test internal/web/login_test.go: chưa đăng nhập thì chuyển về `/login`; đăng nhập
+- [x] T023 Viết test internal/web/login_test.go: chưa đăng nhập thì chuyển về `/login`; đăng nhập
   đúng, sai; đăng xuất; thiếu quyền thì `403` và trang "Anh/chị không có quyền …"
-- [ ] T024 Làm internal/web/server.go (định tuyến `net/http` Go 1.22+, middleware đăng nhập, gắn
+- [x] T024 Làm internal/web/server.go (định tuyến `net/http` Go 1.22+, middleware đăng nhập, gắn
   `http.CrossOriginProtection`, hàm `requirePerm`), internal/web/login.go, internal/web/templates/
   layout.html, login.html, forbidden.html cho xanh T023
-- [ ] T025 Làm cmd/thuantien/main.go: lệnh `serve`, `migrate`, `user add -username -role` (đọc
+- [x] T025 Làm cmd/thuantien/main.go: lệnh `serve`, `migrate`, `user add -username -role` (đọc
   `.env`; mật khẩu hỏi khi chạy, không nhận qua tham số)
 
 ### Danh sách chung và đọc hàng (dùng cho mọi câu chuyện)

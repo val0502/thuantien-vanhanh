@@ -18,7 +18,6 @@ Tạo hai cơ sở dữ liệu `thuantien` (chạy thử) và `thuantien_test` (
 ```text
 DATABASE_URL=postgres://thuantien:<mat-khau>@localhost:5432/thuantien
 TEST_DATABASE_URL=postgres://thuantien:<mat-khau>@localhost:5432/thuantien_test
-SESSION_SECRET=<chuoi-ngau-nhien>
 ```
 
 `.env` có trong `.gitignore`, không commit.
