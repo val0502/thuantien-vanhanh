@@ -183,3 +183,14 @@ func TestMigrations_NhatKyDangNhap(t *testing.T) {
 		t.Fatalf("last_seen_at phải có mặc định: %v", err)
 	}
 }
+
+// data-model.md trusted_devices, login_events.result (locked_account).
+func TestMigrations_MayQuen(t *testing.T) {
+	tx := testkit.Tx(t)
+	f := setup(t, tx)
+	u2 := mustID(t, tx, `INSERT INTO users (username, password_hash, role) VALUES ('thungan_test', 'x', 'staff') RETURNING id`)
+	mustExec(t, tx, `INSERT INTO trusted_devices (device_hash, user_id, expires_at) VALUES ('\x01', $1, now() + interval '1 year')`, f.user)
+	mustExec(t, tx, `INSERT INTO trusted_devices (device_hash, user_id, expires_at) VALUES ('\x01', $1, now() + interval '1 year')`, u2)
+	expectFail(t, tx, "trùng máy + tài khoản", `INSERT INTO trusted_devices (device_hash, user_id, expires_at) VALUES ('\x01', $1, now())`, f.user)
+	mustExec(t, tx, `INSERT INTO login_events (username, ip, result) VALUES ('chu_test', '1.1.1.1', 'locked_account')`)
+}

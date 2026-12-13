@@ -301,7 +301,7 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 - [x] T085 [US6] Thêm `user passwd|disable|enable` vào cmd/thuantien/main.go (mật khẩu hỏi khi chạy,
   qua `auth.SetPassword`); cập nhật quickstart.md
 
-- [ ] T086 [US6] Viết migration internal/db/migrations/00007_trusted_devices.sql (data-model.md
+- [x] T086 [US6] Viết migration internal/db/migrations/00007_trusted_devices.sql (data-model.md
   trusted_devices, login_events.result) cùng test trong internal/db/migrations_test.go
 - [ ] T087 [US6] Sửa test theo tiêu chí 6.1, 6.2 sửa 13/12/2026 và viết test 6.9–6.11 trong
   internal/auth/login_test.go: `TestUS6_AC1_*` (khóa cặp tên + địa chỉ), thay
