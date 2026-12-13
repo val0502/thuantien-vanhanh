@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
@@ -23,6 +24,9 @@ func CreateUser(ctx context.Context, c db.Conn, username, password string, role 
 	username = strings.TrimSpace(username)
 	if username == "" {
 		return nil, errors.New("thiếu tên đăng nhập")
+	}
+	if utf8.RuneCountInString(username) > maxLogged || clean(username) != username {
+		return nil, fmt.Errorf("tên đăng nhập tối đa %d ký tự, không có ký tự lạ", maxLogged)
 	}
 	if role != RoleOwner && role != RoleStaff {
 		return nil, fmt.Errorf("vai trò %q không có (owner hoặc staff)", role)

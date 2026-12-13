@@ -42,6 +42,11 @@ const (
 // maxLogged: tên đăng nhập, địa chỉ ghi vào nhật ký tối đa chừng này ký tự.
 const maxLogged = 64
 
+// clean thay ký tự NUL và byte UTF-8 hỏng (cơ sở dữ liệu không nhận) bằng "�".
+func clean(s string) string {
+	return strings.ReplaceAll(strings.ToValidUTF8(s, "\uFFFD"), "\x00", "\uFFFD")
+}
+
 func clip(s string) string {
 	if r := []rune(s); len(r) > maxLogged {
 		return string(r[:maxLogged])
@@ -93,11 +98,17 @@ func Login(ctx context.Context, c db.Conn, a Attempt) (*User, string, error) {
 }
 
 func login(ctx context.Context, c db.Conn, a Attempt) (*User, string, error) {
-	name := clip(strings.ToLower(strings.TrimSpace(a.Username)))
+	a.Username, a.IP = clean(a.Username), clean(a.IP)
 	ip, now := clip(a.IP), a.At
+	// Viết thường bằng lower() của cơ sở dữ liệu, đúng như lúc tra tài khoản, để mọi cách gõ một tên
+	// rơi vào cùng một bộ đếm.
+	var name string
+	if err := c.QueryRow(ctx, `SELECT lower($1)`, clip(strings.TrimSpace(a.Username))).Scan(&name); err != nil {
+		return nil, "", err
+	}
 	// Cả hai lớp khóa đều theo tên đăng nhập: một khóa tranh chấp theo tên là đủ. Khóa này có hiệu lực
 	// trên cả cơ sở dữ liệu, nên tính theo schema đang dùng (mỗi gói test một schema riêng).
-	if _, err := c.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(current_schema() || ':login-user:' || $1, 0))`, name); err != nil {
+	if _, err := c.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended(coalesce(current_schema(), '') || ':login-user:' || $1, 0))`, name); err != nil {
 		return nil, "", err
 	}
 	pairLock, err := lockedUntil(ctx, c, `SELECT at, result FROM login_events
