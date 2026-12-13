@@ -301,6 +301,16 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 - [x] T085 [US6] Thêm `user passwd|disable|enable` vào cmd/thuantien/main.go (mật khẩu hỏi khi chạy,
   qua `auth.SetPassword`); cập nhật quickstart.md
 
+- [ ] T086 [US6] Viết migration internal/db/migrations/00007_trusted_devices.sql (data-model.md
+  trusted_devices, login_events.result) cùng test trong internal/db/migrations_test.go
+- [ ] T087 [US6] Sửa test theo tiêu chí 6.1, 6.2 sửa 13/12/2026 và viết test 6.9–6.11 trong
+  internal/auth/login_test.go: `TestUS6_AC1_*` (khóa cặp tên + địa chỉ), thay
+  `TestUS6_AC2_KhoaDiaChi20Lan` bằng `TestUS6_AC2_KhoaChiDungTenVaDiaChi`, `TestUS6_AC9_ChanMayLa`,
+  `TestUS6_AC10_MayQuen`, `TestUS6_AC11_NhatKyChanMayLa`; sửa internal/web/login_security_test.go
+  (cookie `tt_device`; bỏ test khóa theo địa chỉ)
+- [ ] T088 [US6] Sửa internal/auth/login.go (hai lớp khóa, máy quen), internal/auth/users.go (bỏ máy
+  quen khi đổi mật khẩu, khóa), internal/web/login.go (cookie `tt_device`) cho xanh T086, T087
+
 **Mốc**: đăng nhập chịu được đoán mật khẩu; chủ đổi mật khẩu, khóa tài khoản được.
 
 ---

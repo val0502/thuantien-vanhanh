@@ -197,14 +197,29 @@ Sổ đăng ký mọi mã dùng để tra một hàng.
 | `username` | TEXT | Tên đã gõ, viết thường (có thể không phải tài khoản nào) |
 | `user_id` | BIGINT NULL → users | Có khi tên đăng nhập đúng một tài khoản |
 | `ip` | TEXT | Địa chỉ mạng của máy gõ |
-| `result` | TEXT | `ok`, `bad_password` (sai mật khẩu, tên không có, tài khoản đã khóa), `locked_user`, `locked_ip` |
+| `result` | TEXT | `ok`, `bad_password` (sai mật khẩu, tên không có, tài khoản đã khóa), `locked_user` (cặp tên + địa chỉ đang khóa), `locked_account` (máy lạ bị chặn vì tài khoản đang bị dò; migration 00007). `locked_ip` có trong ràng buộc nhưng không dùng nữa (khóa theo địa chỉ bỏ 13/12/2026) |
 
 - Chỉ thêm (trigger chặn UPDATE, DELETE, TRUNCATE như `audit_log`). Chỉ mục (`username`, `at`),
   (`ip`, `at`).
-- Khóa tạm tính từ bảng này, không có cột trạng thái riêng: tên đăng nhập bị khóa tới (lần sai thứ 5
-  trong chuỗi sai liên tiếp, các lần cách nhau không quá 15 phút tính từ lần đầu) + 15 phút. Địa chỉ
-  mạng tương tự với 20 lần sai. Lần bị chặn (`locked_*`) không tính là lần sai, nên khóa không kéo
-  dài mãi.
+- Khóa tạm tính từ bảng này, không có cột trạng thái riêng: cặp (`username`, `ip`) bị khóa tới (lần
+  sai thứ 5 trong chuỗi sai liên tiếp của cặp đó, 5 lần trong 15 phút) + 15 phút. Lần đúng của cặp đó
+  đếm lại từ 0. Lần bị chặn không tính là lần sai, nên khóa không kéo dài mãi.
+- Chặn máy lạ: tên đăng nhập có 10 lần `bad_password` trong 1 giờ (mọi địa chỉ, lần đúng không đếm
+  lại) thì tới (lần sai thứ 10) + 1 giờ, máy không phải máy quen của tài khoản bị chặn.
+
+### `trusted_devices` (máy quen, FR-031; migration 00007)
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `device_hash` | BYTEA | Băm sha256 của mã máy (cookie `tt_device`, 32 byte ngẫu nhiên); không lưu mã gốc |
+| `user_id` | BIGINT → users | |
+| `created_at` | TIMESTAMPTZ | |
+| `expires_at` | TIMESTAMPTZ | Lần đăng nhập đúng gần nhất + 1 năm |
+
+- Khóa chính (`device_hash`, `user_id`): một máy có thể là máy quen của nhiều tài khoản (máy chung ở
+  quầy), mỗi tài khoản tính riêng.
+- Đổi mật khẩu, khóa tài khoản: xóa mọi dòng của tài khoản đó.
+- Giữ mãi, không tự xóa (quyết định 13/12/2026).
 
 ## Nhật ký và nhập file
 

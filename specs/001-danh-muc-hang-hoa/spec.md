@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-12
 
-**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026
+**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026; khóa theo tài khoản + mạng, máy quen duyệt 13/12/2026
 
 **Mã yêu cầu**: HH-01, HH-02, HH-03, HH-04, HH-06, HH-07, HH-08, HH-09 (docs/yeu-cau.md v0.4)
 
@@ -64,6 +64,13 @@ bằng script ngày 12/12/2026.
   giữ đơn vị "cây" (không đổi thành "que").
 - **Xem trước liệt kê mọi cấp nhóm sẽ tạo**: nhập file mẫu vào hệ thống trống tạo 121 nhóm (100 nhóm
   cuối và 21 nhóm cha), xem trước liệt kê đủ 121 để bắt tên gõ sai ở cả nhóm cha.
+- **Khóa đăng nhập theo tài khoản + địa chỉ mạng**, không khóa cả tài khoản, không khóa cả mạng: người
+  lạ gõ sai tên `chu` chỉ khóa `chu` ở mạng của họ; người khác cùng mạng cửa hàng bị khóa thì tài
+  khoản khác vẫn vào được. Đổi tên đăng nhập thì mỗi tên đếm riêng. Thay tiêu chí 6.1, 6.2, FR-031.
+- **Máy quen** chống dò mật khẩu bằng cách đổi địa chỉ (VPN): một tài khoản bị gõ sai tổng cộng 10 lần
+  trong 1 giờ (mọi địa chỉ cộng lại) thì mọi máy lạ bị chặn với tài khoản đó 1 giờ; máy đã từng đăng
+  nhập đúng tài khoản đó (máy quen) vẫn vào được. Thêm tiêu chí 6.9–6.11.
+- **Nhật ký đăng nhập giữ mãi**, không tự xóa (ít người dùng, chỉ là chữ).
 - **Bảo mật đăng nhập**: thêm câu chuyện 6 và FR-031–FR-036 (anh Dũng yêu cầu tăng bảo mật sau
   review mã nguồn).
 
@@ -236,11 +243,13 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 
 **Tiêu chí nghiệm thu**:
 
-1. **Khi** gõ sai mật khẩu của một tài khoản 5 lần liên tiếp trong 15 phút, **thì** tài khoản đó
-   tạm khóa đăng nhập 15 phút: gõ đúng mật khẩu cũng không vào được; lời báo "Đăng nhập tạm khóa,
-   thử lại sau 15 phút" giống nhau dù tên đăng nhập có hay không có (không lộ tên nào tồn tại).
-2. **Khi** một địa chỉ mạng gõ sai 20 lần trong 15 phút (dù thử nhiều tên khác nhau), **thì** địa
-   chỉ đó tạm không đăng nhập được 15 phút; máy ở địa chỉ khác vẫn đăng nhập bình thường.
+1. **Khi** từ một địa chỉ mạng gõ sai mật khẩu của một tên đăng nhập 5 lần liên tiếp trong 15 phút,
+   **thì** tên đó tạm khóa 15 phút **ở địa chỉ mạng đó**: gõ đúng mật khẩu cũng không vào được; lời
+   báo "Đăng nhập tạm khóa, thử lại sau 15 phút" giống nhau dù tên đăng nhập có hay không có (không
+   lộ tên nào tồn tại).
+2. **Khi** tên `chu` đang tạm khóa ở địa chỉ mạng A, **thì** `chu` ở địa chỉ B vẫn đăng nhập được
+   (nếu tài khoản chưa bị chặn máy lạ theo tiêu chí 6.9), và tên khác (vd `thungan`) ở chính địa chỉ
+   A vẫn đăng nhập được. Đổi sang tên khác thì mỗi tên đếm riêng; không có khóa cả địa chỉ mạng.
 3. **Khi** đăng nhập đúng, **thì** đếm lần sai của tài khoản về 0, và hệ thống cấp phiên mới (mã phiên
    cũ trong trình duyệt, nếu có, không dùng được nữa).
 4. **Khi** chủ đổi mật khẩu một tài khoản hoặc khóa tài khoản đó, **thì** mọi phiên đang mở của tài
@@ -253,6 +262,14 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
    dùng, **thì** phiên hết hạn và phải đăng nhập lại.
 8. **Khi** trang khác (không phải hệ thống) nhúng trang của hệ thống vào khung, hoặc gửi biểu mẫu
    giả sang hệ thống, **thì** trình duyệt không hiện và máy chủ từ chối.
+9. **Khi** tên `chu` bị gõ sai tổng cộng 10 lần trong 1 giờ từ nhiều địa chỉ khác nhau (vd đổi VPN),
+   **thì** trong 1 giờ kể từ lần sai thứ 10, mọi máy lạ không đăng nhập được `chu` (cùng lời báo tạm
+   khóa, gõ đúng cũng không vào), còn máy quen của `chu` vẫn đăng nhập được.
+10. **Khi** đăng nhập đúng trên một máy, **thì** máy đó thành máy quen của đúng tài khoản đó trong 1
+   năm kể từ lần đăng nhập đúng gần nhất (máy quen của `thungan` không là máy quen của `chu`). **Khi**
+   chủ đổi mật khẩu hoặc khóa một tài khoản, **thì** mọi máy quen của tài khoản đó thành máy lạ.
+11. **Khi** máy lạ bị chặn theo tiêu chí 6.9, **thì** nhật ký đăng nhập ghi "Bị chặn: tài khoản đang
+   bị dò, chỉ máy quen vào được".
 
 ---
 
@@ -371,8 +388,11 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 
 **Bảo mật đăng nhập (PN-07, constitution X)**
 
-- **FR-031**: Đăng nhập sai MUST bị giới hạn: 5 lần sai liên tiếp / 15 phút cho một tên đăng nhập,
-  20 lần sai / 15 phút cho một địa chỉ mạng; vượt thì chặn 15 phút. Đếm lưu ở cơ sở dữ liệu (không
+- **FR-031**: Đăng nhập sai MUST bị giới hạn hai lớp: (1) cặp tên đăng nhập + địa chỉ mạng: 5 lần sai
+  liên tiếp / 15 phút thì chặn cặp đó 15 phút; (2) cả tên đăng nhập: 10 lần sai / 1 giờ (mọi địa chỉ)
+  thì chặn mọi máy lạ với tên đó 1 giờ, máy quen không bị chặn. Không khóa cả địa chỉ mạng. Máy quen:
+  máy (cookie riêng) đã đăng nhập đúng tài khoản đó trong 1 năm qua; đổi mật khẩu, khóa tài khoản thì
+  bỏ hết máy quen của tài khoản. Đếm lưu ở cơ sở dữ liệu (không
   mất khi khởi động lại máy chủ, đúng khi chạy nhiều máy chủ). Lời báo không lộ tên đăng nhập có tồn
   tại hay không.
 - **FR-032**: Mật khẩu MUST dài ít nhất 10 ký tự, không trùng tên đăng nhập, không thuộc danh sách

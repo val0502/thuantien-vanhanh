@@ -103,6 +103,11 @@ Anh Dũng chốt 13/12/2026 (đã ghi vào spec.md, mục "Quyết định khi d
 - Lệnh `thuantien user passwd|disable|enable -username U` gọi `auth.SetPassword`, `auth.SetActive`
   (cả hai xóa phiên). Trang `/admin/login-log` cần quyền quản trị (chỉ chủ).
 - Migration mới `00006_login_security.sql` (không sửa 00002).
+- Sửa 13/12/2026 (spec.md tiêu chí 6.1, 6.2, 6.9–6.11): khóa theo cặp tên + địa chỉ, chặn máy lạ khi
+  tài khoản bị dò; bỏ khóa theo địa chỉ. Máy quen: cookie `tt_device` (32 byte ngẫu nhiên, HttpOnly,
+  1 năm), bảng `trusted_devices` lưu băm. `web` tạo mã máy nếu trình duyệt chưa có rồi truyền vào
+  `auth.Login`. Migration `00007_trusted_devices.sql` (bảng mới, thêm `locked_account` vào ràng buộc
+  `login_events.result`; không sửa 00006).
 
 ## Cấu trúc
 
