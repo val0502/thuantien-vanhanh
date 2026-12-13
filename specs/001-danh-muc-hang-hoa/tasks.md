@@ -234,7 +234,7 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
   `TestUS1_AC6_QueHan140` (với T005: `QUE-HAN` 1 hộp = 140 que), `TestUS1_AC7_ChayLaiApLaiSuaTay`
   (chạy hai lần ra cùng nội dung; file gốc không đổi, FR-023); mã chữ thường thành in hoa (20 mã
   hàng, 4 mã nhóm cùng loại, trang `DoiMa`); không có cột Mô tả trong kết quả
-- [ ] T043 [P] [US1] Viết test cmd/kvconvert/main_test.go: mã thoát `0` (xong, kể cả có dòng lỗi),
+- [x] T043 [P] [US1] Viết test cmd/kvconvert/main_test.go: mã thoát `0` (xong, kể cả có dòng lỗi),
   `1` (thiếu cột, không đọc được), `2` (sai tham số)
 
 ### Làm câu chuyện 1
@@ -250,7 +250,7 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
   đâu hoặc vì sao không áp cho xanh T041
 - [x] T048 [US1] Làm internal/kiotviet/report.go: 7 trang `TongHop`, `QuyDoi`, `DonVi`, `DoiMa`,
   `NghiHangDat`, `SuaTay`, `Loi`; ghi file kết quả qua `catalogfile.Write`; cho xanh T042
-- [ ] T049 [US1] Làm cmd/kvconvert/main.go (`-in`, `-fixes`, `-out`, `-report`) cho xanh T043
+- [x] T049 [US1] Làm cmd/kvconvert/main.go (`-in`, `-fixes`, `-out`, `-report`) cho xanh T043
 - [ ] T050 [US1] Viết test và làm internal/testkit/sample.go (chạy công cụ trên file mẫu rồi nhập vào
   cơ sở dữ liệu test, dùng lại cho câu chuyện 3–5) cùng test internal/kiotviet/import_e2e_test.go:
   `TestUS2_AC1_NhapFileMau2356Hang`, `TestUS2_AC2_SatHopSauKhiNhap` (đủ các trường của `SH-2X4-12`
