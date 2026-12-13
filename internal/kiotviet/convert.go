@@ -29,7 +29,7 @@ const (
 // Summary là trang TongHop.
 type Summary struct {
 	Lines, Products, Processed, ProductsWithUnits, UnitRows int
-	Categories, TopCategories, Brands, Barcodes, Families  int
+	Categories, TopCategories, Brands, Barcodes, Families   int
 }
 
 // ConversionLine là một dòng trang QuyDoi.

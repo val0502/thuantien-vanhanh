@@ -20,11 +20,11 @@ const (
 // Fix là một dòng bảng sửa tay. Mã đã in hoa; tên đơn vị (cu, moi của gop_don_vi, doi_don_vi) đã viết
 // thường.
 type Fix struct {
-	Line int
-	Kind string
-	Code string
-	Old  string
-	New  string
+	Line    int
+	Kind    string
+	Code    string
+	Old     string
+	New     string
 	Comment string // ghi_chu
 }
 
