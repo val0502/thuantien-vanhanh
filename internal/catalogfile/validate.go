@@ -113,36 +113,36 @@ func Validate(f *File) *Result {
 	for _, u := range f.Units {
 		row := u.Row
 		if u.ProductCode == "" {
-			r.add(SheetUnits, row, "", "thiếu mã hàng")
+			r.add(SheetProducts, row, "", "thiếu mã hàng")
 			continue
 		}
 		p, ok := prods[u.ProductCode]
 		if !ok {
-			r.add(SheetUnits, row, u.ProductCode, "hàng %s không có trong trang HangHoa", u.ProductCode)
+			r.add(SheetProducts, row, u.ProductCode, "hàng %s không có trong file", u.ProductCode)
 			continue
 		}
 		if u.Unit == "" {
-			r.add(SheetUnits, row, u.ProductCode, "thiếu đơn vị")
+			r.add(SheetProducts, row, u.ProductCode, "thiếu đơn vị")
 			continue
 		}
 		if u.Unit == p.BaseUnit {
-			r.add(SheetUnits, row, u.ProductCode, "đơn vị quy đổi %s trùng đơn vị cơ bản", u.Unit)
+			r.add(SheetProducts, row, u.ProductCode, "đơn vị quy đổi %s trùng đơn vị cơ bản", u.Unit)
 		}
 		k := unitKey{u.ProductCode, u.Unit}
 		if seenUnit[k] {
-			r.add(SheetUnits, row, u.ProductCode, "đơn vị %s ghi hai lần cho hàng %s", u.Unit, u.ProductCode)
+			r.add(SheetProducts, row, u.ProductCode, "đơn vị %s ghi hai lần cho hàng %s", u.Unit, u.ProductCode)
 		}
 		seenUnit[k] = true
 		if u.BigUnit != p.BaseUnit && u.BigUnit != u.Unit {
-			r.add(SheetUnits, row, u.ProductCode, "Đơn vị lớn %q phải là đơn vị cơ bản (%s) hoặc chính đơn vị %s", u.BigUnit, p.BaseUnit, u.Unit)
+			r.add(SheetProducts, row, u.ProductCode, "Đơn vị lớn %q phải là đơn vị cơ bản (%s) hoặc chính đơn vị %s", u.BigUnit, p.BaseUnit, u.Unit)
 		}
 		if u.N == nil || u.N.Sign() <= 0 {
-			r.add(SheetUnits, row, u.ProductCode, "N phải là số dương")
+			r.add(SheetProducts, row, u.ProductCode, "N phải là số dương")
 		}
 		for _, oc := range u.OldCodes {
-			claim(SheetUnits, row, oc, u.ProductCode)
+			claim(SheetProducts, row, oc, u.ProductCode)
 		}
-		claimBarcode(SheetUnits, row, u.Barcode, u.ProductCode)
+		claimBarcode(SheetProducts, row, u.Barcode, u.ProductCode)
 	}
 
 	validateFamilies(f, r)

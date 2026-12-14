@@ -24,8 +24,8 @@
 {{if .Errors}}
 <h2>Dòng lỗi ({{len .Errors}})</h2>
 <table>
-<tr><th>Trang</th><th class="num">Dòng</th><th>Mã hàng</th><th>Lý do</th></tr>
-{{range .Errors}}<tr><td>{{.Sheet}}</td><td class="num">{{.Row}}</td><td>{{.Code}}</td><td class="error">{{.Reason}}</td></tr>{{end}}
+<tr><th class="num">Dòng</th><th>Mã hàng</th><th>Lý do</th></tr>
+{{range .Errors}}<tr><td class="num">{{.Row}}</td><td>{{.Code}}</td><td class="error">{{.Reason}}</td></tr>{{end}}
 </table>
 {{end}}
 
@@ -60,7 +60,7 @@
 
 {{else}}
 <h1>Nhập danh mục từ file</h1>
-<p>File Excel theo mẫu của hệ thống (2 trang <code>HangHoa</code>, <code>DonViQuyDoi</code>). Cách lấy mẫu: <a href="/catalog/export">xuất danh mục</a>, sửa, rồi nhập lại.</p>
+<p>File Excel theo mẫu của hệ thống: 1 trang, cột có dấu * là bắt buộc, mỗi đơn vị quy đổi là một dòng cùng mã hàng ngay dưới dòng hàng. Sửa hàng loạt: <a href="/catalog/export">xuất danh mục</a>, sửa, rồi nhập lại.</p>
 <form method="post" action="/catalog/import" enctype="multipart/form-data">
   <p><input type="file" name="file" accept=".xlsx" required></p>
   <p><button type="submit">Xem trước</button></p>

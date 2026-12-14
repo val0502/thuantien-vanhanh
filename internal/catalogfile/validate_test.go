@@ -63,7 +63,7 @@ func TestValidate_DongLoiTuFile(t *testing.T) {
 			{ProductCode: "DV-3", Unit: "m", BigUnit: "cây", N: dec("0")},          // N không dương
 			{ProductCode: "DV-4", Unit: "m", BigUnit: "cây", N: dec("6")},          // đúng
 			{ProductCode: "DV-4", Unit: "m", BigUnit: "m", N: dec("0.5")},          // đơn vị trùng trong hàng
-			{ProductCode: "KHONG-CO-HANG", Unit: "m", BigUnit: "cây", N: dec("6")}, // hàng không có trong trang HangHoa
+			{ProductCode: "KHONG-CO-HANG", Unit: "m", BigUnit: "cây", N: dec("6")}, // hàng không có trong file
 			{ProductCode: "", Unit: "m", BigUnit: "cây", N: dec("6"), Row: 9},
 		},
 	}
@@ -83,7 +83,7 @@ func TestValidate_DongLoiTuFile(t *testing.T) {
 	expectErr(t, res.Errors, "DV-2", "Đơn vị lớn")
 	expectErr(t, res.Errors, "DV-3", "N phải là số dương")
 	expectErr(t, res.Errors, "DV-4", "ghi hai lần")
-	expectErr(t, res.Errors, "KHONG-CO-HANG", "không có trong trang HangHoa")
+	expectErr(t, res.Errors, "KHONG-CO-HANG", "không có trong file")
 
 	for _, good := range []string{"PHANG", "SONG"} {
 		if r := reasonsFor(res.Errors, good); r != "" {

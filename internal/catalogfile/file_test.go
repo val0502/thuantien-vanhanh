@@ -2,6 +2,7 @@ package catalogfile
 
 import (
 	"bytes"
+	"fmt"
 	"math/big"
 	"reflect"
 	"strings"
@@ -63,8 +64,9 @@ func TestGhiRoiDocLaiYHet(t *testing.T) {
 	if len(got.Errors) != 0 {
 		t.Fatalf("lỗi khi đọc: %+v", got.Errors)
 	}
-	if got.Products[0].Row != 2 || got.Units[0].Row != 2 {
-		t.Fatalf("số dòng Excel: %d %d", got.Products[0].Row, got.Units[0].Row)
+	// Một trang: GACH-8080-XO dòng 2, đơn vị viên của nó dòng 3 ngay dưới, SH-2X4-12 dòng 4.
+	if got.Products[0].Row != 2 || got.Units[0].Row != 3 || got.Products[1].Row != 4 {
+		t.Fatalf("số dòng Excel: %d %d %d", got.Products[0].Row, got.Units[0].Row, got.Products[1].Row)
 	}
 	clearRows(got)
 	// Ghi sắp theo mã.
@@ -113,13 +115,24 @@ func productEqual(a, b ProductRow) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-// rawFile dựng file xlsx từ bảng chữ, để thử cách đọc (thứ tự cột, cột thừa, ô số, ô chữ).
-func rawFile(t *testing.T, hang [][]any, donvi [][]any) *bytes.Reader {
+// rawFile dựng file xlsx một trang từ bảng chữ, để thử cách đọc (thứ tự cột, cột thừa, ô số, ô chữ).
+func rawFile(t *testing.T, rows [][]any) *bytes.Reader {
+	t.Helper()
+	return rawSheets(t, map[string][][]any{"Trang tính 1": rows})
+}
+
+// rawSheets dựng file xlsx nhiều trang.
+func rawSheets(t *testing.T, sheets map[string][][]any) *bytes.Reader {
 	t.Helper()
 	x := excelize.NewFile()
-	x.SetSheetName("Sheet1", SheetProducts)
-	if _, err := x.NewSheet(SheetUnits); err != nil {
-		t.Fatal(err)
+	first := true
+	for name := range sheets {
+		if first {
+			x.SetSheetName("Sheet1", name)
+			first = false
+		} else if _, err := x.NewSheet(name); err != nil {
+			t.Fatal(err)
+		}
 	}
 	put := func(sheet string, rows [][]any) {
 		for r, row := range rows {
@@ -131,8 +144,9 @@ func rawFile(t *testing.T, hang [][]any, donvi [][]any) *bytes.Reader {
 			}
 		}
 	}
-	put(SheetProducts, hang)
-	put(SheetUnits, donvi)
+	for name, rows := range sheets {
+		put(name, rows)
+	}
 	var buf bytes.Buffer
 	if err := x.Write(&buf); err != nil {
 		t.Fatal(err)
@@ -140,18 +154,16 @@ func rawFile(t *testing.T, hang [][]any, donvi [][]any) *bytes.Reader {
 	return bytes.NewReader(buf.Bytes())
 }
 
-var unitHeader = []any{"Mã hàng", "Đơn vị", "Đơn vị lớn", "N", "Mã vạch", "Mã cũ"}
-
 // Đọc theo tên cột, thứ tự cột không quan trọng; cột thừa được báo; quy tắc 0: mã in hoa, đơn vị
 // viết thường; số đọc theo giá trị ô (ô số hay chữ dấu chấm).
 func TestDocTheoTenCot(t *testing.T) {
 	r := rawFile(t,
 		[][]any{
-			{"Tên hàng", "Ghi chú riêng", "Mã hàng", "Đơn vị cơ bản", "Nhóm hàng", "Trọng lượng (kg)", "Thuộc tính", "Mã cũ", "Hàng đặt", "Đang kinh doanh"},
+			{"Tên hàng*", "Ghi chú riêng", "Mã hàng *", "Đơn vị cơ bản", "Nhóm hàng*", "Trọng lượng (kg)", "Thuộc tính", "Mã cũ", "Hàng đặt", "Đang kinh doanh", "N", "Đơn vị", "Đơn vị lớn"},
 			{"Sắt vằn D10", "abc", " satD10-vas ", "Cây", "SẮT THÉP >> SẮT VẰN", 7.22, "ĐƯỜNG KÍNH:10mm", "sat-cu, SAT-CU-2", "", ""},
 			{"Gạch", "", "GACH-1", "M2", "GẠCH", "6.000", "", "", "1", "0"},
+			{"", "", "gach-1", "", "", "", "", "", "", "", "0.64", "Viên", "VIÊN"},
 		},
-		[][]any{unitHeader, {"gach-1", "Viên", "VIÊN", "0.64", "", ""}},
 	)
 	f, err := Read(r)
 	if err != nil {
@@ -160,7 +172,7 @@ func TestDocTheoTenCot(t *testing.T) {
 	if len(f.Errors) != 0 {
 		t.Fatalf("lỗi: %+v", f.Errors)
 	}
-	if len(f.ExtraColumns) != 1 || f.ExtraColumns[0] != "HangHoa: Ghi chú riêng" {
+	if len(f.ExtraColumns) != 1 || f.ExtraColumns[0] != "Ghi chú riêng" {
 		t.Fatalf("cột thừa: %v", f.ExtraColumns)
 	}
 	p := f.Products[0]
@@ -187,7 +199,6 @@ func TestDocTheoTenCot(t *testing.T) {
 func TestDocSoExcel15ChuSo(t *testing.T) {
 	r := rawFile(t,
 		[][]any{{"Mã hàng", "Tên hàng", "Nhóm hàng", "Đơn vị cơ bản", "Trọng lượng (kg)"}, {"A", "A", "G", "cây", 6.9}, {"B", "B", "G", "cây", 0.1 + 0.2}},
-		[][]any{unitHeader},
 	)
 	f, err := Read(r)
 	if err != nil {
@@ -202,15 +213,15 @@ func TestDocSoExcel15ChuSo(t *testing.T) {
 func TestDocGiaTriSaiThanhDongLoi(t *testing.T) {
 	r := rawFile(t,
 		[][]any{
-			{"Mã hàng", "Tên hàng", "Nhóm hàng", "Đơn vị cơ bản", "Trọng lượng (kg)", "Thuộc tính", "Hàng đặt", "Số lượng nguyên liệu"},
+			{"Mã hàng", "Tên hàng", "Nhóm hàng", "Đơn vị cơ bản", "Trọng lượng (kg)", "Thuộc tính", "Hàng đặt", "Số lượng nguyên liệu", "Đơn vị", "Đơn vị lớn", "N"},
 			{"A", "A", "G", "cây", "5,94", "", "", ""},
 			{"B", "B", "G", "cây", "", "ĐỘ DÀY 1.2mm", "", ""},
 			{"C", "C", "G", "cây", "", "", "có", ""},
 			{"D", "D", "G", "cây", "", "ĐỘ DÀY:1mm|độ dày:2mm", "", ""},
 			{"E", "E", "G", "cây", "", "", "", "abc"},
 			{"F", "F", "G", "cây", "", "", "", ""},
+			{"F", "", "", "", "", "", "", "", "m", "cây", "x"},
 		},
-		[][]any{unitHeader, {"F", "m", "cây", "x", "", ""}},
 	)
 	f, err := Read(r)
 	if err != nil {
@@ -230,18 +241,22 @@ func TestDocGiaTriSaiThanhDongLoi(t *testing.T) {
 	}
 }
 
-// File thiếu trang hoặc thiếu cột bắt buộc: dừng, nói rõ thiếu gì.
+// File trống hoặc thiếu cột bắt buộc: dừng, nói rõ thiếu gì (tiêu chí 2.12).
 func TestThieuTrangThieuCot(t *testing.T) {
-	r := rawFile(t, [][]any{{"Mã hàng", "Tên hàng"}}, [][]any{unitHeader})
+	r := rawFile(t, [][]any{{"Mã hàng*", "Tên hàng*"}})
 	_, err := Read(r)
 	if err == nil || !strings.Contains(err.Error(), "Nhóm hàng") || !strings.Contains(err.Error(), "Đơn vị cơ bản") {
 		t.Fatalf("got %v", err)
 	}
+	r = rawFile(t, [][]any{{"Mã hàng*", "Nhóm hàng*", "Đơn vị cơ bản*"}, {"A", "G", "cây"}})
+	if _, err := Read(r); err == nil || !strings.Contains(err.Error(), "Tên hàng") {
+		t.Fatalf("thiếu cột Tên hàng: got %v", err)
+	}
 	x := excelize.NewFile()
 	var buf bytes.Buffer
 	_ = x.Write(&buf)
-	if _, err := Read(bytes.NewReader(buf.Bytes())); err == nil || !strings.Contains(err.Error(), SheetProducts) {
-		t.Fatalf("thiếu trang: got %v", err)
+	if _, err := Read(bytes.NewReader(buf.Bytes())); err == nil || !strings.Contains(err.Error(), "tiêu đề") {
+		t.Fatalf("trang trống: got %v", err)
 	}
 	if _, err := Read(strings.NewReader("không phải xlsx")); err == nil {
 		t.Fatal("file hỏng phải báo lỗi")
@@ -267,10 +282,111 @@ func TestGhiSoLaOSo(t *testing.T) {
 			col = i
 		}
 	}
-	cell, _ := excelize.CoordinatesToCellName(col+1, 3) // SH-2X4-12 là dòng 3 sau GACH
+	cell, _ := excelize.CoordinatesToCellName(col+1, 4) // SH-2X4-12 là dòng 4, sau GACH và đơn vị của GACH
 	typ, _ := x.GetCellType(SheetProducts, cell)
 	v, _ := x.GetCellValue(SheetProducts, cell, excelize.Options{RawCellValue: true})
 	if v != "123456.123456789" || (typ != excelize.CellTypeNumber && typ != excelize.CellTypeUnset) {
 		t.Fatalf("ô %s: %q kiểu %v", cell, v, typ)
+	}
+}
+
+// Tiêu chí 2.12: file có 2 trang thì báo lỗi, không đọc tiếp.
+func TestHaiTrangBaoLoi(t *testing.T) {
+	r := rawSheets(t, map[string][][]any{
+		"HangHoa":     {{"Mã hàng", "Tên hàng", "Nhóm hàng", "Đơn vị cơ bản"}, {"A", "A", "G", "cây"}},
+		"DonViQuyDoi": {{"Mã hàng", "Đơn vị", "Đơn vị lớn", "N"}},
+	})
+	if _, err := Read(r); err == nil || !strings.Contains(err.Error(), "File mẫu chỉ có 1 trang") {
+		t.Fatalf("got %v", err)
+	}
+}
+
+var oneSheetHeader = []any{"Mã hàng*", "Tên hàng*", "Nhóm hàng*", "Đơn vị cơ bản*", "Mã vạch", "Mã cũ",
+	"Đơn vị", "Đơn vị lớn", "N", "Mã vạch đơn vị", "Mã cũ đơn vị"}
+
+// Tiêu chí 2.11: dòng đơn vị để trống cột thông tin hàng, hoặc chép y hệt dòng hàng, đọc như nhau;
+// dòng hàng cũng ghi được một đơn vị.
+func TestDongDonVi_TrongHoacChepYHet(t *testing.T) {
+	r := rawFile(t, [][]any{
+		oneSheetHeader,
+		{"SH-2X4-12", "Sắt hộp", "SẮT THÉP>>SẮT HỘP", "cây", "0893000000012", "SH-CU"},
+		{"SH-2X4-12", "", "", "", "", "", "mét", "cây", 6, "0893000000099", "SH-2X4-12-MET"},
+		{"SH-2X4-14", "Sắt hộp", "SẮT THÉP>>SẮT HỘP", "cây", "0893000000014", ""},
+		{"SH-2X4-14", "Sắt hộp", "SẮT THÉP>>SẮT HỘP", "cây", "0893000000014", "", "mét", "cây", 6, "", "SH-2X4-14-MET"},
+		{"QUE-HAN", "Que hàn", "VẬT TƯ PHỤ", "hộp", "", "", "cây", "hộp", 140},
+	})
+	f, err := Read(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res := Validate(f); len(f.Errors) != 0 || len(res.Errors) != 0 {
+		t.Fatalf("lỗi: %+v %+v", f.Errors, res.Errors)
+	}
+	if len(f.Products) != 3 || len(f.Units) != 3 {
+		t.Fatalf("hàng %d, đơn vị %d", len(f.Products), len(f.Units))
+	}
+	u := f.Units[0]
+	if u.ProductCode != "SH-2X4-12" || u.Row != 3 || u.Unit != "mét" || u.Barcode != "0893000000099" ||
+		!reflect.DeepEqual(u.OldCodes, []string{"SH-2X4-12-MET"}) {
+		t.Fatalf("đơn vị = %+v", u)
+	}
+	if p := f.Products[0]; p.Barcode != "0893000000012" || !reflect.DeepEqual(p.OldCodes, []string{"SH-CU"}) {
+		t.Fatalf("mã vạch, mã cũ của hàng không lẫn với đơn vị: %+v", p)
+	}
+	if u := f.Units[2]; u.ProductCode != "QUE-HAN" || u.Row != 6 || u.BigUnit != "hộp" {
+		t.Fatalf("đơn vị ghi trên dòng hàng: %+v", u)
+	}
+}
+
+// Tiêu chí 2.11: dòng đơn vị ghi ô thông tin hàng khác dòng hàng thì lỗi đúng dòng, chỉ rõ cột; dòng
+// sau cùng mã mà không có đơn vị thì báo trùng mã.
+func TestDongDonVi_KhacDongDau(t *testing.T) {
+	r := rawFile(t, [][]any{
+		oneSheetHeader,
+		{"SH-2X4-12", "Sắt hộp", "SẮT THÉP>>SẮT HỘP", "cây"},
+		{"SH-2X4-12", "Sắt hộp KHÁC", "", "", "", "", "mét", "cây", 6},
+		{"A", "A", "G", "cây"},
+		{"A", "A", "G", "cây"},
+	})
+	f, err := Read(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reasons []string
+	for _, e := range append(f.Errors, Validate(f).Errors...) {
+		reasons = append(reasons, fmt.Sprintf("%d %s %s", e.Row, e.Code, e.Reason))
+	}
+	all := strings.Join(reasons, "\n")
+	if !strings.Contains(all, "3 SH-2X4-12 Tên hàng khác dòng 2") {
+		t.Errorf("thiếu lỗi lệch tên ở dòng 3:\n%s", all)
+	}
+	if !strings.Contains(all, "A") || !strings.Contains(all, "trùng") {
+		t.Errorf("thiếu lỗi trùng mã A:\n%s", all)
+	}
+}
+
+// Ghi: tiêu đề cột bắt buộc có dấu *, một trang, dòng đơn vị ngay dưới dòng hàng chỉ ghi mã và cột
+// đơn vị.
+func TestGhiMotTrangCoDauSao(t *testing.T) {
+	var buf bytes.Buffer
+	if err := Write(&buf, sample()); err != nil {
+		t.Fatal(err)
+	}
+	x, err := excelize.OpenReader(bytes.NewReader(buf.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := x.GetSheetList(); len(got) != 1 {
+		t.Fatalf("trang: %v", got)
+	}
+	rows, _ := x.GetRows(x.GetSheetList()[0])
+	head := strings.Join(rows[0], "|")
+	for _, h := range []string{"Mã hàng*", "Tên hàng*", "Nhóm hàng*", "Đơn vị cơ bản*", "|Thương hiệu|", "|Đơn vị|", "|Mã vạch đơn vị|", "|Mã cũ đơn vị"} {
+		if !strings.Contains(head, h) {
+			t.Errorf("tiêu đề thiếu %q: %s", h, head)
+		}
+	}
+	if rows[2][0] != "GACH-8080-XO" || rows[2][1] != "" {
+		t.Fatalf("dòng đơn vị: %q", rows[2])
 	}
 }

@@ -13,8 +13,11 @@ import (
 	"thuantien/internal/units"
 )
 
-// Read đọc file mẫu. Lỗi trả về khi không đọc được file, thiếu trang hoặc thiếu cột bắt buộc; ô sai
-// dạng thì vào File.Errors.
+// Read đọc file mẫu một trang (contracts/mau-nhap-danh-muc.md). Lỗi trả về khi không đọc được file,
+// file có nhiều trang, trang trống hoặc thiếu cột bắt buộc; ô sai dạng thì vào File.Errors.
+//
+// Dòng đầu của mỗi Mã hàng là dòng hàng; dòng sau cùng mã là dòng đơn vị quy đổi (ô thông tin hàng để
+// trống hoặc y hệt dòng đầu). Dòng hàng cũng ghi được một đơn vị.
 func Read(r io.Reader) (*File, error) {
 	// Giới hạn giải nén: file nén nhỏ có thể bung ra rất lớn.
 	x, err := excelize.OpenReader(r, excelize.Options{UnzipSizeLimit: 200 << 20, UnzipXMLSizeLimit: 64 << 20})
@@ -22,22 +25,55 @@ func Read(r io.Reader) (*File, error) {
 		return nil, fmt.Errorf("không đọc được file Excel: %w", err)
 	}
 	defer x.Close()
+	sheets := x.GetSheetList()
+	if len(sheets) != 1 {
+		return nil, fmt.Errorf("File mẫu chỉ có 1 trang; file này có %d trang (%s). Xóa các trang khác rồi nhập lại",
+			len(sheets), strings.Join(sheets, ", "))
+	}
 	f := &File{}
-	prodRows, err := sheetRows(x, SheetProducts, requiredProductColumns, productColumns, f)
+	rows, err := sheetRows(x, sheets[0], f)
 	if err != nil {
 		return nil, err
 	}
-	unitRows, err := sheetRows(x, SheetUnits, requiredUnitColumns, unitColumns, f)
-	if err != nil {
-		return nil, err
-	}
-	for _, row := range prodRows {
-		f.readProduct(row)
-	}
-	for _, row := range unitRows {
-		f.readUnit(row)
+	first := map[string]cells{} // mã hàng → dòng hàng
+	for _, row := range rows {
+		code := catalog.NormalizeCode(row.get(ColCode))
+		head, seen := first[code]
+		switch {
+		case !seen || code == "":
+			first[code] = row
+			f.readProduct(row)
+			if hasUnit(row) {
+				f.readUnit(row)
+			}
+		case hasUnit(row):
+			f.checkSameAsHead(row, head, code)
+			f.readUnit(row)
+		default:
+			// Dòng sau cùng mã mà không có đơn vị: đọc như dòng hàng để Validate báo trùng mã.
+			f.readProduct(row)
+		}
 	}
 	return f, nil
+}
+
+func hasUnit(c cells) bool {
+	for _, col := range unitColumns {
+		if c.get(col) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// checkSameAsHead báo lỗi ô thông tin hàng ở dòng đơn vị khác dòng hàng (ô trống thì bỏ qua).
+func (f *File) checkSameAsHead(row, head cells, code string) {
+	for _, col := range productColumns[1:] {
+		if v := row.get(col); v != "" && v != head.get(col) {
+			f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: row.n, Code: code,
+				Reason: fmt.Sprintf("%s khác dòng %d cùng mã %s (dòng đơn vị để trống hoặc ghi y hệt dòng hàng)", col, head.n, code)})
+		}
+	}
 }
 
 // cells là một dòng đọc theo tên cột.
@@ -46,10 +82,12 @@ type cells struct {
 	get func(col string) string
 }
 
-func sheetRows(x *excelize.File, sheet string, required, known []string, f *File) ([]cells, error) {
-	if idx, _ := x.GetSheetIndex(sheet); idx < 0 {
-		return nil, fmt.Errorf("file thiếu trang %q (mẫu có hai trang %q và %q)", sheet, SheetProducts, SheetUnits)
-	}
+// headerName bỏ khoảng trắng và dấu * (đánh dấu cột bắt buộc) ở tên cột.
+func headerName(h string) string {
+	return strings.TrimSpace(strings.TrimRight(strings.TrimSpace(h), "*"))
+}
+
+func sheetRows(x *excelize.File, sheet string, f *File) ([]cells, error) {
 	rows, err := x.GetRows(sheet, excelize.Options{RawCellValue: true})
 	if err != nil {
 		return nil, fmt.Errorf("đọc trang %s: %w", sheet, err)
@@ -59,28 +97,28 @@ func sheetRows(x *excelize.File, sheet string, required, known []string, f *File
 	}
 	col := map[string]int{}
 	knownSet := map[string]bool{}
-	for _, k := range known {
+	for _, k := range allColumns {
 		knownSet[k] = true
 	}
 	for i, h := range rows[0] {
-		h = strings.TrimSpace(h)
+		h = headerName(h)
 		if h == "" {
 			continue
 		}
 		if !knownSet[h] {
-			f.ExtraColumns = append(f.ExtraColumns, sheet+": "+h)
+			f.ExtraColumns = append(f.ExtraColumns, h)
 			continue
 		}
 		col[h] = i
 	}
 	var missing []string
-	for _, r := range required {
+	for _, r := range requiredColumns {
 		if _, ok := col[r]; !ok {
 			missing = append(missing, r)
 		}
 	}
 	if len(missing) > 0 {
-		return nil, fmt.Errorf("trang %s thiếu cột: %s", sheet, strings.Join(missing, ", "))
+		return nil, fmt.Errorf("file thiếu cột: %s", strings.Join(missing, ", "))
 	}
 	var out []cells
 	for i, row := range rows[1:] {
@@ -156,13 +194,13 @@ func (f *File) readUnit(c cells) {
 		ProductCode: catalog.NormalizeCode(c.get(ColCode)),
 		Unit:        catalog.NormalizeUnitName(c.get(ColUnit)),
 		BigUnit:     catalog.NormalizeUnitName(c.get(ColBigUnit)),
-		Barcode:     c.get(ColBarcode),
-		OldCodes:    codeList(c.get(ColOldCodes)),
+		Barcode:     c.get(ColUnitBarcode),
+		OldCodes:    codeList(c.get(ColUnitOldCodes)),
 	}
 	u.N = rr.number(c.get(ColN), ColN)
 	f.Units = append(f.Units, u)
 	for _, e := range rr.errs {
-		f.Errors = append(f.Errors, RowError{Sheet: SheetUnits, Row: c.n, Code: u.ProductCode, Reason: e})
+		f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: c.n, Code: u.ProductCode, Reason: e})
 	}
 }
 

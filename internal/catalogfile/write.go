@@ -12,24 +12,35 @@ import (
 	"thuantien/internal/units"
 )
 
-// Write ghi file mẫu 2 trang, sắp theo mã hàng. Số ghi dạng ô số với đúng chữ số đã lưu, không làm
-// tròn.
+// Write ghi file mẫu một trang, sắp theo mã hàng; đơn vị quy đổi của hàng ở các dòng ngay dưới, chỉ ghi
+// Mã hàng và cột đơn vị. Tiêu đề cột bắt buộc có dấu *. Số ghi dạng ô số với đúng chữ số đã lưu,
+// không làm tròn.
 func Write(w io.Writer, f *File) error {
 	x := excelize.NewFile()
 	defer x.Close()
 	if err := x.SetSheetName("Sheet1", SheetProducts); err != nil {
 		return err
 	}
-	if _, err := x.NewSheet(SheetUnits); err != nil {
-		return err
-	}
 	prods := append([]ProductRow(nil), f.Products...)
 	sort.SliceStable(prods, func(i, j int) bool { return prods[i].Code < prods[j].Code })
-	us := append([]UnitRow(nil), f.Units...)
-	sort.SliceStable(us, func(i, j int) bool { return us[i].ProductCode < us[j].ProductCode })
+	unitsOf := map[string][]UnitRow{}
+	for _, u := range f.Units {
+		unitsOf[u.ProductCode] = append(unitsOf[u.ProductCode], u)
+	}
 
 	sw := &sheetWriter{x: x, sheet: SheetProducts}
-	sw.header(productColumns)
+	required := map[string]bool{}
+	for _, c := range requiredColumns {
+		required[c] = true
+	}
+	head := make([]string, len(allColumns))
+	for i, c := range allColumns {
+		head[i] = c
+		if required[c] {
+			head[i] += "*"
+		}
+	}
+	sw.header(head)
 	for _, p := range prods {
 		sw.next()
 		sw.text(p.Code)
@@ -48,21 +59,18 @@ func Write(w io.Writer, f *File) error {
 		sw.text(strings.Join(p.ImageURLs, ","))
 		sw.text(p.Description)
 		sw.text(strings.Join(p.OldCodes, ","))
+		for _, u := range unitsOf[p.Code] {
+			sw.next()
+			sw.text(u.ProductCode)
+			sw.col = len(productColumns)
+			sw.text(u.Unit)
+			sw.text(u.BigUnit)
+			sw.number(u.N)
+			sw.text(u.Barcode)
+			sw.text(strings.Join(u.OldCodes, ","))
+		}
 	}
-	sw = &sheetWriter{x: x, sheet: SheetUnits}
-	sw.header(unitColumns)
-	for _, u := range us {
-		sw.next()
-		sw.text(u.ProductCode)
-		sw.text(u.Unit)
-		sw.text(u.BigUnit)
-		sw.number(u.N)
-		sw.text(u.Barcode)
-		sw.text(strings.Join(u.OldCodes, ","))
-	}
-	for _, s := range []string{SheetProducts, SheetUnits} {
-		_ = x.SetPanes(s, &excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
-	}
+	_ = x.SetPanes(SheetProducts, &excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
 	if sw.err != nil {
 		return sw.err
 	}

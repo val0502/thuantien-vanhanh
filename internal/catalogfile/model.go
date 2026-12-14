@@ -8,13 +8,10 @@ import (
 	"thuantien/internal/catalog"
 )
 
-// Tên trang trong file.
-const (
-	SheetProducts = "HangHoa"
-	SheetUnits    = "DonViQuyDoi"
-)
+// SheetProducts là tên trang khi ghi file (mẫu một trang; khi đọc, tên trang không quan trọng).
+const SheetProducts = "HangHoa"
 
-// Tên cột trang HangHoa, theo thứ tự ghi ra.
+// Tên cột thông tin hàng, theo thứ tự ghi ra.
 const (
 	ColCode        = "Mã hàng"
 	ColName        = "Tên hàng"
@@ -34,33 +31,38 @@ const (
 	ColOldCodes    = "Mã cũ"
 )
 
-// Tên cột trang DonViQuyDoi (Mã hàng, Mã vạch, Mã cũ dùng chung tên với trang HangHoa).
+// Tên cột đơn vị quy đổi (một dòng một đơn vị, cùng Mã hàng). Mã vạch, mã cũ của đơn vị ở cột riêng
+// để chép nguyên dòng hàng xuống dòng đơn vị không lẫn.
 const (
-	ColUnit    = "Đơn vị"
-	ColBigUnit = "Đơn vị lớn"
-	ColN       = "N"
+	ColUnit         = "Đơn vị"
+	ColBigUnit      = "Đơn vị lớn"
+	ColN            = "N"
+	ColUnitBarcode  = "Mã vạch đơn vị"
+	ColUnitOldCodes = "Mã cũ đơn vị"
 )
 
 var productColumns = []string{ColCode, ColName, ColCategory, ColBrand, ColBaseUnit, ColBarcode, ColWeight,
 	ColAttributes, ColFamily, ColMaterial, ColMaterialQty, ColMadeToOrder, ColActive, ColImages, ColDescription, ColOldCodes}
 
-var requiredProductColumns = []string{ColCode, ColName, ColCategory, ColBaseUnit}
+var unitColumns = []string{ColUnit, ColBigUnit, ColN, ColUnitBarcode, ColUnitOldCodes}
 
-var unitColumns = []string{ColCode, ColUnit, ColBigUnit, ColN, ColBarcode, ColOldCodes}
+// allColumns là mọi cột theo thứ tự ghi ra.
+var allColumns = append(append([]string(nil), productColumns...), unitColumns...)
 
-var requiredUnitColumns = []string{ColCode, ColUnit, ColBigUnit, ColN}
+// requiredColumns có dấu * ở tiêu đề khi ghi.
+var requiredColumns = []string{ColCode, ColName, ColCategory, ColBaseUnit}
 
 // File là nội dung một file mẫu đã đọc.
 type File struct {
 	Products []ProductRow
 	Units    []UnitRow
-	// ExtraColumns: cột không thuộc mẫu, bỏ qua và báo trong xem trước ("HangHoa: Ghi chú").
+	// ExtraColumns: cột không thuộc mẫu, bỏ qua và báo trong xem trước ("Ghi chú").
 	ExtraColumns []string
 	// Errors: dòng có ô sai dạng (đọc được phần còn lại của file).
 	Errors []RowError
 }
 
-// ProductRow là một dòng trang HangHoa. Mã đã in hoa, đơn vị đã viết thường (quy tắc 0).
+// ProductRow là một dòng hàng (dòng đầu của mỗi Mã hàng). Mã đã in hoa, đơn vị đã viết thường (quy tắc 0).
 type ProductRow struct {
 	Row          int // số dòng trong Excel
 	Code         string
@@ -81,7 +83,7 @@ type ProductRow struct {
 	OldCodes     []string
 }
 
-// UnitRow là một dòng trang DonViQuyDoi: "1 [BigUnit] = N [đơn vị còn lại]".
+// UnitRow là một đơn vị quy đổi: "1 [BigUnit] = N [đơn vị còn lại]".
 type UnitRow struct {
 	Row         int
 	ProductCode string
@@ -96,6 +98,6 @@ type UnitRow struct {
 type RowError struct {
 	Sheet  string
 	Row    int
-	Code   string // mã hàng của dòng (trang DonViQuyDoi: mã hàng mà đơn vị thuộc về)
+	Code   string // mã hàng của dòng (dòng đơn vị: mã hàng mà đơn vị thuộc về)
 	Reason string
 }
