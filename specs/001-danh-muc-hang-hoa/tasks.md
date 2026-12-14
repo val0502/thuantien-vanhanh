@@ -364,7 +364,7 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
   chưa có; sửa internal/web/templates/layout.html; sửa dòng báo khởi động in sai địa chỉ trong
   cmd/thuantien/main.go. Phase 6 thêm lại link "Nhóm, thương hiệu, đơn vị" (T064), Phase 7 thêm lại
   "Hàng đã xóa" (T070)
-- [ ] T092 Viết test và làm internal/applog (FR-037: ra màn hình và file theo ngày, xóa file quá 30
+- [x] T092 Viết test và làm internal/applog (FR-037: ra màn hình và file theo ngày, xóa file quá 30
   ngày); thêm `logs/` vào .gitignore, `LOG_DIR` vào .env.example
 - [ ] T093 Viết test và làm middleware log yêu cầu trong internal/web (FR-037: không có cookie, mật khẩu
   trong log); đổi `log.Printf` sang `slog`; nối vào cmd/thuantien/main.go
