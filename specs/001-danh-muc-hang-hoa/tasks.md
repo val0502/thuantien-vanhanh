@@ -399,11 +399,11 @@ nhập file KiotViet có ảnh, xem ảnh và hình giữ chỗ.
 
 ### Gom nhóm cùng loại, dòng mở chi tiết (câu chuyện 3)
 
-- [ ] T099 [P] [US3] Viết test nghiệm thu tiêu chí 3.8, 3.9, 3.10 trong
+- [x] T099 [P] [US3] Viết test nghiệm thu tiêu chí 3.8, 3.9, 3.10 trong
   internal/catalog/acceptance_us3_test.go (nhóm `SH-13X26-9` gập 18 hàng; "sat hop 20x40" ra 7 hàng
   dưới 4 nhóm, khớp 2/18 ×3 và 1/17, nhóm ở vị trí hàng khớp tốt nhất; gõ `SH-13X26-9` ra cả 18) và
   test `catalog.Group` trên dữ liệu tự tạo trong internal/catalog/group_test.go
-- [ ] T100 [US3] Làm internal/catalog/search.go (thêm `FamilyID`, `FamilyCode`, `Attrs` vào `Hit`; dò
+- [x] T100 [US3] Làm internal/catalog/search.go (thêm `FamilyID`, `FamilyCode`, `Attrs` vào `Hit`; dò
   đúng mã nhóm cùng loại, data-model.md product_families.code) và internal/catalog/group.go
   (`Group`, số hàng mỗi nhóm) cho xanh T099; T089 vẫn xanh
 - [ ] T101 [P] [US3] Viết test internal/web/products_view_test.go: danh sách có dòng nhóm gập, tìm thì

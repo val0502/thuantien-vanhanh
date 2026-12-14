@@ -29,6 +29,7 @@ type SearchQuery struct {
 	Text       string // mã, mã cũ, mã vạch, hoặc các từ có trong tên, thuộc tính (gõ không dấu được)
 	CategoryID int64  // gồm mọi nhóm con
 	BrandID    int64
+	FamilyID   int64        // chỉ hàng của nhóm cùng loại này (xổ dòng nhóm, tiêu chí 3.8)
 	Status     StatusFilter // rỗng = FilterActive
 	Limit      int          // 0 = không giới hạn
 }
@@ -45,12 +46,16 @@ type Hit struct {
 	MadeToOrder  bool
 	Processed    bool
 	Note         string // vì sao ra: "mã cũ", "mã cũ của đơn vị mét", "mã vạch"; rỗng khi khớp mã hoặc chữ
+	FamilyID     int64  // 0 = không thuộc nhóm cùng loại
+	FamilyCode   string
+	Attrs        string // giá trị thuộc tính theo thứ tự, cách nhau " · " (hiện dưới tên)
 }
 
 // Mức khớp (FR-004): số nhỏ xếp trước, cùng mức thì theo mã.
 const (
 	rankCode       = iota // đúng mã
 	rankOldCode           // đúng mã cũ hoặc mã vạch
+	rankFamilyCode        // đúng mã nhóm cùng loại: cả nhóm (mã nhóm KiotViet thường trùng mã một hàng)
 	rankCodePrefix        // đầu mã
 	rankNameStart         // tên bắt đầu bằng từ gõ đầu tiên, có đủ các từ (trọn chữ)
 	rankNameWords         // tên có đủ các từ (trọn chữ)
@@ -87,6 +92,9 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 				WHERE pc.code = ANY(%s) AND pc.kind <> 'current' AND pc.released_at IS NULL`, rankOldCode, code),
 			fmt.Sprintf(`SELECT product_id, %d, 'mã vạch' FROM barcodes WHERE barcode = %s AND released_at IS NULL`,
 				rankOldCode, arg(text)),
+			// Đúng mã nhóm cùng loại: cả nhóm, ngay sau hàng đúng mã (tiêu chí 3.10).
+			fmt.Sprintf(`SELECT p.id, %d, '' FROM products p JOIN product_families f ON f.id = p.family_id
+				WHERE f.code = ANY(%s)`, rankFamilyCode, code),
 			fmt.Sprintf(`SELECT id, %d, '' FROM products WHERE code LIKE %s OR code LIKE %s`, rankCodePrefix,
 				arg(likeEscape(raw)+"%"), arg(likeEscape(folded)+"%")),
 		)
@@ -99,19 +107,12 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 		}
 	}
 
-	where := []string{"p.deleted_at IS NULL"}
-	switch q.Status {
-	case "", FilterActive:
-		where = append(where, "p.status = 'active'")
-	case FilterDiscontinued:
-		where = append(where, "p.status = 'discontinued'")
-	case FilterMadeToOrder:
-		where = append(where, "p.status = 'active'", "p.is_made_to_order")
-	case FilterProcessed:
-		where = append(where, "p.status = 'active'", "EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id)")
-	case FilterAll:
-	default:
-		return nil, fmt.Errorf("bộ lọc trạng thái không có: %q", q.Status)
+	where, err := statusWhere(q.Status)
+	if err != nil {
+		return nil, err
+	}
+	if q.FamilyID != 0 {
+		where = append(where, "p.family_id = "+arg(q.FamilyID))
 	}
 	if q.BrandID != 0 {
 		where = append(where, "p.brand_id = "+arg(q.BrandID))
@@ -127,11 +128,15 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 	sql := `WITH RECURSIVE ` + cte + `m (id, rank, note) AS (` + strings.Join(matches, "\nUNION ALL\n") + `),
 		best AS (SELECT DISTINCT ON (id) id, rank, note FROM m ORDER BY id, rank)
 		SELECT p.id, p.code, p.name, p.category_id, COALESCE(b.name, ''), u.name, p.status, p.is_made_to_order,
-			EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id), best.note, best.rank, p.search_text
+			EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id), best.note, best.rank, p.search_text,
+			COALESCE(p.family_id, 0), COALESCE(f.code, ''),
+			COALESCE((SELECT string_agg(pa.value, ' · ' ORDER BY pa.position, pa.attribute_id)
+				FROM product_attributes pa WHERE pa.product_id = p.id), '')
 		FROM best
 		JOIN products p ON p.id = best.id
 		JOIN units u ON u.id = p.base_unit_id
 		LEFT JOIN brands b ON b.id = p.brand_id
+		LEFT JOIN product_families f ON f.id = p.family_id
 		WHERE ` + strings.Join(where, " AND ")
 
 	paths, err := categoryPaths(ctx, c)
@@ -153,7 +158,7 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 		var cat int64
 		var searchText string
 		if err := rows.Scan(&r.ID, &r.Code, &r.Name, &cat, &r.Brand, &r.BaseUnit, &r.Status, &r.MadeToOrder,
-			&r.Processed, &r.Note, &r.rank, &searchText); err != nil {
+			&r.Processed, &r.Note, &r.rank, &searchText, &r.FamilyID, &r.FamilyCode, &r.Attrs); err != nil {
 			return nil, err
 		}
 		r.CategoryPath = paths[cat]
@@ -179,6 +184,25 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 		out[i] = r.Hit
 	}
 	return out, nil
+}
+
+// statusWhere là điều kiện SQL (bảng products tên p) của bộ lọc trạng thái, gồm cả "chưa xóa".
+func statusWhere(f StatusFilter) ([]string, error) {
+	where := []string{"p.deleted_at IS NULL"}
+	switch f {
+	case "", FilterActive:
+		where = append(where, "p.status = 'active'")
+	case FilterDiscontinued:
+		where = append(where, "p.status = 'discontinued'")
+	case FilterMadeToOrder:
+		where = append(where, "p.status = 'active'", "p.is_made_to_order")
+	case FilterProcessed:
+		where = append(where, "p.status = 'active'", "EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id)")
+	case FilterAll:
+	default:
+		return nil, fmt.Errorf("bộ lọc trạng thái không có: %q", f)
+	}
+	return where, nil
 }
 
 // textRank là mức khớp chữ của một hàng đã khớp (mọi từ gõ vào có trong searchText): rankNameStart,

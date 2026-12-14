@@ -2,6 +2,7 @@ package catalog_test
 
 import (
 	"context"
+	"fmt"
 	"sort"
 	"strings"
 	"testing"
@@ -339,6 +340,93 @@ func TestUS3(t *testing.T) {
 		}
 		if _, ok := p["CHEN-MAI-BT-1T"]; !ok {
 			t.Fatal("gõ da phải ra đá mài")
+		}
+	})
+
+	list := func(t *testing.T, text string) *catalog.ListResult {
+		t.Helper()
+		res, err := catalog.List(ctx, tx, catalog.SearchQuery{Text: text}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res
+	}
+
+	// Tiêu chí 3.8: không tìm thì mỗi nhóm cùng loại là một dòng nhóm gập.
+	t.Run("TestUS3_AC8_NhomCungLoaiGap", func(t *testing.T) {
+		res := list(t, "")
+		var g *catalog.FamilyGroup
+		for _, r := range res.Rows {
+			if r.Group != nil && r.Group.Code == "SH-13X26-9" {
+				g = r.Group
+			}
+			if r.Hit != nil && r.Hit.FamilyCode == "SH-13X26-9" {
+				t.Fatalf("nhóm gập mà vẫn có dòng hàng %s", r.Hit.Code)
+			}
+		}
+		if g == nil || g.Size != 18 || g.Open || g.Name != "Sắt hộp chữ nhật mạ kẽm Cường Phát" {
+			t.Fatalf("dòng nhóm: %+v", g)
+		}
+		// Xổ nhóm: đủ 18 hàng.
+		members, err := catalog.Search(ctx, tx, catalog.SearchQuery{FamilyID: g.ID})
+		if err != nil || len(members) != 18 {
+			t.Fatalf("xổ nhóm: %d hàng, %v", len(members), err)
+		}
+	})
+
+	// Tiêu chí 3.9: có tìm thì hàng khớp nằm dưới dòng nhóm đang mở, ghi khớp k/n.
+	t.Run("TestUS3_AC9_TimGomTheoNhom", func(t *testing.T) {
+		// Test con phía trên xóa thử BIT-20X40; trả lại để có đủ 7 hàng như tiêu chí 3.1.
+		if _, err := tx.Exec(ctx, `UPDATE products SET deleted_at = NULL, deleted_by = NULL WHERE code = 'BIT-20X40'`); err != nil {
+			t.Fatal(err)
+		}
+		res := list(t, "sat hop 20x40")
+		if res.Hits != 7 {
+			t.Fatalf("số hàng %d, muốn 7", res.Hits)
+		}
+		got := map[string]string{}
+		var cur *catalog.FamilyGroup
+		bestPos := map[string]int{} // vị trí hàng khớp tốt nhất của nhóm trong kết quả tìm
+		hits := search(t, catalog.SearchQuery{Text: "sat hop 20x40"})
+		for i, h := range hits {
+			if _, ok := bestPos[h.FamilyCode]; !ok {
+				bestPos[h.FamilyCode] = i
+			}
+		}
+		var order []string
+		for _, r := range res.Rows {
+			if r.Group != nil {
+				cur = r.Group
+				if !cur.Open {
+					t.Fatalf("nhóm %s đang gập", cur.Code)
+				}
+				got[cur.Code] = fmt.Sprintf("%d/%d", cur.Matched, cur.Size)
+				order = append(order, cur.Code)
+				continue
+			}
+			if cur == nil || r.MemberOf != cur.ID || r.Hit.FamilyCode != cur.Code {
+				t.Fatalf("hàng %s không nằm dưới dòng nhóm của nó", r.Hit.Code)
+			}
+		}
+		want := map[string]string{"SH-13X26-9": "2/18", "SH-DA-13X26-9": "2/18", "SH-HP-13X26-9": "2/18", "BIT-14X14": "1/17"}
+		if fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Fatalf("got %v, muốn %v", got, want)
+		}
+		for i := 1; i < len(order); i++ {
+			if bestPos[order[i-1]] > bestPos[order[i]] {
+				t.Fatalf("thứ tự nhóm %v không theo hàng khớp tốt nhất %v", order, bestPos)
+			}
+		}
+	})
+
+	// Tiêu chí 3.10: gõ mã nhóm cùng loại thì ra cả nhóm, mở sẵn.
+	t.Run("TestUS3_AC10_GoMaNhom", func(t *testing.T) {
+		for _, q := range []string{"SH-13X26-9", "sh-13x26-9"} {
+			res := list(t, q)
+			if res.Hits != 18 || len(res.Rows) != 19 || res.Rows[0].Group == nil || !res.Rows[0].Group.Open ||
+				res.Rows[0].Group.Matched != 18 {
+				t.Fatalf("%q: %d hàng, %d dòng, %+v", q, res.Hits, len(res.Rows), res.Rows[0].Group)
+			}
 		}
 	})
 }
