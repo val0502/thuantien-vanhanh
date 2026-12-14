@@ -56,7 +56,7 @@
 {{define "item"}}{{with .Hit}}
 <tr data-row="/products/{{.ID}}/row"{{if $.MemberOf}} data-member-of="{{$.MemberOf}}"{{end}}>
   <td><span class="code">{{.Code}}</span>{{if .Note}}<br><span class="note">{{.Note}}</span>{{end}}</td>
-  <td><div class="namecell"><span class="img-box"></span><div>{{.Name}}{{if .Attrs}}<div class="attrs">{{.Attrs}}</div>{{end}}</div></div></td>
+  <td><div class="namecell"><span class="img-box">{{if .Image}}<img src="/images/{{.Image}}/s.jpg" alt="" loading="lazy">{{end}}</span><div>{{.Name}}{{if .Attrs}}<div class="attrs">{{.Attrs}}</div>{{end}}</div></div></td>
   <td class="hide-phone attrs">{{.CategoryPath}}</td>
   <td>{{.BaseUnit}}</td>
   <td class="hide-phone">

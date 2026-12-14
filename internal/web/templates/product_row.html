@@ -12,7 +12,7 @@
 
   <div data-panel="info">
     <div class="namecell top-align">
-      <span class="img-box big"></span>
+      <span class="img-box big">{{with .Images}}<img src="/images/{{(index . 0).Key}}/l.jpg" alt="" loading="lazy">{{end}}</span>
       <div class="grow">
         <div class="title">{{.Name}}
           {{if .MadeToOrder}}<span class="tag tag-mto">hàng đặt</span>{{end}}

@@ -49,6 +49,7 @@ type Hit struct {
 	FamilyID     int64  // 0 = không thuộc nhóm cùng loại
 	FamilyCode   string
 	Attrs        string // giá trị thuộc tính theo thứ tự, cách nhau " · " (hiện dưới tên)
+	Image        string // khóa ảnh đầu tiên (ảnh nhỏ ở danh sách); rỗng = chưa có ảnh
 }
 
 // Mức khớp (FR-004): số nhỏ xếp trước, cùng mức thì theo mã.
@@ -131,7 +132,8 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 			EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id), best.note, best.rank, p.search_text,
 			COALESCE(p.family_id, 0), COALESCE(f.code, ''),
 			COALESCE((SELECT string_agg(pa.value, ' · ' ORDER BY pa.position, pa.attribute_id)
-				FROM product_attributes pa WHERE pa.product_id = p.id), '')
+				FROM product_attributes pa WHERE pa.product_id = p.id), ''),
+			COALESCE((SELECT pi.image_key FROM product_images pi WHERE pi.product_id = p.id ORDER BY pi.position LIMIT 1), '')
 		FROM best
 		JOIN products p ON p.id = best.id
 		JOIN units u ON u.id = p.base_unit_id
@@ -158,7 +160,7 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 		var cat int64
 		var searchText string
 		if err := rows.Scan(&r.ID, &r.Code, &r.Name, &cat, &r.Brand, &r.BaseUnit, &r.Status, &r.MadeToOrder,
-			&r.Processed, &r.Note, &r.rank, &searchText, &r.FamilyID, &r.FamilyCode, &r.Attrs); err != nil {
+			&r.Processed, &r.Note, &r.rank, &searchText, &r.FamilyID, &r.FamilyCode, &r.Attrs, &r.Image); err != nil {
 			return nil, err
 		}
 		r.CategoryPath = paths[cat]

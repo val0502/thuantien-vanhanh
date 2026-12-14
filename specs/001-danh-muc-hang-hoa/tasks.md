@@ -442,7 +442,7 @@ nhập file KiotViet có ảnh, xem ảnh và hình giữ chỗ.
   trước; write.go: link ảnh đầy đủ), internal/testkit (`Fetcher` giả cho mẫu), internal/web (truyền
   `Store`, `Fetcher`, địa chỉ trang khi xuất), cmd/thuantien/main.go (đọc `IMAGE_DIR`) cho xanh T108
   và mọi test cũ
-- [ ] T110 [P] Viết test internal/web/images_test.go: `GET /images/{key}/s` cần đăng nhập (chưa đăng
+- [x] T110 [P] Viết test internal/web/images_test.go: `GET /images/{key}/s` cần đăng nhập (chưa đăng
   nhập bị từ chối, tiêu chí 4.10), header `Cache-Control`, key sai dạng hoặc không có thì 404; dòng
   hàng có ảnh có `<img>` trong `.img-box`, hàng không ảnh có `.img-box` không `<img>` (tiêu chí 4.11)
 - [ ] T111 Làm internal/web/images.go, static/no-image.svg, ô ảnh ở product_list.html,
