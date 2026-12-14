@@ -429,6 +429,108 @@ func TestUS3(t *testing.T) {
 			}
 		}
 	})
+
+	op := catalog.Op{ActorID: u.ID}
+	dst, err := catalog.EnsureBrand(ctx, tx, op, "DST Cường Phát Sài Gòn")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dongA, _ := catalog.EnsureBrand(ctx, tx, op, "Đông Á")
+	doDay, _ := catalog.EnsureAttribute(ctx, tx, op, "ĐỘ DÀY")
+
+	// Tiêu chí 3.13: tick nhiều trong một mục là "hoặc", giữa các mục là "và".
+	t.Run("TestUS3_AC13_LocThuongHieuVaThuocTinh", func(t *testing.T) {
+		got := search(t, catalog.SearchQuery{BrandIDs: []int64{dst}, Attrs: map[int64][]string{doDay: {"1.2mm"}}})
+		if len(got) != 17 || !contains(codes(got), "SH-2X4-12") {
+			t.Fatalf("DST + 1.2mm: %d hàng %v", len(got), codes(got))
+		}
+		for _, h := range got {
+			if h.Brand != "DST Cường Phát Sài Gòn" || !strings.Contains(h.Attrs, "1.2mm") {
+				t.Fatalf("%s: %s %s", h.Code, h.Brand, h.Attrs)
+			}
+		}
+		if n := len(search(t, catalog.SearchQuery{BrandIDs: []int64{dst}, Attrs: map[int64][]string{doDay: {"1.2mm", "1.4mm"}}})); n != 17+24 {
+			t.Fatalf("1.2mm hoặc 1.4mm: %d", n)
+		}
+		if n := len(search(t, catalog.SearchQuery{BrandIDs: []int64{dst, dongA}})); n != 67+308 {
+			t.Fatalf("DST hoặc Đông Á: %d", n)
+		}
+		// Dùng chung với ô tìm.
+		if got := codes(search(t, catalog.SearchQuery{Text: "sat hop 20x40", Attrs: map[int64][]string{doDay: {"1.2mm"}}})); strings.Join(got, " ") != "SH-2X4-12 SH-DA-2X4-12 SH-HP-2X4-12" {
+			t.Fatalf("tìm + lọc: %v", got)
+		}
+		// Có lọc thuộc tính thì dòng nhóm ghi "khớp k/n" như khi tìm.
+		res, err := catalog.List(ctx, tx, catalog.SearchQuery{BrandIDs: []int64{dst}, Attrs: map[int64][]string{doDay: {"1.2mm"}}}, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Hits != 17 || res.Rows[0].Group == nil || !res.Rows[0].Group.Open || res.Rows[0].Group.Matched >= res.Rows[0].Group.Size {
+			t.Fatalf("dòng nhóm khi lọc: %d hàng, %+v", res.Hits, res.Rows[0].Group)
+		}
+	})
+
+	// Tiêu chí 3.12: loại hàng (hàng đặt, chế biến; tick cả hai là hoặc), ngày thêm hàng.
+	t.Run("TestUS3_AC12_LoaiHangVaNgayThem", func(t *testing.T) {
+		processed := search(t, catalog.SearchQuery{Kinds: []catalog.ProductKind{catalog.ProductProcessed}})
+		mto := search(t, catalog.SearchQuery{Kinds: []catalog.ProductKind{catalog.ProductMadeToOrder}})
+		both := search(t, catalog.SearchQuery{Kinds: []catalog.ProductKind{catalog.ProductProcessed, catalog.ProductMadeToOrder}})
+		if len(processed) == 0 || len(mto) == 0 || len(both) < len(processed) || len(both) < len(mto) {
+			t.Fatalf("chế biến %d, đặt %d, cả hai %d", len(processed), len(mto), len(both))
+		}
+		for _, h := range processed {
+			if !h.Processed {
+				t.Fatalf("%s không phải hàng chế biến", h.Code)
+			}
+		}
+		if _, err := tx.Exec(ctx, `UPDATE products SET created_at = '2026-01-15 10:00+07' WHERE code = 'SH-2X4-12'`); err != nil {
+			t.Fatal(err)
+		}
+		vn := time.FixedZone("ICT", 7*3600)
+		got := codes(search(t, catalog.SearchQuery{
+			AddedFrom: time.Date(2026, 1, 15, 0, 0, 0, 0, vn), AddedTo: time.Date(2026, 1, 16, 0, 0, 0, 0, vn)}))
+		if strings.Join(got, " ") != "SH-2X4-12" {
+			t.Fatalf("thêm ngày 15/1: %v", got)
+		}
+		if n := len(search(t, catalog.SearchQuery{AddedTo: time.Date(2026, 1, 15, 0, 0, 0, 0, vn)})); n != 0 {
+			t.Fatalf("trước 15/1: %d", n)
+		}
+	})
+
+	// Tiêu chí 3.14: trạng thái "Đã xóa" chỉ ra hàng đã xóa; các trạng thái khác không ra hàng đã xóa.
+	t.Run("TestUS3_AC14_LocDaXoa", func(t *testing.T) {
+		if _, err := tx.Exec(ctx, `UPDATE products SET deleted_at = now(), deleted_by = $1 WHERE code = 'SH-2X4-14'`, u.ID); err != nil {
+			t.Fatal(err)
+		}
+		got := search(t, catalog.SearchQuery{Status: catalog.FilterDeleted})
+		if strings.Join(codes(got), " ") != "SH-2X4-14" {
+			t.Fatalf("đã xóa: %v", codes(got))
+		}
+		if contains(codes(search(t, catalog.SearchQuery{Status: catalog.FilterAll})), "SH-2X4-14") {
+			t.Fatal("Tất cả không được gồm hàng đã xóa")
+		}
+	})
+
+	// Thanh lọc: các thuộc tính và giá trị đang dùng (hàng chưa xóa), để tick.
+	t.Run("TestUS3_AC12_LuaChonThuocTinh", func(t *testing.T) {
+		opts, err := catalog.AttributeOptions(ctx, tx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var found *catalog.AttributeOption
+		for i := range opts {
+			if opts[i].ID == doDay {
+				found = &opts[i]
+			}
+		}
+		if found == nil || found.Name != "ĐỘ DÀY" || !contains(found.Values, "1.2mm") || !contains(found.Values, "1.4mm") {
+			t.Fatalf("ĐỘ DÀY: %+v", found)
+		}
+		for i := 1; i < len(found.Values); i++ {
+			if found.Values[i-1] >= found.Values[i] {
+				t.Fatalf("giá trị phải xếp, không lặp: %v", found.Values)
+			}
+		}
+	})
 }
 
 func contains(xs []string, s string) bool {

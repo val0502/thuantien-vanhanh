@@ -458,11 +458,11 @@ chỗ chạy được. Anh Dũng dùng thử trước khi sang Phase 6.
 
 **Mục tiêu**: tiêu chí 3.11 (sửa), 3.12–3.14; FR-004 (lọc thuộc tính, ngày thêm hàng). Làm trước Phase 6.
 
-- [ ] T112 [US3] Viết test internal/catalog: `SearchQuery` lọc nhiều thương hiệu (hoặc), giá trị thuộc
+- [x] T112 [US3] Viết test internal/catalog: `SearchQuery` lọc nhiều thương hiệu (hoặc), giá trị thuộc
   tính (trong một thuộc tính là hoặc, giữa các thuộc tính là và), loại hàng (hàng đặt, chế biến),
   ngày thêm hàng (từ, đến), trạng thái `deleted`; `FilterOptions` trả thuộc tính và các giá trị đang
   dùng (tiêu chí 3.13, 3.14)
-- [ ] T113 [US3] Làm internal/catalog/search.go, internal/catalog/filters.go cho xanh T112
+- [x] T113 [US3] Làm internal/catalog/search.go, internal/catalog/filters.go cho xanh T112
 - [ ] T114 [US3] Viết test internal/web: trang danh sách có thanh lọc bên trái đủ mục (3.12), không có
   nút áp dụng, form lọc gửi khi đổi, tham số ghi vào địa chỉ trang, "Bỏ lọc"; "Đã xóa" chỉ quản trị
   viên thấy và gửi thẳng tham số cũng không lộ hàng đã xóa (3.14); dòng mở chi tiết không còn "Mở

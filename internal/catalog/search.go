@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 	"unicode"
 
 	"golang.org/x/text/unicode/norm"
@@ -22,6 +23,15 @@ const (
 	FilterMadeToOrder  StatusFilter = "made_to_order" // hàng đặt còn kinh doanh
 	FilterProcessed    StatusFilter = "processed"     // hàng chế biến còn kinh doanh
 	FilterAll          StatusFilter = "all"           // mọi hàng chưa xóa
+	FilterDeleted      StatusFilter = "deleted"       // chỉ hàng đã xóa (quản trị viên, tiêu chí 3.14)
+)
+
+// ProductKind là loại hàng ở thanh lọc (tiêu chí 3.12). Tick nhiều loại là "hoặc".
+type ProductKind string
+
+const (
+	ProductMadeToOrder ProductKind = "made_to_order"
+	ProductProcessed   ProductKind = "processed"
 )
 
 // SearchQuery là điều kiện tìm (câu chuyện 3). Mọi trường để trống là không lọc theo trường đó.
@@ -29,9 +39,24 @@ type SearchQuery struct {
 	Text       string // mã, mã cũ, mã vạch, hoặc các từ có trong tên, thuộc tính (gõ không dấu được)
 	CategoryID int64  // gồm mọi nhóm con
 	BrandID    int64
-	FamilyID   int64        // chỉ hàng của nhóm cùng loại này (xổ dòng nhóm, tiêu chí 3.8)
-	Status     StatusFilter // rỗng = FilterActive
-	Limit      int          // 0 = không giới hạn
+	BrandIDs   []int64       // tick nhiều thương hiệu: hoặc (gộp với BrandID)
+	Kinds      []ProductKind // loại hàng: hoặc
+	// Attrs: mã thuộc tính → các giá trị được tick. Trong một thuộc tính là hoặc, giữa các thuộc tính là
+	// và (tiêu chí 3.13).
+	Attrs map[int64][]string
+	// AddedFrom, AddedTo: ngày thêm hàng (products.created_at) trong [AddedFrom, AddedTo); số 0 = không
+	// chặn đầu đó.
+	AddedFrom, AddedTo time.Time
+	FamilyID           int64        // chỉ hàng của nhóm cùng loại này (xổ dòng nhóm, tiêu chí 3.8)
+	Status             StatusFilter // rỗng = FilterActive
+	Limit              int          // 0 = không giới hạn
+}
+
+// Narrowed: có điều kiện làm chỉ một phần nhóm cùng loại khớp (tìm chữ, thuộc tính, loại hàng, ngày
+// thêm), nên dòng nhóm hiện "khớp k/n" như khi tìm. Nhóm hàng, thương hiệu là chung cả nhóm cùng loại.
+func (q SearchQuery) Narrowed() bool {
+	return strings.TrimSpace(q.Text) != "" || len(q.Attrs) > 0 || len(q.Kinds) > 0 ||
+		!q.AddedFrom.IsZero() || !q.AddedTo.IsZero()
 }
 
 // Hit là một hàng tìm thấy.
@@ -115,8 +140,43 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 	if q.FamilyID != 0 {
 		where = append(where, "p.family_id = "+arg(q.FamilyID))
 	}
+	brands := q.BrandIDs
 	if q.BrandID != 0 {
-		where = append(where, "p.brand_id = "+arg(q.BrandID))
+		brands = append(append([]int64{}, brands...), q.BrandID)
+	}
+	if len(brands) > 0 {
+		where = append(where, "p.brand_id = ANY("+arg(brands)+")")
+	}
+	if len(q.Kinds) > 0 {
+		var or []string
+		for _, k := range q.Kinds {
+			switch k {
+			case ProductMadeToOrder:
+				or = append(or, "p.is_made_to_order")
+			case ProductProcessed:
+				or = append(or, "EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id)")
+			default:
+				return nil, fmt.Errorf("loại hàng không có: %q", k)
+			}
+		}
+		where = append(where, "("+strings.Join(or, " OR ")+")")
+	}
+	attrIDs := make([]int64, 0, len(q.Attrs))
+	for id, vals := range q.Attrs {
+		if len(vals) > 0 {
+			attrIDs = append(attrIDs, id)
+		}
+	}
+	sort.Slice(attrIDs, func(i, j int) bool { return attrIDs[i] < attrIDs[j] })
+	for _, id := range attrIDs {
+		where = append(where, fmt.Sprintf(`EXISTS (SELECT 1 FROM product_attributes pa
+			WHERE pa.product_id = p.id AND pa.attribute_id = %s AND pa.value = ANY(%s))`, arg(id), arg(q.Attrs[id])))
+	}
+	if !q.AddedFrom.IsZero() {
+		where = append(where, "p.created_at >= "+arg(q.AddedFrom))
+	}
+	if !q.AddedTo.IsZero() {
+		where = append(where, "p.created_at < "+arg(q.AddedTo))
 	}
 	cte := ""
 	if q.CategoryID != 0 {
@@ -190,6 +250,9 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 
 // statusWhere là điều kiện SQL (bảng products tên p) của bộ lọc trạng thái, gồm cả "chưa xóa".
 func statusWhere(f StatusFilter) ([]string, error) {
+	if f == FilterDeleted {
+		return []string{"p.deleted_at IS NOT NULL"}, nil
+	}
 	where := []string{"p.deleted_at IS NULL"}
 	switch f {
 	case "", FilterActive:

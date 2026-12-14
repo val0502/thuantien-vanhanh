@@ -43,7 +43,7 @@ func List(ctx context.Context, c db.Conn, q SearchQuery, limit int) (*ListResult
 	if err != nil {
 		return nil, err
 	}
-	rows, more := GroupRows(hits, sizes, strings.TrimSpace(q.Text) != "", limit)
+	rows, more := GroupRows(hits, sizes, q.Narrowed(), limit)
 	return &ListResult{Rows: rows, Hits: len(hits), More: more}, nil
 }
 
