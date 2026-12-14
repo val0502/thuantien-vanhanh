@@ -306,3 +306,44 @@ func TestSuaHangGiuDongAnh(t *testing.T) {
 		t.Fatalf("%d dòng ảnh bị ghi lại", n)
 	}
 }
+
+// Tiêu chí 2.14 (sửa 14/12/2026): nhập file không làm mất ảnh đang có. Link mới tải lỗi thì giữ ảnh
+// cũ; ô Hình ảnh trống thì không đổi ảnh.
+func TestUS2_AC14_KhongMatAnhCu(t *testing.T) {
+	e := newEnv(t)
+	imp := &catalogfile.Importer{Store: &images.Store{Dir: t.TempDir()}, Fetcher: &fakeFetcher{}}
+	id, _, err := imp.Upload(e.ctx, e.tx, e.op, "Anh.xlsx", bytesOf(t, imageFile()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := imp.Confirm(e.ctx, e.tx, e.op, id, catalog.ImportOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	oldA, oldC := keysOf(t, e, "A"), keysOf(t, e, "C")
+
+	f := imageFile()
+	f.Products[0].ImageURLs = []string{"https://kv.example/hong-moi.jpg"} // A: link mới hỏng
+	f.Products[2].ImageURLs = nil                                         // C: ô trống
+	id, pv, err := imp.Upload(e.ctx, e.tx, e.op, "Lan2.xlsx", bytesOf(t, f))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pv.Updated) != 0 {
+		t.Fatalf("không được báo sửa ảnh: %+v", pv.Updated)
+	}
+	found := false
+	for _, w := range pv.ImageWarnings {
+		if w.Code == "A" && strings.Contains(w.Reason, "hong-moi.jpg") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("vẫn phải báo link lỗi: %+v", pv.ImageWarnings)
+	}
+	if _, err := imp.Confirm(e.ctx, e.tx, e.op, id, catalog.ImportOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if a, c := keysOf(t, e, "A"), keysOf(t, e, "C"); len(a) != 1 || a[0].Key != oldA[0].Key || len(c) != 1 || c[0].Key != oldC[0].Key {
+		t.Fatalf("mất ảnh cũ: A %v C %v", a, c)
+	}
+}

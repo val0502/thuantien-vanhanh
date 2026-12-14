@@ -108,7 +108,11 @@ func (imp *Importer) PreviewBatch(ctx context.Context, c db.Conn, id int64) (*Pr
 func preview(ctx context.Context, c db.Conn, f *File, imgs map[string]imageResult) (*Preview, error) {
 	res := Validate(f)
 	inputs, rows := toInputs(f, res.Bad)
-	warns := applyImages(f, inputs, imgs, rows)
+	existing, err := existingImages(ctx, c, inputs)
+	if err != nil {
+		return nil, err
+	}
+	warns := applyImages(f, inputs, imgs, rows, existing)
 	plan, err := catalog.PlanImport(ctx, c, inputs)
 	if err != nil {
 		return nil, err
@@ -167,7 +171,11 @@ func (imp *Importer) Confirm(ctx context.Context, c db.Conn, op catalog.Op, id i
 	}
 	res := Validate(f)
 	inputs, rows := toInputs(f, res.Bad)
-	applyImages(f, inputs, imgs, rows)
+	existing, err := existingImages(ctx, c, inputs)
+	if err != nil {
+		return nil, err
+	}
+	applyImages(f, inputs, imgs, rows, existing)
 	return catalog.ApplyImport(ctx, c, op, id, inputs, countBad(f, res.Bad), opts)
 }
 

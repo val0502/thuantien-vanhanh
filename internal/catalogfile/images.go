@@ -193,9 +193,36 @@ func (imp *Importer) copyOne(ctx context.Context, link string) imageResult {
 	return imageResult{Key: img.Key, Width: img.Width, Height: img.Height}
 }
 
+// existingImages là ảnh đang có của các hàng theo mã hiện tại (theo thứ tự).
+func existingImages(ctx context.Context, c db.Conn, inputs []catalog.ProductInput) (map[string][]catalog.ImageRef, error) {
+	codes := make([]string, 0, len(inputs))
+	for _, in := range inputs {
+		codes = append(codes, in.Code)
+	}
+	rows, err := c.Query(ctx, `SELECT p.code, i.key, COALESCE(pi.source_url, ''), i.width, i.height
+		FROM products p JOIN product_images pi ON pi.product_id = p.id JOIN images i ON i.key = pi.image_key
+		WHERE p.code = ANY($1) ORDER BY p.code, pi.position`, codes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]catalog.ImageRef{}
+	for rows.Next() {
+		var code string
+		var r catalog.ImageRef
+		if err := rows.Scan(&code, &r.Key, &r.SourceURL, &r.Width, &r.Height); err != nil {
+			return nil, err
+		}
+		out[code] = append(out[code], r)
+	}
+	return out, rows.Err()
+}
+
 // applyImages điền ảnh đã giải vào từng hàng (giữ thứ tự link) và trả cảnh báo cho link không chép
-// được. rows: dòng Excel của từng mã.
-func applyImages(f *File, inputs []catalog.ProductInput, res map[string]imageResult, rows map[string]int) []RowError {
+// được. rows: dòng Excel của từng mã. Nhập file không làm mất ảnh (tiêu chí 2.14): ô trống, hoặc có link
+// không chép được, thì hàng giữ ảnh đang có (existing) nếu đã có.
+func applyImages(f *File, inputs []catalog.ProductInput, res map[string]imageResult, rows map[string]int,
+	existing map[string][]catalog.ImageRef) []RowError {
 	links := map[string][]string{}
 	for _, p := range f.Products {
 		if _, ok := links[p.Code]; !ok {
@@ -206,11 +233,13 @@ func applyImages(f *File, inputs []catalog.ProductInput, res map[string]imageRes
 	for i := range inputs {
 		in := &inputs[i]
 		seen := map[string]bool{}
+		failed := false
 		for _, l := range links[in.Code] {
 			r, ok := res[l]
 			switch {
 			case !ok || l == "":
 			case r.Err != "":
+				failed = true
 				warns = append(warns, RowError{Sheet: SheetProducts, Row: rows[in.Code], Code: in.Code,
 					Reason: fmt.Sprintf("không tải được ảnh %s: %s", l, r.Err)})
 			case seen[r.Key]: // cùng ảnh hai lần (lặp link, hoặc hai link cùng nội dung): giữ lần đầu
@@ -222,6 +251,9 @@ func applyImages(f *File, inputs []catalog.ProductInput, res map[string]imageRes
 				}
 				in.Images = append(in.Images, catalog.ImageRef{Key: r.Key, SourceURL: src, Width: r.Width, Height: r.Height})
 			}
+		}
+		if old := existing[in.Code]; len(old) > 0 && (failed || len(links[in.Code]) == 0) {
+			in.Images = old
 		}
 	}
 	sort.SliceStable(warns, func(i, j int) bool { return warns[i].Row < warns[j].Row })
