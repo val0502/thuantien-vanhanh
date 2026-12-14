@@ -2,6 +2,8 @@ package catalog_test
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -131,5 +133,108 @@ func TestLoadNames(t *testing.T) {
 	}
 	if n.HasUnit("cây") || n.HasAttribute("ĐỘ DÀY") {
 		t.Fatal("tên chưa tạo mà báo có")
+	}
+}
+
+// Sửa danh sách chung trên màn hình (T063, FR-030): thêm và đổi tên; tên trùng không phân biệt hoa
+// thường bị từ chối; đơn vị viết thường; nhật ký ghi đổi tên.
+func TestListAddRename(t *testing.T) {
+	tx := testkit.Tx(t)
+	ctx := context.Background()
+	op := newOp(t, tx)
+	fieldErr := func(t *testing.T, err error, want string) {
+		t.Helper()
+		var fe catalog.FieldErrors
+		if !errors.As(err, &fe) || !strings.Contains(fe["name"], want) {
+			t.Fatalf("muốn lỗi ô tên chứa %q, được %v", want, err)
+		}
+	}
+
+	// Thêm: tên trùng (khác hoa thường) bị từ chối.
+	hs, err := catalog.AddListItem(ctx, tx, op, catalog.ListBrands, "Hoa Sen", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = catalog.AddListItem(ctx, tx, op, catalog.ListBrands, " HOA  sen ", nil)
+	fieldErr(t, err, "đã có")
+	_, err = catalog.AddListItem(ctx, tx, op, catalog.ListBrands, "  ", nil)
+	fieldErr(t, err, "")
+	// Đơn vị lưu viết thường.
+	cay, err := catalog.AddListItem(ctx, tx, op, catalog.ListUnits, "Cây", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Nhóm con thêm dưới nhóm cha; cùng tên ở nhóm cha khác thì được.
+	sat, err := catalog.AddListItem(ctx, tx, op, catalog.ListCategories, "SẮT THÉP", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := catalog.AddListItem(ctx, tx, op, catalog.ListCategories, "KHÁC", &sat); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := catalog.AddListItem(ctx, tx, op, catalog.ListCategories, "KHÁC", nil); err != nil {
+		t.Fatal(err)
+	}
+	_, err = catalog.AddListItem(ctx, tx, op, catalog.ListCategories, "khác", &sat)
+	fieldErr(t, err, "đã có")
+
+	// Đổi tên.
+	if err := catalog.RenameListItem(ctx, tx, op, catalog.ListBrands, hs, "Hoa Sen Group"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := catalog.AddListItem(ctx, tx, op, catalog.ListBrands, "Đông Á", nil); err != nil {
+		t.Fatal(err)
+	}
+	fieldErr(t, catalog.RenameListItem(ctx, tx, op, catalog.ListBrands, hs, "đông á"), "đã có")
+	// Đổi hoa thường của chính nó thì được.
+	if err := catalog.RenameListItem(ctx, tx, op, catalog.ListBrands, hs, "HOA SEN GROUP"); err != nil {
+		t.Fatal(err)
+	}
+	if err := catalog.RenameListItem(ctx, tx, op, catalog.ListUnits, cay, "Cây Dài"); err != nil {
+		t.Fatal(err)
+	}
+	var name string
+	if err := tx.QueryRow(ctx, `SELECT name FROM units WHERE id = $1`, cay).Scan(&name); err != nil || name != "cây dài" {
+		t.Fatalf("đơn vị: %q %v", name, err)
+	}
+	rows, err := audit.List(ctx, tx, audit.Brand, hs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := rows[len(rows)-1]
+	if last.Action != audit.Update || last.Field != "name" || last.OldText() != "Hoa Sen Group" || last.NewText() != "HOA SEN GROUP" {
+		t.Fatalf("nhật ký: %+v", last)
+	}
+	if err := catalog.RenameListItem(ctx, tx, op, catalog.ListBrands, 999999, "X"); !errors.Is(err, catalog.ErrNotFound) {
+		t.Fatalf("id không có: %v", err)
+	}
+}
+
+// Đổi tên thuộc tính thì chữ để tìm và chữ ký thuộc tính của hàng tính lại (FR-011).
+func TestRenameAttribute_TinhLaiHang(t *testing.T) {
+	tx := testkit.Tx(t)
+	ctx := context.Background()
+	op := newOp(t, tx)
+	in := catalog.ProductInput{Code: "SH-1", Name: "Sắt hộp", CategoryPath: "SẮT THÉP", BaseUnit: "cây", Active: true,
+		FamilyCode: "SH", Attributes: []catalog.Attr{{Name: "DAY", Value: "1.2mm"}}}
+	id, err := catalog.CreateProduct(ctx, tx, op, in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, _ := catalog.GetProduct(ctx, tx, id)
+	if err := catalog.RenameListItem(ctx, tx, op, catalog.ListAttributes, p.Attributes[0].AttributeID, "ĐỘ DÀY"); err != nil {
+		t.Fatal(err)
+	}
+	var sig string
+	if err := tx.QueryRow(ctx, `SELECT attr_signature FROM products WHERE id = $1`, id).Scan(&sig); err != nil || sig != catalog.AttrSignature([]catalog.Attr{{Name: "ĐỘ DÀY", Value: "1.2mm"}}) {
+		t.Fatalf("chữ ký: %q %v", sig, err)
+	}
+	// Hàng cùng thuộc tính với tên mới vẫn bị chặn trùng.
+	in.Code, in.Attributes = "SH-2", []catalog.Attr{{Name: "độ dày", Value: "1.2MM"}}
+	in.Name = ""
+	_, err = catalog.CreateProduct(ctx, tx, op, in)
+	var fe catalog.FieldErrors
+	if !errors.As(err, &fe) || fe["attributes"] == "" {
+		t.Fatalf("muốn trùng thuộc tính, được %v", err)
 	}
 }

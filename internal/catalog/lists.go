@@ -222,3 +222,152 @@ func BrandOptions(ctx context.Context, c db.Conn) ([]Option, error) {
 	}
 	return out, rows.Err()
 }
+
+// ListKind là một danh sách chung sửa được trên màn hình (FR-030; contracts/man-hinh.md /lists/{kind}).
+type ListKind string
+
+const (
+	ListCategories ListKind = "categories"
+	ListBrands     ListKind = "brands"
+	ListUnits      ListKind = "units"
+	ListAttributes ListKind = "attributes"
+)
+
+// listTables: bảng và loại nhật ký của từng danh sách (hằng, không phải dữ liệu người dùng).
+var listTables = map[ListKind]struct {
+	table string
+	et    audit.EntityType
+}{
+	ListCategories: {"categories", audit.Category},
+	ListBrands:     {"brands", audit.Brand},
+	ListUnits:      {"units", audit.Unit},
+	ListAttributes: {"attributes", audit.Attribute},
+}
+
+// ValidListKind cho biết kind có phải một danh sách chung.
+func ValidListKind(kind ListKind) bool { _, ok := listTables[kind]; return ok }
+
+func listName(kind ListKind, name string) string {
+	if kind == ListUnits {
+		return NormalizeUnitName(name)
+	}
+	return NormalizeName(name)
+}
+
+// listTaken trả true nếu tên đã có (không phân biệt hoa thường) ở chỗ khác id; nhóm hàng chỉ so trong
+// cùng nhóm cha.
+func listTaken(ctx context.Context, c db.Conn, kind ListKind, name string, parent *int64, id int64) (bool, error) {
+	t := listTables[kind]
+	q := `SELECT EXISTS (SELECT 1 FROM ` + t.table + ` WHERE lower(name) = lower($1) AND id <> $2`
+	args := []any{name, id}
+	if kind == ListCategories {
+		q += ` AND COALESCE(parent_id, 0) = COALESCE($3, 0)`
+		args = append(args, parent)
+	}
+	var taken bool
+	err := c.QueryRow(ctx, q+`)`, args...).Scan(&taken)
+	return taken, err
+}
+
+// AddListItem thêm một tên vào danh sách chung từ màn hình; parent chỉ dùng cho nhóm hàng (nil = nhóm
+// gốc). Tên trùng (không phân biệt hoa thường) trả FieldErrors ở ô "name".
+func AddListItem(ctx context.Context, c db.Conn, op Op, kind ListKind, name string, parent *int64) (int64, error) {
+	t, ok := listTables[kind]
+	if !ok {
+		return 0, fmt.Errorf("không có danh sách %q", kind)
+	}
+	name = listName(kind, name)
+	if name == "" {
+		return 0, FieldErrors{"name": "chưa có tên"}
+	}
+	if kind == ListCategories && strings.Contains(name, ">>") {
+		return 0, FieldErrors{"name": "tên nhóm không được có \">>\""}
+	}
+	taken, err := listTaken(ctx, c, kind, name, parent, 0)
+	if err != nil {
+		return 0, err
+	}
+	if taken {
+		return 0, FieldErrors{"name": fmt.Sprintf("tên %q đã có", name)}
+	}
+	var id int64
+	if kind == ListCategories {
+		err = c.QueryRow(ctx, `INSERT INTO categories (parent_id, name) VALUES ($1, $2) RETURNING id`, parent, name).Scan(&id)
+	} else {
+		err = c.QueryRow(ctx, `INSERT INTO `+t.table+` (name) VALUES ($1) RETURNING id`, name).Scan(&id)
+	}
+	if err != nil {
+		return 0, fmt.Errorf("thêm %q: %w", name, err)
+	}
+	text := name
+	if kind == ListCategories {
+		if text, err = CategoryPath(ctx, c, id); err != nil {
+			return 0, err
+		}
+	}
+	return id, op.record(ctx, c, audit.Entry{Action: audit.Create, EntityType: t.et, EntityID: id, New: audit.Text(text)})
+}
+
+// RenameListItem đổi tên một dòng của danh sách chung. Tên trùng dòng khác (không phân biệt hoa
+// thường) trả FieldErrors ở ô "name"; đơn vị viết thường; nhật ký ghi tên cũ, tên mới. Đổi tên thuộc
+// tính thì tính lại chữ ký thuộc tính của các hàng dùng nó (data-model.md products.attr_signature).
+func RenameListItem(ctx context.Context, c db.Conn, op Op, kind ListKind, id int64, name string) error {
+	t, ok := listTables[kind]
+	if !ok {
+		return fmt.Errorf("không có danh sách %q", kind)
+	}
+	name = listName(kind, name)
+	if name == "" {
+		return FieldErrors{"name": "chưa có tên"}
+	}
+	if kind == ListCategories && strings.Contains(name, ">>") {
+		return FieldErrors{"name": "tên nhóm không được có \">>\""}
+	}
+	var old string
+	var parent *int64
+	q := `SELECT name, NULL::bigint FROM ` + t.table + ` WHERE id = $1`
+	if kind == ListCategories {
+		q = `SELECT name, parent_id FROM categories WHERE id = $1`
+	}
+	err := c.QueryRow(ctx, q, id).Scan(&old, &parent)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if old == name {
+		return nil
+	}
+	taken, err := listTaken(ctx, c, kind, name, parent, id)
+	if err != nil {
+		return err
+	}
+	if taken {
+		return FieldErrors{"name": fmt.Sprintf("tên %q đã có", name)}
+	}
+	if _, err := c.Exec(ctx, `UPDATE `+t.table+` SET name = $2 WHERE id = $1`, id, name); err != nil {
+		return fmt.Errorf("đổi tên %q: %w", old, err)
+	}
+	if kind == ListAttributes {
+		if err := resignAttribute(ctx, c, id); err != nil {
+			return err
+		}
+	}
+	return op.record(ctx, c, audit.Entry{Action: audit.Update, EntityType: t.et, EntityID: id,
+		Field: "name", Old: audit.Text(old), New: audit.Text(name)})
+}
+
+// resignAttribute tính lại attr_signature của các hàng có thuộc tính attrID.
+func resignAttribute(ctx context.Context, c db.Conn, attrID int64) error {
+	ps, err := loadProducts(ctx, c, `p.id IN (SELECT product_id FROM product_attributes WHERE attribute_id = $1)`, attrID)
+	if err != nil {
+		return err
+	}
+	for _, p := range ps {
+		if _, err := c.Exec(ctx, `UPDATE products SET attr_signature = $2 WHERE id = $1`, p.ID, AttrSignature(p.Attributes)); err != nil {
+			return fmt.Errorf("hàng %s: %w", p.Code, err)
+		}
+	}
+	return nil
+}

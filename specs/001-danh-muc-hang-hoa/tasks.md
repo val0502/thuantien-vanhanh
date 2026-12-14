@@ -485,7 +485,7 @@ chủ.
 
 ### Test câu chuyện 4 (viết trước, thấy đỏ)
 
-- [ ] T057 [P] [US4] Viết test nghiệm thu internal/catalog/acceptance_us4_test.go:
+- [x] T057 [P] [US4] Viết test nghiệm thu internal/catalog/acceptance_us4_test.go:
   `TestUS4_AC1_TrungMaHoacMaCu` (`SH-2X4-12`, `SH-2X4-12-MET`, cả gõ chữ thường; báo trùng với hàng
   nào), `TestUS4_AC2_ThemDonViMChoSatOng` (`SO-60-14`, qua dịch vụ, khác T006 ở chỗ ghi vào cơ sở dữ
   liệu), `TestUS4_AC3_ThemVaoNhomCungLoai` (dày 1.6mm), `TestUS4_AC4_TrungToanBoThuocTinh`,
@@ -506,19 +506,19 @@ chủ.
 
 ### Làm câu chuyện 4
 
-- [ ] T060 [US4] Làm internal/catalog/create.go: kiểm mã với mọi mã chưa giải phóng và mã vạch
+- [x] T060 [US4] Làm internal/catalog/create.go: kiểm mã với mọi mã chưa giải phóng và mã vạch
   (data-model.md product_codes.code, product_codes.released_at, barcodes.barcode); kiểm trùng thuộc
   tính trong nhóm (data-model.md products.attr_signature); kiểm công thức (data-model.md
   product_recipes.material_id, product_recipes.material_qty); hàng vào nhóm cùng loại lấy tên, nhóm,
   thương hiệu của nhóm; nhật ký `create` chép toàn bộ hàng
-- [ ] T061 [US4] Làm internal/catalog/update.go: sửa trường, đơn vị quy đổi (data-model.md
+- [x] T061 [US4] Làm internal/catalog/update.go: sửa trường, đơn vị quy đổi (data-model.md
   product_units.big_side, product_units.factor), thuộc tính, công thức, cờ hàng đặt (data-model.md
   products.is_made_to_order); tính lại `search_text`, `attr_signature`; nhật ký từng trường; cho
   xanh T057 trừ phần nhóm cùng loại
-- [ ] T062 [US4] Làm internal/catalog/family.go: sửa tên, nhóm, thương hiệu ở nhóm cùng loại, đổi mọi
+- [x] T062 [US4] Làm internal/catalog/family.go: sửa tên, nhóm, thương hiệu ở nhóm cùng loại, đổi mọi
   hàng trong cùng giao dịch, nhật ký từng hàng (data-model.md product_families.code) cho xanh phần
   còn lại của T057
-- [ ] T063 [US4] Thêm đổi tên vào internal/catalog/lists.go (tên trùng không phân biệt hoa thường bị
+- [x] T063 [US4] Thêm đổi tên vào internal/catalog/lists.go (tên trùng không phân biệt hoa thường bị
   từ chối; đơn vị viết thường; nhật ký) kèm test trong internal/catalog/lists_test.go viết trước
 - [ ] T064 [US4] Làm internal/web/products_edit.go, internal/web/families.go, internal/web/lists.go và
   templates product_form.html (dùng cho cả popup và trang đủ, có ô ảnh), family.html, lists.html; mọi
