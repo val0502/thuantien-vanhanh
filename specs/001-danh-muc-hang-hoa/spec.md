@@ -206,6 +206,9 @@ lúc về sau.
     kho ảnh của mình; link không tải được thì xem trước liệt kê dòng đó với lời báo "không tải được
     ảnh", hàng vẫn nhập được (không có ảnh đó). Nhập lại file xuất từ hệ thống thì không chép lại ảnh
     đã có (tiêu chí 3 vẫn 0 sửa).
+    *Sửa 14/12/2026 (anh Dũng duyệt):* hàng đã có ảnh mà có link trong file tải không được thì
+    **giữ nguyên ảnh cũ** của hàng (xem trước vẫn báo link lỗi). Ô Hình ảnh để trống thì **không đổi**
+    ảnh của hàng (không xóa). Muốn bỏ ảnh của hàng thì làm ở màn hình sửa hàng.
 
 ---
 
@@ -517,7 +520,8 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **FR-038**: Ảnh hàng MUST lưu trong kho ảnh của hệ thống, không chỉ lưu link ngoài. Mỗi ảnh lưu 2
   cỡ JPEG (nhỏ khoảng 200 điểm ảnh cho danh sách; lớn tối đa 1200 điểm ảnh để xem), bỏ file gốc. Nhận
   JPEG, PNG, WebP tối đa 10 MB. Ảnh từ link ngoài (KiotViet, Google Drive…) được chép về khi xác nhận
-  nhập file; ghi lại link gốc để biết nguồn. Ảnh trùng nội dung chỉ lưu một lần. Ảnh chỉ trả cho người
+  nhập file; ghi lại link gốc để biết nguồn. Nhập file không bao giờ làm mất ảnh: ô trống hoặc link
+  lỗi thì giữ ảnh đang có (tiêu chí 2.14). Ảnh trùng nội dung chỉ lưu một lần. Ảnh chỉ trả cho người
   đã đăng nhập. File xuất ghi địa chỉ ảnh trong hệ thống; nhập lại địa chỉ đó thì nhận ra ảnh đã có.
   Kho ảnh: Google Cloud Storage khi chạy thật (vài trăm MB, dưới 5.000 đ/tháng), thư mục trên máy khi
   phát triển. Ô ảnh trên mọi trang MUST có kích thước đặt trước; không có ảnh hoặc ảnh lỗi thì hiện

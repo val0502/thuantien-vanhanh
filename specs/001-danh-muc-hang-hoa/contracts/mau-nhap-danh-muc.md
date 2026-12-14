@@ -56,7 +56,7 @@ HỘP`); cấp nào chưa có thì tạo cấp đó.
 | Số lượng nguyên liệu | | | Đơn vị cơ bản nguyên liệu cho 1 đơn vị cơ bản hàng này |
 | Hàng đặt | | `0` | `1` hoặc `0` |
 | Đang kinh doanh | | `1` | `1` hoặc `0`; trống = `1` |
-| Hình ảnh | | `https://…jpg` | Nhiều đường dẫn cách nhau dấu phẩy. Link ngoài được chép về kho ảnh khi nhập; link không tải được là cảnh báo, hàng vẫn nhập. File xuất ghi link ảnh trong hệ thống (`…/images/<khóa>/l.jpg`), nhập lại thì nhận ra ảnh đã có (sửa 14/12/2026, FR-038) |
+| Hình ảnh | | `https://…jpg` | Nhiều đường dẫn cách nhau dấu phẩy. Link ngoài được chép về kho ảnh khi nhập; link không tải được là cảnh báo, hàng vẫn nhập và giữ ảnh đang có. Ô trống: không đổi ảnh của hàng. File xuất ghi link ảnh trong hệ thống (`…/images/<khóa>/l.jpg`), nhập lại thì nhận ra ảnh đã có (sửa 14/12/2026, FR-038) |
 | Mô tả | | | Công cụ để trống |
 | Mã cũ | | | Mã đã đổi của hàng, cách nhau dấu phẩy |
 
