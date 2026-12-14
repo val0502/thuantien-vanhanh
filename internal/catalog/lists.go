@@ -283,6 +283,15 @@ func AddListItem(ctx context.Context, c db.Conn, op Op, kind ListKind, name stri
 	if kind == ListCategories && strings.Contains(name, ">>") {
 		return 0, FieldErrors{"name": "tên nhóm không được có \">>\""}
 	}
+	if parent != nil {
+		var ok bool
+		if err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM categories WHERE id = $1)`, *parent).Scan(&ok); err != nil {
+			return 0, err
+		}
+		if !ok {
+			return 0, FieldErrors{"name": "nhóm cha không có (có thể vừa bị đổi): tải lại trang"}
+		}
+	}
 	taken, err := listTaken(ctx, c, kind, name, parent, 0)
 	if err != nil {
 		return 0, err

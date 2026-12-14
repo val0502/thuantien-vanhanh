@@ -70,6 +70,7 @@ func (s *Server) listView(w http.ResponseWriter, r *http.Request) {
 
 // listSaved trả lời sau khi thêm, đổi tên: lỗi theo ô thì vẽ lại danh sách (422) với lỗi ở dòng đó.
 func (s *Server) listSaved(w http.ResponseWriter, r *http.Request, d *listPage, err error) {
+	err = uniqueViolation(err)
 	var fe catalog.FieldErrors
 	switch {
 	case errors.As(err, &fe):

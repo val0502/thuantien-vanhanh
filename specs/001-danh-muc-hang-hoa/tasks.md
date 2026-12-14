@@ -562,7 +562,9 @@ chủ.
   liệu của hàng chế biến"; data-model.md mục "Kiểm có chứng từ"); xóa đặt data-model.md
   products.deleted_at và giải phóng mọi mã, mã vạch (data-model.md product_codes.released_at,
   barcodes.released_at); khôi phục kiểm lại mọi mã, có `new_code` thì đổi mã trước; nhật ký `delete`,
-  `restore` chép toàn bộ hàng; cho xanh T065
+  `restore` chép toàn bộ hàng; khôi phục hàng thuộc nhóm cùng loại thì lấy lại tên, nhóm, thương hiệu
+  hiện tại của nhóm (nhóm có thể đã sửa khi hàng đang xóa, FR-009; review Phase 6) và kiểm trùng thuộc
+  tính trong nhóm; cho xanh T065
 - [ ] T070 [US5] Làm internal/web/products_status.go, internal/web/history.go và templates
   discontinue_warning.html, restore_form.html, history.html (sửa 14/12/2026: nút ngừng, cho bán lại,
   đổi mã, xóa, khôi phục đặt ở popup Sửa; hàng đã xóa xem bằng lọc trạng thái "Đã xóa", không có

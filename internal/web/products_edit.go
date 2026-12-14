@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
@@ -67,6 +68,8 @@ type productForm struct {
 	FamilyID int64
 	Images   imageSection
 	Opts     formOptions
+	// unitOldCodes: mã cũ của từng đơn vị đang lưu (hiện lại khi lưu lỗi; mã cũ không sửa ở form).
+	unitOldCodes map[string]string
 }
 
 // imageSection là ô ảnh của form sửa (tiêu chí 4.10), nạp lại riêng khi tải lên, bỏ ảnh.
@@ -191,8 +194,12 @@ func formFromRequest(r *http.Request, f *productForm) (catalog.ProductInput, cat
 	}
 	for i, n := range v["unit_name"] {
 		u := unitRow{Name: n, Side: at(v["unit_side"], i), Factor: at(v["unit_factor"], i), Barcode: at(v["unit_barcode"], i)}
+		u.OldCodes = f.unitOldCodes[catalog.NormalizeUnitName(n)]
 		f.Units = append(f.Units, u)
 		if strings.TrimSpace(u.Name) == "" && strings.TrimSpace(u.Factor) == "" {
+			if strings.TrimSpace(u.Barcode) != "" {
+				fe["units"] = fmt.Sprintf("mã vạch %s: dòng đơn vị chưa có tên đơn vị và số quy đổi", strings.TrimSpace(u.Barcode))
+			}
 			continue
 		}
 		ui := catalog.UnitInput{Unit: u.Name, BigSide: units.BigSide(u.Side), Barcode: u.Barcode}
@@ -268,6 +275,7 @@ func (s *Server) formFailed(w http.ResponseWriter, r *http.Request, err error, f
 	if err == nil {
 		return false
 	}
+	err = uniqueViolation(err)
 	var fe catalog.FieldErrors
 	if errors.As(err, &fe) {
 		f.Errors = fe
@@ -331,7 +339,11 @@ func (s *Server) productUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	base := formFromProduct(p)
-	f := &productForm{ID: p.ID, Action: base.Action, Title: base.Title, FamilyID: base.FamilyID, OldCodes: p.OldCodes, Images: base.Images}
+	f := &productForm{ID: p.ID, Action: base.Action, Title: base.Title, FamilyID: base.FamilyID, OldCodes: p.OldCodes, Images: base.Images,
+		unitOldCodes: map[string]string{}}
+	for _, u := range p.Units {
+		f.unitOldCodes[u.Unit] = strings.Join(u.OldCodes, ", ")
+	}
 	in, fe := formFromRequest(r, f)
 	f.Code, in.Code = p.Code, p.Code // mã đổi bằng nút riêng (câu chuyện 5)
 	err := error(fe)
@@ -387,6 +399,8 @@ func (s *Server) imageUpload(w http.ResponseWriter, r *http.Request) {
 		fail(err.Error())
 		return
 	}
+	// Cất tệp trước giao dịch: giao dịch lỗi thì tệp nằm thừa trong kho, vô hại (khóa là băm nội dung, lần
+	// tải lại dùng lại đúng tệp đó).
 	if err := s.Images.Put(img); err != nil {
 		s.serverError(w, "cất ảnh", err)
 		return
@@ -407,6 +421,10 @@ func (s *Server) imageDelete(w http.ResponseWriter, r *http.Request) {
 // imagesChanged ghi thay đổi ảnh rồi trả ô ảnh mới; báo danh sách nạp lại (ảnh nhỏ) mà không đóng popup.
 func (s *Server) imagesChanged(w http.ResponseWriter, r *http.Request, id int64, fn func(pgx.Tx) error) {
 	if err := db.WithTx(r.Context(), s.DB, fn); err != nil {
+		if errors.Is(err, catalog.ErrDeleted) || errors.Is(err, catalog.ErrNotFound) {
+			http.NotFound(w, r)
+			return
+		}
 		s.serverError(w, "ghi ảnh", err)
 		return
 	}
@@ -421,4 +439,21 @@ func (s *Server) imagesChanged(w http.ResponseWriter, r *http.Request, id int64,
 	}
 	w.Header().Set("HX-Trigger", "images-changed")
 	s.renderBlock(w, r, http.StatusOK, "product_form", "images", "", imageSection{ProductID: id, Images: p.Images})
+}
+
+// uniqueViolation đổi lỗi trùng của chỉ mục duy nhất (hai người cùng lưu một mã, một tên đúng lúc: kiểm
+// trước khi ghi đều qua, người ghi sau gặp chỉ mục) thành lỗi ở ô, thay vì lỗi máy chủ.
+func uniqueViolation(err error) error {
+	var pe *pgconn.PgError
+	if !errors.As(err, &pe) || pe.Code != "23505" {
+		return err
+	}
+	field := map[string]string{
+		"product_codes_live_key": "code", "products_code_live_key": "code", "barcodes_live_key": "barcode",
+		"products_family_attrs_key": "attributes",
+	}[pe.ConstraintName]
+	if field == "" {
+		field = "name"
+	}
+	return catalog.FieldErrors{field: "vừa có người lưu trùng giá trị này cùng lúc: kiểm lại rồi lưu lại"}
 }

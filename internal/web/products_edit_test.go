@@ -3,6 +3,7 @@ package web
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/png"
@@ -10,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"thuantien/internal/audit"
 	"thuantien/internal/catalog"
@@ -372,5 +375,50 @@ func TestUS4_NutSuaTrongChiTiet(t *testing.T) {
 	}
 	if code, _ := get(owner, fmt.Sprintf("/products/%d/edit", id), nil, hx...); code != http.StatusNotFound {
 		t.Fatalf("sửa hàng đã xóa: %d", code)
+	}
+}
+
+// Review: lưu lỗi thì vẫn hiện mã cũ của đơn vị; mã vạch gõ ở dòng đơn vị trống không bị bỏ lặng lẽ.
+func TestUS4_FormLoiGiuMaCuDonVi(t *testing.T) {
+	s, owner, _ := newTestServer(t)
+	loadSmall(t, s)
+	path := fmt.Sprintf("/products/%d", productID(t, s, "SH-2X4-12"))
+	f := url.Values{
+		"name": {"Sắt hộp"}, "category": {"SẮT THÉP>>SẮT HỘP"}, "base_unit": {"cây"}, "weight_kg": {"x"},
+		"unit_name": {"m", ""}, "unit_side": {"base", "base"}, "unit_factor": {"6", ""}, "unit_barcode": {"", "893111"},
+	}
+	rec := owner.do("POST", path, f, hx...)
+	body := rec.Body.String()
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, "SH-2X4-12-MET") {
+		t.Fatalf("mất mã cũ của đơn vị khi lưu lỗi: %d %s", rec.Code, body)
+	}
+	if !strings.Contains(body, "893111") || !strings.Contains(body, "chưa có tên đơn vị") {
+		t.Fatalf("mã vạch ở dòng trống: %s", body)
+	}
+}
+
+// Review: thêm nhóm con dưới nhóm cha không có thì báo lỗi ở ô, không phải lỗi máy chủ.
+func TestUS4_NhomChaKhongCo(t *testing.T) {
+	s, owner, _ := newTestServer(t)
+	loadSmall(t, s)
+	rec := owner.do("POST", "/lists/categories", url.Values{"name": {"X"}, "parent": {"999999"}}, hx...)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "nhóm cha không có") {
+		t.Fatalf("%d %s", rec.Code, rec.Body.String())
+	}
+}
+
+// Review: hai người cùng thêm một mã, người sau gặp chỉ mục duy nhất của cơ sở dữ liệu: báo ở ô, không 500.
+func TestUS4_TrungMaLucGhi(t *testing.T) {
+	err := uniqueViolation(&pgconn.PgError{Code: "23505", ConstraintName: "product_codes_live_key"})
+	var fe catalog.FieldErrors
+	if !errors.As(err, &fe) || !strings.Contains(fe["code"], "vừa có người") {
+		t.Fatalf("mã: %v", err)
+	}
+	err = uniqueViolation(&pgconn.PgError{Code: "23505", ConstraintName: "brands_name_key"})
+	if !errors.As(err, &fe) || fe["name"] == "" {
+		t.Fatalf("tên: %v", err)
+	}
+	if err := uniqueViolation(errors.New("khác")); errors.As(err, &fe) {
+		t.Fatal("lỗi khác không được thành lỗi ô")
 	}
 }

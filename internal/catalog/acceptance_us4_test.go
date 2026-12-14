@@ -304,3 +304,21 @@ func TestUS4(t *testing.T) {
 		fieldErr(t, err, "name", "")
 	})
 }
+
+// Review: nhóm cùng loại chưa có thương hiệu mà gõ thương hiệu thì lời báo nói rõ.
+func TestFamilyBrandMessage(t *testing.T) {
+	tx := testkit.Tx(t)
+	ctx := context.Background()
+	op := newOp(t, tx)
+	in := catalog.ProductInput{Code: "A-1", Name: "Hàng A", CategoryPath: "X", BaseUnit: "cây", FamilyCode: "A",
+		Attributes: []catalog.Attr{{Name: "MÀU", Value: "đỏ"}}, Active: true}
+	if _, err := catalog.CreateProduct(ctx, tx, op, in); err != nil {
+		t.Fatal(err)
+	}
+	in.Code, in.Brand, in.Attributes = "A-2", "Hoa Sen", []catalog.Attr{{Name: "MÀU", Value: "xanh"}}
+	_, err := catalog.CreateProduct(ctx, tx, op, in)
+	var fe catalog.FieldErrors
+	if !errors.As(err, &fe) || !strings.Contains(fe["brand"], "chưa có thương hiệu") {
+		t.Fatalf("%v", err)
+	}
+}

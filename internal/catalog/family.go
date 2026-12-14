@@ -37,8 +37,9 @@ func UpdateFamily(ctx context.Context, c db.Conn, op Op, familyID int64, in Fami
 	if len(fe) > 0 {
 		return fe
 	}
+	// Khóa dòng nhóm: hai người cùng sửa một nhóm thì người sau chờ, không ghi chồng giữa chừng.
 	var code string
-	err := c.QueryRow(ctx, `SELECT code FROM product_families WHERE id = $1`, familyID).Scan(&code)
+	err := c.QueryRow(ctx, `SELECT code FROM product_families WHERE id = $1 FOR UPDATE`, familyID).Scan(&code)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNotFound
 	}

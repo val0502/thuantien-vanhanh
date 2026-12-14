@@ -97,6 +97,8 @@ func validate(ctx context.Context, c db.Conn, in *ProductInput, self *Product) (
 			// Thương hiệu trống được phép ở nhóm: chỉ báo khi gõ một thương hiệu khác.
 			if in.Brand == "" {
 				in.Brand = brand
+			} else if brand == "" {
+				fe.add("brand", "nhóm cùng loại %s chưa có thương hiệu: thêm thương hiệu ở nhóm cùng loại", in.FamilyCode)
 			} else if !strings.EqualFold(in.Brand, brand) {
 				fe.add("brand", "hàng thuộc nhóm cùng loại %s có thương hiệu %q: sửa thương hiệu ở nhóm cùng loại", in.FamilyCode, brand)
 			}
@@ -128,8 +130,9 @@ func validate(ctx context.Context, c db.Conn, in *ProductInput, self *Product) (
 			fe.add("attributes", "thuộc tính phải có cả tên và giá trị")
 		case seenAttr[strings.ToLower(a.Name)]:
 			fe.add("attributes", "thuộc tính %s ghi hai lần", a.Name)
+		default:
+			seenAttr[strings.ToLower(a.Name)] = true
 		}
-		seenAttr[strings.ToLower(a.Name)] = true
 	}
 	if familyID != 0 && fe["attributes"] == "" {
 		var other string
