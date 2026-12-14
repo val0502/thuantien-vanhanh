@@ -2,7 +2,6 @@ package web
 
 import (
 	"errors"
-	"log"
 	"net/http"
 
 	"thuantien/internal/auth"
@@ -21,7 +20,7 @@ func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
 	} else if id, err := auth.NewDeviceID(); err == nil {
 		device = id
 	} else {
-		log.Printf("tạo mã máy: %v", err)
+		s.Log.Error("tạo mã máy", "err", err)
 	}
 	if device != "" {
 		http.SetCookie(w, &http.Cookie{
@@ -47,14 +46,14 @@ func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
 			map[string]string{"Error": "Sai tên đăng nhập hoặc mật khẩu.", "Username": username})
 		return
 	case err != nil:
-		log.Printf("đăng nhập: %v", err)
+		s.Log.Error("đăng nhập", "err", err)
 		http.Error(w, "lỗi máy chủ", http.StatusInternalServerError)
 		return
 	}
 	// Phiên cũ trong trình duyệt (nếu có) bỏ đi: mỗi lần đăng nhập một phiên mới (tiêu chí 6.3).
 	if ck, err := r.Cookie(sessionCookie); err == nil {
 		if err := auth.DeleteSession(r.Context(), s.DB, ck.Value); err != nil {
-			log.Printf("bỏ phiên cũ: %v", err)
+			s.Log.Error("bỏ phiên cũ", "err", err)
 		}
 	}
 	http.SetCookie(w, &http.Cookie{
@@ -72,7 +71,7 @@ func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
 	if ck, err := r.Cookie(sessionCookie); err == nil {
 		if err := auth.DeleteSession(r.Context(), s.DB, ck.Value); err != nil {
-			log.Printf("đăng xuất: %v", err)
+			s.Log.Error("đăng xuất", "err", err)
 		}
 	}
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true,
@@ -97,7 +96,7 @@ type loginLogRow struct {
 func (s *Server) loginLog(w http.ResponseWriter, r *http.Request) {
 	evs, err := auth.LoginEvents(r.Context(), s.DB, 500)
 	if err != nil {
-		log.Printf("nhật ký đăng nhập: %v", err)
+		s.Log.Error("nhật ký đăng nhập", "err", err)
 		http.Error(w, "lỗi máy chủ", http.StatusInternalServerError)
 		return
 	}

@@ -2,7 +2,6 @@ package web
 
 import (
 	"errors"
-	"log"
 	"net/http"
 	"strconv"
 
@@ -108,6 +107,6 @@ func optID(s string) (int64, error) {
 }
 
 func (s *Server) serverError(w http.ResponseWriter, what string, err error) {
-	log.Printf("%s: %v", what, err)
+	s.Log.Error(what, "err", err)
 	http.Error(w, "lỗi máy chủ", http.StatusInternalServerError)
 }

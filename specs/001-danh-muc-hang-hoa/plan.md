@@ -112,8 +112,8 @@ Anh Dũng chốt 13/12/2026 (đã ghi vào spec.md, mục "Quyết định khi d
   tính mức khớp từ tên (chữ thường, có dấu) và `search_text`, xếp ổn định theo mức rồi mã, rồi cắt
   `Limit`. Danh mục vài nghìn hàng nên đọc hết rồi xếp vẫn dưới 1 giây (SC-003). Dò mã dùng chữ đã bỏ dấu.
 - Sửa 14/12/2026 (FR-037): log bằng `log/slog` (thư viện chuẩn, không thêm thư viện). Gói
-  `internal/applog`: ghi đồng thời ra màn hình và file `<LOG_DIR>/YYYY-MM-DD.log` (mặc định `logs`,
-  `LOG_DIR=` trống thì chỉ ra màn hình), đổi file khi qua ngày, xóa file quá 30 ngày lúc mở file mới.
+  `internal/applog`: ghi đồng thời ra màn hình và file `<LOG_DIR>/YYYY-MM-DD.log` (`LOG_DIR` trống thì
+  `logs`, `LOG_DIR=-` thì chỉ ra màn hình), đổi file khi qua ngày, xóa file quá 30 ngày lúc mở file mới.
   `web` có middleware ghi mỗi yêu cầu một dòng (tài khoản lấy từ phiên, không ghi cookie, không ghi
   thân yêu cầu).
 

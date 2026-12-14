@@ -366,7 +366,7 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
   "Hàng đã xóa" (T070)
 - [x] T092 Viết test và làm internal/applog (FR-037: ra màn hình và file theo ngày, xóa file quá 30
   ngày); thêm `logs/` vào .gitignore, `LOG_DIR` vào .env.example
-- [ ] T093 Viết test và làm middleware log yêu cầu trong internal/web (FR-037: không có cookie, mật khẩu
+- [x] T093 Viết test và làm middleware log yêu cầu trong internal/web (FR-037: không có cookie, mật khẩu
   trong log); đổi `log.Printf` sang `slog`; nối vào cmd/thuantien/main.go
 
 ---

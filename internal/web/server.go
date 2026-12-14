@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"html/template"
 	"io/fs"
-	"log"
+	"log/slog"
 	"math/big"
 	"net"
 	"net/http"
@@ -42,6 +42,8 @@ type Server struct {
 	TrustProxy bool
 	// Now là đồng hồ (test thay được).
 	Now func() time.Time
+	// Log là log vận hành (FR-037), mặc định slog.Default().
+	Log *slog.Logger
 
 	mux     *http.ServeMux
 	handler http.Handler
@@ -50,7 +52,7 @@ type Server struct {
 
 // New dựng máy chủ với mọi địa chỉ.
 func New(conn db.Conn) (*Server, error) {
-	s := &Server{DB: conn, mux: http.NewServeMux(), Now: time.Now}
+	s := &Server{DB: conn, mux: http.NewServeMux(), Now: time.Now, Log: slog.Default()}
 	if err := s.loadTemplates(); err != nil {
 		return nil, err
 	}
@@ -67,7 +69,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}", auth.PermView, s.productDetail)
 	s.route("GET /admin/login-log", auth.PermAdmin, s.loginLog)
-	s.handler = securityHeaders(http.NewCrossOriginProtection().Handler(s.withUser(s.mux)))
+	s.handler = s.logRequests(securityHeaders(http.NewCrossOriginProtection().Handler(s.withUser(s.mux))))
 	return s, nil
 }
 
@@ -112,6 +114,9 @@ func (s *Server) withUser(next http.Handler) http.Handler {
 		if ck, err := r.Cookie(sessionCookie); err == nil {
 			if u, err := auth.UserBySession(r.Context(), s.DB, ck.Value, s.Now()); err == nil {
 				r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, u))
+				if info, ok := r.Context().Value(logKey{}).(*requestInfo); ok {
+					info.user = u.Username
+				}
 			}
 		}
 		next.ServeHTTP(w, r)
@@ -213,7 +218,7 @@ func (s *Server) renderBlock(w http.ResponseWriter, r *http.Request, status int,
 	}
 	var buf strings.Builder
 	if err := t.ExecuteTemplate(&buf, block, page{Title: title, User: currentUser(r), Data: data}); err != nil {
-		log.Printf("vẽ %s/%s: %v", name, block, err)
+		s.Log.Error("vẽ trang", "page", name, "block", block, "err", err)
 		http.Error(w, "lỗi vẽ trang", http.StatusInternalServerError)
 		return
 	}

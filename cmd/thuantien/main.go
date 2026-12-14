@@ -16,12 +16,14 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"strings"
 	"time"
 
+	"thuantien/internal/applog"
 	"thuantien/internal/auth"
 	"thuantien/internal/config"
 	"thuantien/internal/db"
@@ -86,6 +88,12 @@ func serve(ctx context.Context, url string, args []string) {
 		}
 		*addr = ":" + port
 	}
+	logger, closeLog, err := applog.New(applog.Options{Dir: logDir()})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer closeLog.Close()
+	slog.SetDefault(logger) // log.Printf của các gói khác cũng vào log vận hành
 	if err := db.Migrate(ctx, url); err != nil {
 		log.Fatal(err)
 	}
@@ -100,6 +108,7 @@ func serve(ctx context.Context, url string, args []string) {
 	}
 	s.SecureCookie = os.Getenv("COOKIE_SECURE") == "1"
 	s.TrustProxy = os.Getenv("TRUST_PROXY") == "1"
+	s.Log = logger
 	srv := &http.Server{Addr: *addr, Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("Đang chạy ở %s", listenURL(*addr))
 	log.Fatal(srv.ListenAndServe())
@@ -182,4 +191,16 @@ func listenURL(addr string) string {
 		host = "localhost"
 	}
 	return "http://" + net.JoinHostPort(host, port)
+}
+
+// logDir là thư mục log vận hành từ LOG_DIR (FR-037): trống thì "logs", "-" thì chỉ ra màn hình.
+func logDir() string {
+	switch d := os.Getenv("LOG_DIR"); d {
+	case "":
+		return "logs"
+	case "-":
+		return ""
+	default:
+		return d
+	}
 }

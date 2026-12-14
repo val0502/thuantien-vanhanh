@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -53,7 +52,7 @@ func (s *Server) importUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	_, pv, err := catalogfile.Upload(r.Context(), s.DB, op(r), hdr.Filename, content)
 	if err != nil {
-		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: userMessage(err)})
+		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: s.userMessage(err)})
 		return
 	}
 	s.render(w, r, http.StatusOK, "import", "Xem trước khi nhập", importPage{Preview: pv})
@@ -61,13 +60,13 @@ func (s *Server) importUpload(w http.ResponseWriter, r *http.Request) {
 
 // userMessage trả lời báo cho người dùng: lỗi nghiệp vụ nói nguyên văn; lỗi khác (cơ sở dữ liệu…)
 // ghi log, chỉ báo chung để không lộ chi tiết kỹ thuật.
-func userMessage(err error) string {
+func (s *Server) userMessage(err error) string {
 	var fe *catalogfile.FormatError
 	switch {
 	case errors.As(err, &fe), errors.Is(err, catalog.ErrHasErrors), errors.Is(err, catalog.ErrBatchClosed):
 		return err.Error()
 	}
-	log.Printf("nhập danh mục: %v", err)
+	s.Log.Error("nhập danh mục", "err", err)
 	return "lỗi hệ thống, chưa ghi gì. Thử lại hoặc báo quản trị viên."
 }
 
@@ -90,9 +89,9 @@ func (s *Server) importConfirm(w http.ResponseWriter, r *http.Request) {
 		}
 		pv, perr := catalogfile.PreviewBatch(r.Context(), s.DB, id)
 		if perr != nil {
-			log.Printf("xem trước lần nhập %d: %v", id, perr)
+			s.Log.Error("xem trước lần nhập", "batch", id, "err", perr)
 		}
-		s.render(w, r, status, "import", "Xem trước khi nhập", importPage{Error: "Chưa nhập: " + userMessage(err), Preview: pv})
+		s.render(w, r, status, "import", "Xem trước khi nhập", importPage{Error: "Chưa nhập: " + s.userMessage(err), Preview: pv})
 		return
 	}
 	s.render(w, r, http.StatusOK, "import", "Đã nhập", importPage{Result: res})
@@ -105,7 +104,7 @@ func (s *Server) importCancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := catalogfile.Cancel(r.Context(), s.DB, op(r), id); err != nil {
-		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: userMessage(err)})
+		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: s.userMessage(err)})
 		return
 	}
 	http.Redirect(w, r, "/catalog/import", http.StatusSeeOther)
@@ -117,7 +116,7 @@ var vietnam = time.FixedZone("ICT", 7*3600)
 func (s *Server) exportCatalog(w http.ResponseWriter, r *http.Request) {
 	var buf bytes.Buffer
 	if err := catalogfile.Export(r.Context(), s.DB, &buf); err != nil {
-		log.Printf("xuất danh mục: %v", err)
+		s.Log.Error("xuất danh mục", "err", err)
 		http.Error(w, "lỗi xuất danh mục", http.StatusInternalServerError)
 		return
 	}
