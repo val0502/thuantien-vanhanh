@@ -3,6 +3,8 @@ package web
 import (
 	"bytes"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -50,5 +52,20 @@ func TestLogYeuCau(t *testing.T) {
 	}
 	if owner.cookie == nil || owner.cookie.Value == "" {
 		t.Fatal("thiếu cookie")
+	}
+}
+
+// Yêu cầu làm máy chủ lỗi (panic) vẫn có dòng log, mã 500.
+func TestLogYeuCau_Panic(t *testing.T) {
+	s, _, _ := newTestServer(t)
+	var buf bytes.Buffer
+	s.Log = slog.New(slog.NewTextHandler(&buf, nil))
+	h := s.logRequests(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("hỏng") }))
+	func() {
+		defer func() { _ = recover() }()
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/x", nil))
+	}()
+	if !strings.Contains(buf.String(), "path=/x") || !strings.Contains(buf.String(), "status=500") {
+		t.Fatalf("log: %s", buf.String())
 	}
 }

@@ -189,12 +189,20 @@ func textRank(typed, name, searchText string) int {
 	if len(ws) == 0 {
 		return rankText
 	}
+	folded := make(map[string]bool, len(ws)) // từ gõ không dấu
+	for _, w := range ws {
+		folded[w] = textnorm.Fold(w) == w
+	}
 	nameToks := tokens(name)
+	nameFold := make(map[string]string, len(nameToks))
+	for _, t := range nameToks {
+		nameFold[t] = textnorm.Fold(t)
+	}
 	match := func(w, t string) bool {
-		if f := textnorm.Fold(w); f != w {
-			return t == w // gõ có dấu
+		if !folded[w] {
+			return t == w // gõ có dấu phải đúng dấu
 		}
-		return textnorm.Fold(t) == w
+		return nameFold[t] == w
 	}
 	all := func(toks []string, match func(w, t string) bool) bool {
 		for _, w := range ws {
@@ -217,7 +225,7 @@ func textRank(typed, name, searchText string) int {
 		}
 		return rankNameWords
 	}
-	if all(tokens(searchText), func(w, t string) bool { return textnorm.Fold(w) == t }) {
+	if all(tokens(searchText), func(w, t string) bool { return w == t || (!folded[w] && textnorm.Fold(w) == t) }) {
 		return rankWords
 	}
 	return rankText

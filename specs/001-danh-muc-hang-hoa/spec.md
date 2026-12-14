@@ -437,7 +437,8 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **FR-037**: Máy chủ MUST ghi log vận hành: mỗi yêu cầu một dòng (giờ, tài khoản, phương thức, địa
   chỉ trang, mã kết quả, thời gian xử lý), mỗi lỗi một dòng kèm chi tiết. Log ra màn hình (Cloud Run tự
   lưu) và ra file theo ngày trong thư mục log (git bỏ qua), tự xóa file cũ hơn 30 ngày. Log không chứa
-  mật khẩu, mã phiên, mã máy, nội dung biểu mẫu. Không ghi log vào cơ sở dữ liệu (nhật ký thay đổi và
+  mật khẩu, mã phiên, mã máy, nội dung biểu mẫu gửi lên (chuỗi hỏi của trang xem, như chữ tìm và bộ
+  lọc, được ghi). Không ghi log vào cơ sở dữ liệu (nhật ký thay đổi và
   nhật ký đăng nhập vẫn ở cơ sở dữ liệu như cũ).
 
 **Thiết lập (constitution XIII)**
