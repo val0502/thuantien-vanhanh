@@ -415,11 +415,11 @@ nhập file KiotViet có ảnh, xem ảnh và hình giữ chỗ.
 
 ### Nhập file trong popup (câu chuyện 2)
 
-- [ ] T103 [P] [US2] Viết test internal/web/import_test.go tiêu chí 2.13: `GET /catalog/import` kèm
+- [x] T103 [P] [US2] Viết test internal/web/import_test.go tiêu chí 2.13: `GET /catalog/import` kèm
   `HX-Request` trả mảnh (không có `<html>`); tải file lên kèm `HX-Request` trả mảnh xem trước; xác
   nhận kèm `HX-Request` trả header `HX-Trigger: catalog-changed`; hủy trả mảnh đóng; mở thẳng vẫn ra
   trang đủ như cũ (test cũ vẫn xanh)
-- [ ] T104 [US2] Sửa internal/web/catalog_import.go, templates/import.html (tách khối dùng chung cho
+- [x] T104 [US2] Sửa internal/web/catalog_import.go, templates/import.html (tách khối dùng chung cho
   trang đủ và popup) cho xanh T103
 
 ### Ảnh hàng (FR-038)

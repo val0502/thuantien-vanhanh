@@ -40,7 +40,7 @@ func xlsxBytes(t *testing.T, f *catalogfile.File) []byte {
 }
 
 // upload gửi file như trình duyệt (multipart/form-data).
-func (c *client) upload(path, field, name string, content []byte) *httptest.ResponseRecorder {
+func (c *client) upload(path, field, name string, content []byte, hdr ...string) *httptest.ResponseRecorder {
 	c.t.Helper()
 	var body bytes.Buffer
 	mw := multipart.NewWriter(&body)
@@ -52,6 +52,9 @@ func (c *client) upload(path, field, name string, content []byte) *httptest.Resp
 	mw.Close()
 	req := httptest.NewRequest("POST", path, &body)
 	req.Header.Set("Content-Type", mw.FormDataContentType())
+	for i := 0; i+1 < len(hdr); i += 2 {
+		req.Header.Set(hdr[i], hdr[i+1])
+	}
 	if c.cookie != nil {
 		req.AddCookie(c.cookie)
 	}

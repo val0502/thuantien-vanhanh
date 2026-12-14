@@ -3,9 +3,12 @@
 (function () {
   "use strict";
 
-  // Form lỗi trả 422 kèm mảnh form có lỗi từng ô: cho htmx thay mảnh như khi thành công.
+  // Trong popup, máy chủ trả lỗi (400 file sai, 409 còn dòng lỗi, 422 form sai) kèm mảnh có lời báo:
+  // cho htmx thay mảnh như khi thành công để người dùng thấy lỗi ngay trong popup.
   document.addEventListener("htmx:beforeSwap", function (e) {
-    if (e.detail.xhr && e.detail.xhr.status === 422) {
+    var st = e.detail.xhr && e.detail.xhr.status;
+    var t = e.detail.target;
+    if ((st === 400 || st === 409 || st === 422) && t && t.id === "popup-body") {
       e.detail.shouldSwap = true;
       e.detail.isError = false;
     }
@@ -29,17 +32,39 @@
       popup().close();
     }
   });
+  // Đóng popup (✕, Hủy, Esc): việc đang dở có địa chỉ hủy (data-cancel-url, vd lần nhập đang xem trước)
+  // thì báo máy chủ hủy (tiêu chí 2.13); rồi dọn nội dung.
   document.addEventListener("close", function (e) {
-    if (e.target.id === "popup") {
-      document.getElementById("popup-body").innerHTML = "";
+    if (e.target.id !== "popup") { return; }
+    var body = document.getElementById("popup-body");
+    var pending = body.querySelector("[data-cancel-url]");
+    if (pending) {
+      htmx.ajax("POST", pending.getAttribute("data-cancel-url"), { swap: "none" });
     }
+    body.innerHTML = "";
   }, true);
 
-  // Lưu, xác nhận xong (máy chủ gửi HX-Trigger: catalog-changed): đóng popup; bảng tự tải lại.
-  document.addEventListener("catalog-changed", function () {
+  // Lưu, xác nhận xong (máy chủ gửi HX-Trigger: catalog-changed): việc đã xong nên bỏ địa chỉ hủy, đóng
+  // popup, hiện lời báo; bảng hàng tự tải lại (nghe catalog-changed).
+  document.addEventListener("catalog-changed", function (e) {
+    document.querySelectorAll("#popup-body [data-cancel-url]").forEach(function (el) {
+      el.removeAttribute("data-cancel-url");
+    });
     var p = popup();
     if (p && p.open) { p.close(); }
+    if (e.detail && e.detail.message) { toast(e.detail.message); }
   });
+
+  // toast hiện lời báo ngắn ở góc màn hình vài giây.
+  var toastTimer;
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    if (!t) { return; }
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 6000);
+  }
 
   // Bấm dòng hàng: mở phần chi tiết ngay dưới; bấm lại thì đóng (tiêu chí 3.11).
   // Bấm dòng nhóm: xổ, gập các hàng của nhóm (tiêu chí 3.8).

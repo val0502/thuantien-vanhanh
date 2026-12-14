@@ -2,12 +2,15 @@ package web
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf16"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
@@ -32,31 +35,47 @@ type importPage struct {
 	Error   string
 	Preview *catalogfile.Preview
 	Result  *catalog.ImportResult
+	Popup   bool // vẽ trong popup trên trang danh sách (tiêu chí 2.13)
+}
+
+// importRender vẽ trang nhập: htmx gọi thì chỉ trả mảnh cho popup, mở thẳng thì trang đủ.
+func (s *Server) importRender(w http.ResponseWriter, r *http.Request, status int, title string, d importPage) {
+	if isHX(r) {
+		d.Popup = true
+		s.renderBlock(w, r, status, "import", "body", title, d)
+		return
+	}
+	s.render(w, r, status, "import", title, d)
+}
+
+// isHX: yêu cầu do htmx gửi (không phải khôi phục lịch sử, cần trang đủ).
+func isHX(r *http.Request) bool {
+	return r.Header.Get("HX-Request") != "" && r.Header.Get("HX-History-Restore-Request") == ""
 }
 
 func (s *Server) importForm(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "import", "Nhập danh mục", importPage{})
+	s.importRender(w, r, http.StatusOK, "Nhập danh mục", importPage{})
 }
 
 func (s *Server) importUpload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxUpload)
 	file, hdr, err := r.FormFile("file")
 	if err != nil {
-		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: "Chưa chọn file hoặc file quá lớn."})
+		s.importRender(w, r, http.StatusBadRequest, "Nhập danh mục", importPage{Error: "Chưa chọn file hoặc file quá lớn."})
 		return
 	}
 	defer file.Close()
 	content, err := io.ReadAll(file)
 	if err != nil {
-		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: "Không đọc được file."})
+		s.importRender(w, r, http.StatusBadRequest, "Nhập danh mục", importPage{Error: "Không đọc được file."})
 		return
 	}
 	_, pv, err := catalogfile.Upload(r.Context(), s.DB, op(r), hdr.Filename, content)
 	if err != nil {
-		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: s.userMessage(err)})
+		s.importRender(w, r, http.StatusBadRequest, "Nhập danh mục", importPage{Error: s.userMessage(err)})
 		return
 	}
-	s.render(w, r, http.StatusOK, "import", "Xem trước khi nhập", importPage{Preview: pv})
+	s.importRender(w, r, http.StatusOK, "Xem trước khi nhập", importPage{Preview: pv})
 }
 
 // userMessage trả lời báo cho người dùng: lỗi nghiệp vụ nói nguyên văn; lỗi khác (cơ sở dữ liệu…)
@@ -92,7 +111,14 @@ func (s *Server) importConfirm(w http.ResponseWriter, r *http.Request) {
 		if perr != nil {
 			s.Log.Error("xem trước lần nhập", "batch", id, "err", perr)
 		}
-		s.render(w, r, status, "import", "Xem trước khi nhập", importPage{Error: "Chưa nhập: " + s.userMessage(err), Preview: pv})
+		s.importRender(w, r, status, "Xem trước khi nhập", importPage{Error: "Chưa nhập: " + s.userMessage(err), Preview: pv})
+		return
+	}
+	if isHX(r) {
+		// Popup đóng, bảng tải lại, hiện lời báo kết quả (tiêu chí 2.13).
+		triggerChanged(w, fmt.Sprintf("Đã nhập: thêm %d, sửa %d, không đổi %d, bỏ qua %d.",
+			res.Added, res.Updated, res.Unchanged, res.Skipped))
+		w.WriteHeader(http.StatusOK)
 		return
 	}
 	s.render(w, r, http.StatusOK, "import", "Đã nhập", importPage{Result: res})
@@ -105,10 +131,31 @@ func (s *Server) importCancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := catalogfile.Cancel(r.Context(), s.DB, op(r), id); err != nil {
-		s.render(w, r, http.StatusBadRequest, "import", "Nhập danh mục", importPage{Error: s.userMessage(err)})
+		s.importRender(w, r, http.StatusBadRequest, "Nhập danh mục", importPage{Error: s.userMessage(err)})
+		return
+	}
+	if isHX(r) {
+		w.WriteHeader(http.StatusNoContent) // popup đã đóng (app.js gửi hủy khi đóng)
 		return
 	}
 	http.Redirect(w, r, "/catalog/import", http.StatusSeeOther)
+}
+
+// triggerChanged báo trình duyệt (header HX-Trigger) danh mục vừa đổi: app.js đóng popup, bảng hàng tải
+// lại, hiện lời báo msg. Header viết bằng JSON chỉ chữ ASCII (htmx đọc header theo latin-1).
+func triggerChanged(w http.ResponseWriter, msg string) {
+	b, _ := json.Marshal(map[string]map[string]string{"catalog-changed": {"message": msg}})
+	var out strings.Builder
+	for _, r := range string(b) {
+		if r < 128 {
+			out.WriteRune(r)
+			continue
+		}
+		for _, u := range utf16.Encode([]rune{r}) {
+			fmt.Fprintf(&out, `\u%04x`, u)
+		}
+	}
+	w.Header().Set("HX-Trigger", out.String())
 }
 
 // vietnam là giờ Việt Nam (UTC+7, không đổi giờ), dùng đặt tên file.

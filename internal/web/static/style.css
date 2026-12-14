@@ -100,3 +100,7 @@ dialog#popup::backdrop { background: rgba(20,25,35,.55); }
 .detail table th, .detail table td { padding: .35rem .5rem; }
 tr.group td:first-child::before { content: "▸ "; color: #667; }
 tr.group.open td:first-child::before { content: "▾ "; }
+#toast { position: fixed; right: 1rem; bottom: 1rem; max-width: 90vw; background: #1d2433; color: #fff; padding: .7rem 1rem; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.25); z-index: 100; }
+.dlg-form { display: flex; flex-direction: column; min-height: 0; max-height: inherit; }
+.dlg-body h2 { font-size: 1rem; margin: 1rem 0 .4rem; }
+.dlg-body table { font-size: .9rem; }
