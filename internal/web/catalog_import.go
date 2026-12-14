@@ -118,6 +118,7 @@ func (s *Server) importConfirm(w http.ResponseWriter, r *http.Request) {
 		// Popup đóng, bảng tải lại, hiện lời báo kết quả (tiêu chí 2.13).
 		triggerChanged(w, fmt.Sprintf("Đã nhập: thêm %d, sửa %d, không đổi %d, bỏ qua %d.",
 			res.Added, res.Updated, res.Unchanged, res.Skipped))
+		w.Header().Set("HX-Reswap", "none") // không thay nội dung popup (popup đang đóng)
 		w.WriteHeader(http.StatusOK)
 		return
 	}

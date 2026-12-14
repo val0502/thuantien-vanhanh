@@ -53,6 +53,10 @@ func TestUS2_AC13_NhapFileTrongPopup(t *testing.T) {
 	if rec.Code != http.StatusOK || productCount(t, s) != 3 {
 		t.Fatalf("xác nhận: %d, %d hàng", rec.Code, productCount(t, s))
 	}
+	// Không thay nội dung popup (thay mảnh rỗng thì htmx:afterSwap mở lại popup trống).
+	if rec.Header().Get("HX-Reswap") != "none" {
+		t.Errorf("xác nhận xong phải kèm HX-Reswap: none, có %q", rec.Header().Get("HX-Reswap"))
+	}
 	trig := rec.Header().Get("HX-Trigger")
 	var ev map[string]struct{ Message string }
 	if err := json.Unmarshal([]byte(trig), &ev); err != nil {

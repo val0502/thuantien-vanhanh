@@ -16,22 +16,31 @@
 
   function popup() { return document.getElementById("popup"); }
 
-  // Mảnh vừa nạp vào popup thì mở popup.
+  // Mảnh vừa nạp vào popup (có nội dung) thì mở popup.
   document.addEventListener("htmx:afterSwap", function (e) {
     var p = popup();
-    if (p && e.detail.target && e.detail.target.id === "popup-body" && !p.open) {
+    var t = e.detail.target;
+    if (p && t && t.id === "popup-body" && t.firstElementChild && !p.open) {
       p.showModal();
     }
   });
 
-  // Đóng popup: nút ✕, nút có data-close; đóng xong dọn nội dung.
+  // Popup đang gửi (vd đang ghi lần nhập) thì chưa cho đóng: đóng lúc đó sẽ gửi hủy chạy đua với ghi.
+  function busy() {
+    return !!document.querySelector("#popup-body .htmx-request, #popup-body.htmx-request");
+  }
+
+  // Đóng popup: nút ✕, nút có data-close, phím Esc; đóng xong dọn nội dung.
   document.addEventListener("click", function (e) {
     var c = e.target.closest("[data-close]");
     if (c && c.closest("#popup")) {
       e.preventDefault();
-      popup().close();
+      if (!busy()) { popup().close(); }
     }
   });
+  document.addEventListener("cancel", function (e) {
+    if (e.target.id === "popup" && busy()) { e.preventDefault(); }
+  }, true);
   // Đóng popup (✕, Hủy, Esc): việc đang dở có địa chỉ hủy (data-cancel-url, vd lần nhập đang xem trước)
   // thì báo máy chủ hủy (tiêu chí 2.13); rồi dọn nội dung.
   document.addEventListener("close", function (e) {
@@ -79,14 +88,14 @@
     }
     var row = e.target.closest("tr[data-row]");
     if (row) {
+      if (row.dataset.loading) { return; }
       var next = row.nextElementSibling;
       if (next && next.classList.contains("detail")) {
         next.remove();
         row.classList.remove("open");
         return;
       }
-      row.classList.add("open");
-      htmx.ajax("GET", row.dataset.row, { target: row, swap: "afterend" });
+      load(row, row.dataset.row);
       return;
     }
     var group = e.target.closest("tr[data-family]");
@@ -102,14 +111,35 @@
         });
         return;
       }
+      if (group.dataset.loading) { return; }
       group.classList.remove("partial");
       kids.forEach(function (k) {
         var d = k.nextElementSibling;
         if (d && d.classList.contains("detail")) { d.remove(); }
         k.remove();
       });
-      group.classList.add("open");
-      htmx.ajax("GET", group.dataset.rows, { target: group, swap: "afterend" });
+      load(group, group.dataset.rows);
+    }
+  });
+
+  // load nạp mảnh ngay dưới dòng tr. Đang nạp thì bấm thêm không gửi lại (tránh dòng chi tiết đôi); nạp
+  // lỗi thì bỏ trạng thái mở để bấm lại được.
+  function load(tr, url) {
+    if (tr.dataset.loading) { return; }
+    tr.dataset.loading = "1";
+    tr.classList.add("open");
+    htmx.ajax("GET", url, { target: tr, swap: "afterend" }).then(function () {
+      delete tr.dataset.loading;
+    }, function () {
+      delete tr.dataset.loading;
+      tr.classList.remove("open");
+    });
+  }
+  document.addEventListener("htmx:responseError", function (e) {
+    var tr = e.detail.target;
+    if (tr && tr.dataset && tr.dataset.loading) {
+      delete tr.dataset.loading;
+      tr.classList.remove("open");
     }
   });
 
