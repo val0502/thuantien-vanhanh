@@ -15,12 +15,11 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 | Phương thức, địa chỉ | Quyền | Việc | Tiêu chí |
 | --- | --- | --- | --- |
 | `GET /login`, `POST /login`, `POST /logout` | — | Đăng nhập, đăng xuất | |
-| `GET /products?q=&category=&brand=&status=` | Xem | Danh sách, tìm, lọc. `status`: `active` (mặc định), `discontinued`, `made_to_order`, `processed`, `all` | 3.1–3.3, 5.1 |
+| `GET /products?q=&category=&brand=&status=&kind=&attr=&added=&from=&to=` | Xem | Danh sách, tìm, lọc (thanh lọc bên trái, sửa 14/12/2026). `brand`, `kind`, `attr` lặp được (tick nhiều). `status`: `active` (mặc định), `discontinued`, `all`, `deleted` (chỉ Quản trị). `kind`: `made_to_order`, `processed`. `attr`: `<mã thuộc tính>:<giá trị>`. `added`: `today`, `7d`, `30d`, `range` (dùng `from`, `to` dạng YYYY-MM-DD) | 3.1–3.3, 3.12–3.14, 5.1 |
 | `GET /products/{id}/row` | Xem | Mảnh `<tr>` chi tiết có tab, mở ngay dưới dòng hàng (sửa 14/12/2026) | 3.11 |
 | `GET /families/{id}/rows?status=` | Xem | Mảnh các dòng hàng của nhóm cùng loại, khi xổ dòng nhóm hoặc bấm "Xem cả n" | 3.8, 3.9 |
 | `GET /images/{key}/{size}.jpg` | Xem | Ảnh hàng, `size` = `s` (nhỏ) hoặc `l` (lớn), cùng dạng link ghi trong file xuất; chưa đăng nhập bị từ chối | 4.10 |
 | `POST /products/{id}/images`, `POST /products/{id}/images/{key}/delete` | Sửa DM | Thêm ảnh tải lên (JPEG, PNG, WebP ≤ 10 MB), bỏ ảnh | 4.10 |
-| `GET /products/{id}` | Xem | Chi tiết: đơn vị và câu quy đổi, trọng lượng từng đơn vị, thuộc tính, hàng cùng loại, nguyên liệu hoặc các hàng chế biến dùng nó, mã cũ | 3.4, 3.5 |
 | `GET /products/new`, `POST /products` | Sửa DM | Thêm hàng; `?family={id}` để thêm vào nhóm cùng loại (điền sẵn tên, nhóm, thương hiệu) | 4.1–4.6 |
 | `GET /products/{id}/edit`, `POST /products/{id}` | Sửa DM | Sửa hàng, đơn vị quy đổi, thuộc tính, công thức chế biến | 4.2, 4.7 |
 | `POST /products/{id}/discontinue` | Sửa DM | Ngừng kinh doanh; hàng là nguyên liệu của hàng chế biến còn kinh doanh thì trả trang cảnh báo, gửi lại kèm `confirm=1` mới ngừng | 5.1, 5.6 |

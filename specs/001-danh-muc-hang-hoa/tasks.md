@@ -445,12 +445,34 @@ nhập file KiotViet có ảnh, xem ảnh và hình giữ chỗ.
 - [x] T110 [P] Viết test internal/web/images_test.go: `GET /images/{key}/s` cần đăng nhập (chưa đăng
   nhập bị từ chối, tiêu chí 4.10), header `Cache-Control`, key sai dạng hoặc không có thì 404; dòng
   hàng có ảnh có `<img>` trong `.img-box`, hàng không ảnh có `.img-box` không `<img>` (tiêu chí 4.11)
-- [ ] T111 Làm internal/web/images.go, static/no-image.svg, ô ảnh ở product_list.html,
+- [x] T111 Làm internal/web/images.go, static/no-image.svg, ô ảnh ở product_list.html,
   product_row.html, product_detail.html cho xanh T110; chạy thử trên trình duyệt: ảnh lỗi hiện hình
   giữ chỗ, dòng không lệch
 
 **Mốc**: danh sách bản A, nhóm gập và mở, dòng mở chi tiết, nhập file trong popup, ảnh và hình giữ
 chỗ chạy được. Anh Dũng dùng thử trước khi sang Phase 6.
+
+---
+
+## Phase 5d: Thanh lọc bên trái, bỏ trang riêng (sửa 14/12/2026)
+
+**Mục tiêu**: tiêu chí 3.11 (sửa), 3.12–3.14; FR-004 (lọc thuộc tính, ngày thêm hàng). Làm trước Phase 6.
+
+- [ ] T112 [US3] Viết test internal/catalog: `SearchQuery` lọc nhiều thương hiệu (hoặc), giá trị thuộc
+  tính (trong một thuộc tính là hoặc, giữa các thuộc tính là và), loại hàng (hàng đặt, chế biến),
+  ngày thêm hàng (từ, đến), trạng thái `deleted`; `FilterOptions` trả thuộc tính và các giá trị đang
+  dùng (tiêu chí 3.13, 3.14)
+- [ ] T113 [US3] Làm internal/catalog/search.go, internal/catalog/filters.go cho xanh T112
+- [ ] T114 [US3] Viết test internal/web: trang danh sách có thanh lọc bên trái đủ mục (3.12), không có
+  nút áp dụng, form lọc gửi khi đổi, tham số ghi vào địa chỉ trang, "Bỏ lọc"; "Đã xóa" chỉ quản trị
+  viên thấy và gửi thẳng tham số cũng không lộ hàng đã xóa (3.14); dòng mở chi tiết không còn "Mở
+  trang riêng"; `GET /products/{id}` trả 404 (3.11 sửa); chi tiết hàng đã xóa ghi lúc xóa
+- [ ] T115 [US3] Làm internal/web/products.go, templates product_list.html (thanh lọc), product_row.html,
+  static/style.css (hai cột cuộn riêng, thu vào nút "Bộ lọc" dưới 600px), bỏ product_detail.html và
+  route `/products/{id}`; chuyển test cũ của trang riêng sang phần chi tiết dòng (cùng tiêu chí 3.4,
+  3.5) cho xanh T114; chạy thử trên trình duyệt
+
+**Mốc**: lọc ở thanh bên trái, đổi là lọc ngay. Anh Dũng dùng thử.
 
 ---
 
@@ -499,8 +521,9 @@ chủ.
   từ chối; đơn vị viết thường; nhật ký) kèm test trong internal/catalog/lists_test.go viết trước
 - [ ] T064 [US4] Làm internal/web/products_edit.go, internal/web/families.go, internal/web/lists.go và
   templates product_form.html (dùng cho cả popup và trang đủ, có ô ảnh), family.html, lists.html; mọi
-  handler ghi gọi `requirePerm` trước khi đọc form; nút "Sửa" trong dòng mở chi tiết mở popup; cho
-  xanh T059 và phần câu chuyện 4 của T058
+  handler ghi gọi `requirePerm` trước khi đọc form; nút "Sửa" trong dòng mở chi tiết mở popup (chỉ
+  người có quyền sửa danh mục thấy, tiêu chí 3.11 sửa 14/12/2026); cho xanh T059 và phần câu chuyện 4
+  của T058
 
 **Mốc**: thêm, sửa trên màn hình chạy được.
 
@@ -538,7 +561,9 @@ chủ.
   barcodes.released_at); khôi phục kiểm lại mọi mã, có `new_code` thì đổi mã trước; nhật ký `delete`,
   `restore` chép toàn bộ hàng; cho xanh T065
 - [ ] T070 [US5] Làm internal/web/products_status.go, internal/web/history.go và templates
-  discontinue_warning.html, deleted_list.html, restore_form.html, history.html (lịch sử hiện phần
+  discontinue_warning.html, restore_form.html, history.html (sửa 14/12/2026: nút ngừng, cho bán lại,
+  đổi mã, xóa, khôi phục đặt ở popup Sửa; hàng đã xóa xem bằng lọc trạng thái "Đã xóa", không có
+  trang deleted_list.html riêng) (lịch sử hiện phần
   `text` của data-model.md audit_log.old_value, audit_log.new_value) cho xanh T066 và phần còn lại
   của T058; hiện tab "Lịch sử thay đổi" trong dòng mở chi tiết (nạp `/products/{id}/history`, tiêu
   chí 3.11)

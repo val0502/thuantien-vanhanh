@@ -144,6 +144,11 @@ Anh Dũng chốt 13/12/2026 (đã ghi vào spec.md, mục "Quyết định khi d
     vị trí hàng khớp tốt nhất, con giữ thứ tự xếp, ghi "khớp k/n". Số hàng (`listLimit` 300) đếm hàng;
     khi không tìm thì dòng nhóm gập đếm là 1. `GET /families/{id}/rows?status=` trả các dòng con khi
     xổ nhóm gập (mảnh `<tr>`), "Xem cả n" gọi cùng địa chỉ.
+  - **Thanh lọc bên trái** (sửa 14/12/2026, tiêu chí 3.12–3.14): một `<form>` ở cột trái, htmx gửi
+    khi `change`, đích `#rows`, `hx-replace-url`. Lọc thuộc tính dùng bảng `product_attributes`
+    (EXISTS mỗi thuộc tính được chọn); giá trị gợi ý lấy từ các giá trị đang dùng. Ngày thêm hàng theo
+    `products.created_at` (giờ Việt Nam). Không thêm thư viện, không đổi cơ sở dữ liệu. Bỏ trang
+    `/products/{id}`: phần chi tiết dòng thay thế, nút Sửa mở popup (Phase 6).
   - **Ảnh** (FR-038): gói mới `internal/images`:
     - `Process(data) (Image, error)`: nhận JPEG, PNG, WebP ≤ 10 MB (kiểm bằng nội dung, không tin đuôi
       file); khóa = SHA-256 nội dung gốc (hex); ra 2 JPEG chất lượng 82: `s` cạnh dài 200px, `l` cạnh
