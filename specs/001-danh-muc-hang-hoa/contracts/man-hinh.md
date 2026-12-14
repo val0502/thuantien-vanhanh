@@ -16,6 +16,10 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 | --- | --- | --- | --- |
 | `GET /login`, `POST /login`, `POST /logout` | — | Đăng nhập, đăng xuất | |
 | `GET /products?q=&category=&brand=&status=` | Xem | Danh sách, tìm, lọc. `status`: `active` (mặc định), `discontinued`, `made_to_order`, `processed`, `all` | 3.1–3.3, 5.1 |
+| `GET /products/{id}/row` | Xem | Mảnh `<tr>` chi tiết có tab, mở ngay dưới dòng hàng (sửa 14/12/2026) | 3.11 |
+| `GET /families/{id}/rows?status=` | Xem | Mảnh các dòng hàng của nhóm cùng loại, khi xổ dòng nhóm hoặc bấm "Xem cả n" | 3.8, 3.9 |
+| `GET /images/{key}/{size}` | Xem | Ảnh hàng, `size` = `s` (nhỏ) hoặc `l` (lớn); chưa đăng nhập bị từ chối | 4.10 |
+| `POST /products/{id}/images`, `POST /products/{id}/images/{key}/delete` | Sửa DM | Thêm ảnh tải lên (JPEG, PNG, WebP ≤ 10 MB), bỏ ảnh | 4.10 |
 | `GET /products/{id}` | Xem | Chi tiết: đơn vị và câu quy đổi, trọng lượng từng đơn vị, thuộc tính, hàng cùng loại, nguyên liệu hoặc các hàng chế biến dùng nó, mã cũ | 3.4, 3.5 |
 | `GET /products/new`, `POST /products` | Sửa DM | Thêm hàng; `?family={id}` để thêm vào nhóm cùng loại (điền sẵn tên, nhóm, thương hiệu) | 4.1–4.6 |
 | `GET /products/{id}/edit`, `POST /products/{id}` | Sửa DM | Sửa hàng, đơn vị quy đổi, thuộc tính, công thức chế biến | 4.2, 4.7 |
@@ -35,7 +39,16 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 | `GET /lists/{kind}`, `POST /lists/{kind}`, `POST /lists/{kind}/{id}` | Xem / Sửa DM | Danh sách chung: `categories`, `brands`, `units`, `attributes`; thêm, đổi tên | FR-030 |
 
 Menu (sửa 14/12/2026): chỉ hiện trang đã làm xong. Mục `/lists/categories` tên "Nhóm, thương hiệu,
-đơn vị".
+đơn vị". "Nhập file" là nút trên trang danh sách hàng, không ở menu.
+
+## Popup (sửa 14/12/2026)
+
+- Nhập file (`/catalog/import`), Thêm hàng (`/products/new`), Sửa hàng (`/products/{id}/edit`) mở
+  trong popup trên trang danh sách: gọi kèm `HX-Request` thì trả mảnh cho popup; mở thẳng địa chỉ thì
+  trả trang đủ như cũ.
+- Gửi form có lỗi: trả lại mảnh form, mã `422`, lỗi ở từng ô, giữ chữ đã gõ. Thành công: header
+  `HX-Trigger: catalog-changed` (popup đóng, bảng tải lại); mở thẳng thì chuyển trang như cũ.
+- Bấm ra ngoài popup không đóng; ✕, nút Hủy, phím Esc đóng.
 
 ## Ô tìm hàng
 

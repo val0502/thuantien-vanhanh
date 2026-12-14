@@ -381,6 +381,79 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 
 ---
 
+## Phase 5c: Giao diện bản A, gom nhóm cùng loại, popup, ảnh hàng (14/12/2026)
+
+**Mục tiêu**: theo "Quyết định giao diện (14/12/2026)" trong spec.md và plan.md "Sửa 14/12/2026"
+(giao diện). Làm trước Phase 6 để form thêm, sửa làm thẳng trong popup.
+
+**Kiểm độc lập**: mở danh sách trên máy tính và điện thoại; xổ nhóm, mở dòng, nhập file trong popup;
+nhập file KiotViet có ảnh, xem ảnh và hình giữ chỗ.
+
+### Khung giao diện
+
+- [ ] T098 Viết test internal/web (layout có `<dialog id="popup">`, nạp `/static/app.js`; menu không có
+  "Nhập file"; trang danh sách có nút Nhập file, Xuất Excel, + Thêm hàng theo quyền) rồi làm
+  internal/web/templates/layout.html, product_list.html, static/style.css (bản A), static/app.js
+  (mở, đóng popup, `catalog-changed`, cho htmx thay mảnh với mã 422, dòng mở, đổi tab, ảnh lỗi);
+  sửa internal/web/menu_test.go nếu lệch (báo anh Dũng nếu phải đổi điều test đang kiểm)
+
+### Gom nhóm cùng loại, dòng mở chi tiết (câu chuyện 3)
+
+- [ ] T099 [P] [US3] Viết test nghiệm thu tiêu chí 3.8, 3.9, 3.10 trong
+  internal/catalog/acceptance_us3_test.go (nhóm `SH-13X26-9` gập 18 hàng; "sat hop 20x40" ra 7 hàng
+  dưới 4 nhóm, khớp 2/18 ×3 và 1/17, nhóm ở vị trí hàng khớp tốt nhất; gõ `SH-13X26-9` ra cả 18) và
+  test `catalog.Group` trên dữ liệu tự tạo trong internal/catalog/group_test.go
+- [ ] T100 [US3] Làm internal/catalog/search.go (thêm `FamilyID`, `FamilyCode`, `Attrs` vào `Hit`; dò
+  đúng mã nhóm cùng loại, data-model.md product_families.code) và internal/catalog/group.go
+  (`Group`, số hàng mỗi nhóm) cho xanh T099; T089 vẫn xanh
+- [ ] T101 [P] [US3] Viết test internal/web/products_view_test.go: danh sách có dòng nhóm gập, tìm thì
+  dòng nhóm mở "khớp k/n" và nút "Xem cả n"; `GET /families/{id}/rows`; `GET /products/{id}/row` trả
+  `<tr class="detail">` có 4 tab (Thông tin, Đơn vị quy đổi, Hàng cùng loại, Chế biến) và nút "Mở
+  trang riêng" (tiêu chí 3.11); số hàng đếm đúng với `listLimit`
+- [ ] T102 [US3] Làm internal/web/products.go, internal/web/families.go (phần xem) và templates
+  product_list.html (khối `rows`, dòng nhóm, dòng hàng), product_row.html cho xanh T101
+
+### Nhập file trong popup (câu chuyện 2)
+
+- [ ] T103 [P] [US2] Viết test internal/web/import_test.go tiêu chí 2.13: `GET /catalog/import` kèm
+  `HX-Request` trả mảnh (không có `<html>`); tải file lên kèm `HX-Request` trả mảnh xem trước; xác
+  nhận kèm `HX-Request` trả header `HX-Trigger: catalog-changed`; hủy trả mảnh đóng; mở thẳng vẫn ra
+  trang đủ như cũ (test cũ vẫn xanh)
+- [ ] T104 [US2] Sửa internal/web/catalog_import.go, templates/import.html (tách khối dùng chung cho
+  trang đủ và popup) cho xanh T103
+
+### Ảnh hàng (FR-038)
+
+- [ ] T105 [P] Viết test internal/images/images_test.go: `Process` nhận JPEG, PNG, WebP (ảnh tạo trong
+  test), ra `s` cạnh dài 200px và `l` ≤ 1200px, ảnh nhỏ không phóng to, khóa SHA-256 giống nhau cho
+  cùng nội dung, từ chối file khác loại (kể cả đổi đuôi) và file > 10 MB; `Store` ghi rồi đọc lại;
+  `HTTPFetcher` với `httptest.Server` (quá giờ, quá cỡ, mã 404 đều thành lỗi có lời báo tiếng Việt)
+- [ ] T106 Làm internal/images (images.go, store.go, fetch.go), thêm `golang.org/x/image` vào go.mod,
+  `IMAGE_DIR` vào .env.example, `images/` vào .gitignore cho xanh T105
+- [ ] T107 Viết migration internal/db/migrations/00008_product_images.sql (data-model.md
+  images.key, product_images.position, product_images.image_key, product_images.source_url; bỏ
+  products.image_urls) kèm test trong internal/db/migrations_test.go viết trước
+- [ ] T108 [P] [US2] Viết test tiêu chí 2.14 trong internal/catalogfile/acceptance_test.go với
+  `Fetcher` giả: link ngoài được chép (có dòng `product_images`, tệp trong kho); link lỗi thành cảnh
+  báo ở xem trước, hàng vẫn nhập; xuất rồi nhập lại 0 sửa; nhập lại file công cụ KiotViet lần hai 0
+  sửa, không tải lại; hủy thì không có dòng `product_images`. Sửa test cũ còn dùng `image_urls`
+- [ ] T109 [US2] Sửa internal/catalog (input.go, save.go, store.go, import.go: ảnh là danh sách khóa,
+  so khác, nhật ký trường "Hình ảnh"), internal/catalogfile (import.go: giải tham chiếu ảnh ở xem
+  trước; write.go: link ảnh đầy đủ), internal/testkit (`Fetcher` giả cho mẫu), internal/web (truyền
+  `Store`, `Fetcher`, địa chỉ trang khi xuất), cmd/thuantien/main.go (đọc `IMAGE_DIR`) cho xanh T108
+  và mọi test cũ
+- [ ] T110 [P] Viết test internal/web/images_test.go: `GET /images/{key}/s` cần đăng nhập (chưa đăng
+  nhập bị từ chối, tiêu chí 4.10), header `Cache-Control`, key sai dạng hoặc không có thì 404; dòng
+  hàng có ảnh có `<img>` trong `.img-box`, hàng không ảnh có `.img-box` không `<img>` (tiêu chí 4.11)
+- [ ] T111 Làm internal/web/images.go, static/no-image.svg, ô ảnh ở product_list.html,
+  product_row.html, product_detail.html cho xanh T110; chạy thử trên trình duyệt: ảnh lỗi hiện hình
+  giữ chỗ, dòng không lệch
+
+**Mốc**: danh sách bản A, nhóm gập và mở, dòng mở chi tiết, nhập file trong popup, ảnh và hình giữ
+chỗ chạy được. Anh Dũng dùng thử trước khi sang Phase 6.
+
+---
+
 ## Phase 6: Câu chuyện 4 - Thêm và sửa hàng (P2)
 
 **Mục tiêu**: thêm, sửa từng hàng; sửa chung nhóm cùng loại; sửa danh sách chung; kiểm quyền ở máy
@@ -402,7 +475,11 @@ chủ.
   đổi mã, xóa, khôi phục, nhập, xác nhận nhập, sửa nhóm cùng loại, sửa danh sách) → `403`, dữ liệu
   không đổi, nhật ký không có dòng mới. Địa chỉ của câu chuyện 5 chưa có thì test đỏ tới T069
 - [ ] T059 [P] [US4] Viết test internal/web/products_edit_test.go: form thêm (cả `?family={id}` điền
-  sẵn), sửa, sửa nhóm cùng loại, `/lists/{kind}` thêm và đổi tên; lỗi hiện trên form bằng tiếng Việt
+  sẵn), sửa, sửa nhóm cùng loại, `/lists/{kind}` thêm và đổi tên; lỗi hiện trên form bằng tiếng Việt.
+  Thêm (sửa 14/12/2026) tiêu chí 4.9: kèm `HX-Request` thì form là mảnh popup, lỗi trả `422` với lỗi
+  dưới đúng ô và giữ chữ đã gõ, thành công trả `HX-Trigger: catalog-changed`; tiêu chí 4.10: tải ảnh
+  JPEG, PNG, WebP lên `POST /products/{id}/images`, file khác loại hoặc > 10 MB báo lỗi ở ô ảnh, bỏ
+  ảnh, nhật ký ghi thêm, bỏ ảnh
 
 ### Làm câu chuyện 4
 
@@ -421,8 +498,9 @@ chủ.
 - [ ] T063 [US4] Thêm đổi tên vào internal/catalog/lists.go (tên trùng không phân biệt hoa thường bị
   từ chối; đơn vị viết thường; nhật ký) kèm test trong internal/catalog/lists_test.go viết trước
 - [ ] T064 [US4] Làm internal/web/products_edit.go, internal/web/families.go, internal/web/lists.go và
-  templates product_form.html, family.html, lists.html; mọi handler ghi gọi `requirePerm` trước khi
-  đọc form; cho xanh T059 và phần câu chuyện 4 của T058
+  templates product_form.html (dùng cho cả popup và trang đủ, có ô ảnh), family.html, lists.html; mọi
+  handler ghi gọi `requirePerm` trước khi đọc form; nút "Sửa" trong dòng mở chi tiết mở popup; cho
+  xanh T059 và phần câu chuyện 4 của T058
 
 **Mốc**: thêm, sửa trên màn hình chạy được.
 
@@ -462,7 +540,8 @@ chủ.
 - [ ] T070 [US5] Làm internal/web/products_status.go, internal/web/history.go và templates
   discontinue_warning.html, deleted_list.html, restore_form.html, history.html (lịch sử hiện phần
   `text` của data-model.md audit_log.old_value, audit_log.new_value) cho xanh T066 và phần còn lại
-  của T058
+  của T058; hiện tab "Lịch sử thay đổi" trong dòng mở chi tiết (nạp `/products/{id}/history`, tiêu
+  chí 3.11)
 
 **Mốc**: đủ 5 câu chuyện, đủ 37 tiêu chí nghiệm thu.
 

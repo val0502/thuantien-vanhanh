@@ -48,7 +48,7 @@ vào "m" bằng bảng sửa tay nếu chủ muốn).
 | `base_unit_id` | BIGINT → units | Đơn vị cơ bản, bắt buộc |
 | `weight_kg` | NUMERIC NULL | kg trên 1 đơn vị cơ bản (FR-013). NULL = chưa có; 0 trong file KiotViet thành NULL |
 | `description` | TEXT NULL | Công cụ không chuyển (quyết định 12/12/2026) |
-| `image_urls` | TEXT[] | Đường dẫn ảnh, giữ thứ tự |
+| ~~`image_urls`~~ | ~~TEXT[]~~ | Bỏ ở migration 00008 (sửa 14/12/2026): ảnh ở `product_images` |
 | `family_id` | BIGINT NULL → product_families | Nhóm cùng loại (FR-009) |
 | `attr_signature` | TEXT | Chuẩn hóa thuộc tính đã sắp xếp, để kiểm trùng trong nhóm cùng loại |
 | `is_made_to_order` | BOOLEAN | Hàng đặt (FR-014) |
@@ -88,6 +88,31 @@ trị cũ" cho quản trị viên chưa làm ở 0.1.0 (anh Dũng chốt 13/12/2
 - Hàng vẫn giữ bản sao `name`, `category_id`, `brand_id` để tìm, lọc, xuất không phải nối bảng; dịch
   vụ giữ chúng khớp với nhóm.
 - File mẫu: 65 nhóm, 840 hàng; 6 nhóm chỉ có 1 hàng.
+
+### `images` (Ảnh trong kho, FR-038; migration 00008, sửa 14/12/2026)
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `key` | TEXT PK | SHA-256 nội dung gốc, 64 ký tự hex; tệp `<key>/s.jpg`, `<key>/l.jpg` trong kho |
+| `width`, `height` | INT | Kích thước bản `l` |
+| `created_at` | TIMESTAMPTZ | |
+
+- Ảnh trùng nội dung chỉ một dòng, một bộ tệp. Không xóa dòng, không xóa tệp (ảnh bỏ khỏi hàng vẫn
+  giữ để nhật ký còn xem được).
+
+### `product_images` (Ảnh của hàng, FR-001, FR-038)
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `product_id` | BIGINT → products | |
+| `position` | INT | Thứ tự, từ 1; ảnh 1 là ảnh hiện ở danh sách |
+| `image_key` | TEXT → images | |
+| `source_url` | TEXT NULL | Link gốc nếu chép từ ngoài (nhập file); NULL khi tải lên từ máy |
+| `created_at`, `created_by` | | |
+
+- Khóa chính (`product_id`, `position`); một hàng không có hai lần cùng một ảnh (`product_id`,
+  `image_key` duy nhất).
+- Nhập lại link đã có ở `source_url` thì dùng lại `image_key`, không tải lại.
 
 ### `product_attributes` (Thuộc tính của hàng, FR-010)
 

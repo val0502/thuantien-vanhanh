@@ -206,3 +206,4 @@ không làm ứng dụng một trang (SPA); 0.1.0 chạy trên máy phát triể
 | `golang.org/x/text` | Bỏ dấu tiếng Việt | Phần mở rộng chính thức của Go |
 | `golang.org/x/crypto` | Băm mật khẩu bcrypt | Phần mở rộng chính thức của Go |
 | htmx 2.x (JS, để sẵn trong repo) | Tìm khi gõ, thay mảnh trang | Tránh tự viết JavaScript |
+| `golang.org/x/image` (thêm 14/12/2026) | Giải mã ảnh WebP, thu nhỏ ảnh hàng (FR-038) | Phần mở rộng chính thức của Go; thư viện chuẩn chỉ giải mã JPEG, PNG và không có thu nhỏ chất lượng tốt |

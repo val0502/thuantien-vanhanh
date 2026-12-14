@@ -23,8 +23,8 @@ htmx (anh Dũng chốt 12/12/2026, lý do ở [research.md](research.md)).
 **Ngôn ngữ, phiên bản**: Go ≥ 1.25 (bản ổn định mới nhất lúc cài)
 
 **Thư viện chính**: thư viện chuẩn (`net/http`, `html/template`, `math/big`, `encoding/csv`,
-`embed`); pgx/v5, goose/v3, excelize/v2, golang.org/x/text, golang.org/x/crypto; htmx 2.x (một file
-JS). Lý do từng thư viện: research.md, bảng cuối.
+`embed`); pgx/v5, goose/v3, excelize/v2, golang.org/x/text, golang.org/x/crypto, golang.org/x/image
+(sửa 14/12/2026, ảnh hàng); htmx 2.x (một file JS) + `static/app.js` tự viết (popup, dòng mở). Lý do từng thư viện: research.md, bảng cuối.
 
 **Lưu trữ**: PostgreSQL ≥ 17
 
@@ -122,6 +122,56 @@ Anh Dũng chốt 13/12/2026 (đã ghi vào spec.md, mục "Quyết định khi d
   phần kiểm, so, ghi vào cơ sở dữ liệu không đổi. `kvconvert` ghi qua `catalogfile.Write` nên tự ra 1
   trang. File mẫu để điền: `catalogfile.Template()` dựng từ một `File` ví dụ viết trong code (không
   để file .xlsx trong repo), `GET /catalog/template` (quyền Sửa DM).
+- Sửa 14/12/2026 (quyết định giao diện, tiêu chí 2.13, 2.14, 3.8–3.11, 4.9–4.11, FR-038):
+  - **Kiểu dáng bản A**: viết lại `internal/web/static/style.css` và `layout.html` (menu ngang mảnh;
+    "Nhập file" thành nút trên trang danh sách, bỏ khỏi menu). Trang danh sách: thanh tìm, lọc, nút;
+    bảng Mã · Tên (ảnh nhỏ, thuộc tính dưới tên) · Đơn vị · Nhãn; dưới 600px ẩn cột phụ.
+  - **Popup**: một `<dialog id="popup">` trong layout và `static/app.js` (JS tự viết, vài chục dòng,
+    không thêm thư viện): nút có `hx-get` nạp mảnh vào popup rồi `showModal()`; `cancel` (phím Esc)
+    vẫn đóng, bấm ra ngoài không đóng. Cùng một địa chỉ trả trang đủ khi mở thẳng, trả mảnh khi có
+    `HX-Request` (như `productList`). Lưu, xác nhận thành công thì máy chủ trả header
+    `HX-Trigger: catalog-changed`; app.js đóng popup, bảng `#rows` nghe `catalog-changed from:body`
+    để tải lại. Lỗi thì trả lại mảnh form (mã 422) kèm lỗi từng ô; htmx được cấu hình cho thay mảnh
+    với 422. Tải file lên qua `hx-encoding="multipart/form-data"`.
+  - **Dòng mở chi tiết**: `GET /products/{id}/row` trả `<tr class="detail">` (các tab dựng sẵn ở máy
+    chủ, đổi tab bằng app.js, không gọi lại máy chủ). app.js: bấm dòng đang mở thì xóa dòng chi tiết.
+    Tab "Lịch sử thay đổi" nạp `GET /products/{id}/history` khi bấm; tới T070 mới có địa chỉ đó nên
+    trước đó tab chưa hiện.
+  - **Gom nhóm cùng loại** ở `catalog`: `Hit` thêm `FamilyID`, `FamilyCode`, `Attrs` (thuộc tính để
+    hiện dưới tên); SQL dò thêm đúng mã nhóm cùng loại → mọi hàng của nhóm ở mức `rankCode`. Hàm mới
+    `catalog.Group(hits, sizes, searching)` trả `[]ListRow` (dòng nhóm hoặc dòng hàng): không tìm thì
+    mỗi nhóm một dòng gập ở vị trí hàng đầu tiên của nhóm (theo mã); có tìm thì dòng nhóm mở, đứng ở
+    vị trí hàng khớp tốt nhất, con giữ thứ tự xếp, ghi "khớp k/n". Số hàng (`listLimit` 300) đếm hàng;
+    khi không tìm thì dòng nhóm gập đếm là 1. `GET /families/{id}/rows?status=` trả các dòng con khi
+    xổ nhóm gập (mảnh `<tr>`), "Xem cả n" gọi cùng địa chỉ.
+  - **Ảnh** (FR-038): gói mới `internal/images`:
+    - `Process(data) (Image, error)`: nhận JPEG, PNG, WebP ≤ 10 MB (kiểm bằng nội dung, không tin đuôi
+      file); khóa = SHA-256 nội dung gốc (hex); ra 2 JPEG chất lượng 82: `s` cạnh dài 200px, `l` cạnh
+      dài ≤ 1200px (ảnh nhỏ hơn không phóng to). Thư viện mới `golang.org/x/image` (giải mã WebP, thu
+      nhỏ ảnh `draw.CatmullRom`): phần mở rộng chính thức của Go, thư viện chuẩn không có hai việc này.
+    - `Store`: thư mục `IMAGE_DIR` (trống thì `images`, git bỏ qua), tệp `<khóa>/s.jpg`, `<khóa>/l.jpg`,
+      ghi tệp tạm rồi đổi tên. Chạy thật: gắn bucket Google Cloud Storage vào Cloud Run làm thư mục
+      (Cloud Storage volume mount) và đặt `IMAGE_DIR` tới đó, nên **không cần thư viện Google**. Kiểm
+      lại lúc dựng staging.
+    - `Fetcher`: tải link ngoài bằng `net/http`, chờ tối đa 20 giây, đọc tối đa 10 MB, chạy 8 link
+      cùng lúc. Test dùng `Fetcher` giả, không ra mạng.
+    - `GET /images/{key}/{size}` (size `s` hoặc `l`, key 64 ký tự hex): cần đăng nhập,
+      `Cache-Control: private, max-age=31536000, immutable`; không có thì 404.
+    - Ô ảnh: `<span class="img-box">` kích thước cố định, nền là `static/no-image.svg` (hình giữ chỗ);
+      `<img loading="lazy">` nằm trong, app.js nghe sự kiện `error` (bắt ở `document`, capture) thì gỡ
+      ảnh để lộ hình giữ chỗ. Hàng không ảnh thì không có thẻ `<img>`.
+    - Dữ liệu: migration `00008_product_images.sql` (data-model.md `images`, `product_images`), bỏ cột
+      `products.image_urls` (0.1.0 chưa phát hành, dữ liệu máy phát triển nhập lại từ file là có ảnh).
+    - Nhập file: cột Hình ảnh là danh sách "tham chiếu ảnh": link `…/images/<khóa>/l.jpg` (khóa đã có
+      trong `images`) là ảnh của hệ thống; link khác là link ngoài. Ở bước **xem trước**, link ngoài
+      chưa có trong `product_images.source_url` được tải, xử lý và cất vào kho (cất trước vô hại: tệp
+      theo khóa nội dung, hủy thì chỉ dư tệp); link lỗi thành cảnh báo của dòng đó. **Xác nhận** mới
+      ghi `images`, `product_images`. So khác theo danh sách khóa ảnh, nên nhập lại file xuất hoặc file
+      công cụ KiotViet lần hai không báo sửa (tiêu chí 2.3, 2.14). Nhật ký trường "Hình ảnh" ghi danh
+      sách khóa cũ, mới.
+    - Xuất file: cột Hình ảnh ghi link đầy đủ `<địa chỉ trang>/images/<khóa>/l.jpg`.
+    - Chi phí: Cloud Storage Singapore khoảng 0,02 USD/GB/tháng; 2.356 hàng × 2 cỡ ≈ 300–600 MB → dưới
+      5.000 đ/tháng.
 
 ## Cấu trúc
 
@@ -160,7 +210,8 @@ internal/
 ├── catalog/                # hàng, đơn vị, nhóm, cùng loại, chế biến, mã cũ: dịch vụ + SQL
 ├── catalogfile/            # đọc, ghi mẫu nhập xlsx; so khác; xem trước
 ├── kiotviet/               # đọc file KiotViet, luật tự động, bảng sửa tay, báo cáo
-└── web/                    # handler, template, static (htmx.min.js, style.css)
+├── images/                 # ảnh hàng: kiểm, thu nhỏ, kho thư mục, tải link ngoài (FR-038)
+└── web/                    # handler, template, static (htmx.min.js, app.js, style.css, no-image.svg)
 data/kiotviet/bang-sua-tay.csv
 ```
 
