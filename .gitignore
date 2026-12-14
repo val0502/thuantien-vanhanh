@@ -33,3 +33,6 @@ desktop.ini
 *.exe
 *.test
 *.out
+
+# Bản vẽ thử khi bàn giao diện
+.superpowers/

@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-12
 
-**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026; khóa theo tài khoản + mạng, máy quen, lời báo chung duyệt 13/12/2026; thứ tự kết quả tìm, log vận hành, menu, mẫu nhập 1 trang và file mẫu duyệt 14/12/2026
+**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026; khóa theo tài khoản + mạng, máy quen, lời báo chung duyệt 13/12/2026; thứ tự kết quả tìm, log vận hành, menu, mẫu nhập 1 trang và file mẫu duyệt 14/12/2026; quyết định giao diện (bản A, popup, dòng mở chi tiết, nhóm cùng loại, ảnh hàng) duyệt 14/12/2026
 
 **Mã yêu cầu**: HH-01, HH-02, HH-03, HH-04, HH-06, HH-07, HH-08, HH-09 (docs/yeu-cau.md v0.4)
 
@@ -95,6 +95,29 @@ bằng script ngày 12/12/2026.
 - **Tồn kho** chưa hiện ở danh mục: số tồn có từ đặc tả #7 (nhập hàng, kiểm kho), tồn đầu kỳ chuyển
   từ KiotViet ở đặc tả #11. Thêm cột tồn vào danh sách hàng khi làm đặc tả #7.
 
+## Quyết định giao diện (14/12/2026)
+
+- **Kiểu dáng**: bản vẽ A "Gọn, sáng": menu ngang mảnh ở trên, dưới là ô tìm, các ô lọc và nút
+  (Nhập file, Xuất Excel, + Thêm hàng), rồi bảng hàng dày dòng, mỗi hàng một dòng có ảnh nhỏ, thuộc
+  tính ghi ngay dưới tên. Trên điện thoại bảng ẩn cột phụ. Áp cho các trang về sau.
+- **Popup vẫn là HTML dựng ở máy chủ + htmx** (không SPA): Nhập file, Thêm hàng, Sửa hàng mở trong
+  cửa sổ nổi trên trang danh sách, không chuyển trang. Popup có thanh cuộn riêng; trên điện thoại
+  chiếm cả màn hình; bấm ra ngoài không đóng (tránh mất dữ liệu đang gõ). Lưu lỗi thì popup giữ
+  nguyên, lỗi hiện ngay ô sai.
+- **Bấm một dòng hàng thì mở chi tiết ngay dưới dòng đó**, chia tab: Thông tin, Đơn vị quy đổi, Hàng
+  cùng loại, Chế biến, Lịch sử thay đổi; bấm lại thì đóng. Trang riêng `/products/{id}` vẫn giữ (nút
+  "Mở trang riêng").
+- **Nhóm hàng cùng loại trong danh sách**: không tìm thì mỗi nhóm cùng loại là một dòng nhóm (gập,
+  ghi số hàng), bấm để xổ ra. Có tìm thì hàng khớp nằm dưới dòng nhóm đang mở, ghi "khớp k/n" và
+  nút "Xem cả n"; nhóm xếp theo hàng khớp tốt nhất. Gõ mã nhóm cùng loại thì ra cả nhóm.
+- **Ảnh hàng do hệ thống giữ**, không phụ thuộc link ngoài (link Google Drive đổi chỗ là mất ảnh):
+  ảnh tải lên hoặc chép từ link khi nhập file được lưu ở kho ảnh của hệ thống (Google Cloud Storage,
+  cùng chỗ với Cloud Run; máy phát triển lưu ở thư mục), 2 cỡ: nhỏ cho danh sách, lớn để xem. Ảnh
+  chỉ xem được khi đã đăng nhập (FR-038).
+- **Ô ảnh có kích thước cố định**: ô ảnh ở danh sách, phần chi tiết, popup sửa đặt sẵn kích thước.
+  Hàng chưa có ảnh, hoặc ảnh không tải được, thì hiện hình giữ chỗ (nền xám nhạt, biểu tượng khung
+  ảnh núi và mặt trời màu xám) đúng kích thước đó; bố cục không lệch khi ảnh đến chậm hay lỗi.
+
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
 ### Câu chuyện 1 - Chuyển danh mục từ KiotViet sang (Ưu tiên: P1)
@@ -175,6 +198,14 @@ lúc về sau.
     lỗi đúng dòng đó, chỉ rõ cột.
 12. **Khi** file có 2 trang, **thì** báo lỗi "File mẫu chỉ có 1 trang"; **khi** tiêu đề cột bỏ dấu
     `*`, **thì** vẫn đọc được; **khi** thiếu cột `Tên hàng`, **thì** báo thiếu cột đó.
+13. **Khi** bấm "Nhập file" ở trang danh sách hàng, **thì** popup nhập file mở trên trang đó (không
+    chuyển trang); chọn file, xem trước, xác nhận đều trong popup; xác nhận xong popup đóng và danh
+    sách tải lại. Bấm ra ngoài popup không đóng; bấm ✕ hoặc "Hủy" ở bước xem trước thì hủy lần nhập
+    như tiêu chí 7.
+14. **Khi** cột Hình ảnh có link ngoài (vd ảnh KiotViet), **thì** khi xác nhận hệ thống chép ảnh về
+    kho ảnh của mình; link không tải được thì xem trước liệt kê dòng đó với lời báo "không tải được
+    ảnh", hàng vẫn nhập được (không có ảnh đó). Nhập lại file xuất từ hệ thống thì không chép lại ảnh
+    đã có (tiêu chí 3 vẫn 0 sửa).
 
 ---
 
@@ -204,6 +235,15 @@ vạch, tên và thuộc tính gõ không dấu; mở một hàng để xem đ�
 7. **Khi** gõ có dấu, **thì** hàng có đúng chữ có dấu đó xếp trước hàng chỉ khớp khi bỏ dấu: gõ "đá"
    thì `CHEN-MAI-BT-1T` Đá mài bê tông xếp trước `GACHONG-DALU` gạch ống da lu (gõ "da" thì cả hai cùng
    ra, khớp không dấu).
+8. **Khi** mở danh sách không gõ tìm, **thì** 18 hàng "Sắt hộp chữ nhật mạ kẽm Cường Phát" hiện
+   thành một dòng nhóm gập, ghi "18 hàng"; bấm vào thì 18 hàng xổ ra ngay dưới, bấm lại thì gập.
+9. **Khi** gõ "sat hop 20x40", **thì** vẫn ra đúng 7 hàng như tiêu chí 1, nằm dưới 4 dòng nhóm đang
+   mở: `SH-13X26-9`, `SH-DA-13X26-9`, `SH-HP-13X26-9` mỗi nhóm "khớp 2/18" kèm nút "Xem cả 18", và
+   `BIT-14X14` "khớp 1/17"; nhóm đứng ở vị trí của hàng khớp tốt nhất trong nhóm (FR-004).
+10. **Khi** gõ mã nhóm cùng loại `SH-13X26-9`, **thì** ra cả 18 hàng của nhóm đó dưới dòng nhóm mở sẵn.
+11. **Khi** bấm dòng `SH-2X4-12`, **thì** ngay dưới dòng mở phần chi tiết (đủ thông tin như tiêu chí 4)
+    có các tab Thông tin, Đơn vị quy đổi, Hàng cùng loại, Chế biến, Lịch sử thay đổi, không chuyển
+    trang; bấm lại dòng đó thì đóng. Nút "Mở trang riêng" mở `/products/{id}`.
 
 ---
 
@@ -234,6 +274,16 @@ chính nên việc này cần sau câu chuyện 1–3.
    nào, giá trị cũ, giá trị mới.
 8. **Khi** người không có quyền sửa danh mục gửi yêu cầu thêm, sửa, ngừng, xóa, nhập file, **thì**
    máy chủ từ chối, kể cả khi gửi thẳng không qua giao diện.
+9. **Khi** bấm "+ Thêm hàng" ở trang danh sách, hoặc "Sửa" ở phần chi tiết của một dòng, **thì** form
+   mở trong popup có thanh cuộn riêng; **khi** lưu mà có ô sai (vd trùng mã), **thì** popup không
+   đóng, lỗi hiện đỏ ngay dưới ô đó, các ô đã gõ giữ nguyên; lưu được thì popup đóng và dòng hàng trong
+   danh sách cập nhật.
+10. **Khi** tải lên ảnh JPEG, PNG hoặc WebP (tối đa 10 MB) cho `SH-2X4-12`, **thì** danh sách hiện ảnh
+    nhỏ, phần chi tiết hiện ảnh lớn; file khác loại hoặc lớn hơn thì báo lỗi ngay ô ảnh. Nhật ký ghi
+    thêm, bỏ ảnh. **Khi** người chưa đăng nhập mở thẳng địa chỉ ảnh, **thì** bị từ chối.
+11. **Khi** hàng chưa có ảnh, hoặc ảnh của hàng không tải được (vd tệp trong kho bị mất), **thì** ô ảnh
+    hiện hình giữ chỗ cùng kích thước với ảnh thật; dòng hàng không cao thấp hơn dòng có ảnh, bố cục
+    trang không lệch.
 
 ---
 
@@ -329,8 +379,8 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 **Hàng hóa (HH-01)**
 
 - **FR-001**: Mỗi hàng MUST có mã (duy nhất, không phân biệt hoa thường, lưu và hiển thị in hoa),
-  tên, nhóm, đơn vị cơ bản; MAY có mã vạch (duy nhất nếu có), thương hiệu, hình ảnh (một hoặc nhiều
-  đường dẫn), mô tả, trọng lượng.
+  tên, nhóm, đơn vị cơ bản; MAY có mã vạch (duy nhất nếu có), thương hiệu, hình ảnh (một hoặc nhiều,
+  giữ thứ tự, FR-038), mô tả, trọng lượng.
 - **FR-002**: Nhóm hàng MUST là cây nhiều cấp (ít nhất 3 cấp). Lọc theo một nhóm thì gồm nhóm con.
 - **FR-003**: Thương hiệu MUST là danh sách chọn, thêm mới được.
 - **FR-004**: Danh mục MUST tìm được theo mã, mã cũ, mã vạch, tên và giá trị thuộc tính, gõ có dấu
@@ -340,6 +390,10 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
   gõ vào, mỗi từ là trọn một chữ trong tên; (4) tên có đủ các từ, mỗi từ là trọn một chữ; (5) tên và
   thuộc tính có đủ các từ, mỗi từ là trọn một chữ; (6) còn lại (từ gõ vào nằm bên trong một chữ khác,
   vd "ton" trong "tông"). Ở mức 3, 4: từ gõ có dấu phải đúng dấu; từ gõ không dấu khớp cả chữ có dấu.
+  Gõ đúng mã nhóm cùng loại thì ra cả nhóm ở mức (1). Danh sách gom hàng theo nhóm cùng loại (quyết
+  định giao diện 14/12/2026): không tìm thì một dòng nhóm gập; có tìm thì nhóm đứng ở vị trí hàng khớp
+  tốt nhất của nhóm, dưới là các hàng khớp theo thứ tự trên. Số hàng ra là số hàng, không tính dòng
+  nhóm.
 
 **Đơn vị tính (HH-02)**
 
@@ -457,6 +511,17 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
   lọc, được ghi). Không ghi log vào cơ sở dữ liệu (nhật ký thay đổi và
   nhật ký đăng nhập vẫn ở cơ sở dữ liệu như cũ).
 
+**Ảnh hàng (HH-01)**
+
+- **FR-038**: Ảnh hàng MUST lưu trong kho ảnh của hệ thống, không chỉ lưu link ngoài. Mỗi ảnh lưu 2
+  cỡ JPEG (nhỏ khoảng 200 điểm ảnh cho danh sách; lớn tối đa 1200 điểm ảnh để xem), bỏ file gốc. Nhận
+  JPEG, PNG, WebP tối đa 10 MB. Ảnh từ link ngoài (KiotViet, Google Drive…) được chép về khi xác nhận
+  nhập file; ghi lại link gốc để biết nguồn. Ảnh trùng nội dung chỉ lưu một lần. Ảnh chỉ trả cho người
+  đã đăng nhập. File xuất ghi địa chỉ ảnh trong hệ thống; nhập lại địa chỉ đó thì nhận ra ảnh đã có.
+  Kho ảnh: Google Cloud Storage khi chạy thật (vài trăm MB, dưới 5.000 đ/tháng), thư mục trên máy khi
+  phát triển. Ô ảnh trên mọi trang MUST có kích thước đặt trước; không có ảnh hoặc ảnh lỗi thì hiện
+  hình giữ chỗ cùng kích thước (tiêu chí 4.11).
+
 **Thiết lập (constitution XIII)**
 
 - **FR-030**: Danh sách nhóm hàng, thương hiệu, đơn vị tính, tên thuộc tính là dữ liệu do người có
@@ -466,6 +531,8 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 
 - **Hàng**: mã, tên, nhóm, thương hiệu, đơn vị cơ bản, trọng lượng, mô tả, hình ảnh, trạng thái
   (đang kinh doanh / đã ngừng / đã xóa), cờ hàng đặt.
+- **Ảnh hàng**: thuộc một hàng, thứ tự, ảnh trong kho (2 cỡ, theo nội dung), link gốc nếu chép từ
+  ngoài, ai thêm, lúc nào.
 - **Đơn vị quy đổi**: thuộc một hàng; tên đơn vị (từ danh sách đơn vị), quy đổi "1 lớn = N nhỏ",
   mã vạch.
 - **Nhóm hàng**: cây nhiều cấp.
@@ -505,7 +572,8 @@ không đổi dữ liệu đã có.
   với cùng bảng sửa tay. Cái gì sửa được trên KiotViet (tên đơn vị, mã chưa chuẩn) nên sửa ngay trên
   KiotViet (việc của GĐ0).
 - Giá không có trong mẫu ở đặc tả này; đặc tả #3 thêm giá vào mẫu và công cụ.
-- Hình ảnh chỉ lưu đường dẫn như KiotViet (Google Drive), không tải ảnh về.
+- ~~Hình ảnh chỉ lưu đường dẫn như KiotViet (Google Drive), không tải ảnh về.~~ Thay bằng FR-038
+  (quyết định giao diện 14/12/2026): ảnh chép về kho ảnh của hệ thống.
 - Tìm theo tên gọi tắt của nhân viên ("tôn 4 dem 5" = tôn dày 0.45mm, "cát chấm 4") để đặc tả #4
   (BH-01).
 - Cột "Tên hàng trên hóa đơn điện tử", "Mẫu ghi chú", "Vị trí" trống trong file mẫu nên bỏ. Cột
