@@ -6,20 +6,28 @@
 <title>{{.Title}} · Thuận Tiến</title>
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
 </head>
 <body>
-<header>
-  <strong>Thuận Tiến</strong>
+<header class="top">
+  <a class="logo" href="/">Thuận Tiến</a>
   {{if .User}}
   <a href="/products">Hàng hóa</a>
   {{/* Chỉ link trang đã làm. T064 thêm "Nhóm, thương hiệu, đơn vị" (/lists/categories), T070 thêm "Hàng đã xóa". */}}
-  {{if .Can "edit_catalog"}}<a href="/catalog/import">Nhập file</a>{{end}}
-  {{if .Can "admin"}}<a href="/admin/login-log">Nhật ký đăng nhập</a>{{end}}
-  <form method="post" action="/logout"><span>{{.User.Username}}</span> <button type="submit">Đăng xuất</button></form>
+  {{if .Can "admin"}}<a class="hide-phone" href="/admin/login-log">Nhật ký đăng nhập</a>{{end}}
+  <form class="user" method="post" action="/logout"><span>{{.User.Username}}</span> <button class="link" type="submit">Đăng xuất</button></form>
   {{end}}
 </header>
 <main>
 {{template "content" .}}
 </main>
+{{/* Popup dùng chung (quyết định giao diện 14/12/2026): nút có hx-target="#popup-body" nạp mảnh vào đây,
+     app.js mở. Bấm ra ngoài không đóng; ✕, Hủy, Esc đóng. */}}
+<dialog id="popup" aria-modal="true">
+  <div class="dlg">
+    <button class="dlg-x" type="button" data-close aria-label="Đóng">✕</button>
+    <div id="popup-body"></div>
+  </div>
+</dialog>
 </body>
 </html>

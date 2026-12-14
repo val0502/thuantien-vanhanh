@@ -391,7 +391,7 @@ nhập file KiotViet có ảnh, xem ảnh và hình giữ chỗ.
 
 ### Khung giao diện
 
-- [ ] T098 Viết test internal/web (layout có `<dialog id="popup">`, nạp `/static/app.js`; menu không có
+- [x] T098 Viết test internal/web (layout có `<dialog id="popup">`, nạp `/static/app.js`; menu không có
   "Nhập file"; trang danh sách có nút Nhập file, Xuất Excel, + Thêm hàng theo quyền) rồi làm
   internal/web/templates/layout.html, product_list.html, static/style.css (bản A), static/app.js
   (mở, đóng popup, `catalog-changed`, cho htmx thay mảnh với mã 422, dòng mở, đổi tab, ảnh lỗi);

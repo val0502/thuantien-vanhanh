@@ -29,3 +29,40 @@ func TestMenu_KhongCoLinkChet(t *testing.T) {
 		}
 	}
 }
+
+// Khung bản A (quyết định giao diện 14/12/2026): layout có sẵn popup và app.js; "Nhập file" là nút trên
+// trang danh sách, không ở menu; nút ghi chỉ hiện cho người có quyền sửa danh mục. T064 thêm
+// `hx-get="/products/new"` vào danh sách nút của chủ.
+func TestKhungBanA(t *testing.T) {
+	_, owner, staff := newTestServer(t)
+	_, body := get(owner, "/products", nil)
+	for _, want := range []string{`<dialog id="popup"`, `src="/static/app.js"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("layout thiếu %s", want)
+		}
+	}
+	header := body[:strings.Index(body, "</header>")]
+	if strings.Contains(header, "/catalog/import") {
+		t.Errorf("menu còn Nhập file: %s", header)
+	}
+	main := body[strings.Index(body, "</header>"):]
+	// Nút "+ Thêm hàng" (/products/new) có từ T064; chưa có trang thì chưa hiện nút (không link chết).
+	for _, want := range []string{`hx-get="/catalog/import"`, `href="/catalog/export"`} {
+		if !strings.Contains(main, want) {
+			t.Errorf("chủ: trang danh sách thiếu nút %s", want)
+		}
+	}
+	_, body = get(staff, "/products", nil)
+	main = body[strings.Index(body, "</header>"):]
+	if !strings.Contains(main, `href="/catalog/export"`) {
+		t.Errorf("nhân viên: thiếu nút Xuất Excel")
+	}
+	for _, no := range []string{"/catalog/import", "/products/new"} {
+		if strings.Contains(main, no) {
+			t.Errorf("nhân viên không có quyền mà thấy nút %s", no)
+		}
+	}
+	if code, js := get(staff, "/static/app.js", nil); code != http.StatusOK || !strings.Contains(js, "catalog-changed") {
+		t.Errorf("app.js: %d", code)
+	}
+}

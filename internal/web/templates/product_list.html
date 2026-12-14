@@ -1,29 +1,27 @@
 {{define "content"}}
 {{with .Data}}
-<h1>Hàng hóa</h1>
-<form method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="input changed delay:200ms from:input[name=q], change from:select" hx-replace-url="true" hx-sync="this:replace">
-  <p>
-    <input class="search" type="search" name="q" value="{{.Q}}" placeholder="Mã, mã cũ, mã vạch, tên, thuộc tính (gõ không dấu được)" autofocus>
-  </p>
-  <p>
-    <select name="category">
-      <option value="">Mọi nhóm</option>
-      {{$cat := .Category}}{{range .Categories}}<option value="{{.ID}}"{{if eq .ID $cat}} selected{{end}}>{{.Name}}</option>{{end}}
-    </select>
-    <select name="brand">
-      <option value="">Mọi thương hiệu</option>
-      {{$brand := .Brand}}{{range .Brands}}<option value="{{.ID}}"{{if eq .ID $brand}} selected{{end}}>{{.Name}}</option>{{end}}
-    </select>
-    <select name="status">
-      {{$st := .Status}}
-      <option value="active"{{if or (eq $st "") (eq $st "active")}} selected{{end}}>Đang kinh doanh</option>
-      <option value="discontinued"{{if eq $st "discontinued"}} selected{{end}}>Đã ngừng</option>
-      <option value="made_to_order"{{if eq $st "made_to_order"}} selected{{end}}>Hàng đặt</option>
-      <option value="processed"{{if eq $st "processed"}} selected{{end}}>Hàng chế biến</option>
-      <option value="all"{{if eq $st "all"}} selected{{end}}>Tất cả</option>
-    </select>
-    <noscript><button type="submit">Tìm</button></noscript>
-  </p>
+<form class="bar" method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="input changed delay:200ms from:input[name=q], change from:select, catalog-changed from:body" hx-replace-url="true" hx-sync="this:replace">
+  <input class="search" type="search" name="q" value="{{.Q}}" placeholder="Tìm mã, tên, mã vạch… (gõ không dấu được)" aria-label="Tìm hàng" autofocus>
+  <select name="category" aria-label="Nhóm hàng">
+    <option value="">Mọi nhóm</option>
+    {{$cat := .Category}}{{range .Categories}}<option value="{{.ID}}"{{if eq .ID $cat}} selected{{end}}>{{.Name}}</option>{{end}}
+  </select>
+  <select name="brand" aria-label="Thương hiệu">
+    <option value="">Mọi thương hiệu</option>
+    {{$brand := .Brand}}{{range .Brands}}<option value="{{.ID}}"{{if eq .ID $brand}} selected{{end}}>{{.Name}}</option>{{end}}
+  </select>
+  <select name="status" aria-label="Trạng thái">
+    {{$st := .Status}}
+    <option value="active"{{if or (eq $st "") (eq $st "active")}} selected{{end}}>Đang kinh doanh</option>
+    <option value="discontinued"{{if eq $st "discontinued"}} selected{{end}}>Đã ngừng</option>
+    <option value="made_to_order"{{if eq $st "made_to_order"}} selected{{end}}>Hàng đặt</option>
+    <option value="processed"{{if eq $st "processed"}} selected{{end}}>Hàng chế biến</option>
+    <option value="all"{{if eq $st "all"}} selected{{end}}>Tất cả</option>
+  </select>
+  <noscript><button type="submit">Tìm</button></noscript>
+  <span class="grow"></span>
+  {{if $.Can "edit_catalog"}}<a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false">Nhập file</a>{{end}}
+  <a class="btn hide-phone" href="/catalog/export">Xuất Excel</a>
 </form>
 <div id="rows">{{template "rows" $}}</div>
 {{end}}
