@@ -13,7 +13,8 @@
   <a class="logo" href="/">Thuận Tiến</a>
   {{if .User}}
   <a href="/products">Hàng hóa</a>
-  {{/* Chỉ link trang đã làm. T064 thêm "Nhóm, thương hiệu, đơn vị" (/lists/categories), T070 thêm "Hàng đã xóa". */}}
+  <a class="hide-phone" href="/lists/categories">Nhóm, thương hiệu, đơn vị</a>
+  {{/* Chỉ link trang đã làm. T070 thêm "Hàng đã xóa". */}}
   {{if .Can "admin"}}<a class="hide-phone" href="/admin/login-log">Nhật ký đăng nhập</a>{{end}}
   <form class="user" method="post" action="/logout"><span>{{.User.Username}}</span> <button class="link" type="submit">Đăng xuất</button></form>
   {{end}}

@@ -76,3 +76,32 @@ func UpdateFamily(ctx context.Context, c db.Conn, op Op, familyID int64, in Fami
 	}
 	return nil
 }
+
+// Family là một nhóm cùng loại và các hàng (chưa xóa) trong nhóm, sắp theo mã.
+type Family struct {
+	ID           int64
+	Code         string
+	Name         string
+	CategoryPath string
+	Brand        string
+	Members      []*Product
+}
+
+// GetFamily đọc nhóm cùng loại id.
+func GetFamily(ctx context.Context, c db.Conn, id int64) (*Family, error) {
+	f := &Family{ID: id}
+	var cat int64
+	err := c.QueryRow(ctx, `SELECT f.code, f.name, f.category_id, COALESCE(b.name, '') FROM product_families f
+		LEFT JOIN brands b ON b.id = f.brand_id WHERE f.id = $1`, id).Scan(&f.Code, &f.Name, &cat, &f.Brand)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if f.CategoryPath, err = CategoryPath(ctx, c, cat); err != nil {
+		return nil, err
+	}
+	f.Members, err = loadProducts(ctx, c, `p.family_id = $1 AND p.deleted_at IS NULL`, id)
+	return f, err
+}

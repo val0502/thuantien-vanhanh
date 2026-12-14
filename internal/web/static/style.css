@@ -127,3 +127,33 @@ tr.group.open td:first-child::before { content: "▾ "; }
 .dlg-form { display: flex; flex-direction: column; min-height: 0; max-height: inherit; }
 .dlg-body h2 { font-size: 1rem; margin: 1rem 0 .4rem; }
 .dlg-body table { font-size: .9rem; }
+
+/* Form thêm, sửa hàng; nhóm cùng loại (câu chuyện 4) */
+#pform, #famform { display: block; }
+.fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .7rem 1rem; margin-bottom: .8rem; }
+.fgrid .wide { grid-column: 1 / -1; }
+.frow { display: flex; flex-direction: column; gap: .25rem; }
+.frow > label { font-size: .85rem; color: #556; }
+.frow input:not([type=checkbox]), .frow textarea { width: 100%; box-sizing: border-box; }
+.frow input[readonly] { background: #f3f5f8; color: #445; }
+.field-error > em, fieldset.field-error > em { display: block; color: #c62828; font-style: normal; font-size: .82rem; }
+fieldset { border: 1px solid #e3e6ec; border-radius: 8px; padding: .5rem .8rem .7rem; margin: 0 0 .8rem; }
+fieldset.field-error { border-color: #c62828; }
+legend { font-size: .9rem; color: #445; padding: 0 .3rem; }
+.ftable { width: 100%; }
+.ftable th { font-size: .8rem; font-weight: 500; color: #667; text-align: left; padding: .2rem .3rem; }
+.ftable td { padding: .2rem .3rem; }
+.ftable input, .ftable select { width: 100%; box-sizing: border-box; }
+.img-section { margin-bottom: .8rem; }
+.img-list { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .4rem; }
+.img-item { display: inline-flex; flex-direction: column; align-items: center; gap: .2rem; }
+.img-section label.btn { cursor: pointer; }
+.detail-actions { display: flex; gap: .5rem; justify-content: flex-end; margin-top: .8rem; }
+.page-form { max-width: 820px; margin: 1rem auto; background: #fff; border: 1px solid #e3e6ec; border-radius: 10px; }
+
+/* Danh sách chung (FR-030) */
+.lists nav.tabs a { padding: .5rem 0; color: #555; text-decoration: none; white-space: nowrap; }
+.lists nav.tabs a.on { color: #1f5fbf; border-bottom: 2px solid #1f5fbf; font-weight: 600; }
+.lists form { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0; }
+.lists .list-add { margin-bottom: .8rem; }
+.lists .list-add em, .lists .list-rename em { flex-basis: 100%; }

@@ -371,3 +371,55 @@ func resignAttribute(ctx context.Context, c db.Conn, attrID int64) error {
 	}
 	return nil
 }
+
+// ListItem là một dòng của danh sách chung. Nhóm hàng: Label là đường dẫn đầy đủ, Depth là cấp (0 =
+// gốc); danh sách khác: Label = Name.
+type ListItem struct {
+	ID       int64
+	Name     string
+	Label    string
+	Depth    int
+	ParentID *int64
+}
+
+// ListItems đọc mọi dòng của danh sách kind, sắp theo chữ hiển thị.
+func ListItems(ctx context.Context, c db.Conn, kind ListKind) ([]ListItem, error) {
+	t, ok := listTables[kind]
+	if !ok {
+		return nil, fmt.Errorf("không có danh sách %q", kind)
+	}
+	q := `SELECT id, name, NULL::bigint FROM ` + t.table
+	if kind == ListCategories {
+		q = `SELECT id, name, parent_id FROM categories`
+	}
+	rows, err := c.Query(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	var out []ListItem
+	for rows.Next() {
+		var it ListItem
+		if err := rows.Scan(&it.ID, &it.Name, &it.ParentID); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		it.Label = it.Name
+		out = append(out, it)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if kind == ListCategories {
+		paths, err := categoryPaths(ctx, c)
+		if err != nil {
+			return nil, err
+		}
+		for i := range out {
+			out[i].Label = paths[out[i].ID]
+			out[i].Depth = strings.Count(out[i].Label, ">>")
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i].Label) < strings.ToLower(out[j].Label) })
+	return out, nil
+}

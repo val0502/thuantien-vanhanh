@@ -1,0 +1,122 @@
+{{define "content"}}<div class="page-form">{{template "body" .}}</div>{{end}}
+
+{{/* Form thêm, sửa hàng (câu chuyện 4). .Data.Popup: vẽ trong popup (tiêu chí 4.9), lưu lỗi thì máy chủ trả lại
+     mảnh này (422) với lỗi ngay dưới ô sai, chữ đã gõ giữ nguyên. Ô ảnh (tiêu chí 4.10) là mảnh riêng
+     "images", tải lên, bỏ ảnh không đụng tới chữ đang gõ trong form. */}}
+{{define "body"}}{{with .Data}}{{$f := .}}{{$e := .Errors}}
+<div class="dlg-form">
+<div class="dlg-head">{{.Title}}</div>
+<div class="dlg-body">
+{{if $e}}<p class="error">Chưa lưu: sửa các ô báo đỏ bên dưới.</p>{{end}}
+
+<div class="frow"><label>Hình ảnh</label>
+{{if .ID}}{{template "imgsec" .Images}}{{else}}<p class="note">Lưu hàng xong thì thêm ảnh ở nút Sửa.</p>{{end}}
+</div>
+
+<form id="pform" method="post" action="{{.Action}}"{{if .Popup}} hx-post="{{.Action}}" hx-target="#popup-body"{{end}}>
+{{if .FamilyID}}<input type="hidden" name="family_id" value="{{.FamilyID}}">{{end}}
+<div class="fgrid">
+  <div class="frow{{if index $e "code"}} field-error{{end}}"><label for="f-code">Mã hàng *</label>
+    {{if .ID}}<input id="f-code" name="code" value="{{.Code}}" readonly>{{else}}<input id="f-code" name="code" value="{{.Code}}" required autocomplete="off">{{end}}
+    {{with index $e "code"}}<em>{{.}}</em>{{end}}</div>
+
+  <div class="frow wide{{if index $e "name"}} field-error{{end}}"><label for="f-name">Tên hàng *</label>
+    <input id="f-name" name="name" value="{{.Name}}"{{if .FamilyID}} readonly{{else}} required{{end}}>
+    {{with index $e "name"}}<em>{{.}}</em>{{end}}</div>
+
+  <div class="frow wide{{if index $e "category"}} field-error{{end}}"><label for="f-cat">Nhóm hàng *</label>
+    <input id="f-cat" name="category" value="{{.Category}}" list="dl-cat" placeholder="SẮT THÉP>>SẮT HỘP"{{if .FamilyID}} readonly{{else}} required{{end}}>
+    {{with index $e "category"}}<em>{{.}}</em>{{end}}</div>
+
+  <div class="frow{{if index $e "brand"}} field-error{{end}}"><label for="f-brand">Thương hiệu</label>
+    <input id="f-brand" name="brand" value="{{.Brand}}" list="dl-brand"{{if .FamilyID}} readonly{{end}}>
+    {{with index $e "brand"}}<em>{{.}}</em>{{end}}</div>
+
+  {{if .FamilyID}}<p class="note wide">Tên, nhóm, thương hiệu chung của nhóm cùng loại {{.Family}}:
+    <a href="/families/{{.FamilyID}}" hx-get="/families/{{.FamilyID}}" hx-target="#popup-body">sửa ở nhóm cùng loại</a>.</p>{{end}}
+
+  <div class="frow{{if index $e "base_unit"}} field-error{{end}}"><label for="f-unit">Đơn vị cơ bản *</label>
+    <input id="f-unit" name="base_unit" value="{{.BaseUnit}}" list="dl-unit" required>
+    {{with index $e "base_unit"}}<em>{{.}}</em>{{end}}</div>
+
+  <div class="frow{{if index $e "barcode"}} field-error{{end}}"><label for="f-bc">Mã vạch</label>
+    <input id="f-bc" name="barcode" value="{{.Barcode}}" autocomplete="off">
+    {{with index $e "barcode"}}<em>{{.}}</em>{{end}}</div>
+
+  <div class="frow{{if index $e "weight_kg"}} field-error{{end}}"><label for="f-w">Trọng lượng (kg / đơn vị cơ bản)</label>
+    <input id="f-w" name="weight_kg" value="{{.Weight}}" inputmode="decimal" placeholder="vd 5.94">
+    {{with index $e "weight_kg"}}<em>{{.}}</em>{{end}}</div>
+
+  <div class="frow{{if index $e "family"}} field-error{{end}}"><label for="f-fam">Mã nhóm cùng loại</label>
+    <input id="f-fam" name="family" value="{{.Family}}"{{if .FamilyID}} readonly{{end}} autocomplete="off">
+    {{with index $e "family"}}<em>{{.}}</em>{{end}}</div>
+
+  <div class="frow"><label><input type="checkbox" name="made_to_order" value="1"{{if .MTO}} checked{{end}}> Hàng đặt (không giữ tồn)</label></div>
+
+  {{if .OldCodes}}<div class="frow"><label>Mã cũ</label><span>{{join .OldCodes ", "}}</span></div>{{end}}
+</div>
+
+<fieldset class="{{if index $e "attributes"}}field-error{{end}}"><legend>Thuộc tính</legend>
+  <table class="ftable"><thead><tr><th>Tên thuộc tính</th><th>Giá trị</th></tr></thead>
+  {{range .Attrs}}<tr><td><input name="attr_name" value="{{.Name}}" list="dl-attr" aria-label="Tên thuộc tính"></td><td><input name="attr_value" value="{{.Value}}" aria-label="Giá trị"></td></tr>
+  {{end}}</table>
+  {{with index $e "attributes"}}<em>{{.}}</em>{{end}}
+</fieldset>
+
+<fieldset class="{{if index $e "units"}}field-error{{end}}"><legend>Đơn vị quy đổi</legend>
+  <table class="ftable"><thead><tr><th>Đơn vị</th><th>Cách ghi</th><th>N</th><th>Mã vạch</th><th>Mã cũ</th></tr></thead>
+  {{range .Units}}<tr>
+    <td><input name="unit_name" value="{{.Name}}" list="dl-unit" aria-label="Đơn vị"></td>
+    <td><select name="unit_side" aria-label="Cách ghi">
+      <option value="base"{{if eq .Side "base"}} selected{{end}}>1 [đơn vị cơ bản] = N [đơn vị này]</option>
+      <option value="unit"{{if eq .Side "unit"}} selected{{end}}>1 [đơn vị này] = N [đơn vị cơ bản]</option>
+    </select></td>
+    <td><input name="unit_factor" value="{{.Factor}}" inputmode="decimal" size="6" aria-label="N"></td>
+    <td><input name="unit_barcode" value="{{.Barcode}}" aria-label="Mã vạch đơn vị"></td>
+    <td class="note">{{.OldCodes}}</td>
+  </tr>{{end}}</table>
+  {{with index $e "units"}}<em>{{.}}</em>{{end}}
+  <p class="note">Ví dụ sắt ống (cơ bản là cây): đơn vị "mét", 1 cây = 6 mét. Gạch (cơ bản là m2): đơn vị "viên", 1 viên = 0.18 m2.</p>
+</fieldset>
+
+<fieldset class="{{if index $e "material"}}field-error{{end}}"><legend>Chế biến (để trống nếu không phải hàng chế biến)</legend>
+  <div class="fgrid">
+    <div class="frow"><label for="f-mat">Mã nguyên liệu</label><input id="f-mat" name="material" value="{{.Material}}" autocomplete="off"></div>
+    <div class="frow"><label for="f-mq">Cần bao nhiêu nguyên liệu cho 1 đơn vị cơ bản</label><input id="f-mq" name="material_qty" value="{{.MatQty}}" inputmode="decimal"></div>
+  </div>
+  {{with index $e "material"}}<em>{{.}}</em>{{end}}
+</fieldset>
+
+<div class="frow"><label for="f-desc">Mô tả</label><textarea id="f-desc" name="description" rows="2">{{.Desc}}</textarea></div>
+
+<datalist id="dl-cat">{{range .Opts.Categories}}<option value="{{.}}">{{end}}</datalist>
+<datalist id="dl-brand">{{range .Opts.Brands}}<option value="{{.}}">{{end}}</datalist>
+<datalist id="dl-unit">{{range .Opts.Units}}<option value="{{.}}">{{end}}</datalist>
+<datalist id="dl-attr">{{range .Opts.Attributes}}<option value="{{.}}">{{end}}</datalist>
+</form>
+</div>
+<div class="dlg-foot">
+  {{if .Popup}}<span class="busy">Đang lưu…</span><button type="button" data-close>Hủy</button>{{else}}<a class="btn" href="/products">Hủy</a>{{end}}
+  <button class="primary" type="submit" form="pform">Lưu</button>
+</div>
+</div>
+{{end}}{{end}}
+
+{{/* Ô ảnh vẽ riêng (sau tải lên, bỏ ảnh): .Data là imageSection. */}}
+{{define "images"}}{{template "imgsec" .Data}}{{end}}
+
+{{define "imgsec"}}{{with .}}{{$id := .ProductID}}
+<div id="img-section" class="img-section{{if .Error}} field-error{{end}}">
+  <div class="img-list">
+  {{range .Images}}<span class="img-item"><span class="img-box big"><img src="/images/{{.Key}}/s.jpg" alt="" loading="lazy"></span>
+    <button type="button" class="link" hx-post="/products/{{$id}}/images/{{.Key}}/delete" hx-target="#img-section" hx-swap="outerHTML">Bỏ ảnh</button></span>
+  {{else}}<span class="img-box big"></span>{{end}}
+  </div>
+  <form method="post" action="/products/{{$id}}/images" enctype="multipart/form-data" hx-post="/products/{{$id}}/images" hx-encoding="multipart/form-data" hx-target="#img-section" hx-swap="outerHTML" hx-trigger="change">
+    <label class="btn">Thêm ảnh từ máy <input type="file" name="image" accept="image/jpeg,image/png,image/webp" hidden></label>
+    <span class="note">JPEG, PNG, WebP, tối đa 10 MB.</span> <span class="busy">Đang tải ảnh…</span>
+    <noscript><button type="submit">Tải lên</button></noscript>
+  </form>
+  {{with .Error}}<em>{{.}}</em>{{end}}
+</div>
+{{end}}{{end}}

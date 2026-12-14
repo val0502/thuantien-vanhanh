@@ -1,5 +1,6 @@
 {{/* Phần chi tiết mở ngay dưới dòng hàng (tiêu chí 3.11). Tab đổi bằng app.js, không gọi lại máy chủ.
-     T070 thêm tab "Lịch sử thay đổi" (nạp /products/{id}/history). */}}
+     T070 thêm tab "Lịch sử thay đổi" (nạp /products/{id}/history). Nút mở popup ghi hx-replace-url="false":
+     dòng chi tiết nằm trong form danh sách (hx-replace-url="true" kế thừa xuống). */}}
 {{define "detail"}}{{with .Data}}{{$d := .}}{{with .Product}}
 <tr class="detail"><td colspan="5">
 <div class="detail">
@@ -50,6 +51,7 @@
       <thead><tr><th>Mã hàng</th><th>Thuộc tính</th></tr></thead>
       {{range $d.Family}}<tr><td>{{if eq .ID $d.Product.ID}}<strong class="code">{{.Code}}</strong>{{else}}<a class="code" href="/products?q={{.Code}}&status=all">{{.Code}}</a>{{end}}{{if eq .Status "discontinued"}} <span class="tag tag-off">đã ngừng</span>{{end}}</td><td>{{.Attrs}}</td></tr>{{end}}
     </table>
+    {{if .FamilyID}}<p><a href="/families/{{.FamilyID}}" hx-get="/families/{{.FamilyID}}" hx-target="#popup-body" hx-replace-url="false" hx-push-url="false">Mở nhóm cùng loại {{.FamilyCode}}</a></p>{{end}}
     {{else}}<p class="note">Không thuộc nhóm hàng cùng loại nào.</p>{{end}}
   </div>
 
@@ -60,7 +62,9 @@
     {{if not (or .Recipe $d.UsedBy)}}<p class="note">Không phải hàng chế biến, không là nguyên liệu của hàng nào.</p>{{end}}
   </div>
 
-  {{/* Phase 6 (T064): nút "Sửa" mở popup, chỉ người có quyền sửa danh mục. */}}
+  {{if and ($.Can "edit_catalog") (not .DeletedAt)}}<div class="detail-actions">
+    <button type="button" class="primary" hx-get="/products/{{.ID}}/edit" hx-target="#popup-body" hx-replace-url="false" hx-push-url="false">Sửa</button>
+  </div>{{end}}
 </div>
 </td></tr>
 {{end}}{{end}}{{end}}

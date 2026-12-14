@@ -1,0 +1,32 @@
+{{define "content"}}{{template "list" .}}{{end}}
+
+{{/* Danh sách chung (FR-030): nhóm hàng, thương hiệu, đơn vị, thuộc tính. Ai cũng xem; người có quyền sửa
+     danh mục thêm, đổi tên (gửi bằng htmx, máy chủ trả lại cả mục này; tên trùng thì 422, lỗi ở dòng đó). */}}
+{{define "list"}}{{$can := $.Can "edit_catalog"}}{{with .Data}}{{$d := .}}
+<section id="lists" class="lists pad" data-swap-errors>
+<h1>Nhóm, thương hiệu, đơn vị</h1>
+<nav class="tabs">{{range .Kinds}}<a href="/lists/{{.Kind}}"{{if eq .Kind $d.Kind}} class="on"{{end}}>{{.Label}}</a>{{end}}</nav>
+
+{{if $can}}
+<form class="list-add{{if and $d.Error (eq $d.ErrID 0)}} field-error{{end}}" method="post" action="/lists/{{.Kind}}" hx-post="/lists/{{.Kind}}" hx-target="#lists" hx-swap="outerHTML">
+  {{if .IsCategories}}<select name="parent" aria-label="Nhóm cha"><option value="">(nhóm gốc)</option>
+    {{range .Items}}<option value="{{.ID}}"{{if eq .ID $d.Parent}} selected{{end}}>{{.Label}}</option>{{end}}
+  </select>{{end}}
+  <input name="name" value="{{if eq $d.ErrID 0}}{{$d.Typed}}{{end}}" placeholder="Tên mới" aria-label="Tên mới" required>
+  <button class="primary" type="submit">Thêm</button>
+  {{if and $d.Error (eq $d.ErrID 0)}}<em>{{$d.Error}}</em>{{end}}
+</form>
+{{end}}
+
+<table>
+<thead><tr><th>{{if .IsCategories}}Nhóm (đường dẫn){{else}}Tên{{end}}</th>{{if $can}}<th>Đổi tên</th>{{end}}</tr></thead>
+{{range .Items}}{{$err := and $d.Error (eq $d.ErrID .ID)}}<tr>
+  <td>{{.Label}}</td>
+  {{if $can}}<td><form class="list-rename{{if $err}} field-error{{end}}" method="post" action="/lists/{{$d.Kind}}/{{.ID}}" hx-post="/lists/{{$d.Kind}}/{{.ID}}" hx-target="#lists" hx-swap="outerHTML">
+    <input name="name" value="{{if $err}}{{$d.Typed}}{{else}}{{.Name}}{{end}}" aria-label="Tên mới của {{.Label}}">
+    <button type="submit">Lưu</button>{{if $err}} <em>{{$d.Error}}</em>{{end}}
+  </form></td>{{end}}
+</tr>{{end}}
+</table>
+</section>
+{{end}}{{end}}

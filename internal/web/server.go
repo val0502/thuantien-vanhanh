@@ -72,6 +72,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.mux.HandleFunc("POST /logout", s.logout)
 	s.route("GET /{$}", auth.PermView, s.home)
 	s.catalogRoutes()
+	s.editRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)

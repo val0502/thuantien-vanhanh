@@ -31,8 +31,8 @@ func TestMenu_KhongCoLinkChet(t *testing.T) {
 }
 
 // Khung bản A (quyết định giao diện 14/12/2026): layout có sẵn popup và app.js; "Nhập file" là nút trên
-// trang danh sách, không ở menu; nút ghi chỉ hiện cho người có quyền sửa danh mục. T064 thêm
-// `hx-get="/products/new"` vào danh sách nút của chủ.
+// trang danh sách, không ở menu; nút ghi chỉ hiện cho người có quyền sửa danh mục. Nút "+ Thêm hàng"
+// mở popup (T064); menu có "Nhóm, thương hiệu, đơn vị".
 func TestKhungBanA(t *testing.T) {
 	_, owner, staff := newTestServer(t)
 	_, body := get(owner, "/products", nil)
@@ -46,8 +46,10 @@ func TestKhungBanA(t *testing.T) {
 		t.Errorf("menu còn Nhập file: %s", header)
 	}
 	main := body[strings.Index(body, "</header>"):]
-	// Nút "+ Thêm hàng" (/products/new) có từ T064; chưa có trang thì chưa hiện nút (không link chết).
-	for _, want := range []string{`hx-get="/catalog/import"`, `href="/catalog/export"`} {
+	if !strings.Contains(header, `href="/lists/categories"`) {
+		t.Errorf("menu thiếu Nhóm, thương hiệu, đơn vị: %s", header)
+	}
+	for _, want := range []string{`hx-get="/catalog/import"`, `href="/catalog/export"`, `hx-get="/products/new"`} {
 		if !strings.Contains(main, want) {
 			t.Errorf("chủ: trang danh sách thiếu nút %s", want)
 		}

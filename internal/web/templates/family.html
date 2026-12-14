@@ -1,0 +1,41 @@
+{{define "content"}}<div class="page-form">{{template "body" .}}</div>{{end}}
+
+{{/* Nhóm cùng loại (FR-009): các hàng trong nhóm; người có quyền sửa danh mục sửa tên, nhóm, thương hiệu
+     chung, đổi cho mọi hàng; thêm hàng vào nhóm. */}}
+{{define "body"}}{{$can := $.Can "edit_catalog"}}{{with .Data}}{{$e := .Errors}}{{$fam := .Family}}
+<div class="dlg-form">
+<div class="dlg-head">Nhóm cùng loại {{.Family.Code}}</div>
+<div class="dlg-body">
+{{if $can}}
+<form id="famform" method="post" action="/families/{{.Family.ID}}"{{if .Popup}} hx-post="/families/{{.Family.ID}}" hx-target="#popup-body"{{end}}>
+<div class="fgrid">
+  <div class="frow wide{{if index $e "name"}} field-error{{end}}"><label for="g-name">Tên hàng chung *</label>
+    <input id="g-name" name="name" value="{{.Name}}">{{with index $e "name"}}<em>{{.}}</em>{{end}}</div>
+  <div class="frow wide{{if index $e "category"}} field-error{{end}}"><label for="g-cat">Nhóm hàng *</label>
+    <input id="g-cat" name="category" value="{{.Category}}" list="dl-gcat">{{with index $e "category"}}<em>{{.}}</em>{{end}}</div>
+  <div class="frow{{if index $e "brand"}} field-error{{end}}"><label for="g-brand">Thương hiệu</label>
+    <input id="g-brand" name="brand" value="{{.Brand}}" list="dl-gbrand">{{with index $e "brand"}}<em>{{.}}</em>{{end}}</div>
+</div>
+<p class="note">Lưu thì đổi tên, nhóm, thương hiệu cho cả {{len .Family.Members}} hàng trong nhóm.</p>
+<datalist id="dl-gcat">{{range .Opts.Categories}}<option value="{{.}}">{{end}}</datalist>
+<datalist id="dl-gbrand">{{range .Opts.Brands}}<option value="{{.}}">{{end}}</datalist>
+</form>
+{{else}}
+<p><strong>{{.Family.Name}}</strong></p>
+<p>Nhóm: {{.Family.CategoryPath}}{{if .Family.Brand}} · Thương hiệu: {{.Family.Brand}}{{end}}</p>
+{{end}}
+
+<h2>Hàng trong nhóm ({{len .Family.Members}})</h2>
+<table>
+<thead><tr><th>Mã hàng</th><th>Thuộc tính</th></tr></thead>
+{{range .Family.Members}}<tr><td><a class="code" href="/products?q={{.Code}}&status=all">{{.Code}}</a>{{if eq .Status "discontinued"}} <span class="tag tag-off">đã ngừng</span>{{end}}</td>
+<td>{{range $i, $a := .Attributes}}{{if $i}} · {{end}}{{$a.Value}}{{end}}</td></tr>{{end}}
+</table>
+</div>
+<div class="dlg-foot">
+  {{if $can}}<a class="btn" href="/products/new?family={{$fam.ID}}"{{if .Popup}} hx-get="/products/new?family={{$fam.ID}}" hx-target="#popup-body"{{end}}>+ Thêm hàng vào nhóm</a>{{end}}
+  {{if .Popup}}<span class="busy">Đang lưu…</span><button type="button" data-close>Đóng</button>{{end}}
+  {{if $can}}<button class="primary" type="submit" form="famform">Lưu</button>{{end}}
+</div>
+</div>
+{{end}}{{end}}

@@ -496,7 +496,9 @@ chủ.
   nhân viên gửi thẳng mọi địa chỉ ghi trong contracts/man-hinh.md (thêm, sửa, ngừng, kinh doanh lại,
   đổi mã, xóa, khôi phục, nhập, xác nhận nhập, sửa nhóm cùng loại, sửa danh sách) → `403`, dữ liệu
   không đổi, nhật ký không có dòng mới. Địa chỉ của câu chuyện 5 chưa có thì test đỏ tới T069
-- [ ] T059 [P] [US4] Viết test internal/web/products_edit_test.go: form thêm (cả `?family={id}` điền
+  (14/12/2026: phần câu chuyện 4 và nhập file đã xanh; địa chỉ câu chuyện 5 thêm vào test khi làm T069,
+  đánh dấu xong T058 lúc đó)
+- [x] T059 [P] [US4] Viết test internal/web/products_edit_test.go: form thêm (cả `?family={id}` điền
   sẵn), sửa, sửa nhóm cùng loại, `/lists/{kind}` thêm và đổi tên; lỗi hiện trên form bằng tiếng Việt.
   Thêm (sửa 14/12/2026) tiêu chí 4.9: kèm `HX-Request` thì form là mảnh popup, lỗi trả `422` với lỗi
   dưới đúng ô và giữ chữ đã gõ, thành công trả `HX-Trigger: catalog-changed`; tiêu chí 4.10: tải ảnh
@@ -520,7 +522,7 @@ chủ.
   còn lại của T057
 - [x] T063 [US4] Thêm đổi tên vào internal/catalog/lists.go (tên trùng không phân biệt hoa thường bị
   từ chối; đơn vị viết thường; nhật ký) kèm test trong internal/catalog/lists_test.go viết trước
-- [ ] T064 [US4] Làm internal/web/products_edit.go, internal/web/families.go, internal/web/lists.go và
+- [x] T064 [US4] Làm internal/web/products_edit.go, internal/web/families.go, internal/web/lists.go và
   templates product_form.html (dùng cho cả popup và trang đủ, có ô ảnh), family.html, lists.html; mọi
   handler ghi gọi `requirePerm` trước khi đọc form; nút "Sửa" trong dòng mở chi tiết mở popup (chỉ
   người có quyền sửa danh mục thấy, tiêu chí 3.11 sửa 14/12/2026); cho xanh T059 và phần câu chuyện 4

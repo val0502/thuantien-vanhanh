@@ -31,12 +31,79 @@ func UpdateProduct(ctx context.Context, c db.Conn, op Op, id int64, in ProductIn
 	}
 	in.Active = p.Status == StatusActive
 	in.Images = append([]ImageRef(nil), p.Images...)
+	// Mã cũ không bỏ được ở đây (FR-018): form không gửi thì giữ mã cũ đang có.
+	in.OldCodes = mergeCodes(p.OldCodes, in.OldCodes)
+	for i := range in.Units {
+		for _, u := range p.Units {
+			if u.Unit == in.Units[i].Unit {
+				in.Units[i].OldCodes = mergeCodes(u.OldCodes, in.Units[i].OldCodes)
+			}
+		}
+	}
 	fe, err := validate(ctx, c, &in, p)
 	if err != nil {
 		return err
 	}
 	if len(fe) > 0 {
 		return fe
+	}
+	_, err = SaveProduct(ctx, c, op, in, p)
+	return err
+}
+
+func mergeCodes(have, more []string) []string {
+	out := append([]string(nil), have...)
+	seen := map[string]bool{}
+	for _, c := range have {
+		seen[c] = true
+	}
+	for _, c := range more {
+		if !seen[c] {
+			seen[c] = true
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// AddImage thêm ảnh (đã cất vào kho) vào cuối danh sách ảnh của hàng id; ảnh đã có thì thôi. Nhật ký
+// ghi trường ảnh (tiêu chí 4.10).
+func AddImage(ctx context.Context, c db.Conn, op Op, id int64, im ImageRef) error {
+	return editImages(ctx, c, op, id, func(imgs []ImageRef) []ImageRef {
+		for _, x := range imgs {
+			if x.Key == im.Key {
+				return imgs
+			}
+		}
+		return append(imgs, im)
+	})
+}
+
+// RemoveImage bỏ ảnh key khỏi hàng id (tệp vẫn ở kho: ảnh có thể đang dùng ở hàng khác).
+func RemoveImage(ctx context.Context, c db.Conn, op Op, id int64, key string) error {
+	return editImages(ctx, c, op, id, func(imgs []ImageRef) []ImageRef {
+		var out []ImageRef
+		for _, x := range imgs {
+			if x.Key != key {
+				out = append(out, x)
+			}
+		}
+		return out
+	})
+}
+
+func editImages(ctx context.Context, c db.Conn, op Op, id int64, fn func([]ImageRef) []ImageRef) error {
+	p, err := GetProduct(ctx, c, id)
+	if err != nil {
+		return err
+	}
+	if p.DeletedAt != nil {
+		return ErrDeleted
+	}
+	in := p.Input()
+	in.Images = fn(in.Images)
+	if ImagesText(in.Images) == ImagesText(p.Images) {
+		return nil
 	}
 	_, err = SaveProduct(ctx, c, op, in, p)
 	return err

@@ -2,14 +2,15 @@
 {{with .Data}}{{$d := .}}
 {{/* Thanh lọc dọc bên trái (sửa 14/12/2026, tiêu chí 3.12–3.14): một form bọc cả thanh lọc và ô tìm;
      đổi lựa chọn (change) hoặc gõ tìm là lọc ngay, không có nút áp dụng. */}}
-<form class="catalog" method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="change, input changed delay:200ms from:input[name=q], catalog-changed from:body" hx-replace-url="true" hx-sync="this:replace">
+<form class="catalog" method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="change, input changed delay:200ms from:input[name=q], catalog-changed from:body, images-changed from:body" hx-replace-url="true" hx-sync="this:replace">
 {{template "filters" $}}
 
 <section class="list-pane">
   <div class="bar">
     <button type="button" class="filters-toggle" data-toggle-filters aria-controls="filters">Bộ lọc</button>
     <input class="search" type="search" name="q" value="{{.Q}}" placeholder="Tìm mã, tên, mã vạch… (gõ không dấu được)" aria-label="Tìm hàng" autofocus>
-    {{if $.Can "edit_catalog"}}<a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false">Nhập file</a>{{end}}
+    {{if $.Can "edit_catalog"}}<a class="btn primary" href="/products/new" hx-get="/products/new" hx-target="#popup-body" hx-push-url="false" hx-replace-url="false">+ Thêm hàng</a>
+    <a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false" hx-replace-url="false">Nhập file</a>{{end}}
     <a class="btn hide-phone" href="/catalog/export">Xuất Excel</a>
   </div>
   <div id="rows">{{template "rows" $}}</div>

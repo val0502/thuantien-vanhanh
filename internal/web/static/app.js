@@ -8,7 +8,7 @@
   document.addEventListener("htmx:beforeSwap", function (e) {
     var st = e.detail.xhr && e.detail.xhr.status;
     var t = e.detail.target;
-    if ((st === 400 || st === 409 || st === 422) && t && t.id === "popup-body") {
+    if ((st === 400 || st === 409 || st === 422) && t && t.closest && (t.closest("#popup-body") || t.closest("[data-swap-errors]"))) {
       e.detail.shouldSwap = true;
       e.detail.isError = false;
     }
