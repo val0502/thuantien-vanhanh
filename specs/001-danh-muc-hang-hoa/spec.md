@@ -390,7 +390,8 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
   gõ vào, mỗi từ là trọn một chữ trong tên; (4) tên có đủ các từ, mỗi từ là trọn một chữ; (5) tên và
   thuộc tính có đủ các từ, mỗi từ là trọn một chữ; (6) còn lại (từ gõ vào nằm bên trong một chữ khác,
   vd "ton" trong "tông"). Ở mức 3, 4: từ gõ có dấu phải đúng dấu; từ gõ không dấu khớp cả chữ có dấu.
-  Gõ đúng mã nhóm cùng loại thì ra cả nhóm ở mức (1). Danh sách gom hàng theo nhóm cùng loại (quyết
+  Gõ đúng mã nhóm cùng loại thì ra cả nhóm, ngay sau mức (1) (mã nhóm KiotViet thường trùng mã một
+  hàng trong nhóm; hàng đúng mã vẫn đứng đầu). Danh sách gom hàng theo nhóm cùng loại (quyết
   định giao diện 14/12/2026): không tìm thì một dòng nhóm gập; có tìm thì nhóm đứng ở vị trí hàng khớp
   tốt nhất của nhóm, dưới là các hàng khớp theo thứ tự trên. Số hàng ra là số hàng, không tính dòng
   nhóm.
