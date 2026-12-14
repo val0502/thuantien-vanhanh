@@ -16,6 +16,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"strings"
@@ -100,7 +101,7 @@ func serve(ctx context.Context, url string, args []string) {
 	s.SecureCookie = os.Getenv("COOKIE_SECURE") == "1"
 	s.TrustProxy = os.Getenv("TRUST_PROXY") == "1"
 	srv := &http.Server{Addr: *addr, Handler: s, ReadHeaderTimeout: 10 * time.Second}
-	log.Printf("Đang chạy ở http://localhost%s", *addr)
+	log.Printf("Đang chạy ở %s", listenURL(*addr))
 	log.Fatal(srv.ListenAndServe())
 }
 
@@ -169,4 +170,16 @@ func userChange(ctx context.Context, url, cmd string, args []string) {
 		log.Fatal(err)
 	}
 	fmt.Printf("Xong: %s %s. Mọi máy đang đăng nhập bằng tài khoản này đã bị đăng xuất.\n", cmd, *username)
+}
+
+// listenURL là địa chỉ mở trình duyệt cho địa chỉ nghe addr (":8080", "127.0.0.1:8080").
+func listenURL(addr string) string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return "http://" + addr
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "localhost"
+	}
+	return "http://" + net.JoinHostPort(host, port)
 }

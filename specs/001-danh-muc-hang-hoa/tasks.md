@@ -360,7 +360,7 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
   và test mức khớp trên dữ liệu tự tạo trong internal/catalog/search_test.go
 - [x] T090 [US3] Sửa internal/catalog/search.go theo FR-004 sửa 14/12/2026 (mức khớp, dò mã bỏ dấu)
   cho xanh T089
-- [ ] T091 Viết test internal/web: menu không có link `/lists/categories`, `/products/deleted` khi trang
+- [x] T091 Viết test internal/web: menu không có link `/lists/categories`, `/products/deleted` khi trang
   chưa có; sửa internal/web/templates/layout.html; sửa dòng báo khởi động in sai địa chỉ trong
   cmd/thuantien/main.go. Phase 6 thêm lại link "Nhóm, thương hiệu, đơn vị" (T064), Phase 7 thêm lại
   "Hàng đã xóa" (T070)
