@@ -97,16 +97,24 @@ bằng script ngày 12/12/2026.
 
 ## Quyết định giao diện (14/12/2026)
 
-- **Kiểu dáng**: bản vẽ A "Gọn, sáng": menu ngang mảnh ở trên, dưới là ô tìm, các ô lọc và nút
-  (Nhập file, Xuất Excel, + Thêm hàng), rồi bảng hàng dày dòng, mỗi hàng một dòng có ảnh nhỏ, thuộc
+- **Kiểu dáng**: bản vẽ A "Gọn, sáng": menu ngang mảnh ở trên, dưới là ô tìm và nút (Nhập file,
+  Xuất Excel, + Thêm hàng), rồi bảng hàng dày dòng, mỗi hàng một dòng có ảnh nhỏ, thuộc
   tính ghi ngay dưới tên. Trên điện thoại bảng ẩn cột phụ. Áp cho các trang về sau.
+- **Thanh lọc dọc bên trái** (sửa 14/12/2026, anh Dũng yêu cầu): mọi bộ lọc nằm ở thanh bên trái,
+  không nằm trên thanh ngang. Thanh lọc có thanh cuộn riêng (nhiều lựa chọn thì kéo xuống), danh sách
+  hàng bên phải cuộn riêng. Đổi một lựa chọn là danh sách lọc lại ngay, không có nút "Áp dụng". Đầu
+  thanh có "Bỏ lọc". Trên điện thoại thanh lọc thu vào nút "Bộ lọc", bấm thì hiện. Bộ lọc của các
+  phần sau (tồn kho, nhà cung cấp…) thêm vào thanh này khi làm tới phần đó. Áp cho các trang danh
+  sách về sau.
 - **Popup vẫn là HTML dựng ở máy chủ + htmx** (không SPA): Nhập file, Thêm hàng, Sửa hàng mở trong
   cửa sổ nổi trên trang danh sách, không chuyển trang. Popup có thanh cuộn riêng; trên điện thoại
   chiếm cả màn hình; bấm ra ngoài không đóng (tránh mất dữ liệu đang gõ). Lưu lỗi thì popup giữ
   nguyên, lỗi hiện ngay ô sai.
 - **Bấm một dòng hàng thì mở chi tiết ngay dưới dòng đó**, chia tab: Thông tin, Đơn vị quy đổi, Hàng
-  cùng loại, Chế biến, Lịch sử thay đổi; bấm lại thì đóng. Trang riêng `/products/{id}` vẫn giữ (nút
-  "Mở trang riêng").
+  cùng loại, Chế biến, Lịch sử thay đổi; bấm lại thì đóng. ~~Trang riêng `/products/{id}` vẫn giữ (nút
+  "Mở trang riêng").~~ Sửa 14/12/2026: bỏ trang riêng của hàng; phần chi tiết có nút **Sửa** (người
+  có quyền sửa danh mục) mở popup sửa. Các thao tác ngừng, cho bán lại, đổi mã, xóa, khôi phục đặt ở
+  popup Sửa.
 - **Nhóm hàng cùng loại trong danh sách**: không tìm thì mỗi nhóm cùng loại là một dòng nhóm (gập,
   ghi số hàng), bấm để xổ ra. Có tìm thì hàng khớp nằm dưới dòng nhóm đang mở, ghi "khớp k/n" và
   nút "Xem cả n"; nhóm xếp theo hàng khớp tốt nhất. Gõ mã nhóm cùng loại thì ra cả nhóm.
@@ -214,7 +222,8 @@ lúc về sau.
 
 ### Câu chuyện 3 - Xem và tìm hàng (Ưu tiên: P1)
 
-Chủ, quản lý, thu ngân mở danh mục, lọc theo nhóm, thương hiệu, trạng thái; tìm theo mã, mã cũ, mã
+Chủ, quản lý, thu ngân mở danh mục, lọc theo nhóm, thương hiệu, trạng thái, loại hàng, thuộc tính,
+ngày thêm hàng; tìm theo mã, mã cũ, mã
 vạch, tên và thuộc tính gõ không dấu; mở một hàng để xem đủ thông tin.
 
 **Vì sao ưu tiên này**: phải xem được để kiểm danh mục đã khớp KiotViet chưa trước khi làm tiếp.
@@ -246,7 +255,22 @@ vạch, tên và thuộc tính gõ không dấu; mở một hàng để xem đ�
 10. **Khi** gõ mã nhóm cùng loại `SH-13X26-9`, **thì** ra cả 18 hàng của nhóm đó dưới dòng nhóm mở sẵn.
 11. **Khi** bấm dòng `SH-2X4-12`, **thì** ngay dưới dòng mở phần chi tiết (đủ thông tin như tiêu chí 4)
     có các tab Thông tin, Đơn vị quy đổi, Hàng cùng loại, Chế biến, Lịch sử thay đổi, không chuyển
-    trang; bấm lại dòng đó thì đóng. Nút "Mở trang riêng" mở `/products/{id}`.
+    trang; bấm lại dòng đó thì đóng. ~~Nút "Mở trang riêng" mở `/products/{id}`.~~ Sửa 14/12/2026:
+    không còn trang riêng; người có quyền sửa danh mục thấy nút "Sửa" mở popup sửa (tiêu chí 4.9),
+    người khác không thấy nút này.
+12. **Khi** mở danh sách, **thì** bên trái có thanh lọc với các mục: Nhóm hàng (cây nhóm, chọn một
+    nhóm, gồm nhóm con), Thương hiệu (tick nhiều), Trạng thái (Đang kinh doanh, Đã ngừng, Tất cả; quản
+    trị viên có thêm Đã xóa), Loại hàng (hàng đặt, hàng chế biến), Thuộc tính (mỗi thuộc tính một mục,
+    tick các giá trị), Ngày thêm hàng (Hôm nay, 7 ngày, 30 ngày, hoặc từ ngày đến ngày). Thanh lọc
+    cuộn riêng, không cuộn theo danh sách.
+13. **Khi** tick thương hiệu "DST Cường Phát Sài Gòn" rồi tick thêm giá trị "1.2mm" của thuộc tính ĐỘ
+    DÀY, **thì** mỗi lần tick danh sách lọc lại ngay (không bấm nút) và chỉ còn hàng thỏa cả hai: trong
+    một mục tick nhiều là "hoặc", giữa các mục là "và". Bộ lọc dùng chung với ô tìm. Địa chỉ trang ghi
+    lại các lựa chọn: tải lại trang hoặc gửi link cho người khác thì thấy đúng danh sách đó. Bấm "Bỏ
+    lọc" thì về danh sách hàng đang kinh doanh, không lọc.
+14. **Khi** chọn trạng thái "Đã xóa" (quản trị viên), **thì** danh sách chỉ hiện hàng đã xóa; bấm một
+    dòng thì phần chi tiết hiện như hàng thường, có dòng ghi đã xóa lúc nào. Người không phải quản trị
+    viên không thấy lựa chọn này, gửi thẳng địa chỉ có lựa chọn này thì vẫn không thấy hàng đã xóa.
 
 ---
 
@@ -388,7 +412,7 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **FR-003**: Thương hiệu MUST là danh sách chọn, thêm mới được.
 - **FR-004**: Danh mục MUST tìm được theo mã, mã cũ, mã vạch, tên và giá trị thuộc tính, gõ có dấu
   hay không dấu đều ra; lọc theo nhóm, thương hiệu, trạng thái (đang kinh doanh, đã ngừng, hàng
-  đặt, hàng chế biến). Kết quả xếp theo độ khớp, cùng mức thì theo mã: (1) đúng mã, mã cũ, mã vạch;
+  đặt, hàng chế biến), và (sửa 14/12/2026) giá trị thuộc tính, ngày thêm hàng (tiêu chí 3.12–3.14). Kết quả xếp theo độ khớp, cùng mức thì theo mã: (1) đúng mã, mã cũ, mã vạch;
   (2) đầu mã (bỏ dấu chữ gõ vào trước khi dò mã); (3) tên bắt đầu bằng từ gõ đầu tiên và có đủ các từ
   gõ vào, mỗi từ là trọn một chữ trong tên; (4) tên có đủ các từ, mỗi từ là trọn một chữ; (5) tên và
   thuộc tính có đủ các từ, mỗi từ là trọn một chữ; (6) còn lại (từ gõ vào nằm bên trong một chữ khác,
