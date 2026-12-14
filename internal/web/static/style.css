@@ -91,3 +91,12 @@ dialog#popup::backdrop { background: rgba(20,25,35,.55); }
   .dlg, #popup-body { max-height: 100vh; height: 100vh; }
   tr.detail > td { padding: .8rem; }
 }
+.pad { margin: .8rem 1rem; }
+.more-link { color: #1f5fbf; font-weight: 400; text-decoration: underline; cursor: pointer; }
+.detail .title { font-size: 1.1rem; font-weight: 600; margin-bottom: .3rem; }
+.detail .attrs { margin-bottom: .7rem; }
+.namecell.top-align { align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
+.grow { flex: 1; min-width: 220px; }
+.detail table th, .detail table td { padding: .35rem .5rem; }
+tr.group td:first-child::before { content: "▸ "; color: #667; }
+tr.group.open td:first-child::before { content: "▾ "; }

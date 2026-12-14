@@ -28,27 +28,44 @@
 {{end}}
 
 {{define "rows"}}
-{{with .Data}}
-{{if .Hits}}
-<table>
-<tr><th>Mã</th><th>Tên</th><th>Nhóm</th><th>Thương hiệu</th><th>Đơn vị</th></tr>
-{{range .Hits}}
-<tr>
-  <td><a href="/products/{{.ID}}">{{.Code}}</a>{{if .Note}}<br><span class="note">{{.Note}}</span>{{end}}</td>
-  <td>{{.Name}}
+{{with .Data}}{{$d := .}}
+{{if .Rows}}
+<table class="list">
+<thead><tr><th>Mã hàng</th><th>Tên hàng</th><th class="hide-phone">Nhóm</th><th>Đơn vị</th><th class="hide-phone">Nhãn</th></tr></thead>
+<tbody>
+{{range .Rows}}
+{{if .Group}}{{with .Group}}
+<tr class="group{{if .Open}} open{{end}}{{if and .Open (lt .Matched .Size)}} partial{{end}}" data-family="{{.ID}}" data-rows="/families/{{.ID}}/rows?status={{$d.Status}}">
+  <td colspan="5">{{.Name}} <span class="attrs">· {{.Code}}</span>
+    {{if $d.Searching}}<span class="tag count">khớp {{.Matched}}/{{.Size}}</span>{{if lt .Matched .Size}} <span class="more-link">Xem cả {{.Size}}</span>{{end}}
+    {{else}}<span class="tag count">{{.Size}} hàng</span>{{end}}
+  </td>
+</tr>
+{{end}}{{else}}{{template "item" .}}{{end}}
+{{end}}
+</tbody>
+</table>
+{{if .More}}<p class="note pad">Chỉ hiện {{len .Rows}} dòng đầu. Gõ thêm hoặc chọn nhóm để lọc.</p>{{else if $d.Searching}}<p class="note pad">Tìm thấy {{.Count}} hàng.</p>{{else}}<p class="note pad">{{.Count}} hàng.</p>{{end}}
+{{else}}
+<p class="pad">Không có hàng nào khớp.</p>
+{{end}}
+{{end}}
+{{end}}
+
+{{/* Một dòng hàng (catalog.ListRow có Hit). */}}
+{{define "item"}}{{with .Hit}}
+<tr data-row="/products/{{.ID}}/row"{{if $.MemberOf}} data-member-of="{{$.MemberOf}}"{{end}}>
+  <td><span class="code">{{.Code}}</span>{{if .Note}}<br><span class="note">{{.Note}}</span>{{end}}</td>
+  <td><div class="namecell"><span class="img-box"></span><div>{{.Name}}{{if .Attrs}}<div class="attrs">{{.Attrs}}</div>{{end}}</div></div></td>
+  <td class="hide-phone attrs">{{.CategoryPath}}</td>
+  <td>{{.BaseUnit}}</td>
+  <td class="hide-phone">
     {{if .MadeToOrder}}<span class="tag tag-mto">hàng đặt</span>{{end}}
     {{if .Processed}}<span class="tag tag-proc">chế biến</span>{{end}}
-    {{if eq .Status "discontinued"}}<span class="tag">đã ngừng</span>{{end}}
+    {{if eq .Status "discontinued"}}<span class="tag tag-off">đã ngừng</span>{{end}}
   </td>
-  <td>{{.CategoryPath}}</td>
-  <td>{{.Brand}}</td>
-  <td>{{.BaseUnit}}</td>
 </tr>
-{{end}}
-</table>
-{{if .More}}<p class="note">Chỉ hiện {{len .Hits}} hàng đầu. Gõ thêm hoặc chọn nhóm để lọc.</p>{{else}}<p class="note">{{len .Hits}} hàng.</p>{{end}}
-{{else}}
-<p>Không có hàng nào khớp.</p>
-{{end}}
-{{end}}
-{{end}}
+{{end}}{{end}}
+
+{{/* Các dòng hàng của một nhóm cùng loại (GET /families/{id}/rows). */}}
+{{define "members"}}{{range .Data}}{{template "item" .}}{{end}}{{end}}

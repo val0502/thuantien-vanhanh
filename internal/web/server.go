@@ -68,6 +68,8 @@ func New(conn db.Conn) (*Server, error) {
 	s.catalogRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}", auth.PermView, s.productDetail)
+	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
+	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
 	s.route("GET /admin/login-log", auth.PermAdmin, s.loginLog)
 	s.handler = s.logRequests(securityHeaders(http.NewCrossOriginProtection().Handler(s.withUser(s.mux))))
 	return s, nil

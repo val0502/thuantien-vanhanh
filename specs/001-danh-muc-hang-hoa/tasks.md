@@ -406,11 +406,11 @@ nhập file KiotViet có ảnh, xem ảnh và hình giữ chỗ.
 - [x] T100 [US3] Làm internal/catalog/search.go (thêm `FamilyID`, `FamilyCode`, `Attrs` vào `Hit`; dò
   đúng mã nhóm cùng loại, data-model.md product_families.code) và internal/catalog/group.go
   (`Group`, số hàng mỗi nhóm) cho xanh T099; T089 vẫn xanh
-- [ ] T101 [P] [US3] Viết test internal/web/products_view_test.go: danh sách có dòng nhóm gập, tìm thì
+- [x] T101 [P] [US3] Viết test internal/web/products_view_test.go: danh sách có dòng nhóm gập, tìm thì
   dòng nhóm mở "khớp k/n" và nút "Xem cả n"; `GET /families/{id}/rows`; `GET /products/{id}/row` trả
   `<tr class="detail">` có 4 tab (Thông tin, Đơn vị quy đổi, Hàng cùng loại, Chế biến) và nút "Mở
   trang riêng" (tiêu chí 3.11); số hàng đếm đúng với `listLimit`
-- [ ] T102 [US3] Làm internal/web/products.go, internal/web/families.go (phần xem) và templates
+- [x] T102 [US3] Làm internal/web/products.go, internal/web/families.go (phần xem) và templates
   product_list.html (khối `rows`, dòng nhóm, dòng hàng), product_row.html cho xanh T101
 
 ### Nhập file trong popup (câu chuyện 2)
