@@ -27,7 +27,8 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 | `POST /products/{id}/restore` | Quản trị | Khôi phục; mã đã bị dùng thì đòi mã mới (trường `new_code`) | 5.4, 5.7 |
 | `GET /products/{id}/history` | Xem | Nhật ký của hàng | 4.7, 5.3 |
 | `GET /families/{id}`, `POST /families/{id}` | Xem / Sửa DM | Nhóm cùng loại: xem; sửa tên, nhóm, thương hiệu chung | 3.4 |
-| `GET /catalog/export` | Xem | Tải file mẫu đầy đủ | 2.3 |
+| `GET /catalog/export` | Xem | Xuất danh mục ra file theo mẫu | 2.3 |
+| `GET /catalog/template` | Sửa DM | Tải file mẫu để điền, có ví dụ (sửa 14/12/2026) | 2.10 |
 | `GET /catalog/import`, `POST /catalog/import` | Sửa DM | Tải file lên → trang xem trước | 2.1, 2.4, 2.6 |
 | `POST /catalog/import/{batch}/confirm` | Sửa DM | Xác nhận (kèm `skip_errors=1` nếu chọn bỏ qua dòng lỗi) | 2.1, 2.6–2.8 |
 | `POST /catalog/import/{batch}/cancel` | Sửa DM | Hủy | 2.7 |

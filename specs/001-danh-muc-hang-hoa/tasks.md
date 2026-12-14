@@ -376,7 +376,7 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
   internal/kiotviet, cmd/kvconvert, internal/testkit, internal/web còn dùng trang `DonViQuyDoi`
 - [x] T096 [US2] Viết test tiêu chí 2.10 (file mẫu 1 trang, có dấu `*`, đủ trường hợp, nhập 0 lỗi) và
   làm internal/catalogfile/template.go
-- [ ] T097 [US2] Viết test web và làm `GET /catalog/template`, nút "Tải file mẫu" ở
+- [x] T097 [US2] Viết test web và làm `GET /catalog/template`, nút "Tải file mẫu" ở
   internal/web/templates/import.html; sửa quickstart.md nếu lệch
 
 ---

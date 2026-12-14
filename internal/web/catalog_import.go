@@ -23,6 +23,7 @@ func (s *Server) catalogRoutes() {
 	s.route("POST /catalog/import/{batch}/confirm", auth.PermEditCatalog, s.importConfirm)
 	s.route("POST /catalog/import/{batch}/cancel", auth.PermEditCatalog, s.importCancel)
 	s.route("GET /catalog/export", auth.PermView, s.exportCatalog)
+	s.route("GET /catalog/template", auth.PermEditCatalog, s.templateFile)
 }
 
 func op(r *http.Request) catalog.Op { return catalog.Op{ActorID: currentUser(r).ID} }
@@ -124,4 +125,16 @@ func (s *Server) exportCatalog(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
 	_, _ = w.Write(buf.Bytes())
+}
+
+// templateFile trả file mẫu để điền, có sẵn ví dụ (tiêu chí 2.10).
+func (s *Server) templateFile(w http.ResponseWriter, r *http.Request) {
+	b, err := catalogfile.Template()
+	if err != nil {
+		s.serverError(w, "dựng file mẫu", err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	w.Header().Set("Content-Disposition", `attachment; filename="MauNhapDanhMuc.xlsx"`)
+	_, _ = w.Write(b)
 }
