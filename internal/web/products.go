@@ -2,9 +2,11 @@ package web
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
@@ -16,44 +18,153 @@ const listLimit = 300
 type productListData struct {
 	Q          string
 	Category   int64
-	Brand      int64
 	Status     string
-	Categories []catalog.Option
-	Brands     []catalog.Option
+	Brands     map[int64]bool  // thương hiệu đã tick
+	Kinds      map[string]bool // loại hàng đã tick
+	AttrSel    map[string]bool // "<mã thuộc tính>:<giá trị>" đã tick
+	Added      string          // "", today, 7d, 30d, range
+	From, To   string          // YYYY-MM-DD khi Added = range
+	query      catalog.SearchQuery
+	Categories []categoryItem
+	BrandList  []catalog.Option
+	AttrOpts   []catalog.AttributeOption
+	IsAdmin    bool
 	Rows       []catalog.ListRow
 	Count      int  // số hàng ra (không tính dòng nhóm)
 	More       bool // còn dòng chưa hiện
 }
 
-// Searching: có gõ chữ tìm (dòng nhóm mở, ghi "khớp k/n").
-func (d productListData) Searching() bool { return strings.TrimSpace(d.Q) != "" }
+// categoryItem là một nhóm trong cây nhóm ở thanh lọc: tên cấp cuối, thụt theo cấp.
+type categoryItem struct {
+	ID    int64
+	Label string
+	Depth int
+}
 
+// Searching: chỉ một phần nhóm cùng loại khớp (tìm chữ hoặc lọc thuộc tính, loại, ngày thêm): dòng
+// nhóm mở, ghi "khớp k/n".
+func (d productListData) Searching() bool { return d.query.Narrowed() }
+
+// HasAttr: ô giá trị thuộc tính có được tick không.
+func (d productListData) HasAttr(id int64, v string) bool {
+	return d.AttrSel[fmt.Sprintf("%d:%s", id, v)]
+}
+
+// AttrOpen: mục thuộc tính có ô nào được tick (mở sẵn mục đó).
+func (d productListData) AttrOpen(id int64) bool { return len(d.query.Attrs[id]) > 0 }
+
+// statusFilters: made_to_order, processed giữ để link cũ vẫn chạy (nay là mục Loại hàng). deleted chỉ
+// quản trị viên (tiêu chí 3.14).
 var statusFilters = map[string]bool{
 	"": true, string(catalog.FilterActive): true, string(catalog.FilterDiscontinued): true,
 	string(catalog.FilterMadeToOrder): true, string(catalog.FilterProcessed): true, string(catalog.FilterAll): true,
 }
 
-// productList là màn hình danh sách hàng: tìm, lọc (câu chuyện 3). htmx gọi thì chỉ trả mảnh bảng.
+var vnZone = time.FixedZone("ICT", 7*3600) // Việt Nam không đổi giờ theo mùa
+
+func parseStatus(r *http.Request, v string) (catalog.StatusFilter, bool) {
+	if v == string(catalog.FilterDeleted) {
+		return catalog.FilterDeleted, auth.Can(currentUser(r), auth.PermAdmin)
+	}
+	return catalog.StatusFilter(v), statusFilters[v]
+}
+
+// parseFilters đọc tham số lọc của danh sách (contracts/man-hinh.md GET /products). Sai thì lỗi.
+func parseFilters(r *http.Request, now time.Time) (productListData, error) {
+	q := r.URL.Query()
+	d := productListData{Q: clipQuery(q.Get("q")), Status: q.Get("status"), Brands: map[int64]bool{},
+		Kinds: map[string]bool{}, AttrSel: map[string]bool{}, Added: q.Get("added"), From: q.Get("from"), To: q.Get("to")}
+	st, ok := parseStatus(r, d.Status)
+	if !ok {
+		return d, errors.New("bộ lọc trạng thái không có")
+	}
+	sq := catalog.SearchQuery{Text: d.Q, Status: st}
+	var err error
+	if d.Category, err = optID(q.Get("category")); err != nil {
+		return d, errors.New("nhóm hàng không đúng")
+	}
+	sq.CategoryID = d.Category
+	for _, v := range q["brand"] {
+		if v == "" {
+			continue
+		}
+		id, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			return d, errors.New("thương hiệu không đúng")
+		}
+		if !d.Brands[id] {
+			d.Brands[id] = true
+			sq.BrandIDs = append(sq.BrandIDs, id)
+		}
+	}
+	for _, v := range q["kind"] {
+		k := catalog.ProductKind(v)
+		if k != catalog.ProductMadeToOrder && k != catalog.ProductProcessed {
+			return d, errors.New("loại hàng không có")
+		}
+		if !d.Kinds[v] {
+			d.Kinds[v] = true
+			sq.Kinds = append(sq.Kinds, k)
+		}
+	}
+	for _, v := range q["attr"] {
+		idS, val, ok := strings.Cut(v, ":")
+		id, err := strconv.ParseInt(idS, 10, 64)
+		if !ok || err != nil || val == "" {
+			return d, errors.New("thuộc tính không đúng")
+		}
+		if sq.Attrs == nil {
+			sq.Attrs = map[int64][]string{}
+		}
+		if !d.AttrSel[v] {
+			d.AttrSel[v] = true
+			sq.Attrs[id] = append(sq.Attrs[id], val)
+		}
+	}
+	if d.Added == "" && (d.From != "" || d.To != "") {
+		d.Added = "range" // gõ ngày mà chưa chọn "Từ ngày đến ngày"
+	}
+	today := time.Date(now.In(vnZone).Year(), now.In(vnZone).Month(), now.In(vnZone).Day(), 0, 0, 0, 0, vnZone)
+	switch d.Added {
+	case "":
+	case "today":
+		sq.AddedFrom = today
+	case "7d":
+		sq.AddedFrom = today.AddDate(0, 0, -6)
+	case "30d":
+		sq.AddedFrom = today.AddDate(0, 0, -29)
+	case "range":
+		day := func(v string) (time.Time, error) { return time.ParseInLocation("2006-01-02", v, vnZone) }
+		if d.From != "" {
+			if sq.AddedFrom, err = day(d.From); err != nil {
+				return d, errors.New("ngày không đúng")
+			}
+		}
+		if d.To != "" {
+			t, err := day(d.To)
+			if err != nil {
+				return d, errors.New("ngày không đúng")
+			}
+			sq.AddedTo = t.AddDate(0, 0, 1) // gồm cả ngày cuối
+		}
+	default:
+		return d, errors.New("ngày thêm hàng không có")
+	}
+	d.query = sq
+	return d, nil
+}
+
+// productList là màn hình danh sách hàng: tìm, lọc ở thanh bên trái (câu chuyện 3, tiêu chí
+// 3.12–3.14). htmx gọi thì chỉ trả mảnh bảng.
 func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 	// Trang đủ và mảnh bảng cùng một địa chỉ: báo trình duyệt đừng lấy nhầm từ bộ nhớ đệm.
 	w.Header().Add("Vary", "HX-Request")
-	q := r.URL.Query()
-	d := productListData{Q: clipQuery(q.Get("q")), Status: q.Get("status")}
-	if !statusFilters[d.Status] {
-		http.Error(w, "bộ lọc trạng thái không có", http.StatusBadRequest)
-		return
-	}
-	var err error
-	if d.Category, err = optID(q.Get("category")); err == nil {
-		d.Brand, err = optID(q.Get("brand"))
-	}
+	d, err := parseFilters(r, time.Now())
 	if err != nil {
-		http.Error(w, "bộ lọc không đúng", http.StatusBadRequest)
+		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	res, err := catalog.List(r.Context(), s.DB, catalog.SearchQuery{
-		Text: d.Q, CategoryID: d.Category, BrandID: d.Brand, Status: catalog.StatusFilter(d.Status),
-	}, listLimit)
+	res, err := catalog.List(r.Context(), s.DB, d.query, listLimit)
 	if err != nil {
 		s.serverError(w, "tìm hàng", err)
 		return
@@ -64,23 +175,23 @@ func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 		s.renderBlock(w, r, http.StatusOK, "product_list", "rows", "Hàng hóa", d)
 		return
 	}
-	if d.Categories, err = catalog.CategoryOptions(r.Context(), s.DB); err == nil {
-		d.Brands, err = catalog.BrandOptions(r.Context(), s.DB)
+	cats, err := catalog.CategoryOptions(r.Context(), s.DB)
+	if err == nil {
+		d.BrandList, err = catalog.BrandOptions(r.Context(), s.DB)
+	}
+	if err == nil {
+		d.AttrOpts, err = catalog.AttributeOptions(r.Context(), s.DB)
 	}
 	if err != nil {
 		s.serverError(w, "danh sách lọc", err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "product_list", "Hàng hóa", d)
-}
-
-// productDetail là trang chi tiết một hàng (tiêu chí 3.4, 3.5). Hàng đã xóa chỉ quản trị viên xem.
-func (s *Server) productDetail(w http.ResponseWriter, r *http.Request) {
-	d, ok := s.detailFor(w, r)
-	if !ok {
-		return
+	for _, c := range cats {
+		parts := strings.Split(c.Name, ">>")
+		d.Categories = append(d.Categories, categoryItem{ID: c.ID, Label: parts[len(parts)-1], Depth: len(parts) - 1})
 	}
-	s.render(w, r, http.StatusOK, "product_detail", d.Product.Code, d)
+	d.IsAdmin = auth.Can(currentUser(r), auth.PermAdmin)
+	s.render(w, r, http.StatusOK, "product_list", "Hàng hóa", d)
 }
 
 // productRow là phần chi tiết mở ngay dưới dòng hàng (tiêu chí 3.11): mảnh <tr class="detail"> có tab.
@@ -118,12 +229,12 @@ func (s *Server) familyRows(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	status := r.URL.Query().Get("status")
-	if !statusFilters[status] {
+	status, ok := parseStatus(r, r.URL.Query().Get("status"))
+	if !ok {
 		http.Error(w, "bộ lọc trạng thái không có", http.StatusBadRequest)
 		return
 	}
-	hits, err := catalog.Search(r.Context(), s.DB, catalog.SearchQuery{FamilyID: id, Status: catalog.StatusFilter(status)})
+	hits, err := catalog.Search(r.Context(), s.DB, catalog.SearchQuery{FamilyID: id, Status: status})
 	if err != nil {
 		s.serverError(w, "hàng cùng loại", err)
 		return

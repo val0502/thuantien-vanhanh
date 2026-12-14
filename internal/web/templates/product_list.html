@@ -1,29 +1,65 @@
 {{define "content"}}
-{{with .Data}}
-<form class="bar" method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="input changed delay:200ms from:input[name=q], change from:select, catalog-changed from:body" hx-replace-url="true" hx-sync="this:replace">
-  <input class="search" type="search" name="q" value="{{.Q}}" placeholder="Tìm mã, tên, mã vạch… (gõ không dấu được)" aria-label="Tìm hàng" autofocus>
-  <select name="category" aria-label="Nhóm hàng">
-    <option value="">Mọi nhóm</option>
-    {{$cat := .Category}}{{range .Categories}}<option value="{{.ID}}"{{if eq .ID $cat}} selected{{end}}>{{.Name}}</option>{{end}}
-  </select>
-  <select name="brand" aria-label="Thương hiệu">
-    <option value="">Mọi thương hiệu</option>
-    {{$brand := .Brand}}{{range .Brands}}<option value="{{.ID}}"{{if eq .ID $brand}} selected{{end}}>{{.Name}}</option>{{end}}
-  </select>
-  <select name="status" aria-label="Trạng thái">
+{{with .Data}}{{$d := .}}
+{{/* Thanh lọc dọc bên trái (sửa 14/12/2026, tiêu chí 3.12–3.14): một form bọc cả thanh lọc và ô tìm;
+     đổi lựa chọn (change) hoặc gõ tìm là lọc ngay, không có nút áp dụng. */}}
+<form class="catalog" method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="change, input changed delay:200ms from:input[name=q], catalog-changed from:body" hx-replace-url="true" hx-sync="this:replace">
+<aside class="filters" id="filters">
+  <div class="f-head"><strong>Bộ lọc</strong> <a href="/products">Bỏ lọc</a></div>
+
+  <details open><summary>Nhóm hàng</summary>
+    <label><input name="category" type="radio" value=""{{if not .Category}} checked{{end}}> Mọi nhóm</label>
+    {{range .Categories}}<label class="d{{.Depth}}"><input name="category" type="radio" value="{{.ID}}"{{if eq .ID $d.Category}} checked{{end}}> {{.Label}}</label>
+    {{end}}
+  </details>
+
+  <details open><summary>Thương hiệu</summary>
+    {{range .BrandList}}<label><input name="brand" type="checkbox" value="{{.ID}}"{{if index $d.Brands .ID}} checked{{end}}> {{.Name}}</label>
+    {{end}}
+  </details>
+
+  <details open><summary>Trạng thái</summary>
     {{$st := .Status}}
-    <option value="active"{{if or (eq $st "") (eq $st "active")}} selected{{end}}>Đang kinh doanh</option>
-    <option value="discontinued"{{if eq $st "discontinued"}} selected{{end}}>Đã ngừng</option>
-    <option value="made_to_order"{{if eq $st "made_to_order"}} selected{{end}}>Hàng đặt</option>
-    <option value="processed"{{if eq $st "processed"}} selected{{end}}>Hàng chế biến</option>
-    <option value="all"{{if eq $st "all"}} selected{{end}}>Tất cả</option>
-  </select>
-  <noscript><button type="submit">Tìm</button></noscript>
-  <span class="grow"></span>
-  {{if $.Can "edit_catalog"}}<a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false">Nhập file</a>{{end}}
-  <a class="btn hide-phone" href="/catalog/export">Xuất Excel</a>
+    <label><input name="status" type="radio" value="active"{{if or (eq $st "") (eq $st "active")}} checked{{end}}> Đang kinh doanh</label>
+    <label><input name="status" type="radio" value="discontinued"{{if eq $st "discontinued"}} checked{{end}}> Đã ngừng</label>
+    <label><input name="status" type="radio" value="all"{{if eq $st "all"}} checked{{end}}> Tất cả</label>
+    {{if .IsAdmin}}<label><input name="status" type="radio" value="deleted"{{if eq $st "deleted"}} checked{{end}}> Đã xóa</label>{{end}}
+  </details>
+
+  <details open><summary>Loại hàng</summary>
+    <label><input name="kind" type="checkbox" value="made_to_order"{{if index .Kinds "made_to_order"}} checked{{end}}> Hàng đặt</label>
+    <label><input name="kind" type="checkbox" value="processed"{{if index .Kinds "processed"}} checked{{end}}> Hàng chế biến</label>
+  </details>
+
+  <details open><summary>Ngày thêm hàng</summary>
+    {{$a := .Added}}
+    <label><input name="added" type="radio" value=""{{if eq $a ""}} checked{{end}}> Mọi ngày</label>
+    <label><input name="added" type="radio" value="today"{{if eq $a "today"}} checked{{end}}> Hôm nay</label>
+    <label><input name="added" type="radio" value="7d"{{if eq $a "7d"}} checked{{end}}> 7 ngày qua</label>
+    <label><input name="added" type="radio" value="30d"{{if eq $a "30d"}} checked{{end}}> 30 ngày qua</label>
+    <label><input name="added" type="radio" value="range"{{if eq $a "range"}} checked{{end}}> Từ ngày đến ngày</label>
+    <div class="dates"><input name="from" type="date" value="{{.From}}" aria-label="Từ ngày"> <input name="to" type="date" value="{{.To}}" aria-label="Đến ngày"></div>
+  </details>
+
+  <details open><summary>Thuộc tính</summary>
+    {{range .AttrOpts}}{{$id := .ID}}
+    <details class="attr"{{if $d.AttrOpen .ID}} open{{end}}><summary>{{.Name}}</summary>
+      {{range .Values}}<label><input name="attr" type="checkbox" value="{{$id}}:{{.}}"{{if $d.HasAttr $id .}} checked{{end}}> {{.}}</label>
+      {{end}}
+    </details>
+    {{end}}
+  </details>
+</aside>
+
+<section class="list-pane">
+  <div class="bar">
+    <button type="button" class="filters-toggle" data-toggle-filters aria-controls="filters">Bộ lọc</button>
+    <input class="search" type="search" name="q" value="{{.Q}}" placeholder="Tìm mã, tên, mã vạch… (gõ không dấu được)" aria-label="Tìm hàng" autofocus>
+    {{if $.Can "edit_catalog"}}<a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false">Nhập file</a>{{end}}
+    <a class="btn hide-phone" href="/catalog/export">Xuất Excel</a>
+  </div>
+  <div id="rows">{{template "rows" $}}</div>
+</section>
 </form>
-<div id="rows">{{template "rows" $}}</div>
 {{end}}
 {{end}}
 

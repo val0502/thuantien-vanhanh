@@ -95,13 +95,14 @@ func TestUS3_DanhSachQuaWeb(t *testing.T) {
 	}
 }
 
-// Tiêu chí 3.4, 3.5 qua web; nút sửa chỉ hiện khi có quyền.
+// Tiêu chí 3.4, 3.5 qua web. Sửa 14/12/2026 (tiêu chí 3.11): bỏ trang riêng, xem ở phần chi tiết mở
+// dưới dòng (/products/{id}/row); nút Sửa (chỉ người có quyền sửa danh mục) kiểm ở Phase 6 (T059).
 func TestUS3_ChiTietQuaWeb(t *testing.T) {
-	s, owner, staff := newTestServer(t)
+	s, _, staff := newTestServer(t)
 	loadSmall(t, s)
 	id := productID(t, s, "SH-2X4-12")
 
-	code, body := get(staff, fmt.Sprintf("/products/%d", id), nil)
+	code, body := get(staff, fmt.Sprintf("/products/%d/row", id), nil)
 	if code != http.StatusOK {
 		t.Fatalf("%d %s", code, body)
 	}
@@ -113,20 +114,17 @@ func TestUS3_ChiTietQuaWeb(t *testing.T) {
 	if strings.Contains(body, fmt.Sprintf("/products/%d/edit", id)) {
 		t.Error("nhân viên không thấy nút sửa")
 	}
-	if _, body := get(owner, fmt.Sprintf("/products/%d", id), nil); !strings.Contains(body, fmt.Sprintf("/products/%d/edit", id)) {
-		t.Error("chủ thấy nút sửa")
-	}
 
-	_, body = get(staff, fmt.Sprintf("/products/%d", productID(t, s, "TON-HS-PHANG-4D")), nil)
-	if !strings.Contains(body, fmt.Sprintf("/products/%d", productID(t, s, "TON-HS-SV-4D"))) || !strings.Contains(body, "Tôn 9 sóng vuông") {
+	_, body = get(staff, fmt.Sprintf("/products/%d/row", productID(t, s, "TON-HS-PHANG-4D")), nil)
+	if !strings.Contains(body, "/products?q=TON-HS-SV-4D") || !strings.Contains(body, "Tôn 9 sóng vuông") {
 		t.Fatalf("hàng chế biến dùng nó: %s", body)
 	}
-	_, body = get(staff, fmt.Sprintf("/products/%d", productID(t, s, "TON-HS-SV-4D")), nil)
+	_, body = get(staff, fmt.Sprintf("/products/%d/row", productID(t, s, "TON-HS-SV-4D")), nil)
 	if !strings.Contains(body, "TON-HS-PHANG-4D") {
 		t.Fatalf("nguyên liệu: %s", body)
 	}
 
-	for _, p := range []string{"/products/999999999", "/products/abc"} {
+	for _, p := range []string{"/products/999999999/row", "/products/abc/row"} {
 		if code, _ := get(staff, p, nil); code != http.StatusNotFound {
 			t.Errorf("%s: %d", p, code)
 		}
@@ -153,7 +151,8 @@ func TestUS3_LichSuVaBoNhoDem(t *testing.T) {
 	}
 }
 
-// Hàng đã xóa: nhân viên không thấy; quản trị viên thấy, kèm nhãn đã xóa, không có nút sửa.
+// Hàng đã xóa: nhân viên không thấy; quản trị viên thấy, kèm nhãn đã xóa, không có nút sửa. Sửa
+// 14/12/2026: xem ở phần chi tiết dòng (tiêu chí 3.14), không còn trang riêng.
 func TestUS3_ChiTietHangDaXoa(t *testing.T) {
 	s, owner, staff := newTestServer(t)
 	loadSmall(t, s)
@@ -162,12 +161,12 @@ func TestUS3_ChiTietHangDaXoa(t *testing.T) {
 		deleted_by = (SELECT id FROM users WHERE username = 'chu') WHERE id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
-	path := fmt.Sprintf("/products/%d", id)
+	path := fmt.Sprintf("/products/%d/row", id)
 	if code, _ := get(staff, path, nil); code != http.StatusNotFound {
 		t.Fatalf("nhân viên: %d", code)
 	}
 	code, body := get(owner, path, nil)
-	if code != http.StatusOK || !strings.Contains(body, "đã xóa") || strings.Contains(body, path+"/edit") {
+	if code != http.StatusOK || !strings.Contains(body, "đã xóa") || strings.Contains(body, fmt.Sprintf("/products/%d/edit", id)) {
 		t.Fatalf("quản trị viên: %d %s", code, body)
 	}
 }

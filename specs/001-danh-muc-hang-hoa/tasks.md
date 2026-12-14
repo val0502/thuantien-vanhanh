@@ -463,11 +463,11 @@ chỗ chạy được. Anh Dũng dùng thử trước khi sang Phase 6.
   ngày thêm hàng (từ, đến), trạng thái `deleted`; `FilterOptions` trả thuộc tính và các giá trị đang
   dùng (tiêu chí 3.13, 3.14)
 - [x] T113 [US3] Làm internal/catalog/search.go, internal/catalog/filters.go cho xanh T112
-- [ ] T114 [US3] Viết test internal/web: trang danh sách có thanh lọc bên trái đủ mục (3.12), không có
+- [x] T114 [US3] Viết test internal/web: trang danh sách có thanh lọc bên trái đủ mục (3.12), không có
   nút áp dụng, form lọc gửi khi đổi, tham số ghi vào địa chỉ trang, "Bỏ lọc"; "Đã xóa" chỉ quản trị
   viên thấy và gửi thẳng tham số cũng không lộ hàng đã xóa (3.14); dòng mở chi tiết không còn "Mở
   trang riêng"; `GET /products/{id}` trả 404 (3.11 sửa); chi tiết hàng đã xóa ghi lúc xóa
-- [ ] T115 [US3] Làm internal/web/products.go, templates product_list.html (thanh lọc), product_row.html,
+- [x] T115 [US3] Làm internal/web/products.go, templates product_list.html (thanh lọc), product_row.html,
   static/style.css (hai cột cuộn riêng, thu vào nút "Bộ lọc" dưới 600px), bỏ product_detail.html và
   route `/products/{id}`; chuyển test cũ của trang riêng sang phần chi tiết dòng (cùng tiêu chí 3.4,
   3.5) cho xanh T114; chạy thử trên trình duyệt

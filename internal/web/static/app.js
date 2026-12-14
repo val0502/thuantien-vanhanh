@@ -16,6 +16,15 @@
 
   function popup() { return document.getElementById("popup"); }
 
+  // Điện thoại: nút "Bộ lọc" hiện, ẩn thanh lọc.
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-toggle-filters]");
+    var f = document.getElementById("filters");
+    if (b && f) {
+      f.classList.toggle("open");
+    }
+  });
+
   // Mảnh vừa nạp vào popup (có nội dung) thì mở popup.
   document.addEventListener("htmx:afterSwap", function (e) {
     var p = popup();

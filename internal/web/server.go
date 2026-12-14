@@ -73,7 +73,6 @@ func New(conn db.Conn) (*Server, error) {
 	s.route("GET /{$}", auth.PermView, s.home)
 	s.catalogRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
-	s.route("GET /products/{id}", auth.PermView, s.productDetail)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
 	s.route("GET /images/{key}/{file}", auth.PermView, s.imageFile)
@@ -195,6 +194,8 @@ func (p page) Can(perm string) bool { return auth.Can(p.User, auth.Perm(perm)) }
 
 var funcs = template.FuncMap{
 	"join": strings.Join,
+	// vntime viết thời điểm theo giờ Việt Nam: 03/02/2026 09:15.
+	"vntime": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006 15:04") },
 	// dec viết số thập phân (big.Rat) để hiển thị.
 	"dec": func(r *big.Rat) string {
 		if r == nil {

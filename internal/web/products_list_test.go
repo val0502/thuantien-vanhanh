@@ -103,8 +103,8 @@ func TestUS3_DongMoChiTiet(t *testing.T) {
 	if code != http.StatusOK || strings.Contains(body, "<html") || !strings.HasPrefix(strings.TrimSpace(body), `<tr class="detail"`) {
 		t.Fatalf("%d %s", code, body)
 	}
-	for _, want := range []string{"Thông tin", "Đơn vị quy đổi", "Hàng cùng loại", "Chế biến", "Mở trang riêng",
-		fmt.Sprintf(`href="/products/%d"`, id), "1 cây = 6 m", "SH-2X4-12-MET", "5.94", "SH-13X26-9", "DST Cường Phát Sài Gòn"} {
+	// Sửa 14/12/2026 (tiêu chí 3.11): bỏ "Mở trang riêng"; nút Sửa có ở Phase 6.
+	for _, want := range []string{"Thông tin", "Đơn vị quy đổi", "Hàng cùng loại", "Chế biến", "1 cây = 6 m", "SH-2X4-12-MET", "5.94", "SH-13X26-9", "DST Cường Phát Sài Gòn"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("thiếu %q", want)
 		}

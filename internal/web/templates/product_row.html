@@ -18,7 +18,7 @@
           {{if .MadeToOrder}}<span class="tag tag-mto">hàng đặt</span>{{end}}
           {{if .Recipe}}<span class="tag tag-proc">chế biến</span>{{end}}
           {{if eq .Status "discontinued"}}<span class="tag tag-off">đã ngừng</span>{{end}}
-          {{if .DeletedAt}}<span class="tag tag-off">đã xóa</span>{{end}}
+          {{if .DeletedAt}}<span class="tag tag-off">đã xóa {{vntime .DeletedAt}}</span>{{end}}
         </div>
         <div class="attrs">Nhóm: {{.CategoryPath}}{{if .Brand}} · Thương hiệu: {{.Brand}}{{end}}</div>
         <div class="kv">
@@ -48,21 +48,19 @@
     {{if $d.Family}}
     <table>
       <thead><tr><th>Mã hàng</th><th>Thuộc tính</th></tr></thead>
-      {{range $d.Family}}<tr><td>{{if eq .ID $d.Product.ID}}<strong class="code">{{.Code}}</strong>{{else}}<a class="code" href="/products/{{.ID}}">{{.Code}}</a>{{end}}{{if eq .Status "discontinued"}} <span class="tag tag-off">đã ngừng</span>{{end}}</td><td>{{.Attrs}}</td></tr>{{end}}
+      {{range $d.Family}}<tr><td>{{if eq .ID $d.Product.ID}}<strong class="code">{{.Code}}</strong>{{else}}<a class="code" href="/products?q={{.Code}}">{{.Code}}</a>{{end}}{{if eq .Status "discontinued"}} <span class="tag tag-off">đã ngừng</span>{{end}}</td><td>{{.Attrs}}</td></tr>{{end}}
     </table>
     {{else}}<p class="note">Không thuộc nhóm hàng cùng loại nào.</p>{{end}}
   </div>
 
   <div data-panel="recipe" hidden>
-    {{with .Recipe}}<p>Nguyên liệu: <a href="/products/{{.MaterialID}}">{{.MaterialCode}}</a> {{.MaterialName}}: {{dec .Qty}} cho 1 {{$d.Product.BaseUnit}}</p>{{end}}
+    {{with .Recipe}}<p>Nguyên liệu: <a href="/products?q={{.MaterialCode}}">{{.MaterialCode}}</a> {{.MaterialName}}: {{dec .Qty}} cho 1 {{$d.Product.BaseUnit}}</p>{{end}}
     {{if $d.UsedBy}}<p>Hàng chế biến dùng hàng này ({{len $d.UsedBy}}):</p>
-    <ul>{{range $d.UsedBy}}<li><a href="/products/{{.ID}}">{{.Code}}</a> {{.Name}}</li>{{end}}</ul>{{end}}
+    <ul>{{range $d.UsedBy}}<li><a href="/products?q={{.Code}}">{{.Code}}</a> {{.Name}}</li>{{end}}</ul>{{end}}
     {{if not (or .Recipe $d.UsedBy)}}<p class="note">Không phải hàng chế biến, không là nguyên liệu của hàng nào.</p>{{end}}
   </div>
 
-  <div class="actions">
-    <a class="btn" href="/products/{{.ID}}">Mở trang riêng ↗</a>
-  </div>
+  {{/* Phase 6 (T064): nút "Sửa" mở popup, chỉ người có quyền sửa danh mục. */}}
 </div>
 </td></tr>
 {{end}}{{end}}{{end}}
