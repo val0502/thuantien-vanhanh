@@ -275,6 +275,7 @@ Sổ đăng ký mọi mã dùng để tra một hàng.
 | --- | --- | --- |
 | `created_by`, `created_at` | | Ai tải lên, lúc nào |
 | `file_name` | TEXT | |
+| `image_map` | JSONB | Kết quả chép ảnh ở bước xem trước: link → khóa ảnh hoặc lời báo lỗi; xác nhận dùng lại, không tải lại (migration 00008, FR-038) |
 | `file_content` | BYTEA | Để xác nhận đọc lại đúng file đã xem trước |
 | `status` | TEXT | `pending` → `confirmed` / `cancelled` |
 | `skip_error_rows` | BOOLEAN | Người nhập chọn "bỏ qua các dòng lỗi" |
