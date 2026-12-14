@@ -274,6 +274,73 @@ func TestUS3(t *testing.T) {
 			t.Fatalf("nguyên liệu: %+v", d2.Product.Recipe)
 		}
 	})
+
+	// Tiêu chí 3.6 (sửa 14/12/2026): gõ "tôn" hay "ton" cùng ra một số hàng như trước (446 hàng đang
+	// kinh doanh có chữ chứa "ton"), xếp: mã đầu TON, tên đầu "tôn", có chữ "tôn" trong tên, còn lại.
+	t.Run("TestUS3_AC6_TonXepTruocTong", func(t *testing.T) {
+		group := func(h catalog.Hit) int {
+			words := strings.FieldsFunc(strings.ToLower(h.Name), func(r rune) bool {
+				return r == ' ' || r == '(' || r == ')'
+			})
+			switch {
+			case strings.HasPrefix(h.Code, "TON"):
+				return 1
+			case len(words) > 0 && words[0] == "tôn":
+				return 2
+			case contains(words, "tôn"):
+				return 3
+			}
+			return 4
+		}
+		for _, q := range []string{"tôn", "ton", "TÔN"} {
+			hits := search(t, catalog.SearchQuery{Text: q})
+			if len(hits) != 446 {
+				t.Fatalf("%q: %d hàng, muốn 446", q, len(hits))
+			}
+			pos := map[string]int{}
+			last := 0
+			for i, h := range hits {
+				pos[h.Code] = i
+				g := group(h)
+				if g < last {
+					t.Fatalf("%q: hàng %d %s %q (nhóm %d) đứng sau nhóm %d", q, i, h.Code, h.Name, g, last)
+				}
+				last = g
+			}
+			if group(hits[0]) != 1 || pos["DINH-MU-5P"] >= pos["CHEN-MAI-BT-1T"] {
+				t.Fatalf("%q: đầu %s, DINH-MU-5P ở %d, CHEN-MAI-BT-1T ở %d", q, hits[0].Code, pos["DINH-MU-5P"], pos["CHEN-MAI-BT-1T"])
+			}
+		}
+		// Có giới hạn số dòng thì cắt sau khi xếp: 25 dòng đầu không có đá mài bê tông.
+		for _, h := range search(t, catalog.SearchQuery{Text: "tôn", Limit: 25}) {
+			if group(h) > 2 {
+				t.Fatalf("25 dòng đầu có %s %q", h.Code, h.Name)
+			}
+		}
+	})
+
+	// Tiêu chí 3.7: gõ có dấu thì chữ đúng dấu xếp trước chữ chỉ khớp khi bỏ dấu.
+	t.Run("TestUS3_AC7_GoCoDauDungDauXepTruoc", func(t *testing.T) {
+		at := func(q string) map[string]int {
+			pos := map[string]int{}
+			for i, h := range search(t, catalog.SearchQuery{Text: q}) {
+				pos[h.Code] = i
+			}
+			return pos
+		}
+		p := at("đá")
+		da, gach := p["CHEN-MAI-BT-1T"], p["GACHONG-DALU"]
+		if _, ok := p["GACHONG-DALU"]; !ok || da >= gach {
+			t.Fatalf("gõ đá: CHEN-MAI-BT-1T ở %d, GACHONG-DALU ở %d", da, gach)
+		}
+		p = at("da")
+		if _, ok := p["GACHONG-DALU"]; !ok {
+			t.Fatal("gõ da phải ra gạch ống da lu")
+		}
+		if _, ok := p["CHEN-MAI-BT-1T"]; !ok {
+			t.Fatal("gõ da phải ra đá mài")
+		}
+	})
 }
 
 func contains(xs []string, s string) bool {

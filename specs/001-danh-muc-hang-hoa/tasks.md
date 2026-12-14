@@ -356,9 +356,9 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
 
 ## Phase 5b: Sửa sau khi anh Dũng dùng thử MVP (14/12/2026)
 
-- [ ] T089 [US3] Viết test tiêu chí 3.6, 3.7 (thêm test con trong internal/catalog/acceptance_us3_test.go)
+- [x] T089 [US3] Viết test tiêu chí 3.6, 3.7 (thêm test con trong internal/catalog/acceptance_us3_test.go)
   và test mức khớp trên dữ liệu tự tạo trong internal/catalog/search_test.go
-- [ ] T090 [US3] Sửa internal/catalog/search.go theo FR-004 sửa 14/12/2026 (mức khớp, dò mã bỏ dấu)
+- [x] T090 [US3] Sửa internal/catalog/search.go theo FR-004 sửa 14/12/2026 (mức khớp, dò mã bỏ dấu)
   cho xanh T089
 - [ ] T091 Viết test internal/web: menu không có link `/lists/categories`, `/products/deleted` khi trang
   chưa có; sửa internal/web/templates/layout.html; sửa dòng báo khởi động in sai địa chỉ trong
