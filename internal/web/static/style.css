@@ -29,8 +29,9 @@ button.link:hover { color: #1f5fbf; }
 .bar .grow { flex: 1; }
 
 /* Danh sách có thanh lọc dọc bên trái (sửa 14/12/2026): hai cột cuộn riêng. */
-main:has(> .catalog) { padding: 0; }
-.catalog { display: flex; height: calc(100vh - 2.6rem); margin: 0 !important; }
+body:has(> main > .catalog) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+main:has(> .catalog) { padding: 0; flex: 1; min-height: 0; }
+.catalog { display: flex; height: 100%; margin: 0 !important; }
 .filters { flex: none; width: 250px; overflow-y: auto; border-right: 1px solid #e3e6ec; padding: .6rem .8rem 2rem; background: #fbfbfc; font-size: 13.5px; }
 .filters .f-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .4rem; }
 .filters details { border-bottom: 1px solid #eceff3; padding: .35rem 0; }
@@ -102,6 +103,7 @@ dialog#popup::backdrop { background: rgba(20,25,35,.55); }
 
 /* Điện thoại: ẩn cột phụ; popup chiếm cả màn hình */
 @media (max-width: 600px) {
+  body:has(> main > .catalog) { display: block; height: auto; }
   .catalog { display: block; height: auto; }
   .filters { display: none; width: auto; border-right: 0; border-bottom: 1px solid #e3e6ec; max-height: 70vh; }
   .filters.open { display: block; }

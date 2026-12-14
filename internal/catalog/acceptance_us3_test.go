@@ -525,9 +525,15 @@ func TestUS3(t *testing.T) {
 		if found == nil || found.Name != "ĐỘ DÀY" || !contains(found.Values, "1.2mm") || !contains(found.Values, "1.4mm") {
 			t.Fatalf("ĐỘ DÀY: %+v", found)
 		}
+		// Xếp theo số (review: "1.2mm" trước "10mm", không xếp kiểu chữ), không lặp.
 		for i := 1; i < len(found.Values); i++ {
-			if found.Values[i-1] >= found.Values[i] {
-				t.Fatalf("giá trị phải xếp, không lặp: %v", found.Values)
+			if found.Values[i-1] == found.Values[i] || catalog.NaturalLess(found.Values[i], found.Values[i-1]) {
+				t.Fatalf("giá trị phải xếp theo số, không lặp: %v", found.Values)
+			}
+		}
+		for _, c := range [][2]string{{"1.2mm", "10mm"}, {"0.45", "2"}, {"2", "10"}, {"20x40mm", "25x50mm"}, {"a", "b"}} {
+			if !catalog.NaturalLess(c[0], c[1]) || catalog.NaturalLess(c[1], c[0]) {
+				t.Errorf("%q phải đứng trước %q", c[0], c[1])
 			}
 		}
 	})

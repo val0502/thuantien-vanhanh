@@ -3,7 +3,24 @@
 {{/* Thanh lọc dọc bên trái (sửa 14/12/2026, tiêu chí 3.12–3.14): một form bọc cả thanh lọc và ô tìm;
      đổi lựa chọn (change) hoặc gõ tìm là lọc ngay, không có nút áp dụng. */}}
 <form class="catalog" method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="change, input changed delay:200ms from:input[name=q], catalog-changed from:body" hx-replace-url="true" hx-sync="this:replace">
-<aside class="filters" id="filters">
+{{template "filters" $}}
+
+<section class="list-pane">
+  <div class="bar">
+    <button type="button" class="filters-toggle" data-toggle-filters aria-controls="filters">Bộ lọc</button>
+    <input class="search" type="search" name="q" value="{{.Q}}" placeholder="Tìm mã, tên, mã vạch… (gõ không dấu được)" aria-label="Tìm hàng" autofocus>
+    {{if $.Can "edit_catalog"}}<a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false">Nhập file</a>{{end}}
+    <a class="btn hide-phone" href="/catalog/export">Xuất Excel</a>
+  </div>
+  <div id="rows">{{template "rows" $}}</div>
+</section>
+</form>
+{{end}}
+{{end}}
+
+{{/* Thanh lọc (GET /products?part=filters nạp lại khi danh mục đổi, vd sau nhập file). */}}
+{{define "filters"}}{{with .Data}}{{$d := .}}
+<aside class="filters" id="filters" hx-get="/products?part=filters" hx-include="closest form" hx-trigger="catalog-changed from:body" hx-target="this" hx-swap="outerHTML" hx-replace-url="false" hx-sync="this:replace">
   <div class="f-head"><strong>Bộ lọc</strong> <a href="/products">Bỏ lọc</a></div>
 
   <details open><summary>Nhóm hàng</summary>
@@ -49,19 +66,7 @@
     {{end}}
   </details>
 </aside>
-
-<section class="list-pane">
-  <div class="bar">
-    <button type="button" class="filters-toggle" data-toggle-filters aria-controls="filters">Bộ lọc</button>
-    <input class="search" type="search" name="q" value="{{.Q}}" placeholder="Tìm mã, tên, mã vạch… (gõ không dấu được)" aria-label="Tìm hàng" autofocus>
-    {{if $.Can "edit_catalog"}}<a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false">Nhập file</a>{{end}}
-    <a class="btn hide-phone" href="/catalog/export">Xuất Excel</a>
-  </div>
-  <div id="rows">{{template "rows" $}}</div>
-</section>
-</form>
-{{end}}
-{{end}}
+{{end}}{{end}}
 
 {{define "rows"}}
 {{with .Data}}{{$d := .}}
@@ -81,7 +86,7 @@
 {{end}}
 </tbody>
 </table>
-{{if .More}}<p class="note pad">Chỉ hiện {{len .Rows}} dòng đầu. Gõ thêm hoặc chọn nhóm để lọc.</p>{{else if $d.Searching}}<p class="note pad">Tìm thấy {{.Count}} hàng.</p>{{else}}<p class="note pad">{{.Count}} hàng.</p>{{end}}
+{{if .More}}<p class="note pad">Chỉ hiện {{len .Rows}} dòng đầu. Gõ thêm hoặc chọn nhóm để lọc.</p>{{else if $d.Searching}}<p class="note pad">Tìm thấy {{.Count}} hàng.</p>{{else}}<p class="note pad">{{.Count}} hàng{{if eq $d.Status "deleted"}} đã xóa{{end}}.</p>{{end}}
 {{else}}
 <p class="pad">Không có hàng nào khớp.</p>
 {{end}}

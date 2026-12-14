@@ -501,7 +501,8 @@ chủ.
   Thêm (sửa 14/12/2026) tiêu chí 4.9: kèm `HX-Request` thì form là mảnh popup, lỗi trả `422` với lỗi
   dưới đúng ô và giữ chữ đã gõ, thành công trả `HX-Trigger: catalog-changed`; tiêu chí 4.10: tải ảnh
   JPEG, PNG, WebP lên `POST /products/{id}/images`, file khác loại hoặc > 10 MB báo lỗi ở ô ảnh, bỏ
-  ảnh, nhật ký ghi thêm, bỏ ảnh
+  ảnh, nhật ký ghi thêm, bỏ ảnh; nút "Sửa" trong `/products/{id}/row`: chủ thấy, nhân viên không thấy,
+  hàng đã xóa không có (chuyển từ test trang riêng cũ, tiêu chí 3.11 sửa 14/12/2026)
 
 ### Làm câu chuyện 4
 

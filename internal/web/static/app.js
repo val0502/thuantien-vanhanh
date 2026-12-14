@@ -16,6 +16,23 @@
 
   function popup() { return document.getElementById("popup"); }
 
+  // Danh sách hàng: bỏ tham số rỗng để địa chỉ trang gọn (vd /products?brand=3 thay vì
+  // /products?category=&status=active&added=&from=&to=&q=&brand=3).
+  document.addEventListener("htmx:configRequest", function (e) {
+    var el = e.detail.elt;
+    if (!el || !el.closest || !el.closest("form.catalog")) {
+      return;
+    }
+    var p = e.detail.parameters;
+    var keys = p instanceof FormData ? Array.from(new Set(p.keys())) : Object.keys(p);
+    keys.forEach(function (k) {
+      var all = p instanceof FormData ? p.getAll(k) : [].concat(p[k]);
+      if (all.every(function (v) { return v === ""; }) || (k === "status" && all.length === 1 && all[0] === "active")) {
+        if (p instanceof FormData) { p.delete(k); } else { delete p[k]; }
+      }
+    });
+  });
+
   // Điện thoại: nút "Bộ lọc" hiện, ẩn thanh lọc.
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-toggle-filters]");

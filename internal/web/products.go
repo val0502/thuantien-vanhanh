@@ -74,6 +74,11 @@ func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 	q := r.URL.Query()
 	d := productListData{Q: clipQuery(q.Get("q")), Status: q.Get("status"), Brands: map[int64]bool{},
 		Kinds: map[string]bool{}, AttrSel: map[string]bool{}, Added: q.Get("added"), From: q.Get("from"), To: q.Get("to")}
+	// Link cũ: status=made_to_order, processed nay là mục Loại hàng.
+	if d.Status == string(catalog.FilterMadeToOrder) || d.Status == string(catalog.FilterProcessed) {
+		q["kind"] = append(q["kind"], d.Status)
+		d.Status = ""
+	}
 	st, ok := parseStatus(r, d.Status)
 	if !ok {
 		return d, errors.New("bộ lọc trạng thái không có")
@@ -164,6 +169,19 @@ func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	part := r.URL.Query().Get("part")
+	if part != "" && part != "filters" {
+		http.Error(w, "phần trang không có", http.StatusBadRequest)
+		return
+	}
+	if part == "filters" {
+		if err := s.fillFilters(r, &d); err != nil {
+			s.serverError(w, "danh sách lọc", err)
+			return
+		}
+		s.renderBlock(w, r, http.StatusOK, "product_list", "filters", "Hàng hóa", d)
+		return
+	}
 	res, err := catalog.List(r.Context(), s.DB, d.query, listLimit)
 	if err != nil {
 		s.serverError(w, "tìm hàng", err)
@@ -175,23 +193,31 @@ func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 		s.renderBlock(w, r, http.StatusOK, "product_list", "rows", "Hàng hóa", d)
 		return
 	}
-	cats, err := catalog.CategoryOptions(r.Context(), s.DB)
-	if err == nil {
-		d.BrandList, err = catalog.BrandOptions(r.Context(), s.DB)
-	}
-	if err == nil {
-		d.AttrOpts, err = catalog.AttributeOptions(r.Context(), s.DB)
-	}
-	if err != nil {
+	if err := s.fillFilters(r, &d); err != nil {
 		s.serverError(w, "danh sách lọc", err)
 		return
+	}
+	s.render(w, r, http.StatusOK, "product_list", "Hàng hóa", d)
+}
+
+// fillFilters nạp các lựa chọn của thanh lọc: cây nhóm, thương hiệu, thuộc tính và giá trị.
+func (s *Server) fillFilters(r *http.Request, d *productListData) error {
+	cats, err := catalog.CategoryOptions(r.Context(), s.DB)
+	if err != nil {
+		return err
+	}
+	if d.BrandList, err = catalog.BrandOptions(r.Context(), s.DB); err != nil {
+		return err
+	}
+	if d.AttrOpts, err = catalog.AttributeOptions(r.Context(), s.DB); err != nil {
+		return err
 	}
 	for _, c := range cats {
 		parts := strings.Split(c.Name, ">>")
 		d.Categories = append(d.Categories, categoryItem{ID: c.ID, Label: parts[len(parts)-1], Depth: len(parts) - 1})
 	}
 	d.IsAdmin = auth.Can(currentUser(r), auth.PermAdmin)
-	s.render(w, r, http.StatusOK, "product_list", "Hàng hóa", d)
+	return nil
 }
 
 // productRow là phần chi tiết mở ngay dưới dòng hàng (tiêu chí 3.11): mảnh <tr class="detail"> có tab.
