@@ -112,7 +112,8 @@ func optRef(id *int64, text string) *audit.Value {
 // xuất) thì giữ link gốc cũ.
 func saveImages(ctx context.Context, c db.Conn, op Op, id int64, imgs []ImageRef) error {
 	sources := map[string]string{}
-	rows, err := c.Query(ctx, `SELECT image_key, COALESCE(source_url, '') FROM product_images WHERE product_id = $1`, id)
+	var oldKeys []string
+	rows, err := c.Query(ctx, `SELECT image_key, COALESCE(source_url, '') FROM product_images WHERE product_id = $1 ORDER BY position`, id)
 	if err != nil {
 		return err
 	}
@@ -123,32 +124,43 @@ func saveImages(ctx context.Context, c db.Conn, op Op, id int64, imgs []ImageRef
 			return err
 		}
 		sources[k] = src
+		oldKeys = append(oldKeys, k)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return err
 	}
+	// Bỏ ảnh lặp (giữ lần đầu); link gốc mới thay link cũ, không có thì giữ link cũ.
+	var want []ImageRef
+	seen := map[string]bool{}
+	same := true
+	for _, im := range imgs {
+		if seen[im.Key] {
+			continue
+		}
+		seen[im.Key] = true
+		if im.SourceURL == "" {
+			im.SourceURL = sources[im.Key]
+		}
+		n := len(want)
+		if n >= len(oldKeys) || oldKeys[n] != im.Key || sources[im.Key] != im.SourceURL {
+			same = false
+		}
+		want = append(want, im)
+	}
+	if same && len(want) == len(oldKeys) {
+		return nil // không đổi: giữ nguyên dòng (ai thêm, lúc nào)
+	}
 	if _, err := c.Exec(ctx, `DELETE FROM product_images WHERE product_id = $1`, id); err != nil {
 		return err
 	}
-	seen := map[string]bool{}
-	pos := 0
-	for _, im := range imgs {
-		if seen[im.Key] {
-			continue // cùng ảnh hai lần trong một hàng: giữ lần đầu
-		}
-		seen[im.Key] = true
-		pos++
+	for i, im := range want {
 		if _, err := c.Exec(ctx, `INSERT INTO images (key, width, height) VALUES ($1, $2, $3) ON CONFLICT (key) DO NOTHING`,
 			im.Key, im.Width, im.Height); err != nil {
 			return fmt.Errorf("ảnh %s: %w", im.Key, err)
 		}
-		src := im.SourceURL
-		if src == "" {
-			src = sources[im.Key]
-		}
 		if _, err := c.Exec(ctx, `INSERT INTO product_images (product_id, position, image_key, source_url, created_by)
-			VALUES ($1, $2, $3, NULLIF($4, ''), $5)`, id, pos, im.Key, src, op.ActorID); err != nil {
+			VALUES ($1, $2, $3, NULLIF($4, ''), $5)`, id, i+1, im.Key, im.SourceURL, op.ActorID); err != nil {
 			return fmt.Errorf("ảnh %s: %w", im.Key, err)
 		}
 	}

@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"thuantien/internal/catalog"
 	"thuantien/internal/db"
@@ -19,7 +20,15 @@ import (
 type Importer struct {
 	Store   *images.Store
 	Fetcher images.Fetcher
+	// FetchBudget: tổng thời gian chép ảnh của một lần tải file lên (0 = DefaultFetchBudget). Hết giờ
+	// thì link chưa chép thành cảnh báo; nhập lại file thì chép tiếp (ảnh đã chép không tải lại).
+	FetchBudget time.Duration
 }
+
+// DefaultFetchBudget giữ một lần tải file lên dưới giới hạn thời gian của một yêu cầu trên Cloud Run.
+const DefaultFetchBudget = 3 * time.Minute
+
+const errBudget = "hết giờ chép ảnh, nhập lại file để chép tiếp"
 
 // imageResult là kết quả giải một link ảnh: ảnh trong kho, hoặc lời báo vì sao không chép được.
 type imageResult struct {
@@ -105,6 +114,9 @@ func (imp *Importer) resolveImages(ctx context.Context, c db.Conn, f *File) (map
 	for _, l := range links {
 		if m := ownLink.FindStringSubmatch(l); m != nil {
 			if r, ok := known[m[1]]; ok {
+				if imp.Store != nil && !imp.Store.Has(r.Key) {
+					r = imageResult{Err: "ảnh không còn trong kho của hệ thống"}
+				}
 				out[l] = r
 				continue
 			}
@@ -124,22 +136,43 @@ func (imp *Importer) resolveImages(ctx context.Context, c db.Conn, f *File) (map
 		}
 		return out, nil
 	}
+	budget := imp.FetchBudget
+	if budget == 0 {
+		budget = DefaultFetchBudget
+	}
+	fctx, cancel := context.WithTimeout(ctx, budget)
+	defer cancel()
 	var mu sync.Mutex
 	sem := make(chan struct{}, images.FetchParallel)
 	var wg sync.WaitGroup
 	for _, l := range fetch {
+		select {
+		case sem <- struct{}{}:
+		case <-fctx.Done():
+		}
+		if fctx.Err() != nil {
+			mu.Lock()
+			out[l] = imageResult{Err: errBudget}
+			mu.Unlock()
+			continue
+		}
 		wg.Add(1)
-		sem <- struct{}{}
 		go func(l string) {
 			defer wg.Done()
 			defer func() { <-sem }()
-			r := imp.copyOne(ctx, l)
+			r := imp.copyOne(fctx, l)
+			if r.Err != "" && fctx.Err() != nil {
+				r = imageResult{Err: errBudget}
+			}
 			mu.Lock()
 			out[l] = r
 			mu.Unlock()
 		}(l)
 	}
 	wg.Wait()
+	if err := ctx.Err(); err != nil {
+		return nil, err // người dùng bỏ ngang yêu cầu
+	}
 	return out, nil
 }
 
@@ -172,6 +205,7 @@ func applyImages(f *File, inputs []catalog.ProductInput, res map[string]imageRes
 	var warns []RowError
 	for i := range inputs {
 		in := &inputs[i]
+		seen := map[string]bool{}
 		for _, l := range links[in.Code] {
 			r, ok := res[l]
 			switch {
@@ -179,7 +213,9 @@ func applyImages(f *File, inputs []catalog.ProductInput, res map[string]imageRes
 			case r.Err != "":
 				warns = append(warns, RowError{Sheet: SheetProducts, Row: rows[in.Code], Code: in.Code,
 					Reason: fmt.Sprintf("không tải được ảnh %s: %s", l, r.Err)})
+			case seen[r.Key]: // cùng ảnh hai lần (lặp link, hoặc hai link cùng nội dung): giữ lần đầu
 			default:
+				seen[r.Key] = true
 				src := l
 				if r.Own {
 					src = ""

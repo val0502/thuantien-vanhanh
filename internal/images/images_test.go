@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"context"
 	"encoding/base64"
+	"encoding/binary"
 	"errors"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -179,7 +181,7 @@ func TestHTTPFetcher(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	f := &HTTPFetcher{Timeout: 100 * time.Millisecond}
+	f := &HTTPFetcher{Timeout: 100 * time.Millisecond, AllowPrivate: true} // httptest chạy trong máy
 	ctx := context.Background()
 	if b, err := f.Fetch(ctx, srv.URL+"/ok.png"); err != nil || !bytes.Equal(b, ok) {
 		t.Fatalf("tải được: %v", err)
@@ -210,5 +212,38 @@ func TestStore_GhiCungLuc(t *testing.T) {
 		if err := <-errs; err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// pngHeader là đầu file PNG khai cỡ w×h (chỉ đủ để đọc cỡ): kiểm chặn ảnh quá nhiều điểm ảnh mà không
+// phải tạo ảnh thật.
+func pngHeader(w, h uint32) []byte {
+	ihdr := []byte{0, 0, 0, 0, 0, 0, 0, 0, 8, 2, 0, 0, 0}
+	binary.BigEndian.PutUint32(ihdr[0:], w)
+	binary.BigEndian.PutUint32(ihdr[4:], h)
+	var b bytes.Buffer
+	b.WriteString("\x89PNG\r\n\x1a\n")
+	binary.Write(&b, binary.BigEndian, uint32(len(ihdr)))
+	chunk := append([]byte("IHDR"), ihdr...)
+	b.Write(chunk)
+	binary.Write(&b, binary.BigEndian, crc32.ChecksumIEEE(chunk))
+	return b.Bytes()
+}
+
+// Review ảnh: ảnh quá 25 triệu điểm ảnh bị từ chối (giải ra tốn quá nhiều bộ nhớ trên Cloud Run).
+func TestProcess_QuaNhieuDiemAnh(t *testing.T) {
+	if _, err := Process(pngHeader(6000, 5000)); !errors.Is(err, ErrPixels) {
+		t.Fatalf("30 triệu điểm ảnh: %v", err)
+	}
+}
+
+// Review ảnh: không tải từ địa chỉ trong máy, mạng nội bộ (chặn dò mạng nội bộ qua link ảnh).
+func TestHTTPFetcher_ChanMangNoiBo(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("x")) }))
+	defer srv.Close()
+	f := &HTTPFetcher{}
+	_, err := f.Fetch(context.Background(), srv.URL+"/a.png")
+	if err == nil || !strings.Contains(err.Error(), "không được tải") {
+		t.Fatalf("địa chỉ trong máy: %v", err)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"thuantien/internal/catalog"
 	"thuantien/internal/catalogfile"
@@ -198,5 +199,110 @@ func TestNhapKhongTaiAnh(t *testing.T) {
 	_, pv, err := catalogfile.Upload(e.ctx, e.tx, e.op, "Anh.xlsx", bytesOf(t, imageFile()))
 	if err != nil || len(pv.Errors) != 0 || len(pv.ImageWarnings) != 4 {
 		t.Fatalf("%v %+v %+v", err, pv.Errors, pv.ImageWarnings)
+	}
+}
+
+// Review ảnh: cùng một ảnh hai lần trong một hàng (lặp link, hoặc hai link cùng nội dung) chỉ tính một
+// lần; nhập lại không báo sửa.
+func TestAnhLapTrongMotHang(t *testing.T) {
+	e := newEnv(t)
+	imp := &catalogfile.Importer{Store: &images.Store{Dir: t.TempDir()}, Fetcher: &fakeFetcher{}}
+	f := imageFile()
+	f.Products[0].ImageURLs = []string{"https://kv.example/a.jpg", "https://kv.example/a.jpg", "https://kv.example/a-copy.jpg"}
+	for i := 0; i < 2; i++ {
+		id, pv, err := imp.Upload(e.ctx, e.tx, e.op, "Lap.xlsx", bytesOf(t, f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == 1 && len(pv.Updated) != 0 {
+			t.Fatalf("nhập lại báo sửa: %+v", pv.Updated)
+		}
+		if _, err := imp.Confirm(e.ctx, e.tx, e.op, id, catalog.ImportOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := keysOf(t, e, "A"); len(got) != 1 {
+		t.Fatalf("ảnh: %v", got)
+	}
+}
+
+// Review ảnh: tải lâu quá tổng thời gian cho phép thì các link chưa chép thành cảnh báo, không treo
+// cả lần nhập.
+func TestChepAnhQuaGio(t *testing.T) {
+	e := newEnv(t)
+	imp := &catalogfile.Importer{Store: &images.Store{Dir: t.TempDir()}, Fetcher: slowFetcher{}, FetchBudget: 50 * time.Millisecond}
+	start := time.Now()
+	_, pv, err := imp.Upload(e.ctx, e.tx, e.op, "Cham.xlsx", bytesOf(t, imageFile()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if time.Since(start) > 2*time.Second {
+		t.Fatalf("chờ %v", time.Since(start))
+	}
+	if len(pv.ImageWarnings) != 4 || !strings.Contains(pv.ImageWarnings[0].Reason, "hết giờ") {
+		t.Fatalf("%+v", pv.ImageWarnings)
+	}
+}
+
+type slowFetcher struct{}
+
+func (slowFetcher) Fetch(ctx context.Context, _ string) ([]byte, error) {
+	select {
+	case <-time.After(5 * time.Second):
+		return nil, errors.New("không tới đây")
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// Review ảnh: link ảnh của hệ thống mà tệp đã mất khỏi kho thì cảnh báo, không nhận bừa.
+func TestLinkCuaHeThongMatTep(t *testing.T) {
+	e := newEnv(t)
+	imp := &catalogfile.Importer{Store: &images.Store{Dir: t.TempDir()}, Fetcher: &fakeFetcher{}}
+	id, _, err := imp.Upload(e.ctx, e.tx, e.op, "Anh.xlsx", bytesOf(t, imageFile()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := imp.Confirm(e.ctx, e.tx, e.op, id, catalog.ImportOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	key := keysOf(t, e, "A")[0].Key
+	f := imageFile()
+	f.Products[3].ImageURLs = []string{"https://tt.example/images/" + key + "/l.jpg"}
+	empty := &catalogfile.Importer{Store: &images.Store{Dir: t.TempDir()}, Fetcher: &fakeFetcher{}} // kho khác: không có tệp
+	_, pv, err := empty.Upload(e.ctx, e.tx, e.op, "Mat.xlsx", bytesOf(t, f))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, w := range pv.ImageWarnings {
+		if w.Code == "D" && strings.Contains(w.Reason, "không còn trong kho") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("%+v", pv.ImageWarnings)
+	}
+}
+
+// Review ảnh: sửa trường khác của hàng có ảnh thì không ghi lại ảnh (giữ ai thêm, lúc nào).
+func TestSuaHangGiuDongAnh(t *testing.T) {
+	e := newEnv(t)
+	imp := &catalogfile.Importer{Store: &images.Store{Dir: t.TempDir()}, Fetcher: &fakeFetcher{}}
+	id, _, _ := imp.Upload(e.ctx, e.tx, e.op, "Anh.xlsx", bytesOf(t, imageFile()))
+	if _, err := imp.Confirm(e.ctx, e.tx, e.op, id, catalog.ImportOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.tx.Exec(e.ctx, `UPDATE product_images SET created_at = '2026-01-01'`); err != nil {
+		t.Fatal(err)
+	}
+	f := imageFile()
+	f.Products[0].Name = "Hàng A mới"
+	id, _, _ = imp.Upload(e.ctx, e.tx, e.op, "Sua.xlsx", bytesOf(t, f))
+	if _, err := imp.Confirm(e.ctx, e.tx, e.op, id, catalog.ImportOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(t, e, `SELECT count(*) FROM product_images WHERE created_at <> '2026-01-01'`); n != 0 {
+		t.Fatalf("%d dòng ảnh bị ghi lại", n)
 	}
 }

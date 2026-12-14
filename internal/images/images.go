@@ -22,12 +22,13 @@ const (
 	SmallSide = 200      // cạnh dài bản s (danh sách)
 	LargeSide = 1200     // cạnh dài tối đa bản l (xem)
 	quality   = 82
-	maxPixels = 50_000_000 // chặn ảnh "bom" (file nhỏ nhưng giải ra hàng tỷ điểm ảnh)
+	maxPixels = 25_000_000 // chặn ảnh "bom"; 25 triệu điểm ảnh giải ra ~100 MB, ảnh điện thoại 12–24 MP vẫn qua
 )
 
 var (
 	ErrFormat = errors.New("không phải ảnh JPEG, PNG hoặc WebP")
 	ErrTooBig = errors.New("ảnh lớn quá 10 MB")
+	ErrPixels = errors.New("ảnh quá nhiều điểm ảnh (tối đa 25 triệu), hãy thu nhỏ rồi tải lại")
 )
 
 // Image là một ảnh đã xử lý.
@@ -38,6 +39,11 @@ type Image struct {
 }
 
 // Process kiểm ảnh (theo nội dung, không theo đuôi file) và thu nhỏ thành 2 cỡ JPEG; bỏ file gốc.
+// decodeParallel: số ảnh giải cùng lúc trong cả máy chủ (giữ bộ nhớ dưới mức máy Cloud Run nhỏ).
+const decodeParallel = 2
+
+var decodeSem = make(chan struct{}, decodeParallel)
+
 func Process(data []byte) (*Image, error) {
 	if len(data) > MaxBytes {
 		return nil, ErrTooBig
@@ -46,9 +52,15 @@ func Process(data []byte) (*Image, error) {
 	if err != nil || (format != "jpeg" && format != "png" && format != "webp") {
 		return nil, ErrFormat
 	}
-	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width*cfg.Height > maxPixels {
+	if cfg.Width <= 0 || cfg.Height <= 0 {
 		return nil, ErrFormat
 	}
+	if cfg.Width*cfg.Height > maxPixels {
+		return nil, ErrPixels
+	}
+	// Giải tối đa decodeParallel ảnh cùng lúc dù tải 8 link một lúc: mỗi ảnh giải ra tới ~100 MB.
+	decodeSem <- struct{}{}
+	defer func() { <-decodeSem }()
 	src, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		return nil, ErrFormat
