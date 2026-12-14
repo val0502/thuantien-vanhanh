@@ -19,6 +19,7 @@ __pycache__/
 # Nhật ký, tạm
 *.log
 logs/
+/images/
 tmp/
 
 # Hệ điều hành, trình soạn thảo

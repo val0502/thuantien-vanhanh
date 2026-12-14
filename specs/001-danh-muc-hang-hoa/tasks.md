@@ -424,11 +424,11 @@ nhập file KiotViet có ảnh, xem ảnh và hình giữ chỗ.
 
 ### Ảnh hàng (FR-038)
 
-- [ ] T105 [P] Viết test internal/images/images_test.go: `Process` nhận JPEG, PNG, WebP (ảnh tạo trong
+- [x] T105 [P] Viết test internal/images/images_test.go: `Process` nhận JPEG, PNG, WebP (ảnh tạo trong
   test), ra `s` cạnh dài 200px và `l` ≤ 1200px, ảnh nhỏ không phóng to, khóa SHA-256 giống nhau cho
   cùng nội dung, từ chối file khác loại (kể cả đổi đuôi) và file > 10 MB; `Store` ghi rồi đọc lại;
   `HTTPFetcher` với `httptest.Server` (quá giờ, quá cỡ, mã 404 đều thành lỗi có lời báo tiếng Việt)
-- [ ] T106 Làm internal/images (images.go, store.go, fetch.go), thêm `golang.org/x/image` vào go.mod,
+- [x] T106 Làm internal/images (images.go, store.go, fetch.go), thêm `golang.org/x/image` vào go.mod,
   `IMAGE_DIR` vào .env.example, `images/` vào .gitignore cho xanh T105
 - [ ] T107 Viết migration internal/db/migrations/00008_product_images.sql (data-model.md
   images.key, product_images.position, product_images.image_key, product_images.source_url; bỏ
