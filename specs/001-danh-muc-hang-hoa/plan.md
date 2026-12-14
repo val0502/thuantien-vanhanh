@@ -108,6 +108,14 @@ Anh Dũng chốt 13/12/2026 (đã ghi vào spec.md, mục "Quyết định khi d
   1 năm), bảng `trusted_devices` lưu băm. `web` tạo mã máy nếu trình duyệt chưa có rồi truyền vào
   `auth.Login`. Migration `00007_trusted_devices.sql` (bảng mới, thêm `locked_account` vào ràng buộc
   `login_events.result`; không sửa 00006).
+- Sửa 14/12/2026 (spec.md FR-004, tiêu chí 3.6, 3.7): SQL vẫn lọc như cũ (đủ hàng), không LIMIT; Go
+  tính mức khớp từ tên (chữ thường, có dấu) và `search_text`, xếp ổn định theo mức rồi mã, rồi cắt
+  `Limit`. Danh mục vài nghìn hàng nên đọc hết rồi xếp vẫn dưới 1 giây (SC-003). Dò mã dùng chữ đã bỏ dấu.
+- Sửa 14/12/2026 (FR-037): log bằng `log/slog` (thư viện chuẩn, không thêm thư viện). Gói
+  `internal/applog`: ghi đồng thời ra màn hình và file `<LOG_DIR>/YYYY-MM-DD.log` (mặc định `logs`,
+  `LOG_DIR=` trống thì chỉ ra màn hình), đổi file khi qua ngày, xóa file quá 30 ngày lúc mở file mới.
+  `web` có middleware ghi mỗi yêu cầu một dòng (tài khoản lấy từ phiên, không ghi cookie, không ghi
+  thân yêu cầu).
 
 ## Cấu trúc
 

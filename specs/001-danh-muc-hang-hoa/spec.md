@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-12
 
-**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026; khóa theo tài khoản + mạng, máy quen, lời báo chung duyệt 13/12/2026
+**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026; khóa theo tài khoản + mạng, máy quen, lời báo chung duyệt 13/12/2026; thứ tự kết quả tìm, log vận hành, menu duyệt 14/12/2026
 
 **Mã yêu cầu**: HH-01, HH-02, HH-03, HH-04, HH-06, HH-07, HH-08, HH-09 (docs/yeu-cau.md v0.4)
 
@@ -75,6 +75,17 @@ bằng script ngày 12/12/2026.
 - **Nhật ký đăng nhập giữ mãi**, không tự xóa (ít người dùng, chỉ là chữ).
 - **Bảo mật đăng nhập**: thêm câu chuyện 6 và FR-031–FR-036 (anh Dũng yêu cầu tăng bảo mật sau
   review mã nguồn).
+
+## Quyết định sau khi dùng thử MVP (14/12/2026)
+
+- **Thứ tự kết quả tìm**: gõ "tôn" thì hàng tôn phải lên trước, "đá mài bê tông" (chữ "tông" chứa
+  "ton") xuống cuối. Vẫn ra đủ hàng như cũ, chỉ đổi thứ tự (FR-004, tiêu chí 3.6, 3.7). Dò mã bỏ dấu
+  trước: gõ "tôn" cũng ra hàng có mã bắt đầu `TON`.
+- **Log vận hành** để dò lỗi: ghi ra màn hình và file theo ngày, giữ 30 ngày; không ghi vào cơ sở dữ
+  liệu (FR-037).
+- **Menu chỉ hiện trang đã làm**; mục danh sách chung đổi tên "Nhóm, thương hiệu, đơn vị".
+- **Tồn kho** chưa hiện ở danh mục: số tồn có từ đặc tả #7 (nhập hàng, kiểm kho), tồn đầu kỳ chuyển
+  từ KiotViet ở đặc tả #11. Thêm cột tồn vào danh sách hàng khi làm đặc tả #7.
 
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
@@ -171,6 +182,12 @@ vạch, tên và thuộc tính gõ không dấu; mở một hàng để xem đ�
    "Sắt hộp chữ nhật mạ kẽm Cường Phát" (gồm chính nó), phân biệt bằng kích thước, độ dày.
 5. **Khi** mở hàng `TON-HS-PHANG-4D`, **thì** thấy 3 hàng chế biến dùng nó làm nguyên liệu: tôn 9 sóng
    vuông, sóng la phông, sóng ngói 0.40mm.
+6. **Khi** gõ "tôn" hoặc "ton", **thì** hàng có mã bắt đầu `TON` lên đầu; tiếp theo hàng có tên bắt
+   đầu bằng chữ "tôn"; rồi hàng có chữ "tôn" ở giữa tên (`DINH-MU-5P` Đinh mũ lợp tôn); cuối cùng hàng
+   chỉ có chữ chứa "ton" (`CHEN-MAI-BT-1T` Đá mài bê tông). Số hàng ra không đổi so với trước.
+7. **Khi** gõ có dấu, **thì** hàng có đúng chữ có dấu đó xếp trước hàng chỉ khớp khi bỏ dấu: gõ "đá"
+   thì `CHEN-MAI-BT-1T` Đá mài bê tông xếp trước `GACHONG-DALU` gạch ống da lu (gõ "da" thì cả hai cùng
+   ra, khớp không dấu).
 
 ---
 
@@ -285,7 +302,7 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - Trọng lượng bằng 0 hoặc trống (1.475 dòng): coi là chưa có trọng lượng, không phải 0 kg.
 - Đơn vị quy đổi có mã vạch riêng (1 trường hợp trong file mẫu): mã vạch đi theo đơn vị đó.
 - Cột giá bán, giá vốn, tồn kho, KH đặt, dự kiến hết hàng, tồn nhỏ nhất, lớn nhất có trong file
-  KiotViet nhưng công cụ không đưa vào mẫu ở đặc tả này (giá: đặc tả #3; tồn: đặc tả #11).
+  KiotViet nhưng công cụ không đưa vào mẫu ở đặc tả này (giá: đặc tả #3; số tồn có từ đặc tả #7, tồn đầu kỳ từ KiotViet chuyển ở đặc tả #11).
 - Trọng lượng của dòng đơn vị quy đổi trong KiotViet (vd 0,99198 kg/m) bị bỏ, vì hệ thống tính từ
   trọng lượng đơn vị cơ bản.
 
@@ -302,7 +319,11 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **FR-003**: Thương hiệu MUST là danh sách chọn, thêm mới được.
 - **FR-004**: Danh mục MUST tìm được theo mã, mã cũ, mã vạch, tên và giá trị thuộc tính, gõ có dấu
   hay không dấu đều ra; lọc theo nhóm, thương hiệu, trạng thái (đang kinh doanh, đã ngừng, hàng
-  đặt, hàng chế biến).
+  đặt, hàng chế biến). Kết quả xếp theo độ khớp, cùng mức thì theo mã: (1) đúng mã, mã cũ, mã vạch;
+  (2) đầu mã (bỏ dấu chữ gõ vào trước khi dò mã); (3) tên bắt đầu bằng từ gõ đầu tiên và có đủ các từ
+  gõ vào, mỗi từ là trọn một chữ trong tên; (4) tên có đủ các từ, mỗi từ là trọn một chữ; (5) tên và
+  thuộc tính có đủ các từ, mỗi từ là trọn một chữ; (6) còn lại (từ gõ vào nằm bên trong một chữ khác,
+  vd "ton" trong "tông"). Ở mức 3, 4: từ gõ có dấu phải đúng dấu; từ gõ không dấu khớp cả chữ có dấu.
 
 **Đơn vị tính (HH-02)**
 
@@ -410,6 +431,14 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **FR-036**: Mọi trang MUST gửi tiêu đề chặn nhúng khung, chặn đoán kiểu nội dung, hạn chế gửi
   đường dẫn sang trang khác; cookie phiên HttpOnly, SameSite, Secure khi chạy HTTPS; biểu mẫu ghi dữ
   liệu từ trang khác bị từ chối.
+
+**Vận hành**
+
+- **FR-037**: Máy chủ MUST ghi log vận hành: mỗi yêu cầu một dòng (giờ, tài khoản, phương thức, địa
+  chỉ trang, mã kết quả, thời gian xử lý), mỗi lỗi một dòng kèm chi tiết. Log ra màn hình (Cloud Run tự
+  lưu) và ra file theo ngày trong thư mục log (git bỏ qua), tự xóa file cũ hơn 30 ngày. Log không chứa
+  mật khẩu, mã phiên, mã máy, nội dung biểu mẫu. Không ghi log vào cơ sở dữ liệu (nhật ký thay đổi và
+  nhật ký đăng nhập vẫn ở cơ sở dữ liệu như cũ).
 
 **Thiết lập (constitution XIII)**
 

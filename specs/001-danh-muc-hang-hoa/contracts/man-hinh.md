@@ -33,11 +33,15 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 | `POST /catalog/import/{batch}/cancel` | Sửa DM | Hủy | 2.7 |
 | `GET /lists/{kind}`, `POST /lists/{kind}`, `POST /lists/{kind}/{id}` | Xem / Sửa DM | Danh sách chung: `categories`, `brands`, `units`, `attributes`; thêm, đổi tên | FR-030 |
 
+Menu (sửa 14/12/2026): chỉ hiện trang đã làm xong. Mục `/lists/categories` tên "Nhóm, thương hiệu,
+đơn vị".
+
 ## Ô tìm hàng
 
 - `GET /products?q=…` với `hx-trigger="input changed delay:200ms"`, trả mảnh bảng kết quả.
 - Mã gõ chữ thường hay in hoa đều tìm ra (`satd10-vas` ra hàng có mã cũ `SATD10-VAS`). Mã luôn hiện
   in hoa, đơn vị luôn hiện viết thường. Ô nhập mã trên form thêm, sửa, đổi mã tự đổi sang in hoa khi
   lưu.
+- Thứ tự kết quả theo FR-004 (độ khớp, rồi theo mã).
 - Kết quả trùng mã cũ hiện ghi chú, vd "mã cũ của đơn vị mét" (tiêu chí 3.2), "mã cũ" (tiêu chí 5.2).
 - Hàng đặt hiện nhãn "hàng đặt" (tiêu chí 4.6); hàng chế biến hiện nhãn "chế biến".
