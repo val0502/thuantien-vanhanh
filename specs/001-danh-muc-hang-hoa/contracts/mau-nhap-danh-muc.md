@@ -1,13 +1,31 @@
 # Hợp đồng: Mẫu nhập, xuất danh mục (HH-09, FR-024 đến FR-026)
 
-File `.xlsx`. Công cụ chuyển đổi tạo ra, hệ thống xuất ra và nhập vào đúng một mẫu này. Tên trang
-và tên cột bằng tiếng Việt vì chủ, quản lý sửa trực tiếp trong Excel. Dòng 1 là tiêu đề; thứ tự cột
-không quan trọng (đọc theo tên cột); cột thừa thì bỏ qua và báo trong xem trước.
+File `.xlsx`. Công cụ chuyển đổi tạo ra, hệ thống xuất ra và nhập vào đúng một mẫu này. Tên cột
+bằng tiếng Việt vì chủ, quản lý sửa trực tiếp trong Excel. Dòng 1 là tiêu đề; thứ tự cột không quan
+trọng (đọc theo tên cột); cột thừa thì bỏ qua và báo trong xem trước.
+
+**Một trang** (sửa 14/12/2026, anh Dũng): file có đúng một trang, tên trang không quan trọng (hệ thống
+ghi tên `HangHoa`). File có từ 2 trang trở lên thì báo lỗi "File mẫu chỉ có 1 trang; xóa các trang
+khác rồi nhập lại", không đọc tiếp.
+
+**Dấu `*` ở tên cột** đánh dấu cột bắt buộc (`Mã hàng*`). Khi đọc, bỏ dấu `*` và khoảng trắng ở cuối
+tên cột, nên xóa dấu `*` vẫn đọc được. Thiếu hẳn một cột bắt buộc thì báo tên cột thiếu. Ô bắt buộc
+để trống thì báo lỗi theo dòng.
 
 Số đọc theo giá trị ô (ô kiểu số, hoặc chữ dùng dấu chấm thập phân `0.64`), không theo định dạng
 hiển thị. Hệ thống xuất số dạng ô số, không làm tròn.
 
-Mẫu có hai trang: `HangHoa` và `DonViQuyDoi`.
+## Dòng hàng và dòng đơn vị
+
+- **Dòng đầu tiên** của một Mã hàng là dòng thông tin hàng.
+- **Mỗi đơn vị quy đổi là một dòng** cùng Mã hàng (nên đặt ngay dưới dòng hàng), điền các cột đơn vị:
+  Đơn vị, Đơn vị lớn, N, và nếu có Mã vạch đơn vị, Mã cũ đơn vị. Dòng thông tin hàng cũng được ghi
+  luôn một đơn vị quy đổi.
+- Ở dòng đơn vị, các cột thông tin hàng **để trống hoặc ghi y hệt dòng đầu** (chép nguyên dòng trong
+  Excel vẫn được). Ô nào khác dòng đầu thì lỗi, vd "dòng 8: Tên hàng khác dòng 7 cùng mã SH-2X4-12".
+- Dòng sau cùng mã mà không có Đơn vị thì lỗi "mã SH-2X4-12 trùng trong file (dòng 7, 8)".
+- Hệ thống xuất: dòng hàng không ghi đơn vị quy đổi; mỗi đơn vị một dòng ngay dưới, chỉ ghi Mã hàng
+  và các cột đơn vị.
 
 ## Nhóm hàng, thương hiệu, đơn vị, tên thuộc tính: tự tạo mới
 
@@ -21,11 +39,11 @@ HỘP`); cấp nào chưa có thì tạo cấp đó.
   tên đó, để thấy ngay tên gõ sai (vd thương hiệu "Hoa Sem", 1 hàng). Tạo nhầm thì sửa sau trên màn
   hình danh sách (contracts/man-hinh.md, `/lists/{kind}`).
 
-## Trang `HangHoa`: một dòng một hàng
+## Cột thông tin hàng
 
 | Cột | Bắt buộc | Ví dụ (`SH-2X4-12`) | Ghi chú |
 | --- | --- | --- | --- |
-| Mã hàng | ✓ | `SH-2X4-12` | Khóa để so (FR-025) |
+| Mã hàng | ✓ | `SH-2X4-12` | Khóa để so (FR-025); có ở mọi dòng, cả dòng đơn vị |
 | Tên hàng | ✓ | `Sắt hộp chữ nhật mạ kẽm Cường Phát` | |
 | Nhóm hàng | ✓ | `SẮT THÉP>>SẮT HỘP` | |
 | Thương hiệu | | `DST Cường Phát Sài Gòn` | |
@@ -45,16 +63,19 @@ HỘP`); cấp nào chưa có thì tạo cấp đó.
 Ví dụ hàng chế biến `TON-HS-SV-4D` (tiêu chí 1.4): Nguyên liệu `TON-HS-PHANG-4D`, Số lượng nguyên
 liệu `1`.
 
-## Trang `DonViQuyDoi`: một dòng một đơn vị quy đổi
+## Cột đơn vị quy đổi
 
 | Cột | Bắt buộc | `SH-2X4-12` | `GACH-8080-XO` | `QUE-HAN` |
 | --- | --- | --- | --- | --- |
-| Mã hàng | ✓ | `SH-2X4-12` | `GACH-8080-XO` | `QUE-HAN` |
-| Đơn vị | ✓ | `mét` | `viên` | `cây` |
-| Đơn vị lớn | ✓ | `cây` | `viên` | `hộp` |
-| N | ✓ | `6` | `0.64` | `140` |
-| Mã vạch | | | | |
-| Mã cũ | | `SH-2X4-12-MET` | `GACH-8080-XO-VIEN` | `QUE-HAN-CAY` |
+| Đơn vị | ✓ ở dòng đơn vị | `mét` | `viên` | `cây` |
+| Đơn vị lớn | ✓ ở dòng đơn vị | `cây` | `viên` | `hộp` |
+| N | ✓ ở dòng đơn vị | `6` | `0.64` | `140` |
+| Mã vạch đơn vị | | | | |
+| Mã cũ đơn vị | | `SH-2X4-12-MET` | `GACH-8080-XO-VIEN` | `QUE-HAN-CAY` |
+
+Ba cột Đơn vị, Đơn vị lớn, N không đánh dấu `*` vì hàng không có đơn vị quy đổi để trống; dòng đã
+ghi một trong ba cột thì phải ghi đủ ba. Mã vạch, Mã cũ của đơn vị ở cột riêng để không lẫn với mã
+vạch, mã cũ của hàng khi chép nguyên dòng.
 
 Đọc là "1 [Đơn vị lớn] = N [đơn vị còn lại]". "Đơn vị lớn" phải là đơn vị cơ bản của hàng hoặc chính
 đơn vị của dòng. Xem trước hiện câu đầy đủ, vd "1 cây = 6 mét".
@@ -76,12 +97,31 @@ liệu `1`.
    quy đổi trùng đơn vị cơ bản; N không phải số dương; nguyên liệu không có; nguyên liệu là hàng chế
    biến hoặc chính nó; trùng toàn bộ thuộc tính trong nhóm cùng loại; hàng cùng mã nhóm khác tên,
    nhóm hoặc thương hiệu.
-6. Còn dòng lỗi thì không ghi gì, trừ khi người nhập chọn "bỏ qua các dòng lỗi". Một hàng lỗi thì
-   các dòng đơn vị quy đổi của nó cũng bị bỏ qua.
+6. Còn dòng lỗi thì không ghi gì, trừ khi người nhập chọn "bỏ qua các dòng lỗi". Một hàng lỗi (lỗi ở
+   dòng hàng hoặc ở bất kỳ dòng đơn vị nào của nó) thì bỏ qua cả hàng cùng mọi dòng đơn vị của nó.
 7. Ghi trong một giao dịch, cùng nhật ký từng thay đổi (kể cả từng tên tự tạo mới) và một bản ghi
    `import_batches`.
 
 ## Xuất (FR-024)
 
-Mọi hàng chưa xóa (cả hàng đã ngừng), đủ 2 trang, sắp theo mã. Tên file
-`DanhMucHangHoa_<yyyyMMdd-HHmm>.xlsx`.
+Mọi hàng chưa xóa (cả hàng đã ngừng), một trang, sắp theo mã, dòng đơn vị ngay dưới dòng hàng. Tiêu
+đề cột bắt buộc có dấu `*`. Tên file `DanhMucHangHoa_<yyyyMMdd-HHmm>.xlsx`.
+
+## File mẫu để điền (`GET /catalog/template`, sửa 14/12/2026)
+
+Nút "Tải file mẫu" ở trang Nhập file. File `MauNhapDanhMuc.xlsx` đúng mẫu trên (một trang, dấu `*`),
+có sẵn các dòng ví dụ, mã bắt đầu `VD-`, mỗi trường hợp một hàng. Người dùng tải về, xóa dòng ví dụ,
+điền hàng của mình. Nhập nguyên file mẫu thì 0 dòng lỗi.
+
+| Trường hợp | Mã | Có gì |
+| --- | --- | --- |
+| Hàng thường | `VD-CAT-CHAM-4` | Cát chấm 4, nhóm, đơn vị cơ bản `m3`, không thương hiệu |
+| Có thương hiệu, mã vạch, trọng lượng, hình, mô tả | `VD-XM-HT-PCB40` | Xi măng, `bao`, 50 kg |
+| Nhiều đơn vị, mã cũ đơn vị | `VD-SH-2X4-12` | `cây`; dòng dưới `mét` (1 cây = 6 mét, Mã cũ đơn vị) |
+| Hai đơn vị, đơn vị lớn hơn đơn vị cơ bản | `VD-QUE-HAN` | `hộp`; dòng `cây` (Đơn vị lớn `hộp`: 1 hộp = 140 cây), dòng `thùng` (Đơn vị lớn `thùng`: 1 thùng = 10 hộp) |
+| Đơn vị có mã vạch riêng, N lẻ | `VD-GACH-8080` | `m2`; dòng `thùng` (1 thùng = 1.92 m2) có Mã vạch đơn vị |
+| Nhóm cùng loại (3 hàng) | `VD-TON-HS-3D`, `VD-TON-HS-4D`, `VD-TON-HS-5D` | Cùng Mã nhóm cùng loại `VD-TON-HS`, cùng tên, khác Thuộc tính ĐỘ DÀY |
+| Hàng chế biến | `VD-TON-HS-4D-SV` | Nguyên liệu `VD-TON-HS-4D`, Số lượng 1 |
+| Hàng đặt | `VD-CUA-SAT` | Hàng đặt `1` |
+| Ngừng kinh doanh, có mã cũ | `VD-SON-CU` | Đang kinh doanh `0`, Mã cũ `VD-SON-CU-OLD` |
+

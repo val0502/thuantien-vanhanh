@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-12
 
-**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026; khóa theo tài khoản + mạng, máy quen, lời báo chung duyệt 13/12/2026; thứ tự kết quả tìm, log vận hành, menu duyệt 14/12/2026
+**Trạng thái**: Đã duyệt (anh Dũng, 12/12/2026); câu chuyện 6, FR-031–FR-036 duyệt 13/12/2026; sửa đơn vị mét, que hàn, số nhóm duyệt 13/12/2026; khóa theo tài khoản + mạng, máy quen, lời báo chung duyệt 13/12/2026; thứ tự kết quả tìm, log vận hành, menu, mẫu nhập 1 trang và file mẫu duyệt 14/12/2026
 
 **Mã yêu cầu**: HH-01, HH-02, HH-03, HH-04, HH-06, HH-07, HH-08, HH-09 (docs/yeu-cau.md v0.4)
 
@@ -84,6 +84,14 @@ bằng script ngày 12/12/2026.
 - **Log vận hành** để dò lỗi: ghi ra màn hình và file theo ngày, giữ 30 ngày; không ghi vào cơ sở dữ
   liệu (FR-037).
 - **Menu chỉ hiện trang đã làm**; mục danh sách chung đổi tên "Nhóm, thương hiệu, đơn vị".
+- **Mẫu nhập, xuất 1 trang**: bỏ trang `DonViQuyDoi`; mỗi đơn vị quy đổi là một dòng cùng Mã hàng,
+  ngay dưới dòng hàng. Ở dòng đơn vị, cột thông tin hàng để trống hoặc ghi y hệt dòng đầu, khác thì
+  báo lỗi. Cột bắt buộc có dấu `*` ở tên cột; xóa dấu `*` vẫn đọc được. File nhiều trang thì báo lỗi.
+  File xuất và file công cụ KiotViet tạo cũng 1 trang (contracts/mau-nhap-danh-muc.md; tiêu chí
+  2.10–2.12).
+- **File mẫu để điền**: nút "Tải file mẫu" ở trang Nhập file, có sẵn ví dụ từng trường hợp (hàng
+  thường, nhiều đơn vị, nhóm cùng loại, chế biến, hàng đặt, ngừng, mã cũ, mã vạch); xóa ví dụ rồi
+  điền (tiêu chí 2.10).
 - **Tồn kho** chưa hiện ở danh mục: số tồn có từ đặc tả #7 (nhập hàng, kiểm kho), tồn đầu kỳ chuyển
   từ KiotViet ở đặc tả #11. Thêm cột tồn vào danh sách hàng khi làm đặc tả #7.
 
@@ -159,6 +167,14 @@ lúc về sau.
    hệ thống tự tạo mới khi xác nhận, và xem trước liệt kê riêng từng tên sẽ tạo kèm số hàng dùng tên
    đó (để thấy tên gõ sai, vd "Hoa Sem"). Nhập file do công cụ tạo vào hệ thống trống thì xem trước báo
    tạo mới 121 nhóm (100 nhóm cuối và 21 nhóm cha), 29 thương hiệu, 22 đơn vị, 23 thuộc tính.
+10. **Khi** bấm "Tải file mẫu" ở trang Nhập file, **thì** tải về file 1 trang, cột bắt buộc có dấu
+    `*`, có dòng ví dụ (mã `VD-…`) cho từng trường hợp trong contracts/mau-nhap-danh-muc.md; nhập
+    nguyên file đó thì 0 dòng lỗi, xem trước báo thêm đúng các hàng `VD-…`.
+11. **Khi** dòng đơn vị của `SH-2X4-12` để trống cột thông tin hàng, hoặc chép y hệt dòng hàng,
+    **thì** nhập được như nhau; **khi** dòng đơn vị ghi Tên hàng khác dòng hàng, **thì** xem trước báo
+    lỗi đúng dòng đó, chỉ rõ cột.
+12. **Khi** file có 2 trang, **thì** báo lỗi "File mẫu chỉ có 1 trang"; **khi** tiêu đề cột bỏ dấu
+    `*`, **thì** vẫn đọc được; **khi** thiếu cột `Tên hàng`, **thì** báo thiếu cột đó.
 
 ---
 

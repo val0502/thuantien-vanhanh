@@ -46,8 +46,8 @@ go run ./cmd/kvconvert -in docs/du-lieu-mau/DanhSachSanPham_KV12122026-154332-78
 
 Mở `tmp/BaoCao.xlsx`, trang `TongHop`, kỳ vọng: 2.356 hàng, 213 hàng chế biến, 157 hàng có đơn vị
 quy đổi (174 đơn vị), 100 nhóm (15 nhóm cấp 1), 29 thương hiệu, 122 mã vạch. Trang `DonVi`: 22 đơn
-vị. Trong `tmp/MauNhap.xlsx`, trang `DonViQuyDoi`: `SH-2X4-12`, `mét`, Đơn vị lớn `cây`, N `6`, Mã cũ
-`SH-2X4-12-MET`.
+vị. Trong `tmp/MauNhap.xlsx` (1 trang), ngay dưới dòng `SH-2X4-12` có dòng đơn vị: `SH-2X4-12`, `mét`,
+Đơn vị lớn `cây`, N `6`, Mã cũ đơn vị `SH-2X4-12-MET`.
 
 `tmp/` có trong `.gitignore`.
 

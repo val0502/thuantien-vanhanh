@@ -116,6 +116,12 @@ Anh Dũng chốt 13/12/2026 (đã ghi vào spec.md, mục "Quyết định khi d
   `logs`, `LOG_DIR=-` thì chỉ ra màn hình), đổi file khi qua ngày, xóa file quá 30 ngày lúc mở file mới.
   `web` có middleware ghi mỗi yêu cầu một dòng (tài khoản lấy từ phiên, không ghi cookie, không ghi
   thân yêu cầu).
+- Sửa 14/12/2026 (tiêu chí 2.10–2.12, contracts/mau-nhap-danh-muc.md): mẫu 1 trang. `catalogfile` đọc
+  một trang, gom dòng theo Mã hàng (dòng đầu là hàng, dòng sau là đơn vị), so ô thông tin hàng ở dòng
+  đơn vị với dòng đầu; tên cột bỏ `*` cuối khi so. Cấu trúc `File` (Products, Units) giữ nguyên nên
+  phần kiểm, so, ghi vào cơ sở dữ liệu không đổi. `kvconvert` ghi qua `catalogfile.Write` nên tự ra 1
+  trang. File mẫu để điền: `catalogfile.Template()` dựng từ một `File` ví dụ viết trong code (không
+  để file .xlsx trong repo), `GET /catalog/template` (quyền Sửa DM).
 
 ## Cấu trúc
 

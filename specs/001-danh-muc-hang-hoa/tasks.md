@@ -368,6 +368,16 @@ trong spec.md; nhập thẳng file kết quả vào hệ thống trống.
   ngày); thêm `logs/` vào .gitignore, `LOG_DIR` vào .env.example
 - [x] T093 Viết test và làm middleware log yêu cầu trong internal/web (FR-037: không có cookie, mật khẩu
   trong log); đổi `log.Printf` sang `slog`; nối vào cmd/thuantien/main.go
+- [ ] T094 [US2] Sửa test internal/catalogfile theo mẫu 1 trang (contracts/mau-nhap-danh-muc.md sửa
+  14/12/2026) và viết test tiêu chí 2.11, 2.12: dòng đơn vị trống hoặc chép y hệt, khác thì lỗi đúng
+  dòng và cột; file 2 trang lỗi; tiêu đề bỏ `*` đọc được; thiếu cột báo tên cột; xuất rồi nhập lại 0
+  thêm 0 sửa
+- [ ] T095 [US2] Sửa internal/catalogfile/model.go, read.go, write.go cho xanh T094; sửa test, mã của
+  internal/kiotviet, cmd/kvconvert, internal/testkit, internal/web còn dùng trang `DonViQuyDoi`
+- [ ] T096 [US2] Viết test tiêu chí 2.10 (file mẫu 1 trang, có dấu `*`, đủ trường hợp, nhập 0 lỗi) và
+  làm internal/catalogfile/template.go
+- [ ] T097 [US2] Viết test web và làm `GET /catalog/template`, nút "Tải file mẫu" ở
+  internal/web/templates/import.html; sửa quickstart.md nếu lệch
 
 ---
 
