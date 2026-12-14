@@ -24,7 +24,13 @@ func Write(w io.Writer, f *File) error {
 	prods := append([]ProductRow(nil), f.Products...)
 	sort.SliceStable(prods, func(i, j int) bool { return prods[i].Code < prods[j].Code })
 	unitsOf := map[string][]UnitRow{}
+	for _, p := range prods {
+		unitsOf[p.Code] = nil
+	}
 	for _, u := range f.Units {
+		if _, ok := unitsOf[u.ProductCode]; !ok {
+			return fmt.Errorf("có đơn vị quy đổi của hàng %s nhưng không có dòng hàng %s", u.ProductCode, u.ProductCode)
+		}
 		unitsOf[u.ProductCode] = append(unitsOf[u.ProductCode], u)
 	}
 

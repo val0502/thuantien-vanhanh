@@ -390,3 +390,64 @@ func TestGhiMotTrangCoDauSao(t *testing.T) {
 		t.Fatalf("dòng đơn vị: %q", rows[2])
 	}
 }
+
+// Sửa theo review: dòng đơn vị quên Mã hàng thì lỗi gắn vào hàng ngay trên (bỏ qua dòng lỗi thì bỏ cả
+// hàng đó, không nhập thiếu đơn vị).
+func TestDongDonVi_QuenMa(t *testing.T) {
+	r := rawFile(t, [][]any{
+		oneSheetHeader,
+		{"SH-2X4-12", "Sắt hộp", "G", "cây"},
+		{"", "", "", "", "", "", "mét", "cây", 6},
+	})
+	f, err := Read(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := Validate(f)
+	if !res.Bad["SH-2X4-12"] || len(res.Errors) != 1 || res.Errors[0].Row != 3 || !strings.Contains(res.Errors[0].Reason, "thiếu Mã hàng") {
+		t.Fatalf("%+v", res.Errors)
+	}
+}
+
+// Sửa theo review: dòng đơn vị nằm trên dòng hàng thì báo rõ, hàng bị đánh lỗi.
+func TestDongDonVi_NamTrenDongHang(t *testing.T) {
+	r := rawFile(t, [][]any{
+		oneSheetHeader,
+		{"SH-2X4-12", "", "", "", "", "", "mét", "cây", 6},
+		{"SH-2X4-12", "Sắt hộp", "G", "cây"},
+	})
+	f, err := Read(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := Validate(f)
+	if !res.Bad["SH-2X4-12"] || len(res.Errors) != 1 || res.Errors[0].Row != 2 || !strings.Contains(res.Errors[0].Reason, "phải nằm dưới dòng hàng") {
+		t.Fatalf("%+v", res.Errors)
+	}
+}
+
+// Sửa theo review: ô chép xuống khác cách viết nhưng cùng giá trị (mã hoa thường, số 0.640 và 0.64,
+// đơn vị hoa thường) không tính là khác.
+func TestDongDonVi_CungGiaTriKhacCachViet(t *testing.T) {
+	r := rawFile(t, [][]any{
+		{"Mã hàng*", "Tên hàng*", "Nhóm hàng*", "Đơn vị cơ bản*", "Trọng lượng (kg)", "Mã nhóm cùng loại", "Đơn vị", "Đơn vị lớn", "N"},
+		{"SH-2X4-12", "Sắt hộp", "SẮT THÉP>>SẮT HỘP", "cây", "0.64", "SH-13X26-9"},
+		{"SH-2X4-12", " Sắt  hộp ", "SẮT THÉP >> SẮT HỘP", "Cây", "0.640", "sh-13x26-9", "mét", "cây", 6},
+	})
+	f, err := Read(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res := Validate(f); len(res.Errors) != 0 {
+		t.Fatalf("%+v", res.Errors)
+	}
+}
+
+// Sửa theo review: ghi file mà đơn vị không có hàng thì báo lỗi, không bỏ im lặng.
+func TestGhiDonViKhongCoHang(t *testing.T) {
+	f := sample()
+	f.Units = append(f.Units, UnitRow{ProductCode: "KHONG-CO", Unit: "m", BigUnit: "cây", N: dec("1")})
+	if err := Write(&bytes.Buffer{}, f); err == nil || !strings.Contains(err.Error(), "KHONG-CO") {
+		t.Fatalf("got %v", err)
+	}
+}

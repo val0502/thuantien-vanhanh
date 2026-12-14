@@ -36,10 +36,18 @@ func Read(r io.Reader) (*File, error) {
 		return nil, err
 	}
 	first := map[string]cells{} // mã hàng → dòng hàng
+	prev := ""                  // mã hàng của dòng có mã gần nhất phía trên
 	for _, row := range rows {
 		code := catalog.NormalizeCode(row.get(ColCode))
 		head, seen := first[code]
 		switch {
+		case code == "" && hasUnit(row) && !hasProductInfo(row):
+			// Dòng đơn vị quên mã: gắn lỗi vào hàng phía trên để "bỏ qua dòng lỗi" bỏ cả hàng đó.
+			f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: row.n, Code: prev,
+				Reason: fmt.Sprintf("dòng đơn vị thiếu Mã hàng (ghi mã của hàng phía trên, %s)", prev)})
+		case !seen && code != "" && hasUnit(row) && !hasProductInfo(row):
+			f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: row.n, Code: code,
+				Reason: fmt.Sprintf("dòng đơn vị của %s nằm trên dòng hàng; dòng đơn vị phải nằm dưới dòng hàng", code)})
 		case !seen || code == "":
 			first[code] = row
 			f.readProduct(row)
@@ -53,8 +61,21 @@ func Read(r io.Reader) (*File, error) {
 			// Dòng sau cùng mã mà không có đơn vị: đọc như dòng hàng để Validate báo trùng mã.
 			f.readProduct(row)
 		}
+		if code != "" {
+			prev = code
+		}
 	}
 	return f, nil
+}
+
+// hasProductInfo: dòng có ghi ô thông tin hàng bắt buộc nào ngoài Mã hàng.
+func hasProductInfo(c cells) bool {
+	for _, col := range requiredColumns[1:] {
+		if c.get(col) != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func hasUnit(c cells) bool {
@@ -69,11 +90,35 @@ func hasUnit(c cells) bool {
 // checkSameAsHead báo lỗi ô thông tin hàng ở dòng đơn vị khác dòng hàng (ô trống thì bỏ qua).
 func (f *File) checkSameAsHead(row, head cells, code string) {
 	for _, col := range productColumns[1:] {
-		if v := row.get(col); v != "" && v != head.get(col) {
+		if v := row.get(col); v != "" && cellKey(col, v) != cellKey(col, head.get(col)) {
 			f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: row.n, Code: code,
 				Reason: fmt.Sprintf("%s khác dòng %d cùng mã %s (dòng đơn vị để trống hoặc ghi y hệt dòng hàng)", col, head.n, code)})
 		}
 	}
+}
+
+// cellKey là giá trị đã chuẩn hóa của một ô thông tin hàng để so dòng đơn vị với dòng hàng: cùng giá
+// trị khác cách viết (mã hoa thường, số 0.640 và 0.64) không tính là khác.
+func cellKey(col, v string) string {
+	switch col {
+	case ColFamily, ColMaterial, ColOldCodes:
+		return strings.Join(codeList(v), ",")
+	case ColBaseUnit:
+		return catalog.NormalizeUnitName(v)
+	case ColName, ColBrand:
+		return catalog.NormalizeName(v)
+	case ColCategory:
+		if parts, err := catalog.SplitCategoryPath(v); err == nil {
+			return catalog.JoinCategoryPath(parts)
+		}
+	case ColWeight, ColMaterialQty:
+		if r, err := ParseNumber(v); err == nil && r != nil {
+			return r.RatString()
+		}
+	case ColImages:
+		return strings.Join(splitList(v), ",")
+	}
+	return v
 }
 
 // cells là một dòng đọc theo tên cột.

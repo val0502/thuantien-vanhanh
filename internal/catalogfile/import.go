@@ -184,7 +184,9 @@ func toInputs(f *File, bad map[string]bool) ([]catalog.ProductInput, map[string]
 	rows := map[string]int{}
 	var out []catalog.ProductInput
 	for _, p := range f.Products {
-		rows[p.Code] = p.Row
+		if _, ok := rows[p.Code]; !ok {
+			rows[p.Code] = p.Row // mã trùng: báo ở dòng đầu
+		}
 		if bad[p.Code] || p.Code == "" {
 			continue
 		}
