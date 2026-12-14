@@ -365,6 +365,11 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Hàng đặt lô mới đắt hoặc rẻ hơn lô cũ: khách trả giá bán hiện hành, hay giá theo lô mới?
 - [ ] Phần lô cũ còn lại (vd 10 m² gạch, 20 m tôn): bán lẻ bình thường hay hạ giá?
 - [ ] Đối soát chuyển khoản: cú pháp nội dung anh muốn (vd chỉ mã đơn, hay mã đơn + tên)? Khách trả gộp nhiều đơn thì xử lý thế nào?
+- [ ] PN-03 mất mạng vẫn bán (anh Dũng muốn đánh giá, 14/12/2026; chốt khi viết đặc tả #4): cửa hàng mất
+  mạng bao lâu một lần, mỗi lần bao lâu? Chọn: (a) phiếu tay nhập lại; (b) màn hình bán hàng chạy trên
+  máy khi mất mạng rồi đồng bộ (kiểu Odoo POS); (c) máy chủ đặt tại cửa hàng, mạng nội bộ vẫn chạy khi
+  rớt Internet, đồng bộ lên mây. Cần chốt kèm: bán khi mất mạng có kiểm tồn không, số phiếu đặt thế nào,
+  giá đổi trong lúc mất mạng, hạn mức nợ của khách.
 
 ## Tài liệu và dữ liệu cần bổ sung
 
