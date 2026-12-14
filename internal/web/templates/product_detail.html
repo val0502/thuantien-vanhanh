@@ -58,9 +58,9 @@
 </table>
 {{end}}
 
-{{if .ImageURLs}}
+{{if .Images}}
 <h2>Hình</h2>
-<p>{{range .ImageURLs}}<img src="{{.}}" alt="" loading="lazy" style="max-width:12rem;margin-right:.5rem">{{end}}</p>
+<p>{{range .Images}}<span class="img-box big"><img src="/images/{{.Key}}/l" alt="" loading="lazy"></span> {{end}}</p>
 {{end}}
 {{end}}{{end}}
 {{end}}

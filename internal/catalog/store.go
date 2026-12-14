@@ -45,7 +45,7 @@ func loadProducts(ctx context.Context, c db.Conn, where string, args ...any) ([]
 		return nil, err
 	}
 	rows, err := c.Query(ctx, `SELECT p.id, p.code, p.name, p.category_id, p.brand_id, COALESCE(b.name, ''),
-			p.base_unit_id, u.name, p.weight_kg, p.description, p.image_urls, p.family_id, COALESCE(f.code, ''),
+			p.base_unit_id, u.name, p.weight_kg, p.description, p.family_id, COALESCE(f.code, ''),
 			p.is_made_to_order, p.status, p.deleted_at, COALESCE(du.username, '')
 		FROM products p
 		JOIN units u ON u.id = p.base_unit_id
@@ -65,7 +65,7 @@ func loadProducts(ctx context.Context, c db.Conn, where string, args ...any) ([]
 		var status string
 		var deletedAt *time.Time
 		if err := rows.Scan(&p.ID, &p.Code, &p.Name, &p.CategoryID, &p.BrandID, &p.Brand, &p.BaseUnitID, &p.BaseUnit,
-			&w, &p.Description, &p.ImageURLs, &p.FamilyID, &p.FamilyCode, &p.MadeToOrder, &status, &deletedAt, &p.DeletedBy); err != nil {
+			&w, &p.Description, &p.FamilyID, &p.FamilyCode, &p.MadeToOrder, &status, &deletedAt, &p.DeletedBy); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -99,7 +99,29 @@ func loadProducts(ctx context.Context, c db.Conn, where string, args ...any) ([]
 	if err := loadRecipes(ctx, c, ids, byID); err != nil {
 		return nil, err
 	}
+	if err := loadImages(ctx, c, ids, byID); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+func loadImages(ctx context.Context, c db.Conn, ids []int64, byID map[int64]*Product) error {
+	rows, err := c.Query(ctx, `SELECT pi.product_id, pi.image_key, COALESCE(pi.source_url, ''), i.width, i.height
+		FROM product_images pi JOIN images i ON i.key = pi.image_key
+		WHERE pi.product_id = ANY($1) ORDER BY pi.product_id, pi.position`, ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var pid int64
+		var im ImageRef
+		if err := rows.Scan(&pid, &im.Key, &im.SourceURL, &im.Width, &im.Height); err != nil {
+			return err
+		}
+		byID[pid].Images = append(byID[pid].Images, im)
+	}
+	return rows.Err()
 }
 
 // categoryPaths đọc đường dẫn đầy đủ của mọi nhóm.

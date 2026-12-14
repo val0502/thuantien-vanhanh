@@ -430,14 +430,14 @@ nhập file KiotViet có ảnh, xem ảnh và hình giữ chỗ.
   `HTTPFetcher` với `httptest.Server` (quá giờ, quá cỡ, mã 404 đều thành lỗi có lời báo tiếng Việt)
 - [x] T106 Làm internal/images (images.go, store.go, fetch.go), thêm `golang.org/x/image` vào go.mod,
   `IMAGE_DIR` vào .env.example, `images/` vào .gitignore cho xanh T105
-- [ ] T107 Viết migration internal/db/migrations/00008_product_images.sql (data-model.md
+- [x] T107 Viết migration internal/db/migrations/00008_product_images.sql (data-model.md
   images.key, product_images.position, product_images.image_key, product_images.source_url; bỏ
   products.image_urls) kèm test trong internal/db/migrations_test.go viết trước
-- [ ] T108 [P] [US2] Viết test tiêu chí 2.14 trong internal/catalogfile/acceptance_test.go với
+- [x] T108 [P] [US2] Viết test tiêu chí 2.14 trong internal/catalogfile/acceptance_test.go với
   `Fetcher` giả: link ngoài được chép (có dòng `product_images`, tệp trong kho); link lỗi thành cảnh
   báo ở xem trước, hàng vẫn nhập; xuất rồi nhập lại 0 sửa; nhập lại file công cụ KiotViet lần hai 0
   sửa, không tải lại; hủy thì không có dòng `product_images`. Sửa test cũ còn dùng `image_urls`
-- [ ] T109 [US2] Sửa internal/catalog (input.go, save.go, store.go, import.go: ảnh là danh sách khóa,
+- [x] T109 [US2] Sửa internal/catalog (input.go, save.go, store.go, import.go: ảnh là danh sách khóa,
   so khác, nhật ký trường "Hình ảnh"), internal/catalogfile (import.go: giải tham chiếu ảnh ở xem
   trước; write.go: link ảnh đầy đủ), internal/testkit (`Fetcher` giả cho mẫu), internal/web (truyền
   `Store`, `Fetcher`, địa chỉ trang khi xuất), cmd/thuantien/main.go (đọc `IMAGE_DIR`) cho xanh T108

@@ -70,7 +70,7 @@ func (s *Server) importUpload(w http.ResponseWriter, r *http.Request) {
 		s.importRender(w, r, http.StatusBadRequest, "Nhập danh mục", importPage{Error: "Không đọc được file."})
 		return
 	}
-	_, pv, err := catalogfile.Upload(r.Context(), s.DB, op(r), hdr.Filename, content)
+	_, pv, err := s.importer().Upload(r.Context(), s.DB, op(r), hdr.Filename, content)
 	if err != nil {
 		s.importRender(w, r, http.StatusBadRequest, "Nhập danh mục", importPage{Error: s.userMessage(err)})
 		return
@@ -101,13 +101,13 @@ func (s *Server) importConfirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	opts := catalog.ImportOptions{SkipErrors: r.PostFormValue("skip_errors") == "1"}
-	res, err := catalogfile.Confirm(r.Context(), s.DB, op(r), id, opts)
+	res, err := s.importer().Confirm(r.Context(), s.DB, op(r), id, opts)
 	if err != nil {
 		status := http.StatusBadRequest
 		if errors.Is(err, catalog.ErrHasErrors) {
 			status = http.StatusConflict
 		}
-		pv, perr := catalogfile.PreviewBatch(r.Context(), s.DB, id)
+		pv, perr := s.importer().PreviewBatch(r.Context(), s.DB, id)
 		if perr != nil {
 			s.Log.Error("xem trước lần nhập", "batch", id, "err", perr)
 		}
@@ -164,7 +164,7 @@ var vietnam = time.FixedZone("ICT", 7*3600)
 
 func (s *Server) exportCatalog(w http.ResponseWriter, r *http.Request) {
 	var buf bytes.Buffer
-	if err := catalogfile.Export(r.Context(), s.DB, &buf); err != nil {
+	if err := catalogfile.ExportImages(r.Context(), s.DB, &buf, s.baseURL(r)); err != nil {
 		s.Log.Error("xuất danh mục", "err", err)
 		http.Error(w, "lỗi xuất danh mục", http.StatusInternalServerError)
 		return

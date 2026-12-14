@@ -194,3 +194,21 @@ func TestHTTPFetcher(t *testing.T) {
 		t.Error("chỉ nhận http, https")
 	}
 }
+
+// Nhiều link cùng một ảnh được cất cùng lúc (nhập file tải 8 link một lúc): không lỗi.
+func TestStore_GhiCungLuc(t *testing.T) {
+	st := Store{Dir: t.TempDir()}
+	img, err := Process(pngBytes(t, 300, 300))
+	if err != nil {
+		t.Fatal(err)
+	}
+	errs := make(chan error, 16)
+	for i := 0; i < 16; i++ {
+		go func() { errs <- st.Put(img) }()
+	}
+	for i := 0; i < 16; i++ {
+		if err := <-errs; err != nil {
+			t.Fatal(err)
+		}
+	}
+}

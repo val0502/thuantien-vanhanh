@@ -29,9 +29,9 @@ func SaveProduct(ctx context.Context, c db.Conn, op Op, in ProductInput, existin
 	var id int64
 	if existing == nil {
 		err := c.QueryRow(ctx, `INSERT INTO products (code, name, category_id, brand_id, base_unit_id, weight_kg, description,
-				image_urls, family_id, attr_signature, is_made_to_order, status, search_text, created_by, updated_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14) RETURNING id`,
-			in.Code, in.Name, r.category, r.brand, r.baseUnit, db.Dec(in.WeightKg), in.Description, nonNil(in.ImageURLs),
+				family_id, attr_signature, is_made_to_order, status, search_text, created_by, updated_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13) RETURNING id`,
+			in.Code, in.Name, r.category, r.brand, r.baseUnit, db.Dec(in.WeightKg), in.Description,
 			r.family, AttrSignature(in.Attributes), in.MadeToOrder, string(status), SearchText(in.Name, in.Attributes), op.ActorID).Scan(&id)
 		if err != nil {
 			return 0, fmt.Errorf("thêm hàng %s: %w", in.Code, err)
@@ -42,10 +42,10 @@ func SaveProduct(ctx context.Context, c db.Conn, op Op, in ProductInput, existin
 	} else {
 		id = existing.ID
 		_, err := c.Exec(ctx, `UPDATE products SET name = $2, category_id = $3, brand_id = $4, base_unit_id = $5, weight_kg = $6,
-				description = $7, image_urls = $8, family_id = $9, attr_signature = $10, is_made_to_order = $11, status = $12,
-				search_text = $13, updated_by = $14, updated_at = now()
+				description = $7, family_id = $8, attr_signature = $9, is_made_to_order = $10, status = $11,
+				search_text = $12, updated_by = $13, updated_at = now()
 			WHERE id = $1`,
-			id, in.Name, r.category, r.brand, r.baseUnit, db.Dec(in.WeightKg), in.Description, nonNil(in.ImageURLs),
+			id, in.Name, r.category, r.brand, r.baseUnit, db.Dec(in.WeightKg), in.Description,
 			r.family, AttrSignature(in.Attributes), in.MadeToOrder, string(status), SearchText(in.Name, in.Attributes), op.ActorID)
 		if err != nil {
 			return 0, fmt.Errorf("sửa hàng %s: %w", in.Code, err)
@@ -71,6 +71,9 @@ func SaveProduct(ctx context.Context, c db.Conn, op Op, in ProductInput, existin
 		return 0, err
 	}
 	if err := saveRecipe(ctx, c, id, in); err != nil {
+		return 0, err
+	}
+	if err := saveImages(ctx, c, op, id, in.Images); err != nil {
 		return 0, err
 	}
 	if existing == nil {
@@ -104,11 +107,52 @@ func optRef(id *int64, text string) *audit.Value {
 	return audit.Ref(*id, text)
 }
 
-func nonNil(s []string) []string {
-	if s == nil {
-		return []string{}
+// saveImages ghi ảnh của hàng theo đúng thứ tự imgs (FR-038). Ảnh chưa có dòng trong images thì thêm
+// (tệp đã ở kho từ bước xem trước). Ảnh đã gắn với hàng mà imgs không ghi link gốc (vd nhập lại file
+// xuất) thì giữ link gốc cũ.
+func saveImages(ctx context.Context, c db.Conn, op Op, id int64, imgs []ImageRef) error {
+	sources := map[string]string{}
+	rows, err := c.Query(ctx, `SELECT image_key, COALESCE(source_url, '') FROM product_images WHERE product_id = $1`, id)
+	if err != nil {
+		return err
 	}
-	return s
+	for rows.Next() {
+		var k, src string
+		if err := rows.Scan(&k, &src); err != nil {
+			rows.Close()
+			return err
+		}
+		sources[k] = src
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if _, err := c.Exec(ctx, `DELETE FROM product_images WHERE product_id = $1`, id); err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	pos := 0
+	for _, im := range imgs {
+		if seen[im.Key] {
+			continue // cùng ảnh hai lần trong một hàng: giữ lần đầu
+		}
+		seen[im.Key] = true
+		pos++
+		if _, err := c.Exec(ctx, `INSERT INTO images (key, width, height) VALUES ($1, $2, $3) ON CONFLICT (key) DO NOTHING`,
+			im.Key, im.Width, im.Height); err != nil {
+			return fmt.Errorf("ảnh %s: %w", im.Key, err)
+		}
+		src := im.SourceURL
+		if src == "" {
+			src = sources[im.Key]
+		}
+		if _, err := c.Exec(ctx, `INSERT INTO product_images (product_id, position, image_key, source_url, created_by)
+			VALUES ($1, $2, $3, NULLIF($4, ''), $5)`, id, pos, im.Key, src, op.ActorID); err != nil {
+			return fmt.Errorf("ảnh %s: %w", im.Key, err)
+		}
+	}
+	return nil
 }
 
 // Snapshot là bản chụp đầy đủ một hàng cho nhật ký (create, delete, restore): số viết dạng thập
@@ -125,7 +169,7 @@ func Snapshot(in ProductInput) map[string]any {
 	}
 	return map[string]any{
 		"code": in.Code, "name": in.Name, "category": in.CategoryPath, "brand": in.Brand, "base_unit": in.BaseUnit,
-		"barcode": in.Barcode, "weight_kg": DecimalText(in.WeightKg), "description": in.Description, "image_urls": in.ImageURLs,
+		"barcode": in.Barcode, "weight_kg": DecimalText(in.WeightKg), "description": in.Description, "images": ImagesText(in.Images),
 		"family": in.FamilyCode, "attributes": attrs, "units": us, "old_codes": in.OldCodes,
 		"material": in.MaterialCode, "material_qty": DecimalText(in.MaterialQty), "made_to_order": in.MadeToOrder, "active": in.Active,
 	}

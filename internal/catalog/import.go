@@ -419,11 +419,15 @@ func ApplyImport(ctx context.Context, c db.Conn, op Op, batchID int64, inputs []
 	return res, nil
 }
 
-// CreateBatch lưu file vừa tải lên thành một lần nhập chờ xác nhận.
-func CreateBatch(ctx context.Context, c db.Conn, op Op, fileName string, content []byte) (int64, error) {
+// CreateBatch lưu file vừa tải lên thành một lần nhập chờ xác nhận. imageMap (JSON) là kết quả chép
+// ảnh ở bước xem trước (link → ảnh trong kho hoặc lời báo lỗi), để xác nhận không phải tải lại.
+func CreateBatch(ctx context.Context, c db.Conn, op Op, fileName string, content, imageMap []byte) (int64, error) {
+	if len(imageMap) == 0 {
+		imageMap = []byte("{}")
+	}
 	var id int64
-	err := c.QueryRow(ctx, `INSERT INTO import_batches (created_by, file_name, file_content) VALUES ($1, $2, $3) RETURNING id`,
-		op.ActorID, fileName, content).Scan(&id)
+	err := c.QueryRow(ctx, `INSERT INTO import_batches (created_by, file_name, file_content, image_map) VALUES ($1, $2, $3, $4) RETURNING id`,
+		op.ActorID, fileName, content, string(imageMap)).Scan(&id)
 	return id, err
 }
 
@@ -433,12 +437,15 @@ type Batch struct {
 	FileName string
 	Content  []byte
 	Status   string
+	ImageMap []byte // JSON, xem CreateBatch
 }
 
 // GetBatch đọc một lần nhập.
 func GetBatch(ctx context.Context, c db.Conn, id int64) (*Batch, error) {
 	b := &Batch{ID: id}
-	err := c.QueryRow(ctx, `SELECT file_name, file_content, status FROM import_batches WHERE id = $1`, id).Scan(&b.FileName, &b.Content, &b.Status)
+	var imageMap string
+	err := c.QueryRow(ctx, `SELECT file_name, file_content, status, image_map::text FROM import_batches WHERE id = $1`, id).Scan(&b.FileName, &b.Content, &b.Status, &imageMap)
+	b.ImageMap = []byte(imageMap)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("không có lần nhập %d", id)
 	}

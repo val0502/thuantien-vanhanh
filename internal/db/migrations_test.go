@@ -194,3 +194,28 @@ func TestMigrations_MayQuen(t *testing.T) {
 	expectFail(t, tx, "trùng máy + tài khoản", `INSERT INTO trusted_devices (device_hash, user_id, expires_at) VALUES ('\x01', $1, now())`, f.user)
 	mustExec(t, tx, `INSERT INTO login_events (username, ip, result) VALUES ('chu_test', '1.1.1.1', 'locked_account')`)
 }
+
+// data-model.md images.key, product_images (FR-038, migration 00008): khóa ảnh 64 ký tự hex thường; ảnh
+// của hàng có thứ tự từ 1, không trùng thứ tự, không hai lần cùng một ảnh; bỏ cột products.image_urls.
+func TestMigrations_AnhHang(t *testing.T) {
+	tx := testkit.Tx(t)
+	f := setup(t, tx)
+	p := product(t, tx, f, "SH-2X4-12")
+	key := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	key2 := "f123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	expectFail(t, tx, "khóa ảnh chữ hoa", `INSERT INTO images (key, width, height) VALUES ($1, 10, 10)`, "0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef")
+	expectFail(t, tx, "khóa ảnh ngắn", `INSERT INTO images (key, width, height) VALUES ('abc', 10, 10)`)
+	mustExec(t, tx, `INSERT INTO images (key, width, height) VALUES ($1, 10, 10), ($2, 20, 20)`, key, key2)
+	mustExec(t, tx, `INSERT INTO product_images (product_id, position, image_key, source_url, created_by)
+		VALUES ($1, 1, $2, 'https://cdn.example/a.jpg', $3)`, p, key, f.user)
+	expectFail(t, tx, "thứ tự 0", `INSERT INTO product_images (product_id, position, image_key, created_by) VALUES ($1, 0, $2, $3)`, p, key2, f.user)
+	expectFail(t, tx, "trùng thứ tự", `INSERT INTO product_images (product_id, position, image_key, created_by) VALUES ($1, 1, $2, $3)`, p, key2, f.user)
+	expectFail(t, tx, "cùng ảnh hai lần", `INSERT INTO product_images (product_id, position, image_key, created_by) VALUES ($1, 2, $2, $3)`, p, key, f.user)
+	expectFail(t, tx, "ảnh không có trong kho", `INSERT INTO product_images (product_id, position, image_key, created_by) VALUES ($1, 2, $2, $3)`, p, "e"+key[1:], f.user)
+	mustExec(t, tx, `INSERT INTO product_images (product_id, position, image_key, created_by) VALUES ($1, 2, $2, $3)`, p, key2, f.user)
+	var n int
+	if err := tx.QueryRow(context.Background(), `SELECT count(*) FROM information_schema.columns
+		WHERE table_name = 'products' AND column_name = 'image_urls' AND table_schema = current_schema()`).Scan(&n); err != nil || n != 0 {
+		t.Fatalf("products.image_urls phải bỏ: %d %v", n, err)
+	}
+}

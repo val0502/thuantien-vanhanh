@@ -21,15 +21,18 @@ type Item struct {
 // Preview là trang xem trước một lần nhập (FR-026): số hàng thêm, sửa, không đổi; từng trường sửa;
 // tên sẽ tạo mới; dòng lỗi và lý do.
 type Preview struct {
-	BatchID      int64
-	FileName     string
-	Added        []Item
-	Updated      []Item
-	Unchanged    int
-	Errors       []RowError
-	BadProducts  int // số hàng sẽ bị bỏ qua nếu chọn "bỏ qua các dòng lỗi"
-	NewNames     catalog.NewNames
-	ExtraColumns []string
+	BatchID   int64
+	FileName  string
+	Added     []Item
+	Updated   []Item
+	Unchanged int
+	Errors    []RowError
+	// ImageWarnings: link ảnh không chép được (FR-038, tiêu chí 2.14). Chỉ là cảnh báo: hàng vẫn nhập,
+	// không có ảnh đó.
+	ImageWarnings []RowError
+	BadProducts   int // số hàng sẽ bị bỏ qua nếu chọn "bỏ qua các dòng lỗi"
+	NewNames      catalog.NewNames
+	ExtraColumns  []string
 }
 
 // FormatError: file không đúng mẫu (không đọc được, thiếu trang, thiếu cột). Lời báo dành cho người
@@ -39,17 +42,40 @@ type FormatError struct{ Err error }
 func (e *FormatError) Error() string { return e.Err.Error() }
 func (e *FormatError) Unwrap() error { return e.Err }
 
-// Upload lưu file thành một lần nhập chờ xác nhận và trả xem trước. Không ghi hàng nào.
+// Upload, PreviewBatch, Confirm, Cancel không có kho ảnh: link ảnh ngoài thành cảnh báo. Máy chủ web
+// dùng Importer có kho ảnh.
 func Upload(ctx context.Context, c db.Conn, op catalog.Op, fileName string, content []byte) (int64, *Preview, error) {
+	return (&Importer{}).Upload(ctx, c, op, fileName, content)
+}
+
+func PreviewBatch(ctx context.Context, c db.Conn, id int64) (*Preview, error) {
+	return (&Importer{}).PreviewBatch(ctx, c, id)
+}
+
+func Confirm(ctx context.Context, c db.Conn, op catalog.Op, id int64, opts catalog.ImportOptions) (*catalog.ImportResult, error) {
+	return (&Importer{}).Confirm(ctx, c, op, id, opts)
+}
+
+// Upload lưu file thành một lần nhập chờ xác nhận và trả xem trước. Không ghi hàng nào; link ảnh ngoài
+// được tải, cất vào kho ngay ở bước này (để báo link hỏng), xác nhận mới gắn ảnh vào hàng.
+func (imp *Importer) Upload(ctx context.Context, c db.Conn, op catalog.Op, fileName string, content []byte) (int64, *Preview, error) {
 	f, err := Read(bytes.NewReader(content))
 	if err != nil {
 		return 0, nil, &FormatError{err}
 	}
-	pv, err := preview(ctx, c, f)
+	imgs, err := imp.resolveImages(ctx, c, f)
 	if err != nil {
 		return 0, nil, err
 	}
-	id, err := catalog.CreateBatch(ctx, c, op, fileName, content)
+	pv, err := preview(ctx, c, f, imgs)
+	if err != nil {
+		return 0, nil, err
+	}
+	imageMap, err := encodeImageMap(imgs)
+	if err != nil {
+		return 0, nil, err
+	}
+	id, err := catalog.CreateBatch(ctx, c, op, fileName, content, imageMap)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -57,8 +83,8 @@ func Upload(ctx context.Context, c db.Conn, op catalog.Op, fileName string, cont
 	return id, pv, nil
 }
 
-// PreviewBatch dựng lại xem trước của một lần nhập đã tải lên.
-func PreviewBatch(ctx context.Context, c db.Conn, id int64) (*Preview, error) {
+// PreviewBatch dựng lại xem trước của một lần nhập đã tải lên (ảnh theo kết quả đã chép, không tải lại).
+func (imp *Importer) PreviewBatch(ctx context.Context, c db.Conn, id int64) (*Preview, error) {
 	b, err := catalog.GetBatch(ctx, c, id)
 	if err != nil {
 		return nil, err
@@ -67,7 +93,11 @@ func PreviewBatch(ctx context.Context, c db.Conn, id int64) (*Preview, error) {
 	if err != nil {
 		return nil, err
 	}
-	pv, err := preview(ctx, c, f)
+	imgs, err := decodeImageMap(b.ImageMap)
+	if err != nil {
+		return nil, err
+	}
+	pv, err := preview(ctx, c, f, imgs)
 	if err != nil {
 		return nil, err
 	}
@@ -75,14 +105,15 @@ func PreviewBatch(ctx context.Context, c db.Conn, id int64) (*Preview, error) {
 	return pv, nil
 }
 
-func preview(ctx context.Context, c db.Conn, f *File) (*Preview, error) {
+func preview(ctx context.Context, c db.Conn, f *File, imgs map[string]imageResult) (*Preview, error) {
 	res := Validate(f)
 	inputs, rows := toInputs(f, res.Bad)
+	warns := applyImages(f, inputs, imgs, rows)
 	plan, err := catalog.PlanImport(ctx, c, inputs)
 	if err != nil {
 		return nil, err
 	}
-	pv := &Preview{Errors: res.Errors, NewNames: plan.NewNames, ExtraColumns: f.ExtraColumns, BadProducts: countBad(f, res.Bad)}
+	pv := &Preview{Errors: res.Errors, ImageWarnings: warns, NewNames: plan.NewNames, ExtraColumns: f.ExtraColumns, BadProducts: countBad(f, res.Bad)}
 	for _, it := range plan.Items {
 		item := Item{Code: it.Input.Code, Name: it.Input.Name, Changes: it.Changes}
 		switch it.Kind {
@@ -119,8 +150,9 @@ func countBad(f *File, bad map[string]bool) int {
 	return n
 }
 
-// Confirm xác nhận một lần nhập: đọc lại đúng file đã xem trước và ghi trong một giao dịch.
-func Confirm(ctx context.Context, c db.Conn, op catalog.Op, id int64, opts catalog.ImportOptions) (*catalog.ImportResult, error) {
+// Confirm xác nhận một lần nhập: đọc lại đúng file và ảnh đã chép lúc xem trước, ghi trong một giao
+// dịch.
+func (imp *Importer) Confirm(ctx context.Context, c db.Conn, op catalog.Op, id int64, opts catalog.ImportOptions) (*catalog.ImportResult, error) {
 	b, err := catalog.GetBatch(ctx, c, id)
 	if err != nil {
 		return nil, err
@@ -129,8 +161,13 @@ func Confirm(ctx context.Context, c db.Conn, op catalog.Op, id int64, opts catal
 	if err != nil {
 		return nil, err
 	}
+	imgs, err := decodeImageMap(b.ImageMap)
+	if err != nil {
+		return nil, err
+	}
 	res := Validate(f)
-	inputs, _ := toInputs(f, res.Bad)
+	inputs, rows := toInputs(f, res.Bad)
+	applyImages(f, inputs, imgs, rows)
 	return catalog.ApplyImport(ctx, c, op, id, inputs, countBad(f, res.Bad), opts)
 }
 
@@ -139,25 +176,40 @@ func Cancel(ctx context.Context, c db.Conn, op catalog.Op, id int64) error {
 	return catalog.CancelBatch(ctx, c, op, id)
 }
 
-// Export ghi toàn bộ danh mục (trừ hàng đã xóa, kể cả hàng đã ngừng) ra file mẫu (FR-024).
+// Cancel hủy một lần nhập đang chờ (ảnh đã cất vào kho thì để đó, vô hại).
+func (imp *Importer) Cancel(ctx context.Context, c db.Conn, op catalog.Op, id int64) error {
+	return Cancel(ctx, c, op, id)
+}
+
+// Export ghi toàn bộ danh mục (trừ hàng đã xóa, kể cả hàng đã ngừng) ra file mẫu (FR-024). Link ảnh
+// ghi không có tên máy (/images/…); máy chủ web dùng ExportImages.
 func Export(ctx context.Context, c db.Conn, w io.Writer) error {
+	return ExportImages(ctx, c, w, "")
+}
+
+// ExportImages như Export, link ảnh ghi đầy đủ theo địa chỉ trang imageBase (FR-038).
+func ExportImages(ctx context.Context, c db.Conn, w io.Writer, imageBase string) error {
 	ps, err := catalog.ListProducts(ctx, c)
 	if err != nil {
 		return err
 	}
-	return Write(w, FromProducts(ps))
+	return Write(w, FromProducts(ps, imageBase))
 }
 
 // FromProducts đổi các hàng đã lưu sang nội dung file mẫu.
-func FromProducts(ps []*catalog.Product) *File {
+func FromProducts(ps []*catalog.Product, imageBase string) *File {
 	f := &File{}
 	for _, p := range ps {
 		in := p.Input()
+		var links []string
+		for _, im := range in.Images {
+			links = append(links, ImageLink(imageBase, im.Key))
+		}
 		f.Products = append(f.Products, ProductRow{
 			Code: in.Code, Name: in.Name, CategoryPath: in.CategoryPath, Brand: in.Brand, BaseUnit: in.BaseUnit,
 			Barcode: in.Barcode, WeightKg: in.WeightKg, Attributes: in.Attributes, FamilyCode: in.FamilyCode,
 			MaterialCode: in.MaterialCode, MaterialQty: in.MaterialQty, MadeToOrder: in.MadeToOrder, Active: in.Active,
-			ImageURLs: in.ImageURLs, Description: in.Description, OldCodes: in.OldCodes,
+			ImageURLs: links, Description: in.Description, OldCodes: in.OldCodes,
 		})
 		for _, u := range in.Units {
 			big := in.BaseUnit
@@ -192,7 +244,7 @@ func toInputs(f *File, bad map[string]bool) ([]catalog.ProductInput, map[string]
 		}
 		out = append(out, catalog.ProductInput{
 			Code: p.Code, Name: p.Name, CategoryPath: p.CategoryPath, Brand: p.Brand, BaseUnit: p.BaseUnit, Barcode: p.Barcode,
-			WeightKg: p.WeightKg, Description: p.Description, ImageURLs: p.ImageURLs, FamilyCode: p.FamilyCode,
+			WeightKg: p.WeightKg, Description: p.Description, FamilyCode: p.FamilyCode,
 			Attributes: p.Attributes, Units: unitsBy[p.Code], OldCodes: p.OldCodes, MaterialCode: p.MaterialCode,
 			MaterialQty: p.MaterialQty, MadeToOrder: p.MadeToOrder, Active: p.Active,
 		})

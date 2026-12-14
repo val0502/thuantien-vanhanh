@@ -16,7 +16,7 @@
 <div class="dlg-head">Xem trước: {{.FileName}}</div>
 <div class="dlg-body">
 {{if $err}}<p class="error">{{$err}}</p>{{end}}
-<p>Thêm mới: {{len .Added}} · Sửa: {{len .Updated}} · Không đổi: {{.Unchanged}}{{if .BadProducts}} · <span class="error">Hàng lỗi: {{.BadProducts}}</span>{{end}}</p>
+<p>Thêm mới: {{len .Added}} · Sửa: {{len .Updated}} · Không đổi: {{.Unchanged}}{{if .BadProducts}} · <span class="error">Hàng lỗi: {{.BadProducts}}</span>{{end}}{{if .ImageWarnings}} · Ảnh không tải được: {{len .ImageWarnings}}{{end}}</p>
 {{if .ExtraColumns}}<p class="note">Cột không thuộc mẫu, bỏ qua: {{join .ExtraColumns ", "}}</p>{{end}}
 {{if .Errors}}
 <p><label><input type="checkbox" name="skip_errors" value="1"> Bỏ qua các dòng lỗi, nhập phần còn lại</label></p>
@@ -24,6 +24,15 @@
 <table>
 <tr><th class="num">Dòng</th><th>Mã hàng</th><th>Lý do</th></tr>
 {{range .Errors}}<tr><td class="num">{{.Row}}</td><td>{{.Code}}</td><td class="error">{{.Reason}}</td></tr>{{end}}
+</table>
+{{end}}
+
+{{if .ImageWarnings}}
+<h2>Ảnh không tải được ({{len .ImageWarnings}})</h2>
+<p class="note">Hàng vẫn nhập, chỉ thiếu ảnh đó. Sửa link trong file rồi nhập lại để chép ảnh.</p>
+<table>
+<tr><th class="num">Dòng</th><th>Mã hàng</th><th>Lý do</th></tr>
+{{range .ImageWarnings}}<tr><td class="num">{{.Row}}</td><td>{{.Code}}</td><td>{{.Reason}}</td></tr>{{end}}
 </table>
 {{end}}
 

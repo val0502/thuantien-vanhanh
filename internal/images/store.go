@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 )
 
 // Store là kho ảnh trong thư mục Dir: <khóa>/s.jpg, <khóa>/l.jpg.
@@ -35,11 +36,22 @@ func (s Store) Has(key string) bool {
 	return true
 }
 
-// Put cất 2 cỡ của img. Ghi tệp tạm rồi đổi tên, nên không bao giờ có tệp ghi dở. Ghi lại ảnh đã có
-// thì không sao (cùng khóa là cùng nội dung).
+// keyLocks: mỗi khóa ảnh một khóa ghi. Hai link khác nhau có thể cùng một ảnh và được cất cùng lúc;
+// trên Windows, đổi tên chồng lên tệp đang được đổi tên có thể lỗi.
+var keyLocks sync.Map
+
+// Put cất 2 cỡ của img. Ghi tệp tạm rồi đổi tên, nên không bao giờ có tệp ghi dở. Kho đã có ảnh này
+// thì thôi (cùng khóa là cùng nội dung).
 func (s Store) Put(img *Image) error {
 	if !ValidKey(img.Key) {
 		return errors.New("khóa ảnh sai")
+	}
+	l, _ := keyLocks.LoadOrStore(filepath.Join(s.Dir, img.Key), &sync.Mutex{})
+	mu := l.(*sync.Mutex)
+	mu.Lock()
+	defer mu.Unlock()
+	if s.Has(img.Key) {
+		return nil
 	}
 	dir := filepath.Join(s.Dir, img.Key)
 	if err := os.MkdirAll(dir, 0o755); err != nil {

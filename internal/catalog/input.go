@@ -19,7 +19,7 @@ type ProductInput struct {
 	Barcode      string
 	WeightKg     *big.Rat
 	Description  string
-	ImageURLs    []string
+	Images       []ImageRef // ảnh đã có trong kho (nhập file: link đã chép về; FR-038)
 	FamilyCode   string
 	Attributes   []Attr
 	Units        []UnitInput
@@ -78,7 +78,7 @@ func (p *Product) Input() ProductInput {
 	in := ProductInput{
 		Code: p.Code, Name: p.Name, CategoryPath: p.CategoryPath, Brand: p.Brand, BaseUnit: p.BaseUnit,
 		Barcode: p.Barcode, WeightKg: p.WeightKg, Description: p.Description,
-		ImageURLs: append([]string(nil), p.ImageURLs...), FamilyCode: p.FamilyCode,
+		Images: append([]ImageRef(nil), p.Images...), FamilyCode: p.FamilyCode,
 		Attributes: append([]Attr(nil), p.Attributes...), OldCodes: append([]string(nil), p.OldCodes...),
 		MadeToOrder: p.MadeToOrder, Active: p.Status == StatusActive,
 	}
@@ -160,8 +160,8 @@ func Diff(old, new ProductInput) []FieldChange {
 	if old.Active != new.Active {
 		add("status", LabelActive, yesNo(old.Active), yesNo(new.Active))
 	}
-	if strings.Join(old.ImageURLs, ",") != strings.Join(new.ImageURLs, ",") {
-		add("image_urls", LabelImages, strings.Join(old.ImageURLs, ", "), strings.Join(new.ImageURLs, ", "))
+	if ImagesText(old.Images) != ImagesText(new.Images) {
+		add("images", LabelImages, ImagesText(old.Images), ImagesText(new.Images))
 	}
 	if old.Description != new.Description {
 		add("description", LabelDescription, old.Description, new.Description)
@@ -174,6 +174,16 @@ func Diff(old, new ProductInput) []FieldChange {
 		add("old_codes", LabelOldCodes, strings.Join(all, ", "), strings.Join(append(all, added...), ", "))
 	}
 	return out
+}
+
+// ImagesText viết danh sách ảnh theo thứ tự bằng khóa ảnh (so khác và nhật ký chỉ theo ảnh, không theo
+// link: cùng ảnh chép từ link khác vẫn là cùng ảnh).
+func ImagesText(imgs []ImageRef) string {
+	keys := make([]string, len(imgs))
+	for i, im := range imgs {
+		keys[i] = im.Key
+	}
+	return strings.Join(keys, ", ")
 }
 
 func ratEqual(a, b *big.Rat) bool {

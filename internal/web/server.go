@@ -17,7 +17,9 @@ import (
 	"time"
 
 	"thuantien/internal/auth"
+	"thuantien/internal/catalogfile"
 	"thuantien/internal/db"
+	"thuantien/internal/images"
 	"thuantien/internal/units"
 )
 
@@ -44,6 +46,10 @@ type Server struct {
 	Now func() time.Time
 	// Log là log vận hành (FR-037), mặc định slog.Default().
 	Log *slog.Logger
+	// Images là kho ảnh hàng, Fetcher tải link ảnh ngoài khi nhập file (FR-038). nil: không chép ảnh
+	// (link ngoài thành cảnh báo), không có ảnh để trả.
+	Images  *images.Store
+	Fetcher images.Fetcher
 
 	mux     *http.ServeMux
 	handler http.Handler
@@ -90,6 +96,20 @@ func securityHeaders(next http.Handler) http.Handler {
 		h.Set("Referrer-Policy", "same-origin")
 		next.ServeHTTP(w, r)
 	})
+}
+
+// importer là đường nhập, xuất file mẫu kèm ảnh.
+func (s *Server) importer() *catalogfile.Importer {
+	return &catalogfile.Importer{Store: s.Images, Fetcher: s.Fetcher}
+}
+
+// baseURL là địa chỉ trang như máy khách thấy (để ghi link ảnh vào file xuất).
+func (s *Server) baseURL(r *http.Request) string {
+	scheme := "http"
+	if r.TLS != nil || s.TrustProxy && r.Header.Get("X-Forwarded-Proto") == "https" {
+		scheme = "https"
+	}
+	return scheme + "://" + r.Host
 }
 
 // clientIP là địa chỉ mạng của máy gửi yêu cầu (FR-031).

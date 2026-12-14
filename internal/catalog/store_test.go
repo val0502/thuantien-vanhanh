@@ -43,8 +43,12 @@ func seedSatHop(t *testing.T, tx pgx.Tx) (satHop, tonPhang, tonSong int64) {
 	kt, _ := catalog.EnsureAttribute(ctx, tx, op, "KÍCH THƯỚC")
 	dd, _ := catalog.EnsureAttribute(ctx, tx, op, "ĐỘ DÀY")
 	fam := id(t, tx, `INSERT INTO product_families (code, name, category_id, brand_id) VALUES ('SH-13X26-9', 'Sắt hộp chữ nhật mạ kẽm Cường Phát', $1, $2) RETURNING id`, cat, brand)
-	satHop = id(t, tx, `INSERT INTO products (code, name, category_id, brand_id, base_unit_id, weight_kg, family_id, image_urls)
-		VALUES ('SH-2X4-12', 'Sắt hộp chữ nhật mạ kẽm Cường Phát', $1, $2, $3, 5.94, $4, '{https://a/1.jpg,https://a/2.jpg}') RETURNING id`, cat, brand, cay, fam)
+	satHop = id(t, tx, `INSERT INTO products (code, name, category_id, brand_id, base_unit_id, weight_kg, family_id)
+		VALUES ('SH-2X4-12', 'Sắt hộp chữ nhật mạ kẽm Cường Phát', $1, $2, $3, 5.94, $4) RETURNING id`, cat, brand, cay, fam)
+	// Ảnh (FR-038, sửa 14/12/2026): 2 ảnh trong kho, gắn theo thứ tự 2 rồi 1 để kiểm đọc đúng thứ tự.
+	exec(t, tx, `INSERT INTO images (key, width, height) VALUES (repeat('a', 64), 10, 10), (repeat('b', 64), 20, 20)`)
+	exec(t, tx, `INSERT INTO product_images (product_id, position, image_key, source_url, created_by)
+		VALUES ($1, 2, repeat('a', 64), 'https://a/1.jpg', $2), ($1, 1, repeat('b', 64), 'https://a/2.jpg', $2)`, satHop, op.ActorID)
 	exec(t, tx, `INSERT INTO product_codes (code, product_id, kind) VALUES ('SH-2X4-12', $1, 'current'), ('SH-2X4-12-OLD', $1, 'former')`, satHop)
 	exec(t, tx, `INSERT INTO product_attributes (product_id, attribute_id, value, position) VALUES ($1, $2, '1.2mm', 1), ($1, $3, '20x40mm', 0)`, satHop, dd, kt)
 	pu := id(t, tx, `INSERT INTO product_units (product_id, unit_id, big_side, factor) VALUES ($1, $2, 'base', 6) RETURNING id`, satHop, m)
@@ -75,8 +79,8 @@ func TestGetProduct_DuTruong(t *testing.T) {
 	if w, _ := units.FormatDecimal(p.WeightKg); w != "5.94" {
 		t.Fatalf("trọng lượng %s", w)
 	}
-	if len(p.ImageURLs) != 2 || p.Barcode != "0893000000012" {
-		t.Fatalf("ảnh %v, mã vạch %q", p.ImageURLs, p.Barcode)
+	if len(p.Images) != 2 || p.Images[0].SourceURL != "https://a/2.jpg" || p.Images[1].Width != 10 || p.Barcode != "0893000000012" {
+		t.Fatalf("ảnh %v, mã vạch %q", p.Images, p.Barcode)
 	}
 	if len(p.Attributes) != 2 || p.Attributes[0].Name != "KÍCH THƯỚC" || p.Attributes[0].Value != "20x40mm" || p.Attributes[1].Name != "ĐỘ DÀY" {
 		t.Fatalf("thuộc tính theo thứ tự: %+v", p.Attributes)

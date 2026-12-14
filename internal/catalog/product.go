@@ -22,6 +22,13 @@ const (
 	StatusDiscontinued Status = "discontinued"
 )
 
+// ImageRef là một ảnh của hàng (FR-038; data-model.md images, product_images).
+type ImageRef struct {
+	Key           string // khóa ảnh trong kho (SHA-256 nội dung gốc)
+	SourceURL     string // link gốc khi chép từ ngoài; rỗng khi tải lên từ máy hoặc chưa biết
+	Width, Height int    // cỡ bản lớn
+}
+
 // Product là một hàng đầy đủ (FR-001; data-model.md products và các bảng con).
 type Product struct {
 	ID           int64
@@ -35,7 +42,7 @@ type Product struct {
 	BaseUnit     string   // viết thường
 	WeightKg     *big.Rat // kg trên 1 đơn vị cơ bản; nil = chưa có
 	Description  string
-	ImageURLs    []string
+	Images       []ImageRef // theo thứ tự; ảnh 1 hiện ở danh sách
 	FamilyID     *int64
 	FamilyCode   string
 	Barcode      string // mã vạch của đơn vị cơ bản

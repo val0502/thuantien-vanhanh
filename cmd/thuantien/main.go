@@ -27,6 +27,7 @@ import (
 	"thuantien/internal/auth"
 	"thuantien/internal/config"
 	"thuantien/internal/db"
+	"thuantien/internal/images"
 	"thuantien/internal/web"
 )
 
@@ -109,6 +110,8 @@ func serve(ctx context.Context, url string, args []string) {
 	s.SecureCookie = os.Getenv("COOKIE_SECURE") == "1"
 	s.TrustProxy = os.Getenv("TRUST_PROXY") == "1"
 	s.Log = logger
+	s.Images = &images.Store{Dir: imageDir()}
+	s.Fetcher = &images.HTTPFetcher{}
 	srv := &http.Server{Addr: *addr, Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("Đang chạy ở %s", listenURL(*addr))
 	log.Fatal(srv.ListenAndServe())
@@ -191,6 +194,14 @@ func listenURL(addr string) string {
 		host = "localhost"
 	}
 	return "http://" + net.JoinHostPort(host, port)
+}
+
+// imageDir là thư mục kho ảnh hàng từ IMAGE_DIR (FR-038), trống thì "images".
+func imageDir() string {
+	if d := os.Getenv("IMAGE_DIR"); d != "" {
+		return d
+	}
+	return "images"
 }
 
 // logDir là thư mục log vận hành từ LOG_DIR (FR-037): trống thì "logs", "-" thì chỉ ra màn hình.
