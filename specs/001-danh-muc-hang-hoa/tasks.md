@@ -544,7 +544,7 @@ Sửa; một hàng chỉ một loại (spec.md mục "Form theo loại hàng", F
   internal/catalogfile/validate.go. Dữ liệu mẫu `sample()` của internal/catalogfile/file_test.go có
   `TON-HS-SV-4D` vừa chế biến vừa hàng đặt, trái FR-039: anh Dũng đồng ý (15/12/2026) chuyển dấu hàng
   đặt sang `GACH-8080-XO`
-- [ ] T117 [US4] Viết test internal/web/products_edit_test.go: `TestUS4_AC12_FormTheoLoai` (`?kind=processed`
+- [x] T117 [US4] Viết test internal/web/products_kind_test.go: `TestUS4_AC12_FormTheoLoai` (`?kind=processed`
   có `name="material"` và tiêu đề "Thêm hàng chế biến"; `normal`, `made_to_order` không có; không còn ô
   tick `made_to_order`; `kind` lạ → form hàng thường; chế biến thiếu nguyên liệu → 422 lỗi ô; lưu từ
   form hàng đặt → `MadeToOrder`; form hàng thường gửi kèm `material` vẫn không thành chế biến),
@@ -552,7 +552,10 @@ Sửa; một hàng chỉ một loại (spec.md mục "Form theo loại hàng", F
   DB; lưu `TON-DASC-DD-SLP-35D` với `kind=normal` bỏ công thức, nhật ký có dòng `material`), menu 3 mục ở
   `/products` và ở popup nhóm cùng loại; thêm hai địa chỉ `/form` vào `TestUS4_AC8`. Làm trong
   internal/web/products_edit.go (`productKind`, đọc `kind`, `productReform`), templates
-  product_form.html, product_list.html, family.html, app.js/style.css (menu)
+  product_form.html, product_list.html, family.html, app.js/style.css (menu). Theo spec mới, ba test cũ
+  đổi điều kiện (báo anh Dũng 15/12/2026): `TestUS4_FormThem` bỏ đòi ô `material`, `made_to_order` ở form
+  mặc định; `TestUS4_AC9_ThemQuaWeb` tạo hàng chế biến bằng `kind=processed`, không kèm hàng đặt
+  (FR-039); `TestKhungBanA` đòi `hx-get="/products/new?kind=` thay `hx-get="/products/new"`
 
 **Mốc**: thêm, sửa theo loại chạy được.
 

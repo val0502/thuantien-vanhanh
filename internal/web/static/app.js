@@ -174,4 +174,11 @@
     var img = e.target;
     if (img && img.tagName === "IMG" && img.closest(".img-box")) { img.remove(); }
   }, true);
+
+  // Menu "+ Thêm hàng ▾": chọn một loại hoặc bấm ra ngoài thì đóng menu.
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll("details.addmenu[open]").forEach(function (d) {
+      if (!d.contains(e.target) || e.target.closest(".addmenu-items a")) { d.removeAttribute("open"); }
+    });
+  });
 })();

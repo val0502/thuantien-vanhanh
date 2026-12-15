@@ -44,6 +44,8 @@ func TestUS4_AC8_KhongQuyenBiTuChoi(t *testing.T) {
 	}{
 		{"GET", "/products/new", nil},
 		{"POST", "/products", newProductForm("NV-THEM")},
+		{"POST", "/products/new/form", url.Values{"kind": {"processed"}}},
+		{"POST", fmt.Sprintf("/products/%d/form", id), url.Values{"kind": {"processed"}}},
 		{"GET", fmt.Sprintf("/products/%d/edit", id), nil},
 		{"POST", fmt.Sprintf("/products/%d", id), edit},
 		{"POST", fmt.Sprintf("/products/%d/images/%s/delete", id, key), url.Values{}},

@@ -9,7 +9,7 @@
   <div class="bar">
     <button type="button" class="filters-toggle" data-toggle-filters aria-controls="filters">Bộ lọc</button>
     <input class="search" type="search" name="q" value="{{.Q}}" placeholder="Tìm mã, tên, mã vạch… (gõ không dấu được)" aria-label="Tìm hàng" autofocus>
-    {{if $.Can "edit_catalog"}}<a class="btn primary" href="/products/new" hx-get="/products/new" hx-target="#popup-body" hx-push-url="false" hx-replace-url="false">+ Thêm hàng</a>
+    {{if $.Can "edit_catalog"}}{{template "addmenu" (addmenu "/products/new?" "+ Thêm hàng")}}
     <a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false" hx-replace-url="false">Nhập file</a>{{end}}
     <a class="btn hide-phone" href="/catalog/export">Xuất Excel</a>
   </div>

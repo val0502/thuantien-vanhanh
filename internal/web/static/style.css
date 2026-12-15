@@ -157,3 +157,12 @@ legend { font-size: .9rem; color: #445; padding: 0 .3rem; }
 .lists form { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0; }
 .lists .list-add { margin-bottom: .8rem; }
 .lists .list-add em, .lists .list-rename em { flex-basis: 100%; }
+
+/* Menu "+ Thêm hàng ▾" chọn loại hàng */
+.addmenu { position: relative; display: inline-block; }
+.addmenu > summary { list-style: none; }
+.addmenu > summary::-webkit-details-marker { display: none; }
+.addmenu-items { position: absolute; right: 0; z-index: 20; margin-top: .25rem; min-width: 12rem; background: #fff; border: 1px solid #cfd5df; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.addmenu-items a { display: block; padding: .55rem .9rem; color: #1d2433; text-decoration: none; }
+.addmenu-items a:hover { background: #eef3fb; }
+.kind-row select { max-width: 16rem; }

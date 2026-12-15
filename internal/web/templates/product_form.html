@@ -15,6 +15,11 @@
 
 <form id="pform" method="post" action="{{.Action}}"{{if .Popup}} hx-post="{{.Action}}" hx-target="#popup-body"{{end}}>
 {{if .FamilyID}}<input type="hidden" name="family_id" value="{{.FamilyID}}">{{end}}
+<div class="frow kind-row"><label for="f-kind">Loại hàng</label>
+  <select id="f-kind" name="kind"{{if .Popup}} hx-post="{{.ReformURL}}" hx-target="#popup-body" hx-trigger="change"{{end}}>
+  {{range .Kinds}}<option value="{{.Value}}"{{if eq .Value $f.Kind}} selected{{end}}>{{.Label}}</option>{{end}}
+  </select>
+  {{if not .Popup}}<noscript><span class="note">Đổi loại rồi bấm Lưu.</span></noscript>{{end}}</div>
 <div class="fgrid">
   <div class="frow{{if index $e "code"}} field-error{{end}}"><label for="f-code">Mã hàng *</label>
     {{if .ID}}<input id="f-code" name="code" value="{{.Code}}" readonly>{{else}}<input id="f-code" name="code" value="{{.Code}}" required autocomplete="off">{{end}}
@@ -51,7 +56,7 @@
     <input id="f-fam" name="family" value="{{.Family}}"{{if .FamilyID}} readonly{{end}} autocomplete="off">
     {{with index $e "family"}}<em>{{.}}</em>{{end}}</div>
 
-  <div class="frow"><label><input type="checkbox" name="made_to_order" value="1"{{if .MTO}} checked{{end}}> Hàng đặt (không giữ tồn)</label></div>
+  {{if eq .Kind "made_to_order"}}<p class="note wide">Hàng đặt: có trong danh mục, bán được, không giữ tồn.</p>{{end}}
 
   {{if .OldCodes}}<div class="frow"><label>Mã cũ</label><span>{{join .OldCodes ", "}}</span></div>{{end}}
 </div>
@@ -79,13 +84,14 @@
   <p class="note">Ví dụ sắt ống (cơ bản là cây): đơn vị "mét", 1 cây = 6 mét. Gạch (cơ bản là m2): đơn vị "viên", 1 viên = 0.18 m2.</p>
 </fieldset>
 
-<fieldset class="{{if index $e "material"}}field-error{{end}}"><legend>Chế biến (để trống nếu không phải hàng chế biến)</legend>
+{{if eq .Kind "processed"}}<fieldset class="{{if index $e "material"}}field-error{{end}}"><legend>Nguyên liệu</legend>
   <div class="fgrid">
-    <div class="frow"><label for="f-mat">Mã nguyên liệu</label><input id="f-mat" name="material" value="{{.Material}}" autocomplete="off"></div>
-    <div class="frow"><label for="f-mq">Cần bao nhiêu nguyên liệu cho 1 đơn vị cơ bản</label><input id="f-mq" name="material_qty" value="{{.MatQty}}" inputmode="decimal"></div>
+    <div class="frow"><label for="f-mat">Mã nguyên liệu *</label><input id="f-mat" name="material" value="{{.Material}}" autocomplete="off" required></div>
+    <div class="frow"><label for="f-mq">Cần bao nhiêu nguyên liệu cho 1 đơn vị cơ bản *</label><input id="f-mq" name="material_qty" value="{{.MatQty}}" inputmode="decimal" required></div>
   </div>
   {{with index $e "material"}}<em>{{.}}</em>{{end}}
-</fieldset>
+  <p class="note">Ví dụ tôn 9 sóng vuông (mét) từ tôn phẳng (mét): 1 mét sóng cần 1.1 mét phẳng.</p>
+</fieldset>{{end}}
 
 <div class="frow"><label for="f-desc">Mô tả</label><textarea id="f-desc" name="description" rows="2">{{.Desc}}</textarea></div>
 

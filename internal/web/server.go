@@ -195,6 +195,8 @@ func (p page) Can(perm string) bool { return auth.Can(p.User, auth.Perm(perm)) }
 
 var funcs = template.FuncMap{
 	"join": strings.Join,
+	// addmenu: dữ liệu menu "+ Thêm hàng ▾" chọn loại hàng (template "addmenu" ở layout.html).
+	"addmenu": addMenu,
 	// vntime viết thời điểm theo giờ Việt Nam: 03/02/2026 09:15.
 	"vntime": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006 15:04") },
 	// dec viết số thập phân (big.Rat) để hiển thị.

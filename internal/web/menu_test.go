@@ -49,7 +49,7 @@ func TestKhungBanA(t *testing.T) {
 	if !strings.Contains(header, `href="/lists/categories"`) {
 		t.Errorf("menu thiếu Nhóm, thương hiệu, đơn vị: %s", header)
 	}
-	for _, want := range []string{`hx-get="/catalog/import"`, `href="/catalog/export"`, `hx-get="/products/new"`} {
+	for _, want := range []string{`hx-get="/catalog/import"`, `href="/catalog/export"`, `hx-get="/products/new?kind=`} { // nút Thêm hàng nay là menu chọn loại (15/12/2026)
 		if !strings.Contains(main, want) {
 			t.Errorf("chủ: trang danh sách thiếu nút %s", want)
 		}

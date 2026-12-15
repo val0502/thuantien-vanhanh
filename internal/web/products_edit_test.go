@@ -65,7 +65,7 @@ func TestUS4_FormThem(t *testing.T) {
 		t.Fatalf("popup: %d %s", code, body)
 	}
 	for _, want := range []string{`hx-post="/products"`, `name="code"`, `name="name"`, `name="category"`, `name="base_unit"`,
-		`name="attr_name"`, `name="unit_name"`, `name="material"`, `name="made_to_order"`, "data-close"} {
+		`name="attr_name"`, `name="unit_name"`, "data-close"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("form thiếu %s", want)
 		}
@@ -139,17 +139,17 @@ func TestUS4_AC9_ThemQuaWeb(t *testing.T) {
 	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/products?q=SO-60-18" {
 		t.Fatalf("trang đủ: %d %q", rec.Code, rec.Header().Get("Location"))
 	}
-	// Hàng chế biến, hàng đặt qua form.
+	// Hàng chế biến qua form (hàng đặt qua form: TestUS4_AC12_FormTheoLoai; một hàng một loại, FR-039).
 	f = newProductForm("TON-HS-SV-5D")
+	f.Set("kind", "processed")
 	f.Set("material", "ton-hs-phang-4d")
 	f.Set("material_qty", "1.1")
-	f.Set("made_to_order", "1")
 	if rec := owner.do("POST", "/products", f, hx...); rec.Code != http.StatusOK {
 		t.Fatalf("chế biến: %d %s", rec.Code, rec.Body.String())
 	}
 	p, _ = catalog.GetProductByCode(context.Background(), s.DB, "TON-HS-SV-5D")
-	if p.Recipe == nil || p.Recipe.MaterialCode != "TON-HS-PHANG-4D" || !p.MadeToOrder {
-		t.Fatalf("chế biến, hàng đặt: %+v %v", p.Recipe, p.MadeToOrder)
+	if p.Recipe == nil || p.Recipe.MaterialCode != "TON-HS-PHANG-4D" || p.MadeToOrder {
+		t.Fatalf("chế biến: %+v %v", p.Recipe, p.MadeToOrder)
 	}
 }
 

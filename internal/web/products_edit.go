@@ -27,6 +27,8 @@ func (s *Server) editRoutes() {
 	s.route("POST /products", auth.PermEditCatalog, s.productCreate)
 	s.route("GET /products/{id}/edit", auth.PermEditCatalog, s.productEdit)
 	s.route("POST /products/{id}", auth.PermEditCatalog, s.productUpdate)
+	s.route("POST /products/new/form", auth.PermEditCatalog, s.productReform)
+	s.route("POST /products/{id}/form", auth.PermEditCatalog, s.productReform)
 	// Không có trang riêng của hàng (tiêu chí 3.11 sửa 14/12/2026): GET là 404, không phải 405.
 	s.mux.HandleFunc("GET /products/{id}", http.NotFound)
 	s.route("POST /products/{id}/images", auth.PermEditCatalog, s.imageUpload)
@@ -38,32 +40,91 @@ func (s *Server) editRoutes() {
 	s.route("POST /lists/{kind}/{id}", auth.PermEditCatalog, s.listRename)
 }
 
+// productKind là loại hàng chọn khi thêm, sửa (spec.md "Form theo loại hàng", FR-039): mỗi loại một
+// form. Loại quyết định hàng có công thức nguyên liệu, có là hàng đặt hay không.
+type productKind string
+
+const (
+	kindNormal      productKind = "normal"
+	kindProcessed   productKind = "processed"
+	kindMadeToOrder productKind = "made_to_order"
+)
+
+type kindOption struct {
+	Value productKind
+	Label string
+}
+
+// productKinds theo thứ tự hiện ở menu "+ Thêm hàng" và ô Loại hàng.
+var productKinds = []kindOption{
+	{kindNormal, "Hàng thường"}, {kindProcessed, "Hàng chế biến"}, {kindMadeToOrder, "Hàng đặt"},
+}
+
+// parseKind đọc loại hàng; trống hoặc lạ là hàng thường.
+func parseKind(s string) productKind {
+	for _, k := range productKinds {
+		if string(k.Value) == s {
+			return k.Value
+		}
+	}
+	return kindNormal
+}
+
+func (k productKind) label() string {
+	for _, o := range productKinds {
+		if o.Value == k {
+			return o.Label
+		}
+	}
+	return ""
+}
+
+func kindOf(p *catalog.Product) productKind {
+	switch {
+	case p.Recipe != nil:
+		return kindProcessed
+	case p.MadeToOrder:
+		return kindMadeToOrder
+	}
+	return kindNormal
+}
+
+// addMenu là dữ liệu menu "+ Thêm hàng ▾" (template "addmenu" ở layout.html): base là địa chỉ form thêm
+// có sẵn "?" hoặc "&" ở cuối, loại hàng ghi tiếp sau.
+func addMenu(base, label string) map[string]any {
+	return map[string]any{"Base": base, "Label": label, "Kinds": productKinds}
+}
+
 type attrRow struct{ Name, Value string }
 
 type unitRow struct{ Name, Side, Factor, Barcode, OldCodes string }
 
 // productForm là dữ liệu form thêm, sửa: chữ đúng như người dùng gõ (lưu lỗi thì vẽ lại y nguyên).
 type productForm struct {
-	ID       int64 // 0 = thêm mới
-	Action   string
-	Title    string
-	Popup    bool
-	Errors   catalog.FieldErrors
-	Code     string
-	Name     string
-	Category string
-	Brand    string
-	BaseUnit string
-	Barcode  string
-	Weight   string
-	Desc     string
-	Family   string
-	Material string
-	MatQty   string
-	MTO      bool
-	Attrs    []attrRow
-	Units    []unitRow
-	OldCodes []string
+	ID     int64 // 0 = thêm mới
+	Action string
+	Title  string
+	Kind   productKind
+	Kinds  []kindOption
+	// ReformURL vẽ lại form khi đổi ô Loại hàng (giữ chữ đã gõ, không ghi).
+	ReformURL string
+	Popup     bool
+	Errors    catalog.FieldErrors
+	Code      string
+	Name      string
+	Category  string
+	Brand     string
+	BaseUnit  string
+	Barcode   string
+	Weight    string
+	Desc      string
+	Family    string
+	Material  string
+	MatQty    string
+	MTO       bool
+	Attrs     []attrRow
+	Units     []unitRow
+	OldCodes  []string
 	// FamilyID khác 0: tên, nhóm, thương hiệu lấy theo nhóm cùng loại, chỉ đọc ở đây.
 	FamilyID int64
 	Images   imageSection
@@ -112,6 +173,16 @@ func (s *Server) loadOptions(r *http.Request, f *productForm) error {
 
 // renderForm vẽ form: htmx gọi thì mảnh cho popup, mở thẳng thì trang đủ.
 func (s *Server) renderForm(w http.ResponseWriter, r *http.Request, status int, f *productForm) {
+	f.Kinds = productKinds
+	if f.ID == 0 {
+		f.ReformURL = "/products/new/form"
+		f.Title = "Thêm " + strings.ToLower(f.Kind.label())
+		if f.FamilyID != 0 {
+			f.Title += " vào nhóm " + f.Family
+		}
+	} else {
+		f.ReformURL = f.Action + "/form"
+	}
 	if err := s.loadOptions(r, f); err != nil {
 		s.serverError(w, "form hàng", err)
 		return
@@ -129,7 +200,7 @@ func formFromProduct(p *catalog.Product) *productForm {
 		ID: p.ID, Action: fmt.Sprintf("/products/%d", p.ID), Title: "Sửa hàng " + p.Code,
 		Code: p.Code, Name: p.Name, Category: p.CategoryPath, Brand: p.Brand, BaseUnit: p.BaseUnit,
 		Barcode: p.Barcode, Weight: catalog.DecimalText(p.WeightKg), Desc: p.Description, Family: p.FamilyCode,
-		MTO: p.MadeToOrder, OldCodes: p.OldCodes,
+		MTO: p.MadeToOrder, OldCodes: p.OldCodes, Kind: kindOf(p),
 		Images: imageSection{ProductID: p.ID, Images: p.Images},
 	}
 	if p.FamilyID != nil {
@@ -156,8 +227,27 @@ func formFromRequest(r *http.Request, f *productForm) (catalog.ProductInput, cat
 	f.Code, f.Name, f.Category, f.Brand = v.Get("code"), v.Get("name"), v.Get("category"), v.Get("brand")
 	f.BaseUnit, f.Barcode, f.Weight, f.Desc = v.Get("base_unit"), v.Get("barcode"), v.Get("weight_kg"), v.Get("description")
 	f.Family, f.Material, f.MatQty, f.MTO = v.Get("family"), v.Get("material"), v.Get("material_qty"), v.Get("made_to_order") == "1"
+	// Loại hàng quyết định (FR-039): hàng thường, hàng đặt bỏ qua nguyên liệu gửi kèm. Không gửi loại (form
+	// cũ, gửi thẳng) thì lấy theo dữ liệu gửi lên.
+	switch {
+	case v.Has("kind"):
+		f.Kind = parseKind(v.Get("kind"))
+		f.MTO = f.Kind == kindMadeToOrder
+	case strings.TrimSpace(f.Material) != "":
+		f.Kind = kindProcessed
+	case f.MTO:
+		f.Kind = kindMadeToOrder
+	default:
+		f.Kind = kindNormal
+	}
+	material := f.Material
+	if f.Kind != kindProcessed {
+		material = ""
+	} else if strings.TrimSpace(material) == "" {
+		fe["material"] = "hàng chế biến cần mã nguyên liệu và số nguyên liệu cho 1 đơn vị cơ bản"
+	}
 	in := catalog.ProductInput{Code: f.Code, Name: f.Name, CategoryPath: f.Category, Brand: f.Brand, BaseUnit: f.BaseUnit,
-		Barcode: f.Barcode, Description: strings.TrimSpace(f.Desc), FamilyCode: f.Family, MaterialCode: f.Material,
+		Barcode: f.Barcode, Description: strings.TrimSpace(f.Desc), FamilyCode: f.Family, MaterialCode: material,
 		MadeToOrder: f.MTO, Active: true}
 	num := func(field, s string) *big.Rat {
 		if strings.TrimSpace(s) == "" {
@@ -214,7 +304,7 @@ func formFromRequest(r *http.Request, f *productForm) (catalog.ProductInput, cat
 }
 
 func (s *Server) productNew(w http.ResponseWriter, r *http.Request) {
-	f := &productForm{Action: "/products", Title: "Thêm hàng"}
+	f := &productForm{Action: "/products", Kind: parseKind(r.URL.Query().Get("kind"))}
 	if v := r.URL.Query().Get("family"); v != "" {
 		id, err := strconv.ParseInt(v, 10, 64)
 		if err != nil {
@@ -230,7 +320,6 @@ func (s *Server) productNew(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, "nhóm cùng loại", err)
 			return
 		}
-		f.Title = "Thêm hàng vào nhóm " + fam.Code
 		f.FamilyID, f.Family, f.Name, f.Category, f.Brand = fam.ID, fam.Code, fam.Name, fam.CategoryPath, fam.Brand
 		// Gợi ý: cùng tên thuộc tính, đơn vị như hàng đầu nhóm; chỉ khác giá trị.
 		if len(fam.Members) > 0 {
@@ -250,7 +339,7 @@ func (s *Server) productCreate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "form sai", http.StatusBadRequest)
 		return
 	}
-	f := &productForm{Action: "/products", Title: "Thêm hàng"}
+	f := &productForm{Action: "/products"}
 	in, fe := formFromRequest(r, f)
 	if fid := r.PostForm.Get("family_id"); fid != "" {
 		f.FamilyID, _ = strconv.ParseInt(fid, 10, 64)
@@ -329,6 +418,43 @@ func (s *Server) productEdit(w http.ResponseWriter, r *http.Request) {
 	s.renderForm(w, r, http.StatusOK, formFromProduct(p))
 }
 
+// editFormBase là phần form sửa không đến từ chữ gửi lên: địa chỉ, tiêu đề, nhóm cùng loại, mã cũ, ảnh.
+func editFormBase(p *catalog.Product) *productForm {
+	base := formFromProduct(p)
+	f := &productForm{ID: p.ID, Action: base.Action, Title: base.Title, FamilyID: base.FamilyID, OldCodes: p.OldCodes, Images: base.Images,
+		unitOldCodes: map[string]string{}}
+	for _, u := range p.Units {
+		f.unitOldCodes[u.Unit] = strings.Join(u.OldCodes, ", ")
+	}
+	return f
+}
+
+// productReform vẽ lại form khi đổi ô Loại hàng (tiêu chí 4.13): chữ đã gõ giữ nguyên, không báo lỗi, không
+// ghi gì.
+func (s *Server) productReform(w http.ResponseWriter, r *http.Request) {
+	f := &productForm{Action: "/products"}
+	var p *catalog.Product
+	if r.PathValue("id") != "" {
+		var ok bool
+		if p, ok = s.productFor(w, r); !ok {
+			return
+		}
+		f = editFormBase(p)
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "form sai", http.StatusBadRequest)
+		return
+	}
+	formFromRequest(r, f)
+	if p != nil {
+		f.Code = p.Code
+	} else if fid := r.PostForm.Get("family_id"); fid != "" {
+		f.FamilyID, _ = strconv.ParseInt(fid, 10, 64)
+	}
+	f.padRows()
+	s.renderForm(w, r, http.StatusOK, f)
+}
+
 func (s *Server) productUpdate(w http.ResponseWriter, r *http.Request) {
 	p, ok := s.productFor(w, r)
 	if !ok {
@@ -338,12 +464,7 @@ func (s *Server) productUpdate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "form sai", http.StatusBadRequest)
 		return
 	}
-	base := formFromProduct(p)
-	f := &productForm{ID: p.ID, Action: base.Action, Title: base.Title, FamilyID: base.FamilyID, OldCodes: p.OldCodes, Images: base.Images,
-		unitOldCodes: map[string]string{}}
-	for _, u := range p.Units {
-		f.unitOldCodes[u.Unit] = strings.Join(u.OldCodes, ", ")
-	}
+	f := editFormBase(p)
 	in, fe := formFromRequest(r, f)
 	f.Code, in.Code = p.Code, p.Code // mã đổi bằng nút riêng (câu chuyện 5)
 	err := error(fe)

@@ -33,7 +33,7 @@
 </table>
 </div>
 <div class="dlg-foot">
-  {{if $can}}<a class="btn" href="/products/new?family={{$fam.ID}}"{{if .Popup}} hx-get="/products/new?family={{$fam.ID}}" hx-target="#popup-body"{{end}}>+ Thêm hàng vào nhóm</a>{{end}}
+  {{if $can}}{{template "addmenu" (addmenu (printf "/products/new?family=%d&" $fam.ID) "+ Thêm hàng vào nhóm")}}{{end}}
   {{if .Popup}}<span class="busy">Đang lưu…</span><button type="button" data-close>Đóng</button>{{end}}
   {{if $can}}<button class="primary" type="submit" form="famform">Lưu</button>{{end}}
 </div>
