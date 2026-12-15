@@ -87,6 +87,12 @@ func TestUS4_AC16_AnhKhiThem(t *testing.T) {
 		t.Fatalf("tải thêm: %d ảnh, muốn 3", n)
 	}
 
+	// Review: lần tải không có tệp nào (lỗi) vẫn giữ các ảnh đã tải.
+	rec = owner.uploadMany("/products/new/images", "image", nil, keep, hx...)
+	if rec.Code != http.StatusUnprocessableEntity || len(imageFieldRe.FindAllStringSubmatch(rec.Body.String(), -1)) != 2 {
+		t.Fatalf("tải không có tệp phải giữ 2 ảnh: %d %s", rec.Code, rec.Body.String())
+	}
+
 	// Lưu lỗi (trùng mã): ảnh vẫn giữ trong form.
 	f := newProductForm("SH-2X4-12")
 	f["image"] = keep["image"]

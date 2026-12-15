@@ -110,6 +110,10 @@ func RemoveImage(ctx context.Context, c db.Conn, op Op, id int64, key string) er
 }
 
 func editImages(ctx context.Context, c db.Conn, op Op, id int64, fn func([]ImageRef) []ImageRef) error {
+	// Khóa dòng hàng: hai lần tải ảnh cùng lúc không ghi đè nhau, không vượt MaxImages.
+	if _, err := c.Exec(ctx, `SELECT 1 FROM products WHERE id = $1 FOR UPDATE`, id); err != nil {
+		return err
+	}
 	p, err := GetProduct(ctx, c, id)
 	if err != nil {
 		return err

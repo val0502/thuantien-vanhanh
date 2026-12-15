@@ -144,8 +144,11 @@ func (s *Server) importCancel(w http.ResponseWriter, r *http.Request) {
 
 // triggerChanged báo trình duyệt (header HX-Trigger) danh mục vừa đổi: app.js đóng popup, bảng hàng tải
 // lại, hiện lời báo msg. Header viết bằng JSON chỉ chữ ASCII (htmx đọc header theo latin-1).
-func triggerChanged(w http.ResponseWriter, msg string) {
-	b, _ := json.Marshal(map[string]map[string]string{"catalog-changed": {"message": msg}})
+func triggerChanged(w http.ResponseWriter, msg string) { triggerEvent(w, "catalog-changed", msg) }
+
+// triggerEvent đặt HX-Trigger báo sự kiện name kèm lời báo msg (chữ ngoài ASCII viết dạng \uXXXX).
+func triggerEvent(w http.ResponseWriter, name, msg string) {
+	b, _ := json.Marshal(map[string]map[string]string{name: {"message": msg}})
 	var out strings.Builder
 	for _, r := range string(b) {
 		if r < 128 {

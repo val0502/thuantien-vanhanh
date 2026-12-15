@@ -90,6 +90,11 @@
     if (e.detail && e.detail.message) { toast(e.detail.message); }
   });
 
+  // notice: lời báo nhanh không đóng popup (vd tải ảnh quá lớn).
+  document.addEventListener("notice", function (e) {
+    if (e.detail && e.detail.message) { toast(e.detail.message); }
+  });
+
   // toast hiện lời báo ngắn ở góc màn hình vài giây.
   var toastTimer;
   function toast(msg) {
