@@ -239,6 +239,23 @@ func TestUS4(t *testing.T) {
 		}
 	})
 
+	// Tiêu chí 4.17 (review): gợi ý nguyên liệu lọc hàng chế biến trước khi cắt số dòng, nên nhiều hàng chế
+	// biến khớp trước vẫn không làm hụt gợi ý; hàng ngừng kinh doanh vẫn chọn được.
+	t.Run("TestUS4_AC17_GoiYNguyenLieu", func(t *testing.T) {
+		hits, err := catalog.Search(ctx, tx, catalog.SearchQuery{Text: "ton", NoProcessed: true, Status: catalog.FilterAll, Limit: 10})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(hits) != 10 {
+			t.Fatalf("muốn 10 gợi ý, được %d", len(hits))
+		}
+		for _, h := range hits {
+			if h.Processed {
+				t.Fatalf("gợi ý có hàng chế biến %s", h.Code)
+			}
+		}
+	})
+
 	// Tiêu chí 4.7: nhật ký sửa ghi ai, lúc nào, trường, cũ, mới.
 	t.Run("TestUS4_AC7_NhatKySua", func(t *testing.T) {
 		p := byCode(t, "GACH-3060-TRANG")

@@ -212,6 +212,24 @@
   });
 
   // Ô tìm nguyên liệu (tiêu chí 4.17): bấm gợi ý thì điền mã, hiện tên, đóng danh sách.
+  document.addEventListener("htmx:beforeRequest", function (e) {
+    var el = e.detail.elt;
+    var p = el && el.name === "material" && el.closest(".picker");
+    if (p && p.dataset.picked && el.value === p.dataset.picked) { e.preventDefault(); }
+  });
+
+  // Enter ở ô nguyên liệu: chọn gợi ý đầu tiên thay vì gửi cả form; Esc đóng danh sách.
+  document.addEventListener("keydown", function (e) {
+    var p = e.target.name === "material" && e.target.closest(".picker");
+    if (!p) { return; }
+    var list = p.querySelector(".pick-list");
+    if (e.key === "Escape" && list.innerHTML) { list.innerHTML = ""; e.preventDefault(); e.stopPropagation(); }
+    if (e.key === "Enter") {
+      var first = list.querySelector("[data-pick]");
+      if (first) { first.click(); }
+      e.preventDefault();
+    }
+  });
   document.addEventListener("input", function (e) {
     var p = e.target.name === "material" && e.target.closest(".picker");
     if (!p) { return; }
@@ -227,6 +245,7 @@
     var p = b.closest(".picker");
     if (!p) { return; }
     p.querySelector("input[name=material]").value = b.dataset.pick;
+    p.dataset.picked = b.dataset.pick; // lượt tìm còn chờ (gõ ngay trước khi bấm) không mở lại danh sách
     p.querySelector("input[name=material_name]").value = b.dataset.name;
     p.querySelector(".mat-name").textContent = b.dataset.name;
     p.querySelector(".pick-list").innerHTML = "";

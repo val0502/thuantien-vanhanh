@@ -180,6 +180,12 @@ func (s *Server) loadOptions(r *http.Request, f *productForm) error {
 // renderForm vẽ form: htmx gọi thì mảnh cho popup, mở thẳng thì trang đủ.
 func (s *Server) renderForm(w http.ResponseWriter, r *http.Request, status int, f *productForm) {
 	f.Kinds = productKinds
+	f.MatName = ""
+	if code := catalog.NormalizeCode(f.Material); code != "" { // tên lấy theo mã, không theo chữ gửi lên
+		if m, err := catalog.GetProductByCode(r.Context(), s.DB, code); err == nil && m.DeletedAt == nil {
+			f.MatName = m.Name
+		}
+	}
 	if msg := f.Errors["images"]; msg != "" {
 		f.Images.Error = msg
 	}
@@ -466,13 +472,15 @@ func (s *Server) materialOptions(w http.ResponseWriter, r *http.Request) {
 	exclude, _ := strconv.ParseInt(q.Get("exclude"), 10, 64)
 	var opts []catalog.Hit
 	if text != "" {
-		hits, err := catalog.Search(r.Context(), s.DB, catalog.SearchQuery{Text: text, Limit: 50})
+		// Hàng ngừng kinh doanh vẫn làm nguyên liệu được (lưu cũng nhận), nên tìm mọi hàng chưa xóa.
+		hits, err := catalog.Search(r.Context(), s.DB, catalog.SearchQuery{Text: text, NoProcessed: true,
+			Status: catalog.FilterAll, Limit: materialLimit + 1})
 		if err != nil {
 			s.serverError(w, "tìm nguyên liệu", err)
 			return
 		}
 		for _, h := range hits {
-			if !h.Processed && h.ID != exclude && len(opts) < materialLimit {
+			if h.ID != exclude && len(opts) < materialLimit {
 				opts = append(opts, h)
 			}
 		}
