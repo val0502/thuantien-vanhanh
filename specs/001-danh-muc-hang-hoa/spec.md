@@ -142,6 +142,14 @@ bằng script ngày 12/12/2026.
   lại phần riêng của loại mới, chữ đã gõ giữ nguyên, chưa lưu gì. Đổi từ chế biến sang loại khác thì
   bỏ công thức nguyên liệu (nhật ký ghi lại).
 - Nhập, xuất file và thanh lọc theo loại giữ nguyên.
+- **Dòng thuộc tính, đơn vị quy đổi** (15/12/2026): form thêm mở ra mỗi bảng 1 dòng trống; nút
+  "+ Thêm thuộc tính", "+ Thêm đơn vị" thêm dòng; cuối mỗi dòng có nút ✕ xóa dòng, bảng còn 1 dòng thì
+  nút ✕ xám (không bấm được). Form sửa hiện đúng các dòng hàng đang có (không thêm dòng trống; chưa có
+  dòng nào thì 1 dòng trống). Cột "Mã cũ" của đơn vị (mã KiotViet, chỉ xem) chỉ có ở form sửa.
+- **Ảnh khi thêm hàng** (15/12/2026): form thêm có ô ảnh như form sửa; chọn ảnh là tải lên ngay, lưu
+  hàng thì ảnh gắn vào hàng; lưu lỗi thì ảnh đã tải vẫn giữ. Ở cả form thêm và sửa, chọn được nhiều ảnh
+  một lần. Mỗi hàng tối đa 10 ảnh (FR-040); ảnh lỗi (sai loại, quá 10 MB, quá số ảnh) báo ngay ô ảnh,
+  các ảnh đúng trong cùng lần chọn vẫn nhận.
 
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
@@ -337,6 +345,14 @@ chính nên việc này cần sau câu chuyện 1–3.
     rồi đổi sang "Hàng thường" và lưu, **thì** hàng không còn nguyên liệu, nhật ký ghi bỏ nguyên liệu.
 14. **Khi** lưu (qua form, gửi thẳng, hoặc nhập file) một hàng vừa có nguyên liệu vừa đánh dấu hàng
     đặt, **thì** hệ thống từ chối: một hàng chỉ một loại (FR-039).
+15. **Khi** mở form thêm hàng, **thì** bảng thuộc tính và bảng đơn vị mỗi bảng có 1 dòng, nút ✕ xám,
+    không có cột Mã cũ; bấm "+ Thêm thuộc tính" thì có thêm dòng, ✕ bấm được; **khi** mở Sửa `SH-2X4-12`,
+    **thì** bảng có đúng 3 thuộc tính, 1 đơn vị "m" kèm mã cũ `SH-2X4-12-MET`, không có dòng trống
+    (thêm 15/12/2026).
+16. **Khi** ở form thêm hàng chọn 2 ảnh PNG một lần rồi lưu, **thì** hàng mới có 2 ảnh; **khi** lưu lỗi
+    (vd trùng mã), **thì** 2 ảnh vẫn hiện trong form. **Khi** chọn một lần 1 ảnh đúng và 1 tệp không
+    phải ảnh, **thì** ảnh đúng được nhận, tệp sai báo lỗi ở ô ảnh. **Khi** hàng đã có 10 ảnh mà tải thêm,
+    **thì** bị từ chối, báo "tối đa 10 ảnh" (thêm 15/12/2026).
 
 ---
 
@@ -492,6 +508,9 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **FR-039** (15/12/2026): Mỗi hàng MUST thuộc đúng một loại: hàng thường, hàng chế biến (FR-012),
   hoặc hàng đặt (FR-014). Hàng chế biến MUST không đánh dấu hàng đặt (đã không giữ tồn). Form thêm,
   sửa theo loại (mục "Form theo loại hàng").
+
+- **FR-040** (15/12/2026): Mỗi hàng MUST có tối đa 10 ảnh khi thêm qua form hoặc tải lên. Hàng đã có
+  nhiều hơn (nhập từ file) vẫn giữ, sửa được, chỉ không tải thêm.
 
 **Ngừng kinh doanh, xóa, đổi mã, đổi tên (HH-08)**
 

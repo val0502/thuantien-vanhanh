@@ -557,6 +557,19 @@ Sửa; một hàng chỉ một loại (spec.md mục "Form theo loại hàng", F
   mặc định; `TestUS4_AC9_ThemQuaWeb` tạo hàng chế biến bằng `kind=processed`, không kèm hàng đặt
   (FR-039); `TestKhungBanA` đòi `hx-get="/products/new?kind=` thay `hx-get="/products/new"`
 
+- [ ] T118 [US4] Viết test internal/web/products_rows_test.go `TestUS4_AC15_DongThuocTinhDonVi` (form
+  thêm: đúng 1 `name="attr_name"`, 1 `name="unit_name"`, nút `data-add-row`, `data-del-row` có
+  `disabled`, không có cột "Mã cũ"; form sửa `SH-2X4-12` đúng số dòng đang có, có mã cũ; lưu lỗi vẽ lại
+  đúng các dòng đã gửi). Làm `padRows` thành "ít nhất 1 dòng", template product_form.html, app.js (thêm,
+  xóa dòng, bật tắt ✕)
+- [ ] T119 [US4] Viết test internal/catalog/acceptance_us4_test.go `TestUS4_AC16_ToiDa10Anh`
+  (`CreateProduct` 11 ảnh → `FieldErrors["images"]`; `AddImage` khi đã 10 ảnh → `ErrTooManyImages`) và
+  internal/web/products_images_test.go `TestUS4_AC16_AnhKhiThem` (tải nhiều tệp một lần ở form thêm
+  và form sửa; tệp sai báo lỗi, tệp đúng vẫn nhận; lưu form thêm gắn ảnh; lưu lỗi giữ ảnh; khóa ảnh
+  không có trong kho → lỗi ô ảnh; quá 10 ảnh); thêm `/products/new/images` vào `TestUS4_AC8`. Làm
+  `catalog.MaxImages`, `ErrTooManyImages`, internal/web/products_edit.go (`newImageUpload`,
+  `newImageRemove`, đọc `image` khi thêm), product_form.html (`multiple`)
+
 **Mốc**: thêm, sửa theo loại chạy được.
 
 ---
