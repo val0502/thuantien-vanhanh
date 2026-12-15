@@ -194,8 +194,10 @@
       var row = tbody.rows[tbody.rows.length - 1].cloneNode(true);
       row.querySelectorAll("input").forEach(function (i) { i.value = ""; });
       row.querySelectorAll("select").forEach(function (s) { s.selectedIndex = 0; });
-      row.querySelectorAll("td.note").forEach(function (td) { td.textContent = ""; });
+      row.querySelectorAll("td.note, .mat-name, .pick-list").forEach(function (el) { el.textContent = ""; });
+      row.querySelectorAll("[data-picked]").forEach(function (el) { delete el.dataset.picked; });
       tbody.appendChild(row);
+      if (window.htmx) { htmx.process(row); } // ô tìm nguyên liệu của dòng mới
       syncRowButtons(tbody);
       var first = row.querySelector("input");
       if (first) { first.focus(); }
@@ -233,8 +235,7 @@
   document.addEventListener("input", function (e) {
     var p = e.target.name === "material" && e.target.closest(".picker");
     if (!p) { return; }
-    p.querySelector("input[name=material_name]").value = ""; // gõ lại: tên cũ không còn đúng
-    p.querySelector(".mat-name").textContent = "";
+    p.querySelector(".mat-name").textContent = ""; // gõ lại: tên cũ không còn đúng
   });
   document.addEventListener("click", function (e) {
     document.querySelectorAll(".picker .pick-list").forEach(function (l) {
@@ -246,7 +247,6 @@
     if (!p) { return; }
     p.querySelector("input[name=material]").value = b.dataset.pick;
     p.dataset.picked = b.dataset.pick; // lượt tìm còn chờ (gõ ngay trước khi bấm) không mở lại danh sách
-    p.querySelector("input[name=material_name]").value = b.dataset.name;
     p.querySelector(".mat-name").textContent = b.dataset.name;
     p.querySelector(".pick-list").innerHTML = "";
   });

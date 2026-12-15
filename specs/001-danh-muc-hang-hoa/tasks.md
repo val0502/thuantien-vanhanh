@@ -603,7 +603,7 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
   điều kiện: `TestUS2_AC6_DongLoiKhongGhi` và `TestValidate_DongLoiTuFile` không còn đòi lỗi "là hàng chế
   biến"; internal/kiotviet `TestComboLoiBiBo` không còn đòi lỗi "2 thành phần" (thay bằng thành phần
   viết sai), thêm `TestComboNhieuThanhPhan`
-- [ ] T123 [US4] Viết test internal/web/products_pick_test.go (`TestUS4_AC17_TimNguyenLieu` đổi theo tiêu chí 4.17 mới: có hàng
+- [x] T123 [US4] Viết test internal/web/products_pick_test.go (`TestUS4_AC17_TimNguyenLieu` đổi theo tiêu chí 4.17 mới: có hàng
   chế biến; sửa `TON-HS-PHANG-4D` thì không có `TON-HS-SV-4D`) và internal/web/products_materials_test.go
   `TestUS4_AC18_BangNguyenLieu` (form chế biến có `#mat-rows`, nút "+ Thêm nguyên liệu", mỗi dòng ô tìm;
   lưu 2 dòng → 2 nguyên liệu; lưu lỗi vẽ lại đủ dòng; trùng → lỗi ô). Làm products_edit.go

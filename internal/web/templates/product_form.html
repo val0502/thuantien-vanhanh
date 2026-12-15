@@ -91,18 +91,20 @@
 </fieldset>
 
 {{if eq .Kind "processed"}}<fieldset class="{{if index $e "material"}}field-error{{end}}"><legend>Nguyên liệu</legend>
-  <div class="fgrid">
-    <div class="frow picker"><label for="f-mat">Nguyên liệu * <span class="note">(gõ mã hoặc tên để tìm)</span></label>
-      <input id="f-mat" name="material" value="{{.Material}}" autocomplete="off" required placeholder="vd ton phang 4d"
-        hx-get="/products/materials" hx-trigger="input changed delay:250ms" hx-target="#mat-opts" hx-include="#f-mat-exclude" hx-sync="this:replace">
-      <input type="hidden" id="f-mat-exclude" name="exclude" value="{{.ID}}">
-      <input type="hidden" name="material_name" value="{{.MatName}}">
-      <span class="note mat-name">{{.MatName}}</span>
-      <div id="mat-opts" class="pick-list"></div></div>
-    <div class="frow"><label for="f-mq">Cần bao nhiêu nguyên liệu cho 1 đơn vị cơ bản *</label><input id="f-mq" name="material_qty" value="{{.MatQty}}" inputmode="decimal" required></div>
-  </div>
+  <input type="hidden" id="f-mat-exclude" name="exclude" value="{{.ID}}">
+  <table class="ftable"><thead><tr><th>Nguyên liệu * <span class="note">(gõ mã hoặc tên để tìm)</span></th><th>Cần bao nhiêu cho 1 {{or .BaseUnit "đơn vị cơ bản"}} *</th><th></th></tr></thead>
+  <tbody id="mat-rows">{{$one := eq (len .Mats) 1}}
+  {{range .Mats}}<tr>
+    <td class="picker"><input name="material" value="{{.Code}}" autocomplete="off" placeholder="vd ton phang 4d" aria-label="Nguyên liệu"
+        hx-get="/products/materials" hx-trigger="input changed delay:250ms" hx-target="next .pick-list" hx-include="#f-mat-exclude" hx-sync="this:replace">
+      <span class="note mat-name">{{.Name}}</span>
+      <div class="pick-list"></div></td>
+    <td><input name="material_qty" value="{{.Qty}}" inputmode="decimal" size="6" aria-label="Số lượng nguyên liệu"></td>
+    <td><button type="button" class="row-del" data-del-row{{if $one}} disabled{{end}} aria-label="Xóa dòng" title="Xóa dòng">✕</button></td>
+  </tr>{{end}}</tbody></table>
+  <button type="button" class="link" data-add-row="mat-rows">+ Thêm nguyên liệu</button>
   {{with index $e "material"}}<em>{{.}}</em>{{end}}
-  <p class="note">Ví dụ tôn 9 sóng vuông (mét) từ tôn phẳng (mét): 1 mét sóng cần 1.1 mét phẳng.</p>
+  <p class="note">Ví dụ tôn 9 sóng vuông (mét) từ tôn phẳng (mét): 1 mét sóng cần 1.1 mét phẳng. Máng xối làm từ tôn chẻ và tôn phẳng: mỗi nguyên liệu một dòng.</p>
 </fieldset>{{end}}
 
 <div class="frow"><label for="f-desc">Mô tả</label><textarea id="f-desc" name="description" rows="2">{{.Desc}}</textarea></div>
@@ -122,7 +124,7 @@
 
 {{/* Gợi ý nguyên liệu (tiêu chí 4.17): .Data.Hits; bấm một dòng thì app.js điền mã, hiện tên. */}}
 {{define "matopts"}}{{with .Data}}{{if .Text}}{{range .Hits}}<button type="button" class="pick" data-pick="{{.Code}}" data-name="{{.Name}}"><b>{{.Code}}</b> {{.Name}} <span class="note">({{.BaseUnit}})</span></button>
-{{else}}<p class="note">Không có hàng khớp (hàng chế biến không làm nguyên liệu được).</p>{{end}}{{end}}{{end}}{{end}}
+{{else}}<p class="note">Không có hàng khớp (hàng đang làm từ hàng này không chọn được, sẽ thành vòng).</p>{{end}}{{end}}{{end}}{{end}}
 
 {{/* Ô ảnh vẽ riêng (sau tải lên, bỏ ảnh): .Data là imageSection. */}}
 {{define "images"}}{{template "imgsec" .Data}}{{end}}

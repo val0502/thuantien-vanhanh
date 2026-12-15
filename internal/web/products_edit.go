@@ -102,6 +102,9 @@ type attrRow struct{ Name, Value string }
 
 type unitRow struct{ Name, Side, Factor, Barcode, OldCodes string }
 
+// matRow là một dòng bảng nguyên liệu: mã, tên (hiện dưới ô tìm), số lượng cho 1 đơn vị cơ bản.
+type matRow struct{ Code, Name, Qty string }
+
 // productForm là dữ liệu form thêm, sửa: chữ đúng như người dùng gõ (lưu lỗi thì vẽ lại y nguyên).
 type productForm struct {
 	ID     int64 // 0 = thêm mới
@@ -122,9 +125,7 @@ type productForm struct {
 	Weight    string
 	Desc      string
 	Family    string
-	Material  string
-	MatName   string // tên nguyên liệu đang chọn (hiện dưới ô tìm)
-	MatQty    string
+	Mats      []matRow // hàng chế biến: một hoặc nhiều nguyên liệu (tiêu chí 4.18)
 	MTO       bool
 	Attrs     []attrRow
 	Units     []unitRow
@@ -159,6 +160,9 @@ func (f *productForm) padRows() {
 	if len(f.Units) == 0 {
 		f.Units = append(f.Units, unitRow{Side: string(units.BigBase)})
 	}
+	if len(f.Mats) == 0 {
+		f.Mats = append(f.Mats, matRow{})
+	}
 }
 
 func (s *Server) loadOptions(r *http.Request, f *productForm) error {
@@ -180,10 +184,12 @@ func (s *Server) loadOptions(r *http.Request, f *productForm) error {
 // renderForm vẽ form: htmx gọi thì mảnh cho popup, mở thẳng thì trang đủ.
 func (s *Server) renderForm(w http.ResponseWriter, r *http.Request, status int, f *productForm) {
 	f.Kinds = productKinds
-	f.MatName = ""
-	if code := catalog.NormalizeCode(f.Material); code != "" { // tên lấy theo mã, không theo chữ gửi lên
-		if m, err := catalog.GetProductByCode(r.Context(), s.DB, code); err == nil && m.DeletedAt == nil {
-			f.MatName = m.Name
+	for i := range f.Mats { // tên lấy theo mã, không theo chữ gửi lên
+		f.Mats[i].Name = ""
+		if code := catalog.NormalizeCode(f.Mats[i].Code); code != "" {
+			if m, err := catalog.GetProductByCode(r.Context(), s.DB, code); err == nil && m.DeletedAt == nil {
+				f.Mats[i].Name = m.Name
+			}
 		}
 	}
 	if msg := f.Errors["images"]; msg != "" {
@@ -221,9 +227,8 @@ func formFromProduct(p *catalog.Product) *productForm {
 	if p.FamilyID != nil {
 		f.FamilyID = *p.FamilyID
 	}
-	if len(p.Recipes) > 0 { // T123: bảng nhiều nguyên liệu
-		r := p.Recipes[0]
-		f.Material, f.MatQty, f.MatName = r.MaterialCode, catalog.DecimalText(r.Qty), r.MaterialName
+	for _, r := range p.Recipes {
+		f.Mats = append(f.Mats, matRow{Code: r.MaterialCode, Name: r.MaterialName, Qty: catalog.DecimalText(r.Qty)})
 	}
 	for _, a := range p.Attributes {
 		f.Attrs = append(f.Attrs, attrRow{a.Name, a.Value})
@@ -242,25 +247,34 @@ func formFromRequest(r *http.Request, f *productForm) (catalog.ProductInput, cat
 	fe := catalog.FieldErrors{}
 	f.Code, f.Name, f.Category, f.Brand = v.Get("code"), v.Get("name"), v.Get("category"), v.Get("brand")
 	f.BaseUnit, f.Barcode, f.Weight, f.Desc = v.Get("base_unit"), v.Get("barcode"), v.Get("weight_kg"), v.Get("description")
-	f.Family, f.Material, f.MatQty, f.MTO = v.Get("family"), v.Get("material"), v.Get("material_qty"), v.Get("made_to_order") == "1"
-	f.MatName = v.Get("material_name")
+	f.Family, f.MTO = v.Get("family"), v.Get("made_to_order") == "1"
+	codes, qtys := v["material"], v["material_qty"]
+	hasMat := false
+	for i := 0; i < len(codes) || i < len(qtys); i++ {
+		m := matRow{}
+		if i < len(codes) {
+			m.Code = codes[i]
+		}
+		if i < len(qtys) {
+			m.Qty = qtys[i]
+		}
+		f.Mats = append(f.Mats, m)
+		hasMat = hasMat || strings.TrimSpace(m.Code) != ""
+	}
 	// Loại hàng quyết định (FR-039): hàng thường, hàng đặt bỏ qua nguyên liệu gửi kèm. Không gửi loại (form
 	// cũ, gửi thẳng) thì lấy theo dữ liệu gửi lên.
 	switch {
 	case v.Has("kind"):
 		f.Kind = parseKind(v.Get("kind"))
 		f.MTO = f.Kind == kindMadeToOrder
-	case strings.TrimSpace(f.Material) != "":
+	case hasMat:
 		f.Kind = kindProcessed
 	case f.MTO:
 		f.Kind = kindMadeToOrder
 	default:
 		f.Kind = kindNormal
 	}
-	material := f.Material
-	if f.Kind != kindProcessed {
-		material = ""
-	} else if strings.TrimSpace(material) == "" {
+	if f.Kind == kindProcessed && !hasMat {
 		fe["material"] = "hàng chế biến cần mã nguyên liệu và số nguyên liệu cho 1 đơn vị cơ bản"
 	}
 	in := catalog.ProductInput{Code: f.Code, Name: f.Name, CategoryPath: f.Category, Brand: f.Brand, BaseUnit: f.BaseUnit,
@@ -285,8 +299,18 @@ func formFromRequest(r *http.Request, f *productForm) (catalog.ProductInput, cat
 		}
 	}
 	in.WeightKg = num("weight_kg", f.Weight)
-	if material = catalog.NormalizeCode(material); material != "" {
-		in.Materials = []catalog.MaterialLine{{Code: material, Qty: num("material", f.MatQty)}}
+	if f.Kind == kindProcessed { // hàng thường, hàng đặt bỏ qua nguyên liệu gửi kèm (FR-039)
+		for _, m := range f.Mats {
+			code, qty := catalog.NormalizeCode(m.Code), strings.TrimSpace(m.Qty)
+			switch {
+			case code == "" && qty == "":
+				continue // dòng trống
+			case code == "":
+				fe["material"] = "có số lượng mà thiếu mã nguyên liệu"
+				continue
+			}
+			in.Materials = append(in.Materials, catalog.MaterialLine{Code: code, Qty: num("material", qty)})
+		}
 	}
 	names, values := v["attr_name"], v["attr_value"]
 	for i, n := range names {
