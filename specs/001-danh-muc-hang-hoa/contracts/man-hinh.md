@@ -23,7 +23,7 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 | `GET /products/new`, `POST /products` | Sửa DM | Thêm hàng; `?family={id}` để thêm vào nhóm cùng loại (điền sẵn tên, nhóm, thương hiệu) | 4.1–4.6 |
 | `GET /products/{id}/edit`, `POST /products/{id}` | Sửa DM | Sửa hàng, đơn vị quy đổi, thuộc tính, công thức chế biến | 4.2, 4.7 |
 | `GET /products/new?kind=`, `POST /products/new/form`, `POST /products/{id}/form` | Sửa DM | Form theo loại hàng: `kind` = `normal` (mặc định), `processed`, `made_to_order`; hai địa chỉ POST `/form` chỉ vẽ lại form với loại mới (ô Loại hàng), giữ chữ đã gõ, không ghi gì | 4.12, 4.13 |
-| `GET /products/materials?q=&exclude=` | Sửa DM | Gợi ý nguyên liệu cho ô tìm ở form hàng chế biến (tiêu chí 4.17): tối đa 10 hàng khớp, bỏ hàng chế biến, hàng đã xóa, hàng `exclude` | 4.17 |
+| `GET /products/materials?q=&exclude=` | Sửa DM | Gợi ý nguyên liệu cho ô tìm ở form hàng chế biến (tiêu chí 4.17): tối đa 10 hàng khớp, bỏ ~~hàng chế biến,~~ hàng đã xóa, hàng `exclude` và các hàng đang dùng `exclude` làm nguyên liệu (trực tiếp hoặc qua nhiều bước; sửa 15/12/2026) | 4.17 |
 | `POST /products/new/images`, `POST /products/new/images/remove` | Sửa DM | Ô ảnh của form thêm (tiêu chí 4.16): tải lên (nhiều tệp, trường `image`) cất vào kho ảnh, trả lại ô ảnh có các ô ẩn `image` (khóa:rộng:cao) thuộc form thêm; bỏ ảnh trả lại ô ảnh thiếu ảnh đó. Chưa ghi vào hàng nào; lưu form thì gắn | 4.16 |
 | `POST /products/{id}/discontinue` | Sửa DM | Ngừng kinh doanh; hàng là nguyên liệu của hàng chế biến còn kinh doanh thì trả trang cảnh báo, gửi lại kèm `confirm=1` mới ngừng | 5.1, 5.6 |
 | `POST /products/{id}/reactivate` | Sửa DM | Cho kinh doanh lại | 5.1 |

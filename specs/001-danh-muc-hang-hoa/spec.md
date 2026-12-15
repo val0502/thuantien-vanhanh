@@ -136,7 +136,9 @@ bằng script ngày 12/12/2026.
   nhóm cùng loại cũng có menu này.
 - **Phần chung** ở mọi form: mã, tên, nhóm, thương hiệu, đơn vị cơ bản, mã vạch, trọng lượng, nhóm
   cùng loại, thuộc tính, đơn vị quy đổi, mô tả, ảnh. **Hàng chế biến** thêm khung Nguyên liệu (mã
-  nguyên liệu và số nguyên liệu cho 1 đơn vị cơ bản, bắt buộc). **Hàng đặt** chưa có ô riêng (loại đã
+  nguyên liệu và số nguyên liệu cho 1 đơn vị cơ bản, bắt buộc). ~~Một nguyên liệu.~~ Sửa 15/12/2026
+  (anh Dũng): khung Nguyên liệu là **bảng nhiều dòng**, mỗi dòng một nguyên liệu (ô tìm + số lượng),
+  nút "+ Thêm nguyên liệu" và nút ✕ như bảng thuộc tính; ít nhất 1 dòng có nguyên liệu. **Hàng đặt** chưa có ô riêng (loại đã
   chọn là đủ, không còn ô tick "Hàng đặt"); cần ghi gì thêm cho hàng đặt thì thêm vào form này.
 - **Sửa**: form mở đúng loại của hàng; trên cùng có ô **Loại hàng** để đổi loại. Đổi loại thì form vẽ
   lại phần riêng của loại mới, chữ đã gõ giữ nguyên, chưa lưu gì. Đổi từ chế biến sang loại khác thì
@@ -144,8 +146,10 @@ bằng script ngày 12/12/2026.
 - Nhập, xuất file và thanh lọc theo loại giữ nguyên.
 - **Ô nguyên liệu là ô tìm để chọn** (15/12/2026): gõ mã hoặc chữ trong tên (không dấu được), hiện
   tối đa 10 hàng khớp (mã, tên, đơn vị cơ bản), bấm để chọn; ô ghi mã, bên dưới hiện tên hàng đã chọn.
-  Danh sách không có hàng chế biến, hàng đã xóa, chính hàng đang sửa. Gõ thẳng mã vẫn được (kiểm khi
-  lưu như cũ).
+  Danh sách không có ~~hàng chế biến,~~ hàng đã xóa, chính hàng đang sửa. Gõ thẳng mã vẫn được (kiểm khi
+  lưu như cũ). Sửa 15/12/2026: danh sách **có** hàng chế biến (chế biến nhiều bước, FR-012), nhưng bỏ
+  các hàng đang dùng hàng đang sửa làm nguyên liệu (trực tiếp hoặc qua nhiều bước), vì chọn chúng sẽ
+  thành vòng.
 - **Dòng thuộc tính, đơn vị quy đổi** (15/12/2026): form thêm mở ra mỗi bảng 1 dòng trống; nút
   "+ Thêm thuộc tính", "+ Thêm đơn vị" thêm dòng; cuối mỗi dòng có nút ✕ xóa dòng, bảng còn 1 dòng thì
   nút ✕ xám (không bấm được). Form sửa hiện đúng các dòng hàng đang có (không thêm dòng trống; chưa có
@@ -217,8 +221,8 @@ lúc về sau.
    trước báo 1 hàng sửa, chỉ rõ trường và giá trị cũ, mới; hàng khác không đổi.
 5. **Khi** file nhập không có một hàng đang có trong danh mục, **thì** hàng đó giữ nguyên (nhập
    không tự ngừng, không tự xóa hàng).
-6. **Khi** file có dòng lỗi (thiếu mã, mã trùng trong file, nguyên liệu không có, nguyên liệu là
-   hàng chế biến), **thì** xem trước liệt kê từng dòng lỗi và lý do, và không ghi gì
+6. **Khi** file có dòng lỗi (thiếu mã, mã trùng trong file, nguyên liệu không có, ~~nguyên liệu là
+   hàng chế biến~~ nguyên liệu tạo vòng, một nguyên liệu ghi hai lần cho cùng hàng), **thì** xem trước liệt kê từng dòng lỗi và lý do, và không ghi gì
    cho tới khi người nhập chọn "bỏ qua các dòng lỗi" hoặc sửa file.
 7. **Khi** hủy ở bước xem trước, hoặc lỗi giữa chừng khi ghi, **thì** danh mục y như trước khi nhập.
 8. **Khi** nhập xong, **thì** nhật ký ghi lần nhập (ai, lúc nào, tên file, số hàng thêm, sửa, bỏ
@@ -246,6 +250,11 @@ lúc về sau.
     *Sửa 14/12/2026 (anh Dũng duyệt):* hàng đã có ảnh mà có link trong file tải không được thì
     **giữ nguyên ảnh cũ** của hàng (xem trước vẫn báo link lỗi). Ô Hình ảnh để trống thì **không đổi**
     ảnh của hàng (không xóa). Muốn bỏ ảnh của hàng thì làm ở màn hình sửa hàng.
+15. **Khi** file có hàng chế biến `VD-TON-HS-4D-MANG` (máng xối) với dòng hàng ghi Nguyên liệu
+    `VD-TON-HS-4D-SV`, Số lượng 0.5 và một dòng cùng mã ngay dưới chỉ ghi Nguyên liệu `VD-TON-HS-3D`,
+    Số lượng 0.2, **thì** hàng nhập vào có 2 nguyên liệu (một trong đó là hàng chế biến); xuất rồi
+    nhập lại thì 0 sửa. **Khi** hai hàng trong file làm nguyên liệu của nhau, **thì** xem trước báo lỗi
+    vòng ở cả hai dòng (thêm 15/12/2026).
 
 ---
 
@@ -322,8 +331,11 @@ chính nên việc này cần sau câu chuyện 1–3.
    tên, nhóm, thương hiệu, chỉ khác mã và thuộc tính ĐỘ DÀY.
 4. **Khi** thêm vào nhóm cùng loại đó một hàng trùng toàn bộ thuộc tính với `SH-2X4-12`, **thì** hệ
    thống từ chối.
-5. **Khi** tạo hàng chế biến có nguyên liệu là chính nó hoặc là một hàng chế biến khác, **thì** hệ
-   thống từ chối (chế biến một bước).
+5. ~~**Khi** tạo hàng chế biến có nguyên liệu là chính nó hoặc là một hàng chế biến khác, **thì** hệ
+   thống từ chối (chế biến một bước).~~ Sửa 15/12/2026 (anh Dũng): **khi** tạo hàng chế biến có nguyên
+   liệu là hàng chế biến khác (vd máng xối làm từ tôn chẻ `TON-HS-SV-4D`), **thì** được; **khi**
+   nguyên liệu là chính nó, hoặc tạo vòng (A làm từ B và B làm từ A, kể cả qua nhiều bước), **thì** hệ
+   thống từ chối, báo các mã trong vòng.
 6. **Khi** đánh dấu `GACH-3060-POR` (Gạch porcelain 30x60, mẫu theo đơn) là hàng đặt, **thì** hàng
    hiện nhãn "hàng đặt" khi xem và khi tìm.
 7. **Khi** sửa tên, nhóm, quy đổi, trọng lượng của một hàng, **thì** nhật ký ghi ai, lúc nào, trường
@@ -358,8 +370,13 @@ chính nên việc này cần sau câu chuyện 1–3.
     phải ảnh, **thì** ảnh đúng được nhận, tệp sai báo lỗi ở ô ảnh. **Khi** hàng đã có 10 ảnh mà tải thêm,
     **thì** bị từ chối, báo "tối đa 10 ảnh" (thêm 15/12/2026).
 17. **Khi** ở form hàng chế biến gõ "ton phang" vào ô nguyên liệu, **thì** danh sách gợi ý có
-    `TON-DASC-DD-PHANG-35D` kèm tên, không có hàng chế biến nào (vd `TON-DASC-DD-SLP-35D`); bấm chọn thì
-    ô ghi mã đó và hiện tên hàng (thêm 15/12/2026).
+    `TON-DASC-DD-PHANG-35D` kèm tên, ~~không có hàng chế biến nào (vd `TON-DASC-DD-SLP-35D`)~~; bấm chọn thì
+    ô ghi mã đó và hiện tên hàng (thêm 15/12/2026). Sửa 15/12/2026: gợi ý có cả hàng chế biến; khi sửa
+    `TON-HS-PHANG-4D` thì gợi ý không có `TON-HS-SV-4D` (đang làm từ nó, chọn sẽ thành vòng).
+18. **Khi** ở form hàng chế biến bấm "+ Thêm nguyên liệu", chọn 2 nguyên liệu khác nhau kèm số lượng
+    rồi lưu, **thì** hàng có đủ 2 nguyên liệu, mở Sửa thấy 2 dòng; ✕ một dòng rồi lưu thì còn 1, nhật
+    ký ghi nguyên liệu cũ, mới. **Khi** chọn cùng một nguyên liệu ở 2 dòng, **thì** báo lỗi trùng
+    nguyên liệu (thêm 15/12/2026).
 
 ---
 
@@ -491,16 +508,23 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
   MÀU, CHIỀU DÀI, SÓNG, KÍCH THƯỚC, ĐƯỜNG KÍNH…), thêm mới được. Giá trị thuộc tính là chữ tự do.
 - **FR-011**: Trong một nhóm cùng loại MUST không có hai hàng trùng toàn bộ thuộc tính.
 
-**Hàng chế biến một bước (HH-04)**
+**Hàng chế biến (HH-04)** ~~một bước~~
 
-- **FR-012**: Hàng MAY là hàng chế biến: có đúng một nguyên liệu (một hàng khác, không phải hàng chế
-  biến) và tỷ lệ "1 [đơn vị cơ bản hàng chế biến] cần N [đơn vị cơ bản nguyên liệu]". Hàng chế biến
-  không giữ tồn; bán hàng chế biến thì trừ nguyên liệu (áp dụng ở đặc tả bán hàng, kho). Hệ số hao
+- **FR-012**: Hàng MAY là hàng chế biến: có ~~đúng một nguyên liệu (một hàng khác, không phải hàng chế
+  biến)~~ **một hoặc nhiều nguyên liệu** (sửa 15/12/2026, anh Dũng), mỗi nguyên liệu là một hàng khác
+  (được là hàng chế biến), không trùng nhau, kèm tỷ lệ "1 [đơn vị cơ bản hàng chế biến] cần N [đơn
+  vị cơ bản nguyên liệu]". Nguyên liệu MUST không tạo vòng (hàng không được làm, trực tiếp hay qua
+  nhiều bước, từ chính nó). ~~Hàng chế biến không giữ tồn; bán hàng chế biến thì trừ nguyên liệu.~~
+  Sửa 15/12/2026 (anh Dũng duyệt): hàng chế biến **có tồn** như mọi hàng (vd tôn chẻ làm dư nằm lại
+  kho, sau làm máng xối, hộp chụp đầu). Bán mà còn tồn thì trừ tồn; hết tồn mà làm ngay lúc bán (cán
+  sóng tại chỗ) thì trừ nguyên liệu theo công thức; làm sẵn để trữ thì ghi bằng phiếu chế biến (trừ
+  nguyên liệu, cộng thành phẩm; nối với phiếu cắt SX-01). Áp dụng ở đặc tả bán hàng, kho. Hệ số hao
   ~~để GĐ2 (SX-02)~~ (sửa 15/12/2026): MUST có trước bản cho nhân viên dùng thật; ô nhập ở khung
   Nguyên liệu của form hàng chế biến; cách tính (phần trăm hay số cụ thể, trừ nguyên liệu lúc bán thế
-  nào) hỏi anh Dũng khi làm (docs/yeu-cau.md, câu hỏi mở). Một nguyên liệu (quyết định 15/12/2026):
+  nào) hỏi anh Dũng khi làm (docs/yeu-cau.md, câu hỏi mở); hao ghi theo từng nguyên liệu. ~~Một nguyên liệu (quyết định 15/12/2026):
   sơn pha (base + tiền màu) đi theo đơn sơn pha riêng (SP-01–03), không là công thức trong danh mục;
-  gặp hàng thật cần nhiều nguyên liệu thì thêm sau bằng migration mới.
+  gặp hàng thật cần nhiều nguyên liệu thì thêm sau bằng migration mới.~~ Sơn pha vẫn đi theo đơn sơn
+  pha riêng (SP-01–03). Công cụ chuyển đổi: combo KiotViet nhiều thành phần thành nhiều nguyên liệu.
 
 **Trọng lượng, barem (HH-06)**
 
@@ -518,7 +542,7 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
   báo cáo liệt kê các hàng có chữ "theo đơn" trong tên để chủ đánh dấu.
 
 - **FR-039** (15/12/2026): Mỗi hàng MUST thuộc đúng một loại: hàng thường, hàng chế biến (FR-012),
-  hoặc hàng đặt (FR-014). Hàng chế biến MUST không đánh dấu hàng đặt (hàng chế biến không giữ tồn, lấy từ nguyên liệu). Form thêm,
+  hoặc hàng đặt (FR-014). Hàng chế biến MUST không đánh dấu hàng đặt (~~hàng chế biến không giữ tồn, lấy từ nguyên liệu~~ sửa 15/12/2026: hết tồn thì hàng chế biến làm từ nguyên liệu, hàng đặt thì đặt nhà cung cấp; hai cách khác nhau, một hàng một cách). Form thêm,
   sửa theo loại (mục "Form theo loại hàng").
 
 - **FR-040** (15/12/2026): Mỗi hàng MUST có tối đa 10 ảnh khi thêm qua form hoặc tải lên. Hàng đã có
@@ -630,7 +654,8 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **Nhóm hàng**: cây nhiều cấp.
 - **Nhóm hàng cùng loại**: gom các hàng chung tên, khác thuộc tính.
 - **Thuộc tính của hàng**: tên thuộc tính (từ danh sách) + giá trị.
-- **Công thức chế biến**: hàng chế biến → nguyên liệu + tỷ lệ.
+- **Công thức chế biến**: hàng chế biến → một hoặc nhiều nguyên liệu, mỗi nguyên liệu một tỷ lệ;
+  nguyên liệu được là hàng chế biến, không thành vòng (sửa 15/12/2026).
 - **Mã cũ**: mã hàng đã đổi, hoặc mã KiotViet của một đơn vị; trỏ về hàng (và đơn vị) hiện tại.
 - **Lần nhập file**: ai, lúc nào, tên file, kết quả.
 - **Nhật ký thay đổi**: ai, lúc nào, đối tượng, trường, giá trị cũ, giá trị mới.

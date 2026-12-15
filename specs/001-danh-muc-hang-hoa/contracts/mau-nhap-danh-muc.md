@@ -26,6 +26,11 @@ hiển thị. Hệ thống xuất số dạng ô số, không làm tròn.
 - Dòng sau cùng mã mà không có Đơn vị thì lỗi "mã SH-2X4-12 trùng trong file (dòng 7, 8)".
 - Hệ thống xuất: dòng hàng không ghi đơn vị quy đổi; mỗi đơn vị một dòng ngay dưới, chỉ ghi Mã hàng
   và các cột đơn vị.
+- **Nhiều nguyên liệu** (sửa 15/12/2026): dòng hàng ghi được một nguyên liệu; mỗi nguyên liệu nữa là
+  một dòng cùng Mã hàng, ghi Nguyên liệu và Số lượng nguyên liệu (dòng đơn vị cũng ghi kèm được). Dòng
+  sau cùng mã mà không có Đơn vị **và** không có Nguyên liệu thì lỗi trùng mã như trên. Một nguyên liệu
+  ghi hai lần cho một hàng thì lỗi. Hệ thống xuất: nguyên liệu đầu (theo mã) ở dòng hàng, mỗi nguyên
+  liệu còn lại một dòng sau các dòng đơn vị, chỉ ghi Mã hàng và hai cột nguyên liệu.
 
 ## Nhóm hàng, thương hiệu, đơn vị, tên thuộc tính: tự tạo mới
 
@@ -52,7 +57,7 @@ HỘP`); cấp nào chưa có thì tạo cấp đó.
 | Trọng lượng (kg) | | `5.94` | Trống = chưa có |
 | Thuộc tính | | `KÍCH THƯỚC:20x40mm\|ĐỘ DÀY:1.2mm\|CHIỀU DÀI:6000mm` | Cách viết như KiotViet |
 | Mã nhóm cùng loại | | `SH-13X26-9` | Hàng cùng mã nhóm phải cùng tên, nhóm, thương hiệu |
-| Nguyên liệu | | | Mã hàng nguyên liệu, chỉ hàng chế biến |
+| Nguyên liệu | | | Mã hàng nguyên liệu, chỉ hàng chế biến; nhiều nguyên liệu thì mỗi cái một dòng (xem trên) |
 | Số lượng nguyên liệu | | | Đơn vị cơ bản nguyên liệu cho 1 đơn vị cơ bản hàng này |
 | Hàng đặt | | `0` | `1` hoặc `0` |
 | Đang kinh doanh | | `1` | `1` hoặc `0`; trống = `1` |
@@ -88,14 +93,15 @@ vạch, mã cũ của hàng khi chép nguyên dòng.
 1. So theo **Mã hàng** với hàng chưa xóa: chưa có → thêm; đã có và có
    trường khác → sửa (liệt kê từng trường, giá trị cũ, mới); giống hết → không đổi.
 2. Hàng có trong hệ thống mà không có trong file: giữ nguyên, không ngừng, không xóa (tiêu chí 2.5).
-3. Đơn vị quy đổi, thuộc tính, mã cũ của một hàng được so như một phần của hàng đó: file là bản đầy
+3. Đơn vị quy đổi, thuộc tính, mã cũ, nguyên liệu của một hàng được so như một phần của hàng đó: file là bản đầy
    đủ của hàng ấy.
 4. So giá trị đã đọc (số so như số: `6` và `6.000` là một), không so chữ, để xuất rồi nhập lại báo
    0 thêm, 0 sửa (tiêu chí 2.3).
 5. Dòng lỗi và lý do, tối thiểu: thiếu mã; mã trùng trong file; mã trùng mã, mã cũ, mã vạch của hàng
    khác; thiếu tên, nhóm, đơn vị cơ bản; cột Thuộc tính viết sai dạng `TÊN:giá trị|…`; đơn vị
-   quy đổi trùng đơn vị cơ bản; N không phải số dương; nguyên liệu không có; nguyên liệu là hàng chế
-   biến hoặc chính nó; trùng toàn bộ thuộc tính trong nhóm cùng loại; hàng cùng mã nhóm khác tên,
+   quy đổi trùng đơn vị cơ bản; N không phải số dương; nguyên liệu không có; ~~nguyên liệu là hàng chế
+   biến hoặc chính nó~~ nguyên liệu là chính nó hoặc tạo vòng (xét cả hàng trong file và hàng đã có);
+   một nguyên liệu ghi hai lần cho một hàng; trùng toàn bộ thuộc tính trong nhóm cùng loại; hàng cùng mã nhóm khác tên,
    nhóm hoặc thương hiệu.
 6. Còn dòng lỗi thì không ghi gì, trừ khi người nhập chọn "bỏ qua các dòng lỗi". Một hàng lỗi (lỗi ở
    dòng hàng hoặc ở bất kỳ dòng đơn vị nào của nó) thì bỏ qua cả hàng cùng mọi dòng đơn vị của nó.
@@ -122,6 +128,7 @@ có sẵn các dòng ví dụ, mã bắt đầu `VD-`, mỗi trường hợp m�
 | Đơn vị có mã vạch riêng, N lẻ | `VD-GACH-8080` | `m2`; dòng `thùng` (1 thùng = 1.92 m2) có Mã vạch đơn vị |
 | Nhóm cùng loại (3 hàng) | `VD-TON-HS-3D`, `VD-TON-HS-4D`, `VD-TON-HS-5D` | Cùng Mã nhóm cùng loại `VD-TON-HS`, cùng tên, khác Thuộc tính ĐỘ DÀY |
 | Hàng chế biến | `VD-TON-HS-4D-SV` | Nguyên liệu `VD-TON-HS-4D`, Số lượng 1 |
+| Hàng chế biến 2 nguyên liệu, nguyên liệu là hàng chế biến | `VD-TON-HS-4D-MANG` | Dòng hàng: Nguyên liệu `VD-TON-HS-4D-SV`, Số lượng 0.5; dòng dưới: Nguyên liệu `VD-TON-HS-3D`, Số lượng 0.2 |
 | Hàng đặt | `VD-CUA-SAT` | Hàng đặt `1` |
 | Ngừng kinh doanh, có mã cũ | `VD-SON-CU` | Đang kinh doanh `0`, Mã cũ `VD-SON-CU-OLD` |
 

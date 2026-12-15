@@ -154,12 +154,16 @@ Câu quy đổi: `big_side = base` → "1 [đơn vị cơ bản] = N [đơn vị
 
 | Cột | Kiểu | Ghi chú |
 | --- | --- | --- |
-| `product_id` | BIGINT PK → products | Hàng chế biến; mỗi hàng tối đa một nguyên liệu |
+| `product_id` | BIGINT → products | Hàng chế biến; ~~mỗi hàng tối đa một nguyên liệu~~ một hoặc nhiều dòng (sửa 15/12/2026) |
 | `material_id` | BIGINT → products | Nguyên liệu |
 | `material_qty` | NUMERIC | Số đơn vị cơ bản nguyên liệu cho 1 đơn vị cơ bản hàng chế biến, > 0 |
 
-- `product_id <> material_id` (CHECK). Nguyên liệu không được là hàng chế biến: kiểm ở dịch vụ trong
-  giao dịch (tiêu chí 4.5); thêm trigger để chặn cả khi sửa SQL tay.
+- Khóa chính (`product_id`, `material_id`): một nguyên liệu không ghi hai lần cho một hàng
+  (migration 00009 đổi từ khóa `product_id`; công thức đang có giữ nguyên).
+- `product_id <> material_id` (CHECK). ~~Nguyên liệu không được là hàng chế biến~~ Sửa 15/12/2026:
+  nguyên liệu được là hàng chế biến, nhưng không thành vòng: kiểm ở dịch vụ trong giao dịch (tiêu chí
+  4.5); trigger (thay trigger "một bước") đi ngược theo `product_recipes` để chặn cả khi sửa SQL tay.
+- Thứ tự hiện: theo mã nguyên liệu. Nhật ký ghi cả công thức như một trường ("A × 1; B × 0,2").
 - File mẫu: 213 hàng chế biến, vd `TON-HS-SV-4D` → `TON-HS-PHANG-4D`, 1.
 
 ### `product_codes` (Mã và mã cũ, FR-018)
@@ -294,10 +298,10 @@ hàm kiểm của mình; dòng chứng từ còn có khóa ngoại tới `produc
 | Khái niệm | Nối vào đâu khi thêm | Dữ liệu cũ có phải sửa không |
 | --- | --- | --- |
 | Giá theo bảng giá (đặc tả #3) | Bảng mới `price_list_items` (`product_id`, `product_unit_id` NULL = đơn vị cơ bản, giá `BIGINT` đồng) | Không |
-| Tồn kho (đặc tả #7) | Bảng chứng từ kho mới, dòng trỏ `product_id` + đơn vị; hàng chế biến không giữ tồn (đọc `product_recipes`); hàng đặt có tồn, hết tồn vẫn bán được (`is_made_to_order`, FR-014 sửa 15/12/2026) | Không |
+| Tồn kho (đặc tả #7) | Bảng chứng từ kho mới, dòng trỏ `product_id` + đơn vị; ~~hàng chế biến không giữ tồn~~ hàng chế biến có tồn, hết tồn thì trừ nguyên liệu theo `product_recipes`, làm sẵn thì phiếu chế biến (FR-012 sửa 15/12/2026); hàng đặt có tồn, hết tồn vẫn bán được (`is_made_to_order`, FR-014 sửa 15/12/2026) | Không |
 | Lô hàng (GĐ2, KH-01) | Bảng `lots` (`product_id`, số lô, tông màu…); dòng chứng từ thêm `lot_id` NULL | Không |
 | Phần dư sau khi cắt (GĐ2, SX-03) | Bảng `remnants` trỏ `product_id` hàng gốc + kích thước còn lại | Không |
-| Hệ số hao (trước bản cho nhân viên, FR-012) | Thêm cột `waste_factor` vào `product_recipes`, mặc định 0 | Không (cột mới có mặc định) |
+| Hệ số hao (trước bản cho nhân viên, FR-012) | Thêm cột `waste_factor` vào `product_recipes` (mỗi nguyên liệu một hệ số), mặc định 0 | Không (cột mới có mặc định) |
 | Hàng nguyên / lẻ (GĐ2, KH-07) | Thêm cột cờ vào `product_units` | Không |
 | Vị trí kho, tồn tối thiểu (HH-10) | Bảng `product_stock_settings` (`product_id`) | Không |
 | Công trình, người liên quan, chuyến giao (đặc tả #5, GĐ2) | Gắn vào chứng từ bán, không gắn vào hàng | Không đụng danh mục |

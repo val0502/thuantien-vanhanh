@@ -126,7 +126,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | HH-01 | Hàng hóa: mã, mã vạch, tên, nhóm nhiều cấp, thương hiệu, hình ảnh, mô tả | 1 |
 | HH-02 | Đơn vị tính cơ bản + đơn vị quy đổi (cây/m, hộp/que, thùng/viên/m²), mỗi đơn vị một giá | 1 |
 | HH-03 | Hàng cùng loại: sản phẩm cha + thuộc tính (độ dày, màu, sóng, khổ, mô đun, loại…) | 1 |
-| HH-04 | Hàng chế biến một bước (tôn sóng = cuộn phẳng × 1, cát Loại 2 = Loại 1 × 1). Không dùng combo: combo trên KiotViet chỉ là cách lách (chốt 12/12/2026) | 1 |
+| HH-04 | Hàng chế biến ~~một bước~~ (tôn sóng = cuộn phẳng × 1, cát Loại 2 = Loại 1 × 1). Không dùng combo: combo trên KiotViet chỉ là cách lách (chốt 12/12/2026). Sửa 15/12/2026: một hoặc nhiều nguyên liệu; nguyên liệu được là hàng chế biến (tôn chẻ trữ lại, sau làm máng xối, hộp chụp đầu), không thành vòng; hàng chế biến có tồn | 1 |
 | HH-05 | Bảng giá: giá lẻ, giá thầu; giá theo công thức (sắt hộp = barem × đơn giá/kg; giá mét = giá cây ÷ 6 × 1,15). GĐ1 nhập giá tay (chốt 12/12/2026) | 1 (giá tay) · 2 (công thức) |
 | HH-06 | Trọng lượng / barem theo mã để quy đổi kg ↔ cây ↔ m | 1 |
 | HH-07 | Mã hàng đặt: có trong danh mục, không trữ sẵn; vẫn có tồn (hàng khách không lấy, đặt dư), hết tồn vẫn bán được để đặt (sửa 15/12/2026) | 1 |
@@ -160,6 +160,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | SX-05 | Giá vốn phân bổ theo chiều dài, diện tích; hao hụt ghi riêng để biết tỷ lệ hao thật | 2 |
 | SX-06 | Ghi người cắt, máy (máy cán tôn) trên phiếu cắt, làm dữ liệu công cán tôn | 2 |
 | SX-07 | Thanh lý phần dư quá nhỏ hoặc tồn quá lâu (phế liệu, bán ký) | 3 |
+| SX-08 | Dập tôn hình (ý tưởng 15/12/2026, anh Dũng): nhân viên vẽ, nhập hình chấn/dập tôn (máng xối, hộp chụp đầu, diềm…) trên máy, có kích thước từng cạnh, in kèm phiếu; khỏi vẽ tay. Chi tiết tính sau | 2 |
 
 ### D. Bán hàng
 

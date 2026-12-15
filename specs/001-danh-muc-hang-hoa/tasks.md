@@ -579,6 +579,33 @@ Sửa; một hàng chỉ một loại (spec.md mục "Form theo loại hàng", F
 
 **Mốc**: thêm, sửa theo loại chạy được.
 
+## Phase 6c: Nhiều nguyên liệu, chế biến nhiều bước (sửa 15/12/2026, anh Dũng duyệt)
+
+**Mục tiêu**: hàng chế biến có một hoặc nhiều nguyên liệu, nguyên liệu được là hàng chế biến, không
+thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của hàng chế biến chỉ sửa chữ đặc tả
+(làm ở đặc tả kho).
+
+- [ ] T121 [US4] Viết test internal/catalog/acceptance_us4_test.go: `TestUS4_AC5` đổi theo tiêu chí 4.5
+  mới (nguyên liệu là hàng chế biến → được; chính nó, vòng 2 hàng, vòng 3 hàng → `FieldErrors["material"]`
+  có các mã trong vòng), `TestUS4_AC18_NhieuNguyenLieu` (tạo 2 nguyên liệu, đọc lại đủ 2 theo mã; sửa
+  còn 1, nhật ký `recipe` ghi cũ, mới; trùng nguyên liệu → lỗi), gợi ý `ExcludeUsersOf` (tiêu chí 4.17
+  mới), trigger chặn vòng khi ghi SQL tay. Làm migration internal/db/migrations/00009_recipe_many.sql
+  (khóa (`product_id`, `material_id`), trigger chặn vòng thay `product_recipes_one_step`), `ProductInput.Materials
+  []MaterialLine{Code, Qty}` thay `MaterialCode`/`MaterialQty`, `Product.Recipes`, validate, save,
+  store, `RecipeText` nhiều dòng (data-model.md `product_recipes`)
+- [ ] T122 [US1] [US2] Viết test internal/catalogfile: `TestUS2_AC15_NhieuNguyenLieu` (dòng hàng + dòng
+  chỉ có nguyên liệu → 2 nguyên liệu; xuất rồi nhập lại 0 sửa; vòng trong file → lỗi cả hai dòng; trùng
+  nguyên liệu → lỗi), file mẫu có `VD-TON-HS-4D-MANG`, nhập nguyên file mẫu vẫn 0 lỗi; internal/kiotviet:
+  combo `X:1,Y:2` thành 2 nguyên liệu. Làm read.go, write.go, validate.go, import.go, template.go,
+  internal/kiotviet/convert.go (contracts/mau-nhap-danh-muc.md, cong-cu-chuyen-doi.md)
+- [ ] T123 [US4] Viết test internal/web/products_pick_test.go (`TestUS4_AC17_TimNguyenLieu` đổi theo tiêu chí 4.17 mới: có hàng
+  chế biến; sửa `TON-HS-PHANG-4D` thì không có `TON-HS-SV-4D`) và internal/web/products_materials_test.go
+  `TestUS4_AC18_BangNguyenLieu` (form chế biến có `#mat-rows`, nút "+ Thêm nguyên liệu", mỗi dòng ô tìm;
+  lưu 2 dòng → 2 nguyên liệu; lưu lỗi vẽ lại đủ dòng; trùng → lỗi ô). Làm products_edit.go
+  (`material`, `material_qty` nhiều giá trị), product_form.html, app.js (ô tìm theo dòng), style.css
+
+**Mốc**: hàng chế biến nhiều nguyên liệu, nhiều bước chạy được.
+
 ---
 
 ## Phase 7: Câu chuyện 5 - Ngừng kinh doanh, xóa, đổi mã, đổi tên (P2)

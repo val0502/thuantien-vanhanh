@@ -29,7 +29,7 @@ trống.
 | Dòng có `Mã ĐVT Cơ bản` trống | Một dòng trang `HangHoa` |
 | Dòng có `Mã ĐVT Cơ bản` = X | Một dòng trang `DonViQuyDoi` của hàng X; `Mã hàng` KiotViet → `Mã cũ`; `Mã vạch` đi theo |
 | `Quy đổi` q của dòng đơn vị | "1 [đơn vị này] = q [đơn vị cơ bản]" (Đơn vị lớn = đơn vị này, N = q), trừ khi luật dưới đổi |
-| `Loại hàng` = `Combo - đóng gói`, `Hàng thành phần` = `M:n` | Nguyên liệu M, Số lượng nguyên liệu n |
+| `Loại hàng` = `Combo - đóng gói`, `Hàng thành phần` = `M:n` | Nguyên liệu M, Số lượng nguyên liệu n; nhiều thành phần `M1:n1,M2:n2` thành nhiều nguyên liệu (sửa 15/12/2026) |
 | `Mã HH Liên quan` | Mã nhóm cùng loại |
 | `Trọng lượng` 0 hoặc trống | Trống |
 | `Trọng lượng` của dòng đơn vị quy đổi | Bỏ (tính từ đơn vị cơ bản) |
