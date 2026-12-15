@@ -265,20 +265,20 @@ func loadCodes(ctx context.Context, c db.Conn, ids []int64, byID map[int64]*Prod
 func loadRecipes(ctx context.Context, c db.Conn, ids []int64, byID map[int64]*Product) error {
 	rows, err := c.Query(ctx, `SELECT r.product_id, r.material_id, m.code, m.name, r.material_qty
 		FROM product_recipes r JOIN products m ON m.id = r.material_id
-		WHERE r.product_id = ANY($1)`, ids)
+		WHERE r.product_id = ANY($1) ORDER BY r.product_id, m.code`, ids)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var pid int64
-		r := &Recipe{}
+		r := Recipe{}
 		var q db.Decimal
 		if err := rows.Scan(&pid, &r.MaterialID, &r.MaterialCode, &r.MaterialName, &q); err != nil {
 			return err
 		}
 		r.Qty = q.Rat
-		byID[pid].Recipe = r
+		byID[pid].Recipes = append(byID[pid].Recipes, r)
 	}
 	return rows.Err()
 }

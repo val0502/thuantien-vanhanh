@@ -154,8 +154,8 @@ func TestUS2_NhapVaoHeThongTrong(t *testing.T) {
 		t.Fatalf("gạch: %+v", g)
 	}
 	s, _ := catalog.GetProductByCode(e.ctx, e.tx, "TON-HS-SV-4D")
-	if s.Recipe == nil || s.Recipe.MaterialCode != "TON-HS-PHANG-4D" {
-		t.Fatalf("tôn sóng: %+v", s.Recipe)
+	if len(s.Recipes) == 0 || s.Recipes[0].MaterialCode != "TON-HS-PHANG-4D" {
+		t.Fatalf("tôn sóng: %+v", s.Recipes)
 	}
 }
 

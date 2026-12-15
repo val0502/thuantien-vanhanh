@@ -148,8 +148,8 @@ func TestUS4_AC9_ThemQuaWeb(t *testing.T) {
 		t.Fatalf("chế biến: %d %s", rec.Code, rec.Body.String())
 	}
 	p, _ = catalog.GetProductByCode(context.Background(), s.DB, "TON-HS-SV-5D")
-	if p.Recipe == nil || p.Recipe.MaterialCode != "TON-HS-PHANG-4D" || p.MadeToOrder {
-		t.Fatalf("chế biến: %+v %v", p.Recipe, p.MadeToOrder)
+	if len(p.Recipes) == 0 || p.Recipes[0].MaterialCode != "TON-HS-PHANG-4D" || p.MadeToOrder {
+		t.Fatalf("chế biến: %+v %v", p.Recipes, p.MadeToOrder)
 	}
 }
 

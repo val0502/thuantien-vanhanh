@@ -585,14 +585,16 @@ Sửa; một hàng chỉ một loại (spec.md mục "Form theo loại hàng", F
 thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của hàng chế biến chỉ sửa chữ đặc tả
 (làm ở đặc tả kho).
 
-- [ ] T121 [US4] Viết test internal/catalog/acceptance_us4_test.go: `TestUS4_AC5` đổi theo tiêu chí 4.5
+- [x] T121 [US4] Viết test internal/catalog/acceptance_us4_test.go: `TestUS4_AC5` đổi theo tiêu chí 4.5
   mới (nguyên liệu là hàng chế biến → được; chính nó, vòng 2 hàng, vòng 3 hàng → `FieldErrors["material"]`
   có các mã trong vòng), `TestUS4_AC18_NhieuNguyenLieu` (tạo 2 nguyên liệu, đọc lại đủ 2 theo mã; sửa
   còn 1, nhật ký `recipe` ghi cũ, mới; trùng nguyên liệu → lỗi), gợi ý `ExcludeUsersOf` (tiêu chí 4.17
   mới), trigger chặn vòng khi ghi SQL tay. Làm migration internal/db/migrations/00009_recipe_many.sql
   (khóa (`product_id`, `material_id`), trigger chặn vòng thay `product_recipes_one_step`), `ProductInput.Materials
   []MaterialLine{Code, Qty}` thay `MaterialCode`/`MaterialQty`, `Product.Recipes`, validate, save,
-  store, `RecipeText` nhiều dòng (data-model.md `product_recipes`)
+  store, `RecipeText` nhiều dòng (data-model.md `product_recipes`). Theo spec mới, hai test cũ đổi điều kiện (luật "một bước" bỏ):
+  internal/db `TestMigrations_CongThucMotBuoc` thành `TestMigrations_CongThucKhongVong`; internal/web
+  `TestUS4_AC17_TimNguyenLieu` đòi có hàng chế biến, bỏ hàng làm từ hàng đang sửa
 - [ ] T122 [US1] [US2] Viết test internal/catalogfile: `TestUS2_AC15_NhieuNguyenLieu` (dòng hàng + dòng
   chỉ có nguyên liệu → 2 nguyên liệu; xuất rồi nhập lại 0 sửa; vòng trong file → lỗi cả hai dòng; trùng
   nguyên liệu → lỗi), file mẫu có `VD-TON-HS-4D-MANG`, nhập nguyên file mẫu vẫn 0 lỗi; internal/kiotviet:

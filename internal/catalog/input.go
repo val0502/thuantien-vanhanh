@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"math/big"
+	"sort"
 	"strings"
 
 	"thuantien/internal/units"
@@ -24,10 +25,16 @@ type ProductInput struct {
 	Attributes   []Attr
 	Units        []UnitInput
 	OldCodes     []string
-	MaterialCode string
-	MaterialQty  *big.Rat
+	Materials    []MaterialLine // hàng chế biến: một hoặc nhiều nguyên liệu (FR-012)
 	MadeToOrder  bool
 	Active       bool
+}
+
+// MaterialLine là một nguyên liệu của hàng chế biến: mã và số đơn vị cơ bản nguyên liệu cho 1 đơn vị
+// cơ bản hàng này.
+type MaterialLine struct {
+	Code string
+	Qty  *big.Rat
 }
 
 // UnitInput là một đơn vị quy đổi mô tả bằng tên.
@@ -50,7 +57,10 @@ func (in *ProductInput) Normalize() {
 	in.BaseUnit = NormalizeUnitName(in.BaseUnit)
 	in.Barcode = strings.TrimSpace(in.Barcode)
 	in.FamilyCode = NormalizeCode(in.FamilyCode)
-	in.MaterialCode = NormalizeCode(in.MaterialCode)
+	for i := range in.Materials {
+		in.Materials[i].Code = NormalizeCode(in.Materials[i].Code)
+	}
+	sort.SliceStable(in.Materials, func(i, j int) bool { return in.Materials[i].Code < in.Materials[j].Code })
 	in.OldCodes = normalizeCodes(in.OldCodes)
 	for i := range in.Attributes {
 		in.Attributes[i].Name = NormalizeName(in.Attributes[i].Name)
@@ -86,8 +96,8 @@ func (p *Product) Input() ProductInput {
 		in.Units = append(in.Units, UnitInput{Unit: u.Unit, BigSide: u.BigSide, Factor: u.Factor, Barcode: u.Barcode,
 			OldCodes: append([]string(nil), u.OldCodes...)})
 	}
-	if p.Recipe != nil {
-		in.MaterialCode, in.MaterialQty = p.Recipe.MaterialCode, p.Recipe.Qty
+	for _, r := range p.Recipes {
+		in.Materials = append(in.Materials, MaterialLine{Code: r.MaterialCode, Qty: r.Qty})
 	}
 	return in
 }
@@ -151,8 +161,8 @@ func Diff(old, new ProductInput) []FieldChange {
 	if old.FamilyCode != new.FamilyCode {
 		add("family", LabelFamily, old.FamilyCode, new.FamilyCode)
 	}
-	if old.MaterialCode != new.MaterialCode || !ratEqual(old.MaterialQty, new.MaterialQty) {
-		add("recipe", LabelMaterial, RecipeText(old.MaterialCode, old.MaterialQty), RecipeText(new.MaterialCode, new.MaterialQty))
+	if RecipeText(old.Materials) != RecipeText(new.Materials) {
+		add("recipe", LabelMaterial, RecipeText(old.Materials), RecipeText(new.Materials))
 	}
 	if old.MadeToOrder != new.MadeToOrder {
 		add("made_to_order", LabelMadeToOrder, yesNo(old.MadeToOrder), yesNo(new.MadeToOrder))
@@ -259,12 +269,13 @@ func AttrText(as []Attr) string {
 	return strings.Join(parts, "|")
 }
 
-// RecipeText viết công thức, vd "TON-HS-PHANG-4D × 1".
-func RecipeText(code string, qty *big.Rat) string {
-	if code == "" {
-		return ""
+// RecipeText viết công thức, vd "TON-HS-PHANG-4D × 1; TON-HS-PHANG-3D × 0.2" (theo thứ tự đã có).
+func RecipeText(lines []MaterialLine) string {
+	parts := make([]string, 0, len(lines))
+	for _, m := range lines {
+		parts = append(parts, m.Code+" × "+DecimalText(m.Qty))
 	}
-	return code + " × " + DecimalText(qty)
+	return strings.Join(parts, "; ")
 }
 
 // UnitsText viết các đơn vị quy đổi thành câu, vd "1 cây = 6 m".

@@ -104,8 +104,9 @@ func TestMigrations_MaDuyNhatKhiChuaGiaiPhong(t *testing.T) {
 	mustExec(t, tx, `INSERT INTO barcodes (barcode, product_id) VALUES ('0893456789012', $1)`, b)
 }
 
-// data-model.md product_recipes.material_id: không là chính nó, không là hàng chế biến.
-func TestMigrations_CongThucMotBuoc(t *testing.T) {
+// data-model.md product_recipes (sửa 15/12/2026, FR-012): không là chính nó; nguyên liệu được là hàng
+// chế biến, nhiều nguyên liệu; không ghi một nguyên liệu hai lần; không thành vòng.
+func TestMigrations_CongThucKhongVong(t *testing.T) {
 	tx := testkit.Tx(t)
 	f := setup(t, tx)
 	phang := product(t, tx, f, "TON-HS-PHANG-4D")
@@ -114,8 +115,11 @@ func TestMigrations_CongThucMotBuoc(t *testing.T) {
 	expectFail(t, tx, "nguyên liệu là chính nó", `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $1, 1)`, phang)
 	expectFail(t, tx, "số lượng 0", `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, 0)`, song, phang)
 	mustExec(t, tx, `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, 1)`, song, phang)
-	expectFail(t, tx, "nguyên liệu là hàng chế biến", `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, 1)`, ngoi, song)
-	expectFail(t, tx, "biến nguyên liệu thành hàng chế biến", `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, 1)`, phang, ngoi)
+	mustExec(t, tx, `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, 1)`, ngoi, song)
+	mustExec(t, tx, `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, 0.5)`, ngoi, phang)
+	expectFail(t, tx, "một nguyên liệu hai lần", `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, 2)`, ngoi, phang)
+	expectFail(t, tx, "vòng 2 hàng", `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, 1)`, phang, song)
+	expectFail(t, tx, "vòng 3 hàng", `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, 1)`, phang, ngoi)
 }
 
 // data-model.md products.attr_signature: trùng toàn bộ thuộc tính trong nhóm cùng loại bị chặn,

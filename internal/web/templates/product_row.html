@@ -17,7 +17,7 @@
       <div class="grow">
         <div class="title">{{.Name}}
           {{if .MadeToOrder}}<span class="tag tag-mto">hàng đặt</span>{{end}}
-          {{if .Recipe}}<span class="tag tag-proc">chế biến</span>{{end}}
+          {{if .Recipes}}<span class="tag tag-proc">chế biến</span>{{end}}
           {{if eq .Status "discontinued"}}<span class="tag tag-off">đã ngừng</span>{{end}}
           {{if .DeletedAt}}<span class="tag tag-off">đã xóa {{vntime .DeletedAt}}</span>{{end}}
         </div>
@@ -56,10 +56,10 @@
   </div>
 
   <div data-panel="recipe" hidden>
-    {{with .Recipe}}<p>Nguyên liệu: <a href="/products?q={{.MaterialCode}}&status=all">{{.MaterialCode}}</a> {{.MaterialName}}: {{dec .Qty}} cho 1 {{$d.Product.BaseUnit}}</p>{{end}}
+    {{range .Recipes}}<p>Nguyên liệu: <a href="/products?q={{.MaterialCode}}&status=all">{{.MaterialCode}}</a> {{.MaterialName}}: {{dec .Qty}} cho 1 {{$d.Product.BaseUnit}}</p>{{end}}
     {{if $d.UsedBy}}<p>Hàng chế biến dùng hàng này ({{len $d.UsedBy}}):</p>
     <ul>{{range $d.UsedBy}}<li><a href="/products?q={{.Code}}&status=all">{{.Code}}</a> {{.Name}}</li>{{end}}</ul>{{end}}
-    {{if not (or .Recipe $d.UsedBy)}}<p class="note">Không phải hàng chế biến, không là nguyên liệu của hàng nào.</p>{{end}}
+    {{if not (or .Recipes $d.UsedBy)}}<p class="note">Không phải hàng chế biến, không là nguyên liệu của hàng nào.</p>{{end}}
   </div>
 
   {{if and ($.Can "edit_catalog") (not .DeletedAt)}}<div class="detail-actions">

@@ -84,7 +84,7 @@ func (k productKind) label() string {
 
 func kindOf(p *catalog.Product) productKind {
 	switch {
-	case p.Recipe != nil:
+	case p.IsProcessed():
 		return kindProcessed
 	case p.MadeToOrder:
 		return kindMadeToOrder
@@ -221,8 +221,9 @@ func formFromProduct(p *catalog.Product) *productForm {
 	if p.FamilyID != nil {
 		f.FamilyID = *p.FamilyID
 	}
-	if p.Recipe != nil {
-		f.Material, f.MatQty, f.MatName = p.Recipe.MaterialCode, catalog.DecimalText(p.Recipe.Qty), p.Recipe.MaterialName
+	if len(p.Recipes) > 0 { // T123: bảng nhiều nguyên liệu
+		r := p.Recipes[0]
+		f.Material, f.MatQty, f.MatName = r.MaterialCode, catalog.DecimalText(r.Qty), r.MaterialName
 	}
 	for _, a := range p.Attributes {
 		f.Attrs = append(f.Attrs, attrRow{a.Name, a.Value})
@@ -263,7 +264,7 @@ func formFromRequest(r *http.Request, f *productForm) (catalog.ProductInput, cat
 		fe["material"] = "hàng chế biến cần mã nguyên liệu và số nguyên liệu cho 1 đơn vị cơ bản"
 	}
 	in := catalog.ProductInput{Code: f.Code, Name: f.Name, CategoryPath: f.Category, Brand: f.Brand, BaseUnit: f.BaseUnit,
-		Barcode: f.Barcode, Description: strings.TrimSpace(f.Desc), FamilyCode: f.Family, MaterialCode: material,
+		Barcode: f.Barcode, Description: strings.TrimSpace(f.Desc), FamilyCode: f.Family,
 		MadeToOrder: f.MTO, Active: true}
 	num := func(field, s string) *big.Rat {
 		if strings.TrimSpace(s) == "" {
@@ -284,8 +285,8 @@ func formFromRequest(r *http.Request, f *productForm) (catalog.ProductInput, cat
 		}
 	}
 	in.WeightKg = num("weight_kg", f.Weight)
-	if in.MaterialCode != "" {
-		in.MaterialQty = num("material", f.MatQty)
+	if material = catalog.NormalizeCode(material); material != "" {
+		in.Materials = []catalog.MaterialLine{{Code: material, Qty: num("material", f.MatQty)}}
 	}
 	names, values := v["attr_name"], v["attr_value"]
 	for i, n := range names {
@@ -473,7 +474,7 @@ func (s *Server) materialOptions(w http.ResponseWriter, r *http.Request) {
 	var opts []catalog.Hit
 	if text != "" {
 		// Hàng ngừng kinh doanh vẫn làm nguyên liệu được (lưu cũng nhận), nên tìm mọi hàng chưa xóa.
-		hits, err := catalog.Search(r.Context(), s.DB, catalog.SearchQuery{Text: text, NoProcessed: true,
+		hits, err := catalog.Search(r.Context(), s.DB, catalog.SearchQuery{Text: text, ExcludeUsersOf: exclude,
 			Status: catalog.FilterAll, Limit: materialLimit + 1})
 		if err != nil {
 			s.serverError(w, "tìm nguyên liệu", err)

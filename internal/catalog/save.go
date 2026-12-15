@@ -183,7 +183,7 @@ func Snapshot(in ProductInput) map[string]any {
 		"code": in.Code, "name": in.Name, "category": in.CategoryPath, "brand": in.Brand, "base_unit": in.BaseUnit,
 		"barcode": in.Barcode, "weight_kg": DecimalText(in.WeightKg), "description": in.Description, "images": ImagesText(in.Images),
 		"family": in.FamilyCode, "attributes": attrs, "units": us, "old_codes": in.OldCodes,
-		"material": in.MaterialCode, "material_qty": DecimalText(in.MaterialQty), "made_to_order": in.MadeToOrder, "active": in.Active,
+		"materials": RecipeText(in.Materials), "made_to_order": in.MadeToOrder, "active": in.Active,
 	}
 }
 
@@ -413,24 +413,25 @@ func saveOldCodes(ctx context.Context, c db.Conn, id int64, in ProductInput, uni
 	return nil
 }
 
+// saveRecipe thay công thức của hàng id bằng in.Materials (rỗng = không còn là hàng chế biến).
 func saveRecipe(ctx context.Context, c db.Conn, id int64, in ProductInput) error {
-	if in.MaterialCode == "" {
-		_, err := c.Exec(ctx, `DELETE FROM product_recipes WHERE product_id = $1`, id)
+	if _, err := c.Exec(ctx, `DELETE FROM product_recipes WHERE product_id = $1`, id); err != nil {
 		return err
 	}
-	var mat int64
-	err := c.QueryRow(ctx, `SELECT id FROM products WHERE code = $1 AND deleted_at IS NULL`, in.MaterialCode).Scan(&mat)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("nguyên liệu %s không có", in.MaterialCode)
-	}
-	if err != nil {
-		return err
-	}
-	_, err = c.Exec(ctx, `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, $3)
-		ON CONFLICT (product_id) DO UPDATE SET material_id = EXCLUDED.material_id, material_qty = EXCLUDED.material_qty`,
-		id, mat, db.Dec(in.MaterialQty))
-	if err != nil {
-		return fmt.Errorf("công thức %s: %s", in.Code, strings.TrimSpace(err.Error()))
+	for _, m := range in.Materials {
+		var mat int64
+		err := c.QueryRow(ctx, `SELECT id FROM products WHERE code = $1 AND deleted_at IS NULL`, m.Code).Scan(&mat)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return fmt.Errorf("nguyên liệu %s không có", m.Code)
+		}
+		if err != nil {
+			return err
+		}
+		_, err = c.Exec(ctx, `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, $3)`,
+			id, mat, db.Dec(m.Qty))
+		if err != nil {
+			return fmt.Errorf("công thức %s: %s", in.Code, strings.TrimSpace(err.Error()))
+		}
 	}
 	return nil
 }

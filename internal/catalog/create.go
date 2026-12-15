@@ -230,40 +230,45 @@ func validate(ctx context.Context, c db.Conn, in *ProductInput, self *Product) (
 		fe.add("images", "tối đa %d ảnh (đang có %d)", MaxImages, len(in.Images))
 	}
 
-	// Chế biến một bước (FR-012).
-	if in.MaterialCode != "" {
-		if in.MaterialQty == nil || in.MaterialQty.Sign() <= 0 {
-			fe.add("material", "số lượng nguyên liệu phải lớn hơn 0")
+	// Hàng chế biến: một hoặc nhiều nguyên liệu, được là hàng chế biến, không thành vòng (FR-012).
+	if len(in.Materials) > 0 && in.MadeToOrder { // FR-039: một hàng một loại
+		fe.add("material", "hàng chế biến không đánh dấu hàng đặt được (một hàng chỉ một loại)")
+	}
+	seenMat := map[string]bool{}
+	for _, m := range in.Materials {
+		if m.Qty == nil || m.Qty.Sign() <= 0 {
+			fe.add("material", "số lượng nguyên liệu %s phải lớn hơn 0", m.Code)
 		}
-		if in.MadeToOrder { // FR-039: một hàng một loại
-			fe.add("material", "hàng chế biến không đánh dấu hàng đặt được (một hàng chỉ một loại)")
+		if seenMat[m.Code] {
+			fe.add("material", "nguyên liệu %s ghi hai lần", m.Code)
+			continue
 		}
-		if in.MaterialCode == in.Code {
+		seenMat[m.Code] = true
+		if m.Code == in.Code {
 			fe.add("material", "nguyên liệu không được là chính nó")
-		} else {
-			var matID int64
-			var processed bool
-			err := c.QueryRow(ctx, `SELECT p.id, EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id)
-				FROM products p WHERE p.code = $1 AND p.deleted_at IS NULL`, in.MaterialCode).Scan(&matID, &processed)
-			switch {
-			case errors.Is(err, pgx.ErrNoRows):
-				fe.add("material", "nguyên liệu %s không có", in.MaterialCode)
-			case err != nil:
-				return nil, err
-			case matID == selfID:
-				fe.add("material", "nguyên liệu không được là chính nó")
-			case processed:
-				fe.add("material", "nguyên liệu %s là hàng chế biến (chỉ chế biến một bước)", in.MaterialCode)
-			}
+			continue
 		}
-		if self != nil {
-			users, err := materialUsers(ctx, c, self.ID)
-			if err != nil {
-				return nil, err
-			}
-			if len(users) > 0 {
-				fe.add("material", "hàng đang là nguyên liệu của %s nên không thành hàng chế biến được", strings.Join(users, ", "))
-			}
+		var matID int64
+		err := c.QueryRow(ctx, `SELECT id FROM products WHERE code = $1 AND deleted_at IS NULL`, m.Code).Scan(&matID)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			fe.add("material", "nguyên liệu %s không có", m.Code)
+			continue
+		case err != nil:
+			return nil, err
+		case matID == selfID:
+			fe.add("material", "nguyên liệu không được là chính nó")
+			continue
+		}
+		if self == nil {
+			continue // hàng mới chưa là nguyên liệu của hàng nào, không thành vòng được
+		}
+		path, err := recipePath(ctx, c, matID, selfID)
+		if err != nil {
+			return nil, err
+		}
+		if len(path) > 0 {
+			fe.add("material", "nguyên liệu thành vòng: %s → %s", in.Code, strings.Join(path, " → "))
 		}
 	}
 	return fe, nil
@@ -291,21 +296,20 @@ func codeOwners(ctx context.Context, c db.Conn, sql string, codes []string, excl
 	return out, rows.Err()
 }
 
-// materialUsers liệt kê mã các hàng chế biến (chưa xóa) dùng hàng id làm nguyên liệu.
-func materialUsers(ctx context.Context, c db.Conn, id int64) ([]string, error) {
-	rows, err := c.Query(ctx, `SELECT p.code FROM product_recipes r JOIN products p ON p.id = r.product_id
-		WHERE r.material_id = $1 AND p.deleted_at IS NULL ORDER BY p.code`, id)
-	if err != nil {
-		return nil, err
+// recipePath tìm đường từ hàng from đi xuống các nguyên liệu (qua nhiều bước) tới hàng to; trả mã các
+// hàng trên đường (từ from tới to), rỗng nếu không tới.
+func recipePath(ctx context.Context, c db.Conn, from, to int64) ([]string, error) {
+	var path []string
+	err := c.QueryRow(ctx, `WITH RECURSIVE down(id, path) AS (
+			SELECT p.id, ARRAY[p.code] FROM products p WHERE p.id = $1
+			UNION ALL
+			SELECT r.material_id, d.path || m.code
+			FROM down d JOIN product_recipes r ON r.product_id = d.id JOIN products m ON m.id = r.material_id
+			WHERE NOT m.code = ANY(d.path)
+		)
+		SELECT path FROM down WHERE id = $2 LIMIT 1`, from, to).Scan(&path)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
 	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var code string
-		if err := rows.Scan(&code); err != nil {
-			return nil, err
-		}
-		out = append(out, code)
-	}
-	return out, rows.Err()
+	return path, err
 }

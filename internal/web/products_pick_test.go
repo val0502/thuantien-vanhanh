@@ -8,7 +8,8 @@ import (
 	"testing"
 )
 
-// Tiêu chí 4.17: ô nguyên liệu là ô tìm để chọn; gợi ý không có hàng chế biến, hàng đang sửa.
+// Tiêu chí 4.17 (sửa 15/12/2026): ô nguyên liệu là ô tìm để chọn; gợi ý có hàng chế biến, không có hàng
+// đang sửa và các hàng đang làm từ nó (chọn sẽ thành vòng).
 func TestUS4_AC17_TimNguyenLieu(t *testing.T) {
 	s, owner, staff := newTestServer(t)
 	loadSmall(t, s)
@@ -17,14 +18,14 @@ func TestUS4_AC17_TimNguyenLieu(t *testing.T) {
 	if code != http.StatusOK || !strings.Contains(body, `data-pick="TON-HS-PHANG-4D"`) || !strings.Contains(body, "Tôn lạnh phẳng") {
 		t.Fatalf("gợi ý: %d %s", code, body)
 	}
-	_, body = get(owner, "/products/materials", url.Values{"q": {"ton"}}, hx...)
-	if strings.Contains(body, "TON-HS-SV-4D") { // hàng chế biến
-		t.Errorf("gợi ý có hàng chế biến: %s", body)
+	_, body = get(owner, "/products/materials", url.Values{"q": {"TON-HS-SV-4D"}}, hx...)
+	if !strings.Contains(body, `data-pick="TON-HS-SV-4D"`) { // hàng chế biến làm nguyên liệu được
+		t.Errorf("gợi ý thiếu hàng chế biến: %s", body)
 	}
 	phang := productID(t, s, "TON-HS-PHANG-4D")
-	_, body = get(owner, "/products/materials", url.Values{"q": {"ton phang"}, "exclude": {fmt.Sprint(phang)}}, hx...)
-	if strings.Contains(body, `data-pick="TON-HS-PHANG-4D"`) {
-		t.Errorf("gợi ý có chính hàng đang sửa")
+	_, body = get(owner, "/products/materials", url.Values{"q": {"ton"}, "exclude": {fmt.Sprint(phang)}}, hx...)
+	if strings.Contains(body, `data-pick="TON-HS-PHANG-4D"`) || strings.Contains(body, `data-pick="TON-HS-SV-4D"`) {
+		t.Errorf("gợi ý có hàng đang sửa hoặc hàng làm từ nó: %s", body)
 	}
 	if _, body = get(owner, "/products/materials", url.Values{"q": {""}}, hx...); strings.Contains(body, "data-pick") {
 		t.Errorf("chưa gõ gì mà có gợi ý")

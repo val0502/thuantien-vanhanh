@@ -80,7 +80,7 @@ func TestUS4_AC12_FormTheoLoai(t *testing.T) {
 	if rec := owner.do("POST", "/products", f, hx...); rec.Code != http.StatusOK {
 		t.Fatalf("hàng đặt: %d %s", rec.Code, rec.Body.String())
 	}
-	if p, _ := catalog.GetProductByCode(context.Background(), s.DB, "GACH-DAT-1"); p == nil || !p.MadeToOrder || p.Recipe != nil {
+	if p, _ := catalog.GetProductByCode(context.Background(), s.DB, "GACH-DAT-1"); p == nil || !p.MadeToOrder || len(p.Recipes) != 0 {
 		t.Fatalf("hàng đặt: %+v", p)
 	}
 	// Form hàng thường gửi kèm nguyên liệu, cờ hàng đặt (gửi thẳng): loại quyết định, không thành chế biến.
@@ -92,7 +92,7 @@ func TestUS4_AC12_FormTheoLoai(t *testing.T) {
 	if rec := owner.do("POST", "/products", f, hx...); rec.Code != http.StatusOK {
 		t.Fatalf("hàng thường: %d %s", rec.Code, rec.Body.String())
 	}
-	if p, _ := catalog.GetProductByCode(context.Background(), s.DB, "SO-THUONG-1"); p == nil || p.MadeToOrder || p.Recipe != nil {
+	if p, _ := catalog.GetProductByCode(context.Background(), s.DB, "SO-THUONG-1"); p == nil || p.MadeToOrder || len(p.Recipes) != 0 {
 		t.Fatalf("hàng thường: %+v", p)
 	}
 }
@@ -145,8 +145,8 @@ func TestUS4_AC13_DoiLoaiKhiSua(t *testing.T) {
 	if rec := owner.do("POST", fmt.Sprintf("/products/%d", sv), f, hx...); rec.Code != http.StatusOK {
 		t.Fatalf("lưu thành hàng thường: %d %s", rec.Code, rec.Body.String())
 	}
-	if p, _ := catalog.GetProduct(ctx, s.DB, sv); p.Recipe != nil || p.MadeToOrder {
-		t.Fatalf("còn công thức: %+v", p.Recipe)
+	if p, _ := catalog.GetProduct(ctx, s.DB, sv); len(p.Recipes) != 0 || p.MadeToOrder {
+		t.Fatalf("còn công thức: %+v", p.Recipes)
 	}
 	rows, _ := audit.List(ctx, s.DB, audit.Product, sv)
 	found := false

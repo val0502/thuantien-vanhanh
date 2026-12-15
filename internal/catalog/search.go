@@ -41,8 +41,9 @@ type SearchQuery struct {
 	BrandID    int64
 	BrandIDs   []int64       // tick nhiều thương hiệu: hoặc (gộp với BrandID)
 	Kinds      []ProductKind // loại hàng: hoặc
-	// NoProcessed bỏ hàng chế biến (gợi ý nguyên liệu, tiêu chí 4.17); lọc trước khi cắt Limit.
-	NoProcessed bool
+	// ExcludeUsersOf (khác 0) bỏ hàng này và mọi hàng đang dùng nó làm nguyên liệu, trực tiếp hay qua
+	// nhiều bước (gợi ý nguyên liệu, tiêu chí 4.17: chọn chúng sẽ thành vòng); lọc trước khi cắt Limit.
+	ExcludeUsersOf int64
 	// Attrs: mã thuộc tính → các giá trị được tick. Trong một thuộc tính là hoặc, giữa các thuộc tính là
 	// và (tiêu chí 3.13).
 	Attrs map[int64][]string
@@ -163,8 +164,9 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 		}
 		where = append(where, "("+strings.Join(or, " OR ")+")")
 	}
-	if q.NoProcessed {
-		where = append(where, "NOT EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id)")
+	if q.ExcludeUsersOf != 0 {
+		where = append(where, `p.id NOT IN (WITH RECURSIVE up(id) AS (SELECT `+arg(q.ExcludeUsersOf)+`::bigint
+			UNION SELECT r.product_id FROM product_recipes r JOIN up ON r.material_id = up.id) SELECT id FROM up)`)
 	}
 	attrIDs := make([]int64, 0, len(q.Attrs))
 	for id, vals := range q.Attrs {

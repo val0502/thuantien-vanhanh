@@ -129,40 +129,24 @@ func PlanImport(ctx context.Context, c db.Conn, inputs []ProductInput) (*ImportP
 			}
 			return ProductInput{}, false
 		}
-		usedBy := map[string][]string{} // nguyên liệu → hàng chế biến (trạng thái sau nhập)
-		codes := map[string]bool{}
-		for code := range byCode {
-			codes[code] = true
-		}
-		for code := range inFile {
-			codes[code] = true
-		}
-		for code := range codes {
-			if in, ok := final(code); ok && in.MaterialCode != "" {
-				usedBy[in.MaterialCode] = append(usedBy[in.MaterialCode], code)
-			}
-		}
+		// Tính lỗi của cả lượt trên cùng một trạng thái rồi mới ghi, để hai hàng làm nguyên liệu của
+		// nhau cùng báo vòng.
+		found := map[*ImportItem][]string{}
 		for _, it := range plan.Items {
 			if len(it.Errors) > 0 {
 				continue
 			}
-			in := it.Input
-			if in.MaterialCode != "" {
-				m, ok := final(in.MaterialCode)
-				switch {
-				case !ok:
-					it.Errors = append(it.Errors, fmt.Sprintf("nguyên liệu %s không có", in.MaterialCode))
-				case m.MaterialCode != "":
-					it.Errors = append(it.Errors, fmt.Sprintf("nguyên liệu %s là hàng chế biến (chỉ chế biến một bước)", in.MaterialCode))
-				}
-				if users := usedBy[in.Code]; len(users) > 0 && len(it.Errors) == 0 {
-					sort.Strings(users)
-					it.Errors = append(it.Errors, fmt.Sprintf("hàng đang là nguyên liệu của %s nên không thành hàng chế biến được", strings.Join(users, ", ")))
+			for _, m := range it.Input.Materials {
+				if _, ok := final(m.Code); !ok {
+					found[it] = append(found[it], fmt.Sprintf("nguyên liệu %s không có", m.Code))
+				} else if path := materialPath(final, m.Code, it.Input.Code); path != nil {
+					found[it] = append(found[it], fmt.Sprintf("nguyên liệu thành vòng: %s → %s", it.Input.Code, strings.Join(path, " → ")))
 				}
 			}
-			if len(it.Errors) > 0 {
-				changed = true
-			}
+		}
+		for it, errs := range found {
+			it.Errors = append(it.Errors, errs...)
+			changed = true
 		}
 		if familyErrors(plan, byCode, final) {
 			changed = true
@@ -387,9 +371,7 @@ func ApplyImport(ctx context.Context, c db.Conn, op Op, batchID int64, inputs []
 				todo = append(todo, it)
 			}
 		}
-		sort.SliceStable(todo, func(i, j int) bool {
-			return todo[i].Input.MaterialCode == "" && todo[j].Input.MaterialCode != ""
-		})
+		todo = materialsFirst(todo)
 		bop := op
 		bop.BatchID = &batchID
 		for i, it := range todo {
@@ -462,4 +444,59 @@ func CancelBatch(ctx context.Context, c db.Conn, op Op, id int64) error {
 		return ErrBatchClosed
 	}
 	return nil
+}
+
+// materialPath tìm đường từ hàng from đi xuống các nguyên liệu (theo trạng thái sau nhập) tới hàng to;
+// trả mã các hàng trên đường (from … to), nil nếu không tới.
+func materialPath(final func(string) (ProductInput, bool), from, to string) []string {
+	seen := map[string]bool{}
+	var walk func(code string) []string
+	walk = func(code string) []string {
+		if code == to {
+			return []string{code}
+		}
+		if seen[code] {
+			return nil
+		}
+		seen[code] = true
+		in, ok := final(code)
+		if !ok {
+			return nil
+		}
+		for _, m := range in.Materials {
+			if rest := walk(m.Code); rest != nil {
+				return append([]string{code}, rest...)
+			}
+		}
+		return nil
+	}
+	return walk(from)
+}
+
+// materialsFirst xếp các hàng sẽ ghi sao cho nguyên liệu (nếu cũng trong danh sách) ghi trước hàng
+// dùng nó; giữ thứ tự cũ khi không phụ thuộc. Đồ thị không vòng (đã kiểm ở bước xem trước).
+func materialsFirst(todo []*ImportItem) []*ImportItem {
+	byCode := map[string]*ImportItem{}
+	for _, it := range todo {
+		byCode[it.Input.Code] = it
+	}
+	done := map[*ImportItem]bool{}
+	out := make([]*ImportItem, 0, len(todo))
+	var visit func(it *ImportItem)
+	visit = func(it *ImportItem) {
+		if done[it] {
+			return
+		}
+		done[it] = true
+		for _, m := range it.Input.Materials {
+			if dep, ok := byCode[m.Code]; ok {
+				visit(dep)
+			}
+		}
+		out = append(out, it)
+	}
+	for _, it := range todo {
+		visit(it)
+	}
+	return out
 }

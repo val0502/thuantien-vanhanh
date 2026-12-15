@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"math/big"
 	"sort"
 
 	"thuantien/internal/catalog"
@@ -213,10 +214,15 @@ func FromProducts(ps []*catalog.Product, imageBase string) *File {
 		for _, im := range in.Images {
 			links = append(links, ImageLink(imageBase, im.Key))
 		}
+		var matCode string
+		var matQty *big.Rat
+		if len(in.Materials) > 0 { // T122: nhiều nguyên liệu mỗi cái một dòng
+			matCode, matQty = in.Materials[0].Code, in.Materials[0].Qty
+		}
 		f.Products = append(f.Products, ProductRow{
 			Code: in.Code, Name: in.Name, CategoryPath: in.CategoryPath, Brand: in.Brand, BaseUnit: in.BaseUnit,
 			Barcode: in.Barcode, WeightKg: in.WeightKg, Attributes: in.Attributes, FamilyCode: in.FamilyCode,
-			MaterialCode: in.MaterialCode, MaterialQty: in.MaterialQty, MadeToOrder: in.MadeToOrder, Active: in.Active,
+			MaterialCode: matCode, MaterialQty: matQty, MadeToOrder: in.MadeToOrder, Active: in.Active,
 			ImageURLs: links, Description: in.Description, OldCodes: in.OldCodes,
 		})
 		for _, u := range in.Units {
@@ -250,11 +256,15 @@ func toInputs(f *File, bad map[string]bool) ([]catalog.ProductInput, map[string]
 		if bad[p.Code] || p.Code == "" {
 			continue
 		}
+		var mats []catalog.MaterialLine
+		if p.MaterialCode != "" {
+			mats = []catalog.MaterialLine{{Code: p.MaterialCode, Qty: p.MaterialQty}}
+		}
 		out = append(out, catalog.ProductInput{
 			Code: p.Code, Name: p.Name, CategoryPath: p.CategoryPath, Brand: p.Brand, BaseUnit: p.BaseUnit, Barcode: p.Barcode,
 			WeightKg: p.WeightKg, Description: p.Description, FamilyCode: p.FamilyCode,
-			Attributes: p.Attributes, Units: unitsBy[p.Code], OldCodes: p.OldCodes, MaterialCode: p.MaterialCode,
-			MaterialQty: p.MaterialQty, MadeToOrder: p.MadeToOrder, Active: p.Active,
+			Attributes: p.Attributes, Units: unitsBy[p.Code], OldCodes: p.OldCodes, Materials: mats,
+			MadeToOrder: p.MadeToOrder, Active: p.Active,
 		})
 	}
 	return out, rows

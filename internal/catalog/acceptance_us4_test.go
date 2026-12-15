@@ -159,30 +159,83 @@ func TestUS4(t *testing.T) {
 		fieldErr(t, catalog.UpdateProduct(ctx, tx, op, p.ID, in), "attributes", "SH-2X4-12")
 	})
 
-	// Tiêu chí 4.5: chế biến một bước.
-	t.Run("TestUS4_AC5_NguyenLieuLaChinhNoHoacHangCheBien", func(t *testing.T) {
+	// Tiêu chí 4.5 (sửa 15/12/2026, anh Dũng): nguyên liệu được là hàng chế biến; chính nó hoặc vòng thì
+	// từ chối, báo các mã trong vòng.
+	mat := func(code, qty string) catalog.MaterialLine {
+		return catalog.MaterialLine{Code: code, Qty: units.MustDecimal(qty)}
+	}
+	t.Run("TestUS4_AC5_NguyenLieuNhieuBuocKhongVong", func(t *testing.T) {
 		in := newInput("THU-CHE-BIEN")
-		in.MaterialCode, in.MaterialQty = "THU-CHE-BIEN", units.MustDecimal("1")
+		in.Materials = []catalog.MaterialLine{mat("THU-CHE-BIEN", "1")}
 		_, err := catalog.CreateProduct(ctx, tx, op, in)
 		fieldErr(t, err, "material", "chính nó")
-		in.MaterialCode = "TON-DASC-DD-SLP-35D" // hàng chế biến
-		_, err = catalog.CreateProduct(ctx, tx, op, in)
-		fieldErr(t, err, "material", "hàng chế biến")
-		in.MaterialCode = "KHONG-CO-HANG-NAY"
+		in.Materials = []catalog.MaterialLine{mat("KHONG-CO-HANG-NAY", "1")}
 		_, err = catalog.CreateProduct(ctx, tx, op, in)
 		fieldErr(t, err, "material", "không có")
-		// Hàng đang là nguyên liệu không thành hàng chế biến được.
-		p := byCode(t, "TON-DASC-DD-PHANG-35D")
-		up := p.Input()
-		up.MaterialCode, up.MaterialQty = "SH-2X4-12", units.MustDecimal("1")
-		fieldErr(t, catalog.UpdateProduct(ctx, tx, op, p.ID, up), "material", "TON-DASC-DD-SLP-35D")
-		// Nguyên liệu hợp lệ thì ghi được.
-		in.MaterialCode = "TON-DASC-DD-PHANG-35D"
+		// Nguyên liệu là hàng chế biến: được (máng xối làm từ tôn sóng).
+		in.Materials = []catalog.MaterialLine{mat("TON-DASC-DD-SLP-35D", "0.5")}
 		if _, err := catalog.CreateProduct(ctx, tx, op, in); err != nil {
 			t.Fatal(err)
 		}
-		if p := byCode(t, "THU-CHE-BIEN"); p.Recipe == nil || p.Recipe.MaterialCode != "TON-DASC-DD-PHANG-35D" {
-			t.Fatalf("công thức: %+v", p.Recipe)
+		// Vòng 2 hàng: SLP làm từ PHANG; cho PHANG làm từ SLP thì thành vòng.
+		p := byCode(t, "TON-DASC-DD-PHANG-35D")
+		up := p.Input()
+		up.Materials = []catalog.MaterialLine{mat("TON-DASC-DD-SLP-35D", "1")}
+		fieldErr(t, catalog.UpdateProduct(ctx, tx, op, p.ID, up), "material", "TON-DASC-DD-PHANG-35D → TON-DASC-DD-SLP-35D → TON-DASC-DD-PHANG-35D")
+		// Vòng 3 hàng: THU-CHE-BIEN → SLP → PHANG; cho PHANG làm từ THU-CHE-BIEN.
+		up.Materials = []catalog.MaterialLine{mat("THU-CHE-BIEN", "1")}
+		fieldErr(t, catalog.UpdateProduct(ctx, tx, op, p.ID, up), "material", "TON-DASC-DD-PHANG-35D → THU-CHE-BIEN → TON-DASC-DD-SLP-35D → TON-DASC-DD-PHANG-35D")
+		// Hàng đang là nguyên liệu nay được thành hàng chế biến (không vòng).
+		up.Materials = []catalog.MaterialLine{mat("SH-2X4-12", "1")}
+		if err := catalog.UpdateProduct(ctx, tx, op, p.ID, up); err != nil {
+			t.Fatal(err)
+		}
+		// Ghi SQL tay thành vòng cũng bị trigger chặn.
+		thu := byCode(t, "THU-CHE-BIEN")
+		sh := byCode(t, "SH-2X4-12")
+		if _, err := tx.Exec(ctx, `SAVEPOINT vong`); err != nil {
+			t.Fatal(err)
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO product_recipes (product_id, material_id, material_qty) VALUES ($1, $2, 1)`, sh.ID, thu.ID)
+		if err == nil || !strings.Contains(err.Error(), "vòng") {
+			t.Fatalf("trigger: %v", err)
+		}
+		if _, err := tx.Exec(ctx, `ROLLBACK TO SAVEPOINT vong`); err != nil {
+			t.Fatal(err)
+		}
+	})
+
+	// Tiêu chí 4.18: nhiều nguyên liệu; trùng nguyên liệu thì lỗi; nhật ký ghi cũ, mới.
+	t.Run("TestUS4_AC18_NhieuNguyenLieu", func(t *testing.T) {
+		in := newInput("THU-MANG-XOI")
+		in.Materials = []catalog.MaterialLine{mat("SH-2X4-14", "0.2"), mat("SH-2X4-12", "0.5")}
+		id, err := catalog.CreateProduct(ctx, tx, op, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := byCode(t, "THU-MANG-XOI")
+		if len(p.Recipes) != 2 || p.Recipes[0].MaterialCode != "SH-2X4-12" || p.Recipes[0].Qty.RatString() != "1/2" ||
+			p.Recipes[1].MaterialCode != "SH-2X4-14" || p.Recipes[1].MaterialName == "" || !p.IsProcessed() {
+			t.Fatalf("công thức: %+v", p.Recipes)
+		}
+		up := p.Input()
+		up.Materials = []catalog.MaterialLine{mat("sh-2x4-12", "1"), mat("SH-2X4-12", "2")}
+		fieldErr(t, catalog.UpdateProduct(ctx, tx, op, id, up), "material", "SH-2X4-12 ghi hai lần")
+		up.Materials = []catalog.MaterialLine{mat("SH-2X4-12", "0.5")}
+		if err := catalog.UpdateProduct(ctx, tx, op, id, up); err != nil {
+			t.Fatal(err)
+		}
+		if p := byCode(t, "THU-MANG-XOI"); len(p.Recipes) != 1 {
+			t.Fatalf("còn %d nguyên liệu", len(p.Recipes))
+		}
+		var oldV, newV string
+		err = tx.QueryRow(ctx, `SELECT old_value::text, new_value::text FROM audit_log
+			WHERE entity_id = $1 AND field = 'recipe' ORDER BY id DESC LIMIT 1`, id).Scan(&oldV, &newV)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(oldV, "SH-2X4-12 × 0.5; SH-2X4-14 × 0.2") || !strings.Contains(newV, "SH-2X4-12 × 0.5") || strings.Contains(newV, "SH-2X4-14") {
+			t.Fatalf("nhật ký: %s → %s", oldV, newV)
 		}
 	})
 
@@ -206,7 +259,7 @@ func TestUS4(t *testing.T) {
 	// Tiêu chí 4.14 (FR-039): một hàng một loại; chế biến không đánh dấu hàng đặt được.
 	t.Run("TestUS4_AC14_MotHangMotLoai", func(t *testing.T) {
 		in := newInput("THU-CB-HANG-DAT")
-		in.MaterialCode, in.MaterialQty, in.MadeToOrder = "TON-DASC-DD-PHANG-35D", units.MustDecimal("1"), true
+		in.Materials, in.MadeToOrder = []catalog.MaterialLine{mat("TON-DASC-DD-PHANG-35D", "1")}, true
 		_, err := catalog.CreateProduct(ctx, tx, op, in)
 		fieldErr(t, err, "material", "hàng đặt")
 		p := byCode(t, "TON-DASC-DD-SLP-35D") // đang là hàng chế biến
@@ -239,20 +292,36 @@ func TestUS4(t *testing.T) {
 		}
 	})
 
-	// Tiêu chí 4.17 (review): gợi ý nguyên liệu lọc hàng chế biến trước khi cắt số dòng, nên nhiều hàng chế
-	// biến khớp trước vẫn không làm hụt gợi ý; hàng ngừng kinh doanh vẫn chọn được.
+	// Tiêu chí 4.17 (sửa 15/12/2026): gợi ý nguyên liệu có hàng chế biến, bỏ chính hàng và các hàng đang
+	// dùng nó (chọn sẽ thành vòng); lọc trước khi cắt số dòng; hàng ngừng kinh doanh vẫn chọn được.
 	t.Run("TestUS4_AC17_GoiYNguyenLieu", func(t *testing.T) {
-		hits, err := catalog.Search(ctx, tx, catalog.SearchQuery{Text: "ton", NoProcessed: true, Status: catalog.FilterAll, Limit: 10})
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(hits) != 10 {
-			t.Fatalf("muốn 10 gợi ý, được %d", len(hits))
-		}
-		for _, h := range hits {
-			if h.Processed {
-				t.Fatalf("gợi ý có hàng chế biến %s", h.Code)
+		phang := byCode(t, "TON-HS-PHANG-4D")
+		codes := func(q catalog.SearchQuery) map[string]bool {
+			t.Helper()
+			hits, err := catalog.Search(ctx, tx, q)
+			if err != nil {
+				t.Fatal(err)
 			}
+			out := map[string]bool{}
+			for _, h := range hits {
+				out[h.Code] = true
+			}
+			return out
+		}
+		all := codes(catalog.SearchQuery{Text: "TON-HS", Status: catalog.FilterAll, Limit: 1000})
+		if !all["TON-HS-PHANG-4D"] || !all["TON-HS-SV-4D"] {
+			t.Fatalf("thiếu hàng để thử: %v", all)
+		}
+		some := codes(catalog.SearchQuery{Text: "TON-HS", ExcludeUsersOf: phang.ID, Status: catalog.FilterAll, Limit: 1000})
+		if some["TON-HS-PHANG-4D"] || some["TON-HS-SV-4D"] || len(some) != len(all)-4 { // PHANG-4D và 3 hàng làm từ nó (SV, SLP, SN)
+			t.Fatalf("gợi ý: %d/%d %v", len(some), len(all), some)
+		}
+		if n := len(codes(catalog.SearchQuery{Text: "TON-HS", ExcludeUsersOf: phang.ID, Status: catalog.FilterAll, Limit: len(some)})); n != len(some) {
+			t.Fatalf("lọc sau khi cắt: %d/%d", n, len(some))
+		}
+		hits, err := catalog.Search(ctx, tx, catalog.SearchQuery{Text: "TON-HS-SV-4D", ExcludeUsersOf: byCode(t, "SH-2X4-12").ID, Limit: 10})
+		if err != nil || len(hits) == 0 || hits[0].Code != "TON-HS-SV-4D" {
+			t.Fatalf("gợi ý thiếu hàng chế biến: %+v %v", hits, err)
 		}
 	})
 

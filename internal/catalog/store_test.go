@@ -110,8 +110,8 @@ func TestGetProduct_CongThuc(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Recipe == nil || p.Recipe.MaterialCode != "TON-HS-PHANG-4D" || p.Recipe.Qty.RatString() != "1" {
-		t.Fatalf("công thức: %+v", p.Recipe)
+	if len(p.Recipes) == 0 || p.Recipes[0].MaterialCode != "TON-HS-PHANG-4D" || p.Recipes[0].Qty.RatString() != "1" {
+		t.Fatalf("công thức: %+v", p.Recipes)
 	}
 	if p.Status != catalog.StatusDiscontinued {
 		t.Fatalf("trạng thái %q", p.Status)

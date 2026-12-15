@@ -271,8 +271,8 @@ func TestUS3(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if d2.Product.Recipe == nil || d2.Product.Recipe.MaterialCode != "TON-HS-PHANG-4D" || len(d2.UsedBy) != 0 {
-			t.Fatalf("nguyên liệu: %+v", d2.Product.Recipe)
+		if len(d2.Product.Recipes) == 0 || d2.Product.Recipes[0].MaterialCode != "TON-HS-PHANG-4D" || len(d2.UsedBy) != 0 {
+			t.Fatalf("nguyên liệu: %+v", d2.Product.Recipes)
 		}
 	})
 

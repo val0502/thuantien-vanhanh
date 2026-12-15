@@ -49,7 +49,7 @@ type Product struct {
 	OldCodes     []string
 	Attributes   []Attr // theo thứ tự hiển thị
 	Units        []ProductUnit
-	Recipe       *Recipe
+	Recipes      []Recipe // hàng chế biến: theo mã nguyên liệu
 	MadeToOrder  bool
 	Status       Status
 	DeletedAt    *time.Time
@@ -100,7 +100,7 @@ func (p *Product) UnitSet() units.Set {
 }
 
 // IsProcessed cho biết hàng là hàng chế biến.
-func (p *Product) IsProcessed() bool { return p.Recipe != nil }
+func (p *Product) IsProcessed() bool { return len(p.Recipes) > 0 }
 
 // AttrSignature là chuỗi chuẩn hóa toàn bộ thuộc tính (sắp theo tên, không dấu, chữ thường), để
 // kiểm trùng trong nhóm cùng loại (data-model.md products.attr_signature, FR-011).
