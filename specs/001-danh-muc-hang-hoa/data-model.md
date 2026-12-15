@@ -294,7 +294,7 @@ hàm kiểm của mình; dòng chứng từ còn có khóa ngoại tới `produc
 | Khái niệm | Nối vào đâu khi thêm | Dữ liệu cũ có phải sửa không |
 | --- | --- | --- |
 | Giá theo bảng giá (đặc tả #3) | Bảng mới `price_list_items` (`product_id`, `product_unit_id` NULL = đơn vị cơ bản, giá `BIGINT` đồng) | Không |
-| Tồn kho (đặc tả #7) | Bảng chứng từ kho mới, dòng trỏ `product_id` + đơn vị; hàng chế biến, hàng đặt không giữ tồn (đọc `product_recipes`, `is_made_to_order`) | Không |
+| Tồn kho (đặc tả #7) | Bảng chứng từ kho mới, dòng trỏ `product_id` + đơn vị; hàng chế biến không giữ tồn (đọc `product_recipes`); hàng đặt có tồn, hết tồn vẫn bán được (`is_made_to_order`, FR-014 sửa 15/12/2026) | Không |
 | Lô hàng (GĐ2, KH-01) | Bảng `lots` (`product_id`, số lô, tông màu…); dòng chứng từ thêm `lot_id` NULL | Không |
 | Phần dư sau khi cắt (GĐ2, SX-03) | Bảng `remnants` trỏ `product_id` hàng gốc + kích thước còn lại | Không |
 | Hệ số hao (trước bản cho nhân viên, FR-012) | Thêm cột `waste_factor` vào `product_recipes`, mặc định 0 | Không (cột mới có mặc định) |

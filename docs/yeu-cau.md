@@ -129,7 +129,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | HH-04 | Hàng chế biến một bước (tôn sóng = cuộn phẳng × 1, cát Loại 2 = Loại 1 × 1). Không dùng combo: combo trên KiotViet chỉ là cách lách (chốt 12/12/2026) | 1 |
 | HH-05 | Bảng giá: giá lẻ, giá thầu; giá theo công thức (sắt hộp = barem × đơn giá/kg; giá mét = giá cây ÷ 6 × 1,15). GĐ1 nhập giá tay (chốt 12/12/2026) | 1 (giá tay) · 2 (công thức) |
 | HH-06 | Trọng lượng / barem theo mã để quy đổi kg ↔ cây ↔ m | 1 |
-| HH-07 | Mã hàng đặt: có trong danh mục nhưng không giữ tồn | 1 |
+| HH-07 | Mã hàng đặt: có trong danh mục, không trữ sẵn; vẫn có tồn (hàng khách không lấy, đặt dư), hết tồn vẫn bán được để đặt (sửa 15/12/2026) | 1 |
 | HH-08 | Ngừng kinh doanh thay vì xóa; đổi mã, đổi tên không làm sai đơn cũ. Hàng nhập sai, chưa có chứng từ thì xóa được: chỉ đánh dấu xóa, người dùng không thấy, quản trị viên xem và khôi phục được (chốt 12/12/2026) | 1 |
 | HH-09 | Nhập danh mục từ file xuất KiotViet (nhóm, thuộc tính, đơn vị, hàng chế biến, giá). Chốt 12/12/2026: công cụ chuyển file KiotViet sang mẫu nhập của hệ thống (dùng lúc chuyển sang); hệ thống nhập, xuất danh mục theo mẫu của mình | 1 |
 | HH-10 | Vị trí trong kho, tồn tối thiểu, cảnh báo sắp hết | 2 |

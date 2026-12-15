@@ -129,7 +129,7 @@ bằng script ngày 12/12/2026.
 
 ## Form theo loại hàng (15/12/2026, anh Dũng yêu cầu)
 
-- **Ba loại hàng**: hàng thường, hàng chế biến (có nguyên liệu), hàng đặt (không giữ tồn). Một hàng
+- **Ba loại hàng**: hàng thường, hàng chế biến (có nguyên liệu), hàng đặt (không trữ sẵn, FR-014). Một hàng
   chỉ thuộc một loại (FR-039).
 - **Nút "+ Thêm hàng ▾" có menu** chọn loại: Hàng thường, Hàng chế biến, Hàng đặt. Chọn loại nào thì
   popup mở form của loại đó, tiêu đề ghi loại (vd "Thêm hàng chế biến"). Nút "+ Thêm hàng vào nhóm" ở
@@ -142,6 +142,10 @@ bằng script ngày 12/12/2026.
   lại phần riêng của loại mới, chữ đã gõ giữ nguyên, chưa lưu gì. Đổi từ chế biến sang loại khác thì
   bỏ công thức nguyên liệu (nhật ký ghi lại).
 - Nhập, xuất file và thanh lọc theo loại giữ nguyên.
+- **Ô nguyên liệu là ô tìm để chọn** (15/12/2026): gõ mã hoặc chữ trong tên (không dấu được), hiện
+  tối đa 10 hàng khớp (mã, tên, đơn vị cơ bản), bấm để chọn; ô ghi mã, bên dưới hiện tên hàng đã chọn.
+  Danh sách không có hàng chế biến, hàng đã xóa, chính hàng đang sửa. Gõ thẳng mã vẫn được (kiểm khi
+  lưu như cũ).
 - **Dòng thuộc tính, đơn vị quy đổi** (15/12/2026): form thêm mở ra mỗi bảng 1 dòng trống; nút
   "+ Thêm thuộc tính", "+ Thêm đơn vị" thêm dòng; cuối mỗi dòng có nút ✕ xóa dòng, bảng còn 1 dòng thì
   nút ✕ xám (không bấm được). Form sửa hiện đúng các dòng hàng đang có (không thêm dòng trống; chưa có
@@ -349,6 +353,9 @@ chính nên việc này cần sau câu chuyện 1–3.
     không có cột Mã cũ; bấm "+ Thêm thuộc tính" thì có thêm dòng, ✕ bấm được; **khi** mở Sửa `SH-2X4-12`,
     **thì** bảng có đúng 3 thuộc tính, 1 đơn vị "m" kèm mã cũ `SH-2X4-12-MET`, không có dòng trống
     (thêm 15/12/2026).
+17. **Khi** ở form hàng chế biến gõ "ton phang" vào ô nguyên liệu, **thì** danh sách gợi ý có
+    `TON-DASC-DD-PHANG-35D` kèm tên, không có hàng chế biến nào (vd `TON-DASC-DD-SLP-35D`); bấm chọn thì
+    ô ghi mã đó và hiện tên hàng (thêm 15/12/2026).
 16. **Khi** ở form thêm hàng chọn 2 ảnh PNG một lần rồi lưu, **thì** hàng mới có 2 ảnh; **khi** lưu lỗi
     (vd trùng mã), **thì** 2 ảnh vẫn hiện trong form. **Khi** chọn một lần 1 ảnh đúng và 1 tệp không
     phải ảnh, **thì** ảnh đúng được nhận, tệp sai báo lỗi ở ô ảnh. **Khi** hàng đã có 10 ảnh mà tải thêm,
@@ -491,7 +498,9 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
   không giữ tồn; bán hàng chế biến thì trừ nguyên liệu (áp dụng ở đặc tả bán hàng, kho). Hệ số hao
   ~~để GĐ2 (SX-02)~~ (sửa 15/12/2026): MUST có trước bản cho nhân viên dùng thật; ô nhập ở khung
   Nguyên liệu của form hàng chế biến; cách tính (phần trăm hay số cụ thể, trừ nguyên liệu lúc bán thế
-  nào) hỏi anh Dũng khi làm (docs/yeu-cau.md, câu hỏi mở).
+  nào) hỏi anh Dũng khi làm (docs/yeu-cau.md, câu hỏi mở). Một nguyên liệu (quyết định 15/12/2026):
+  sơn pha (base + tiền màu) đi theo đơn sơn pha riêng (SP-01–03), không là công thức trong danh mục;
+  gặp hàng thật cần nhiều nguyên liệu thì thêm sau bằng migration mới.
 
 **Trọng lượng, barem (HH-06)**
 
@@ -501,12 +510,15 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 
 **Hàng đặt (HH-07)**
 
-- **FR-014**: Hàng MAY được đánh dấu "hàng đặt": có trong danh mục, bán được, nhưng không giữ tồn (áp
-  dụng ở đặc tả bán hàng, kho). Công cụ chuyển đổi không tự đánh dấu; báo cáo liệt kê các hàng có
-  chữ "theo đơn" trong tên để chủ đánh dấu.
+- **FR-014**: Hàng MAY được đánh dấu "hàng đặt": cửa hàng không trữ sẵn, thường đặt theo đơn khách.
+  ~~Không giữ tồn.~~ Sửa 15/12/2026 (anh Dũng): hàng đặt **vẫn có tồn** như hàng thường (nhập về cộng,
+  giao trừ; khách không lấy, đặt dư thì nằm lại kho, bán bình thường). Khác hàng thường ở chỗ: hết tồn
+  vẫn lên đơn được để đặt, không báo hết hàng (áp dụng ở đặc tả bán hàng, kho). Nhà cung cấp hay đặt
+  của mỗi hàng (mọi loại) thêm ở đặc tả nhập hàng, nhà cung cấp. Công cụ chuyển đổi không tự đánh dấu;
+  báo cáo liệt kê các hàng có chữ "theo đơn" trong tên để chủ đánh dấu.
 
 - **FR-039** (15/12/2026): Mỗi hàng MUST thuộc đúng một loại: hàng thường, hàng chế biến (FR-012),
-  hoặc hàng đặt (FR-014). Hàng chế biến MUST không đánh dấu hàng đặt (đã không giữ tồn). Form thêm,
+  hoặc hàng đặt (FR-014). Hàng chế biến MUST không đánh dấu hàng đặt (hàng chế biến không giữ tồn, lấy từ nguyên liệu). Form thêm,
   sửa theo loại (mục "Form theo loại hàng").
 
 - **FR-040** (15/12/2026): Mỗi hàng MUST có tối đa 10 ảnh khi thêm qua form hoặc tải lên. Hàng đã có
