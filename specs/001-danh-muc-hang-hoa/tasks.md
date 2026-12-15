@@ -570,7 +570,7 @@ Sửa; một hàng chỉ một loại (spec.md mục "Form theo loại hàng", F
   `catalog.MaxImages`, `ErrTooManyImages`, internal/web/products_edit.go (`newImageUpload`,
   `newImageRemove`, đọc `image` khi thêm), product_form.html (`multiple`)
 
-- [ ] T120 [US4] Viết test internal/web/products_pick_test.go `TestUS4_AC17_TimNguyenLieu`
+- [x] T120 [US4] Viết test internal/web/products_pick_test.go `TestUS4_AC17_TimNguyenLieu`
   (`GET /products/materials?q=ton phang&exclude={id}`: có `TON-HS-PHANG-4D` kèm tên, không có hàng chế
   biến `TON-HS-SV-4D`, không có hàng `exclude`, tối đa 10, có `data-pick`; form chế biến có ô tìm
   `hx-get="/products/materials"` và tên nguyên liệu đang chọn; nhân viên 403). Làm handler trong

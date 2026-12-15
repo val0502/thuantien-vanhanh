@@ -56,7 +56,7 @@
     <input id="f-fam" name="family" value="{{.Family}}"{{if .FamilyID}} readonly{{end}} autocomplete="off">
     {{with index $e "family"}}<em>{{.}}</em>{{end}}</div>
 
-  {{if eq .Kind "made_to_order"}}<p class="note wide">Hàng đặt: có trong danh mục, bán được, không giữ tồn.</p>{{end}}
+  {{if eq .Kind "made_to_order"}}<p class="note wide">Hàng đặt: cửa hàng không trữ sẵn, hết tồn vẫn lên đơn được để đặt.</p>{{end}}
 
   {{if .OldCodes}}<div class="frow"><label>Mã cũ</label><span>{{join .OldCodes ", "}}</span></div>{{end}}
 </div>
@@ -92,7 +92,13 @@
 
 {{if eq .Kind "processed"}}<fieldset class="{{if index $e "material"}}field-error{{end}}"><legend>Nguyên liệu</legend>
   <div class="fgrid">
-    <div class="frow"><label for="f-mat">Mã nguyên liệu *</label><input id="f-mat" name="material" value="{{.Material}}" autocomplete="off" required></div>
+    <div class="frow picker"><label for="f-mat">Nguyên liệu * <span class="note">(gõ mã hoặc tên để tìm)</span></label>
+      <input id="f-mat" name="material" value="{{.Material}}" autocomplete="off" required placeholder="vd ton phang 4d"
+        hx-get="/products/materials" hx-trigger="input changed delay:250ms" hx-target="#mat-opts" hx-include="#f-mat-exclude" hx-sync="this:replace">
+      <input type="hidden" id="f-mat-exclude" name="exclude" value="{{.ID}}">
+      <input type="hidden" name="material_name" value="{{.MatName}}">
+      <span class="note mat-name">{{.MatName}}</span>
+      <div id="mat-opts" class="pick-list"></div></div>
     <div class="frow"><label for="f-mq">Cần bao nhiêu nguyên liệu cho 1 đơn vị cơ bản *</label><input id="f-mq" name="material_qty" value="{{.MatQty}}" inputmode="decimal" required></div>
   </div>
   {{with index $e "material"}}<em>{{.}}</em>{{end}}
@@ -113,6 +119,10 @@
 </div>
 </div>
 {{end}}{{end}}
+
+{{/* Gợi ý nguyên liệu (tiêu chí 4.17): .Data.Hits; bấm một dòng thì app.js điền mã, hiện tên. */}}
+{{define "matopts"}}{{with .Data}}{{if .Text}}{{range .Hits}}<button type="button" class="pick" data-pick="{{.Code}}" data-name="{{.Name}}"><b>{{.Code}}</b> {{.Name}} <span class="note">({{.BaseUnit}})</span></button>
+{{else}}<p class="note">Không có hàng khớp (hàng chế biến không làm nguyên liệu được).</p>{{end}}{{end}}{{end}}{{end}}
 
 {{/* Ô ảnh vẽ riêng (sau tải lên, bỏ ảnh): .Data là imageSection. */}}
 {{define "images"}}{{template "imgsec" .Data}}{{end}}

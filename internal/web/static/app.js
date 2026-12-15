@@ -211,6 +211,27 @@
     }
   });
 
+  // Ô tìm nguyên liệu (tiêu chí 4.17): bấm gợi ý thì điền mã, hiện tên, đóng danh sách.
+  document.addEventListener("input", function (e) {
+    var p = e.target.name === "material" && e.target.closest(".picker");
+    if (!p) { return; }
+    p.querySelector("input[name=material_name]").value = ""; // gõ lại: tên cũ không còn đúng
+    p.querySelector(".mat-name").textContent = "";
+  });
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll(".picker .pick-list").forEach(function (l) {
+      if (!l.closest(".picker").contains(e.target)) { l.innerHTML = ""; }
+    });
+    var b = e.target.closest("[data-pick]");
+    if (!b) { return; }
+    var p = b.closest(".picker");
+    if (!p) { return; }
+    p.querySelector("input[name=material]").value = b.dataset.pick;
+    p.querySelector("input[name=material_name]").value = b.dataset.name;
+    p.querySelector(".mat-name").textContent = b.dataset.name;
+    p.querySelector(".pick-list").innerHTML = "";
+  });
+
   // Menu "+ Thêm hàng ▾": chọn một loại hoặc bấm ra ngoài thì đóng menu.
   document.addEventListener("click", function (e) {
     document.querySelectorAll("details.addmenu[open]").forEach(function (d) {

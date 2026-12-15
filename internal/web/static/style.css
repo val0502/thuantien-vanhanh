@@ -171,3 +171,10 @@ legend { font-size: .9rem; color: #445; padding: 0 .3rem; }
 /* Nút ✕ xóa dòng thuộc tính, đơn vị (tiêu chí 4.15) */
 .row-del { padding: .2rem .5rem; color: #9b2c2c; }
 .row-del:disabled { color: #b8bec9; border-color: #e3e6eb; cursor: not-allowed; }
+/* Ô tìm nguyên liệu (tiêu chí 4.17) */
+.picker { position: relative; }
+.pick-list { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: #fff; max-height: 16rem; overflow-y: auto; }
+.pick-list:not(:empty) { border: 1px solid #cfd5df; border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+.pick-list .pick { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; padding: .45rem .7rem; }
+.pick-list .pick:hover { background: #eef3fb; }
+.pick-list p { margin: .4rem .7rem; }

@@ -27,6 +27,7 @@ func (s *Server) editRoutes() {
 	s.route("POST /products", auth.PermEditCatalog, s.productCreate)
 	s.route("GET /products/{id}/edit", auth.PermEditCatalog, s.productEdit)
 	s.route("POST /products/{id}", auth.PermEditCatalog, s.productUpdate)
+	s.route("GET /products/materials", auth.PermEditCatalog, s.materialOptions)
 	s.route("POST /products/new/form", auth.PermEditCatalog, s.productReform)
 	s.route("POST /products/{id}/form", auth.PermEditCatalog, s.productReform)
 	// Không có trang riêng của hàng (tiêu chí 3.11 sửa 14/12/2026): GET là 404, không phải 405.
@@ -122,6 +123,7 @@ type productForm struct {
 	Desc      string
 	Family    string
 	Material  string
+	MatName   string // tên nguyên liệu đang chọn (hiện dưới ô tìm)
 	MatQty    string
 	MTO       bool
 	Attrs     []attrRow
@@ -214,7 +216,7 @@ func formFromProduct(p *catalog.Product) *productForm {
 		f.FamilyID = *p.FamilyID
 	}
 	if p.Recipe != nil {
-		f.Material, f.MatQty = p.Recipe.MaterialCode, catalog.DecimalText(p.Recipe.Qty)
+		f.Material, f.MatQty, f.MatName = p.Recipe.MaterialCode, catalog.DecimalText(p.Recipe.Qty), p.Recipe.MaterialName
 	}
 	for _, a := range p.Attributes {
 		f.Attrs = append(f.Attrs, attrRow{a.Name, a.Value})
@@ -234,6 +236,7 @@ func formFromRequest(r *http.Request, f *productForm) (catalog.ProductInput, cat
 	f.Code, f.Name, f.Category, f.Brand = v.Get("code"), v.Get("name"), v.Get("category"), v.Get("brand")
 	f.BaseUnit, f.Barcode, f.Weight, f.Desc = v.Get("base_unit"), v.Get("barcode"), v.Get("weight_kg"), v.Get("description")
 	f.Family, f.Material, f.MatQty, f.MTO = v.Get("family"), v.Get("material"), v.Get("material_qty"), v.Get("made_to_order") == "1"
+	f.MatName = v.Get("material_name")
 	// Loại hàng quyết định (FR-039): hàng thường, hàng đặt bỏ qua nguyên liệu gửi kèm. Không gửi loại (form
 	// cũ, gửi thẳng) thì lấy theo dữ liệu gửi lên.
 	switch {
@@ -446,6 +449,35 @@ func editFormBase(p *catalog.Product) *productForm {
 		f.unitOldCodes[u.Unit] = strings.Join(u.OldCodes, ", ")
 	}
 	return f
+}
+
+// materialLimit: số gợi ý nguyên liệu tối đa (tiêu chí 4.17).
+const materialLimit = 10
+
+// materialOptions gợi ý nguyên liệu cho ô tìm ở form hàng chế biến (tiêu chí 4.17): hàng khớp chữ gõ,
+// bỏ hàng chế biến (chế biến một bước), hàng exclude (chính hàng đang sửa). Ô tìm gửi chữ gõ ở tham số
+// "material" (tên ô), gọi thẳng thì "q".
+func (s *Server) materialOptions(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	text := strings.TrimSpace(q.Get("q"))
+	if text == "" {
+		text = strings.TrimSpace(q.Get("material"))
+	}
+	exclude, _ := strconv.ParseInt(q.Get("exclude"), 10, 64)
+	var opts []catalog.Hit
+	if text != "" {
+		hits, err := catalog.Search(r.Context(), s.DB, catalog.SearchQuery{Text: text, Limit: 50})
+		if err != nil {
+			s.serverError(w, "tìm nguyên liệu", err)
+			return
+		}
+		for _, h := range hits {
+			if !h.Processed && h.ID != exclude && len(opts) < materialLimit {
+				opts = append(opts, h)
+			}
+		}
+	}
+	s.renderBlock(w, r, http.StatusOK, "product_form", "matopts", "", map[string]any{"Text": text, "Hits": opts})
 }
 
 // productReform vẽ lại form khi đổi ô Loại hàng (tiêu chí 4.13): chữ đã gõ giữ nguyên, không báo lỗi, không

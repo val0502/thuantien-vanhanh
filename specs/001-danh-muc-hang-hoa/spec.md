@@ -353,13 +353,13 @@ chính nên việc này cần sau câu chuyện 1–3.
     không có cột Mã cũ; bấm "+ Thêm thuộc tính" thì có thêm dòng, ✕ bấm được; **khi** mở Sửa `SH-2X4-12`,
     **thì** bảng có đúng 3 thuộc tính, 1 đơn vị "m" kèm mã cũ `SH-2X4-12-MET`, không có dòng trống
     (thêm 15/12/2026).
-17. **Khi** ở form hàng chế biến gõ "ton phang" vào ô nguyên liệu, **thì** danh sách gợi ý có
-    `TON-DASC-DD-PHANG-35D` kèm tên, không có hàng chế biến nào (vd `TON-DASC-DD-SLP-35D`); bấm chọn thì
-    ô ghi mã đó và hiện tên hàng (thêm 15/12/2026).
 16. **Khi** ở form thêm hàng chọn 2 ảnh PNG một lần rồi lưu, **thì** hàng mới có 2 ảnh; **khi** lưu lỗi
     (vd trùng mã), **thì** 2 ảnh vẫn hiện trong form. **Khi** chọn một lần 1 ảnh đúng và 1 tệp không
     phải ảnh, **thì** ảnh đúng được nhận, tệp sai báo lỗi ở ô ảnh. **Khi** hàng đã có 10 ảnh mà tải thêm,
     **thì** bị từ chối, báo "tối đa 10 ảnh" (thêm 15/12/2026).
+17. **Khi** ở form hàng chế biến gõ "ton phang" vào ô nguyên liệu, **thì** danh sách gợi ý có
+    `TON-DASC-DD-PHANG-35D` kèm tên, không có hàng chế biến nào (vd `TON-DASC-DD-SLP-35D`); bấm chọn thì
+    ô ghi mã đó và hiện tên hàng (thêm 15/12/2026).
 
 ---
 
