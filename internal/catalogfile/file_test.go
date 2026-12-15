@@ -24,10 +24,10 @@ func sample() *File {
 				Brand: "DST Cường Phát Sài Gòn", BaseUnit: "cây", WeightKg: dec("5.94"),
 				Attributes: []catalog.Attr{{Name: "KÍCH THƯỚC", Value: "20x40mm"}, {Name: "ĐỘ DÀY", Value: "1.2mm"}, {Name: "CHIỀU DÀI", Value: "6000mm"}},
 				FamilyCode: "SH-13X26-9", Active: true},
-			{Code: "GACH-8080-XO", Name: "Gạch men 80x80 bán xô", CategoryPath: "GẠCH", BaseUnit: "m2", Active: true,
+			{Code: "GACH-8080-XO", Name: "Gạch men 80x80 bán xô", CategoryPath: "GẠCH", BaseUnit: "m2", Active: true, MadeToOrder: true,
 				ImageURLs: []string{"https://a/1.jpg", "https://a/2.jpg"}, Barcode: "0893000000012", OldCodes: []string{"GACH-CU"}},
 			{Code: "TON-HS-SV-4D", Name: "Tôn lạnh Hoa Sen 9 sóng vuông", CategoryPath: "TÔN - MÁI>>TÔN LẠNH", Brand: "Hoa Sen",
-				BaseUnit: "m", MaterialCode: "TON-HS-PHANG-4D", MaterialQty: dec("1"), MadeToOrder: true, Active: false},
+				BaseUnit: "m", MaterialCode: "TON-HS-PHANG-4D", MaterialQty: dec("1"), Active: false},
 		},
 		Units: []UnitRow{
 			{ProductCode: "SH-2X4-12", Unit: "m", BigUnit: "cây", N: dec("6"), OldCodes: []string{"SH-2X4-12-MET"}},

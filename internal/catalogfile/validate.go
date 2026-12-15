@@ -99,6 +99,8 @@ func Validate(f *File) *Result {
 		case p.MaterialCode == "":
 		case p.MaterialCode == p.Code:
 			r.add(SheetProducts, row, p.Code, "nguyên liệu là chính nó")
+		case p.MadeToOrder: // FR-039: một hàng một loại
+			r.add(SheetProducts, row, p.Code, "hàng chế biến không đánh dấu hàng đặt được (một hàng chỉ một loại)")
 		case p.MaterialQty == nil || p.MaterialQty.Sign() <= 0:
 			r.add(SheetProducts, row, p.Code, "số lượng nguyên liệu phải là số dương")
 		default:

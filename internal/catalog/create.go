@@ -231,6 +231,9 @@ func validate(ctx context.Context, c db.Conn, in *ProductInput, self *Product) (
 		if in.MaterialQty == nil || in.MaterialQty.Sign() <= 0 {
 			fe.add("material", "số lượng nguyên liệu phải lớn hơn 0")
 		}
+		if in.MadeToOrder { // FR-039: một hàng một loại
+			fe.add("material", "hàng chế biến không đánh dấu hàng đặt được (một hàng chỉ một loại)")
+		}
 		if in.MaterialCode == in.Code {
 			fe.add("material", "nguyên liệu không được là chính nó")
 		} else {

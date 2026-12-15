@@ -74,3 +74,17 @@ func TestNhap_FileSaiMauKhongTaoLanNhap(t *testing.T) {
 		t.Fatalf("có %d lần nhập (%v)", n, err)
 	}
 }
+
+// FR-039: một hàng một loại; dòng vừa có nguyên liệu vừa là hàng đặt là dòng lỗi.
+func TestNhap_CheBienKhongLaHangDat(t *testing.T) {
+	f := fixture()
+	for i := range f.Products {
+		if f.Products[i].Code == "TON-HS-SV-4D" {
+			f.Products[i].MadeToOrder = true
+		}
+	}
+	res := catalogfile.Validate(f)
+	if !res.Bad["TON-HS-SV-4D"] {
+		t.Fatalf("chế biến + hàng đặt phải là dòng lỗi: %+v", res.Errors)
+	}
+}

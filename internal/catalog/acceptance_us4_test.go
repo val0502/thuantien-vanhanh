@@ -202,6 +202,18 @@ func TestUS4(t *testing.T) {
 		}
 	})
 
+	// Tiêu chí 4.14 (FR-039): một hàng một loại; chế biến không đánh dấu hàng đặt được.
+	t.Run("TestUS4_AC14_MotHangMotLoai", func(t *testing.T) {
+		in := newInput("THU-CB-HANG-DAT")
+		in.MaterialCode, in.MaterialQty, in.MadeToOrder = "TON-DASC-DD-PHANG-35D", units.MustDecimal("1"), true
+		_, err := catalog.CreateProduct(ctx, tx, op, in)
+		fieldErr(t, err, "material", "hàng đặt")
+		p := byCode(t, "TON-DASC-DD-SLP-35D") // đang là hàng chế biến
+		up := p.Input()
+		up.MadeToOrder = true
+		fieldErr(t, catalog.UpdateProduct(ctx, tx, op, p.ID, up), "material", "hàng đặt")
+	})
+
 	// Tiêu chí 4.7: nhật ký sửa ghi ai, lúc nào, trường, cũ, mới.
 	t.Run("TestUS4_AC7_NhatKySua", func(t *testing.T) {
 		p := byCode(t, "GACH-3060-TRANG")

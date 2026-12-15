@@ -537,11 +537,13 @@ chủ.
 **Mục tiêu**: chọn loại hàng khi thêm (menu ở nút "+ Thêm hàng"), mỗi loại một form; đổi loại ở form
 Sửa; một hàng chỉ một loại (spec.md mục "Form theo loại hàng", FR-039, tiêu chí 4.12–4.14).
 
-- [ ] T116 [US4] Viết test internal/catalog/acceptance_us4_test.go `TestUS4_AC14_MotHangMotLoai`
+- [x] T116 [US4] Viết test internal/catalog/acceptance_us4_test.go `TestUS4_AC14_MotHangMotLoai`
   (`CreateProduct`, `UpdateProduct` với nguyên liệu và `MadeToOrder` cùng lúc → `FieldErrors["material"]`)
-  và internal/catalog/import_test.go `TestImport_CheBienKhongLaHangDat` (dòng có Nguyên liệu và hàng
+  và internal/catalogfile/review_test.go `TestNhap_CheBienKhongLaHangDat` (dòng có Nguyên liệu và hàng
   đặt → dòng lỗi); làm kiểm ở `validate` (internal/catalog/create.go) và kiểm dòng ở
-  internal/catalog/import.go
+  internal/catalogfile/validate.go. Dữ liệu mẫu `sample()` của internal/catalogfile/file_test.go có
+  `TON-HS-SV-4D` vừa chế biến vừa hàng đặt, trái FR-039: anh Dũng đồng ý (15/12/2026) chuyển dấu hàng
+  đặt sang `GACH-8080-XO`
 - [ ] T117 [US4] Viết test internal/web/products_edit_test.go: `TestUS4_AC12_FormTheoLoai` (`?kind=processed`
   có `name="material"` và tiêu đề "Thêm hàng chế biến"; `normal`, `made_to_order` không có; không còn ô
   tick `made_to_order`; `kind` lạ → form hàng thường; chế biến thiếu nguyên liệu → 422 lỗi ô; lưu từ
