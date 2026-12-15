@@ -22,6 +22,7 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 | `POST /products/{id}/images`, `POST /products/{id}/images/{key}/delete` | Sửa DM | Thêm ảnh tải lên (JPEG, PNG, WebP ≤ 10 MB), bỏ ảnh | 4.10 |
 | `GET /products/new`, `POST /products` | Sửa DM | Thêm hàng; `?family={id}` để thêm vào nhóm cùng loại (điền sẵn tên, nhóm, thương hiệu) | 4.1–4.6 |
 | `GET /products/{id}/edit`, `POST /products/{id}` | Sửa DM | Sửa hàng, đơn vị quy đổi, thuộc tính, công thức chế biến | 4.2, 4.7 |
+| `GET /products/new?kind=`, `POST /products/new/form`, `POST /products/{id}/form` | Sửa DM | Form theo loại hàng: `kind` = `normal` (mặc định), `processed`, `made_to_order`; hai địa chỉ POST `/form` chỉ vẽ lại form với loại mới (ô Loại hàng), giữ chữ đã gõ, không ghi gì | 4.12, 4.13 |
 | `POST /products/{id}/discontinue` | Sửa DM | Ngừng kinh doanh; hàng là nguyên liệu của hàng chế biến còn kinh doanh thì trả trang cảnh báo, gửi lại kèm `confirm=1` mới ngừng | 5.1, 5.6 |
 | `POST /products/{id}/reactivate` | Sửa DM | Cho kinh doanh lại | 5.1 |
 | `POST /products/{id}/code` | Sửa DM | Đổi mã | 5.2 |

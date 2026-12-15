@@ -23,7 +23,8 @@ bằng script ngày 12/12/2026.
   đổi file KiotViet sang **mẫu nhập của hệ thống**; dữ liệu được làm sạch ở bước này. Hệ thống chỉ
   nhập và xuất theo mẫu của mình.
 - Bỏ combo. Combo trên KiotViet chỉ là cách lách để bán tôn sóng; thay bằng **hàng chế biến**.
-  Phiếu cán sóng, hệ số hao để GĐ2 (SX-02).
+  Phiếu cán sóng để GĐ2 (SX-02). ~~Hệ số hao để GĐ2.~~ Sửa 15/12/2026: hệ số hao của hàng chế biến
+  phải có trước bản cho nhân viên dùng thật (xem FR-012).
 - Có **xóa** cho hàng nhập sai: chỉ đánh dấu xóa, người dùng không thấy, quản trị viên xem và khôi
   phục được.
 - Đơn vị quy đổi **không cần mã riêng**: hàng có một mã, khi bán chọn đơn vị. Mã đơn vị của KiotViet
@@ -125,6 +126,22 @@ bằng script ngày 12/12/2026.
 - **Ô ảnh có kích thước cố định**: ô ảnh ở danh sách, phần chi tiết, popup sửa đặt sẵn kích thước.
   Hàng chưa có ảnh, hoặc ảnh không tải được, thì hiện hình giữ chỗ (nền xám nhạt, biểu tượng khung
   ảnh núi và mặt trời màu xám) đúng kích thước đó; bố cục không lệch khi ảnh đến chậm hay lỗi.
+
+## Form theo loại hàng (15/12/2026, anh Dũng yêu cầu)
+
+- **Ba loại hàng**: hàng thường, hàng chế biến (có nguyên liệu), hàng đặt (không giữ tồn). Một hàng
+  chỉ thuộc một loại (FR-039).
+- **Nút "+ Thêm hàng ▾" có menu** chọn loại: Hàng thường, Hàng chế biến, Hàng đặt. Chọn loại nào thì
+  popup mở form của loại đó, tiêu đề ghi loại (vd "Thêm hàng chế biến"). Nút "+ Thêm hàng vào nhóm" ở
+  nhóm cùng loại cũng có menu này.
+- **Phần chung** ở mọi form: mã, tên, nhóm, thương hiệu, đơn vị cơ bản, mã vạch, trọng lượng, nhóm
+  cùng loại, thuộc tính, đơn vị quy đổi, mô tả, ảnh. **Hàng chế biến** thêm khung Nguyên liệu (mã
+  nguyên liệu và số nguyên liệu cho 1 đơn vị cơ bản, bắt buộc). **Hàng đặt** chưa có ô riêng (loại đã
+  chọn là đủ, không còn ô tick "Hàng đặt"); cần ghi gì thêm cho hàng đặt thì thêm vào form này.
+- **Sửa**: form mở đúng loại của hàng; trên cùng có ô **Loại hàng** để đổi loại. Đổi loại thì form vẽ
+  lại phần riêng của loại mới, chữ đã gõ giữ nguyên, chưa lưu gì. Đổi từ chế biến sang loại khác thì
+  bỏ công thức nguyên liệu (nhật ký ghi lại).
+- Nhập, xuất file và thanh lọc theo loại giữ nguyên.
 
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
@@ -311,6 +328,15 @@ chính nên việc này cần sau câu chuyện 1–3.
 11. **Khi** hàng chưa có ảnh, hoặc ảnh của hàng không tải được (vd tệp trong kho bị mất), **thì** ô ảnh
     hiện hình giữ chỗ cùng kích thước với ảnh thật; dòng hàng không cao thấp hơn dòng có ảnh, bố cục
     trang không lệch.
+12. **Khi** bấm "+ Thêm hàng" và chọn "Hàng chế biến", **thì** popup "Thêm hàng chế biến" có khung
+    Nguyên liệu; chọn "Hàng thường" hoặc "Hàng đặt" thì form không có khung đó. Lưu hàng chế biến
+    thiếu mã nguyên liệu hoặc số lượng thì báo lỗi ngay ô; lưu từ form "Hàng đặt" thì hàng hiện nhãn
+    "hàng đặt" (thêm 15/12/2026).
+13. **Khi** mở Sửa `GACH-3060-POR` rồi đổi Loại hàng sang "Hàng chế biến", **thì** form hiện khung
+    Nguyên liệu, các ô đã gõ giữ nguyên, chưa lưu gì; **khi** mở Sửa `TON-DASC-DD-SLP-35D` (chế biến)
+    rồi đổi sang "Hàng thường" và lưu, **thì** hàng không còn nguyên liệu, nhật ký ghi bỏ nguyên liệu.
+14. **Khi** lưu (qua form, gửi thẳng, hoặc nhập file) một hàng vừa có nguyên liệu vừa đánh dấu hàng
+    đặt, **thì** hệ thống từ chối: một hàng chỉ một loại (FR-039).
 
 ---
 
@@ -447,7 +473,9 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **FR-012**: Hàng MAY là hàng chế biến: có đúng một nguyên liệu (một hàng khác, không phải hàng chế
   biến) và tỷ lệ "1 [đơn vị cơ bản hàng chế biến] cần N [đơn vị cơ bản nguyên liệu]". Hàng chế biến
   không giữ tồn; bán hàng chế biến thì trừ nguyên liệu (áp dụng ở đặc tả bán hàng, kho). Hệ số hao
-  để GĐ2 (SX-02).
+  ~~để GĐ2 (SX-02)~~ (sửa 15/12/2026): MUST có trước bản cho nhân viên dùng thật; ô nhập ở khung
+  Nguyên liệu của form hàng chế biến; cách tính (phần trăm hay số cụ thể, trừ nguyên liệu lúc bán thế
+  nào) hỏi anh Dũng khi làm (docs/yeu-cau.md, câu hỏi mở).
 
 **Trọng lượng, barem (HH-06)**
 
@@ -460,6 +488,10 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **FR-014**: Hàng MAY được đánh dấu "hàng đặt": có trong danh mục, bán được, nhưng không giữ tồn (áp
   dụng ở đặc tả bán hàng, kho). Công cụ chuyển đổi không tự đánh dấu; báo cáo liệt kê các hàng có
   chữ "theo đơn" trong tên để chủ đánh dấu.
+
+- **FR-039** (15/12/2026): Mỗi hàng MUST thuộc đúng một loại: hàng thường, hàng chế biến (FR-012),
+  hoặc hàng đặt (FR-014). Hàng chế biến MUST không đánh dấu hàng đặt (đã không giữ tồn). Form thêm,
+  sửa theo loại (mục "Form theo loại hàng").
 
 **Ngừng kinh doanh, xóa, đổi mã, đổi tên (HH-08)**
 
@@ -573,7 +605,7 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **Nhật ký thay đổi**: ai, lúc nào, đối tượng, trường, giá trị cũ, giá trị mới.
 
 Chừa đường mở rộng (constitution VI): giá theo bảng giá (đặc tả #3), tồn (đặc tả #7), lô và phần dư
-gắn với hàng gốc (GĐ2), hệ số hao của hàng chế biến (SX-02, GĐ2), hàng nguyên / lẻ (KH-07, GĐ2),
+gắn với hàng gốc (GĐ2), hệ số hao của hàng chế biến (trước bản cho nhân viên, FR-012), hàng nguyên / lẻ (KH-07, GĐ2),
 vị trí kho, tồn tối thiểu (HH-10) gắn vào **Hàng**, **Đơn vị quy đổi**, **Công thức chế biến** mà
 không đổi dữ liệu đã có.
 

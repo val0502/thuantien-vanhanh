@@ -297,7 +297,7 @@ hàm kiểm của mình; dòng chứng từ còn có khóa ngoại tới `produc
 | Tồn kho (đặc tả #7) | Bảng chứng từ kho mới, dòng trỏ `product_id` + đơn vị; hàng chế biến, hàng đặt không giữ tồn (đọc `product_recipes`, `is_made_to_order`) | Không |
 | Lô hàng (GĐ2, KH-01) | Bảng `lots` (`product_id`, số lô, tông màu…); dòng chứng từ thêm `lot_id` NULL | Không |
 | Phần dư sau khi cắt (GĐ2, SX-03) | Bảng `remnants` trỏ `product_id` hàng gốc + kích thước còn lại | Không |
-| Hệ số hao (GĐ2, SX-02) | Thêm cột `waste_factor` vào `product_recipes`, mặc định 0 | Không (cột mới có mặc định) |
+| Hệ số hao (trước bản cho nhân viên, FR-012) | Thêm cột `waste_factor` vào `product_recipes`, mặc định 0 | Không (cột mới có mặc định) |
 | Hàng nguyên / lẻ (GĐ2, KH-07) | Thêm cột cờ vào `product_units` | Không |
 | Vị trí kho, tồn tối thiểu (HH-10) | Bảng `product_stock_settings` (`product_id`) | Không |
 | Công trình, người liên quan, chuyến giao (đặc tả #5, GĐ2) | Gắn vào chứng từ bán, không gắn vào hàng | Không đụng danh mục |

@@ -362,6 +362,7 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Tôn: khổ cuộn đang nhập là bao nhiêu, khách hay chẻ khổ nào? Phần dư nhỏ hơn bao nhiêu thì bỏ, không đưa vào kho?
 - [ ] Giá phần dư tính theo công thức nào cho sắt đoạn, tấm nano, poly (tôn lẻ đã có quy tắc theo tấc)?
 - [ ] Ngoài gạch, tôn cuộn, sơn pha, hàng nào cần quản lý theo lô? Lô cần ghi gì (số lô in trên thùng, tông màu, số cuộn)?
+- [ ] Hệ số hao của hàng chế biến (vd tôn phẳng cán sóng): ghi theo phần trăm (hao 5%) hay số cụ thể? Bán 1 m tôn sóng thì trừ nguyên liệu = tỷ lệ × (1 + hao)? Hao tính lúc bán hay lúc làm phiếu cán? (Phải chốt trước bản cho nhân viên dùng, 15/12/2026.)
 - [ ] Hàng đặt lô mới đắt hoặc rẻ hơn lô cũ: khách trả giá bán hiện hành, hay giá theo lô mới?
 - [ ] Phần lô cũ còn lại (vd 10 m² gạch, 20 m tôn): bán lẻ bình thường hay hạ giá?
 - [ ] Đối soát chuyển khoản: cú pháp nội dung anh muốn (vd chỉ mã đơn, hay mã đơn + tên)? Khách trả gộp nhiều đơn thì xử lý thế nào?

@@ -532,6 +532,30 @@ chủ.
 
 ---
 
+## Phase 6b: Form theo loại hàng (sửa 15/12/2026, anh Dũng yêu cầu)
+
+**Mục tiêu**: chọn loại hàng khi thêm (menu ở nút "+ Thêm hàng"), mỗi loại một form; đổi loại ở form
+Sửa; một hàng chỉ một loại (spec.md mục "Form theo loại hàng", FR-039, tiêu chí 4.12–4.14).
+
+- [ ] T116 [US4] Viết test internal/catalog/acceptance_us4_test.go `TestUS4_AC14_MotHangMotLoai`
+  (`CreateProduct`, `UpdateProduct` với nguyên liệu và `MadeToOrder` cùng lúc → `FieldErrors["material"]`)
+  và internal/catalog/import_test.go `TestImport_CheBienKhongLaHangDat` (dòng có Nguyên liệu và hàng
+  đặt → dòng lỗi); làm kiểm ở `validate` (internal/catalog/create.go) và kiểm dòng ở
+  internal/catalog/import.go
+- [ ] T117 [US4] Viết test internal/web/products_edit_test.go: `TestUS4_AC12_FormTheoLoai` (`?kind=processed`
+  có `name="material"` và tiêu đề "Thêm hàng chế biến"; `normal`, `made_to_order` không có; không còn ô
+  tick `made_to_order`; `kind` lạ → form hàng thường; chế biến thiếu nguyên liệu → 422 lỗi ô; lưu từ
+  form hàng đặt → `MadeToOrder`; form hàng thường gửi kèm `material` vẫn không thành chế biến),
+  `TestUS4_AC13_DoiLoaiKhiSua` (POST `/products/{id}/form` với `kind=processed` giữ chữ đã gõ, không ghi
+  DB; lưu `TON-DASC-DD-SLP-35D` với `kind=normal` bỏ công thức, nhật ký có dòng `material`), menu 3 mục ở
+  `/products` và ở popup nhóm cùng loại; thêm hai địa chỉ `/form` vào `TestUS4_AC8`. Làm trong
+  internal/web/products_edit.go (`productKind`, đọc `kind`, `productReform`), templates
+  product_form.html, product_list.html, family.html, app.js/style.css (menu)
+
+**Mốc**: thêm, sửa theo loại chạy được.
+
+---
+
 ## Phase 7: Câu chuyện 5 - Ngừng kinh doanh, xóa, đổi mã, đổi tên (P2)
 
 **Mục tiêu**: ngừng, kinh doanh lại, đổi mã giữ mã cũ, xóa mềm giải phóng mã, khôi phục, lịch sử.
