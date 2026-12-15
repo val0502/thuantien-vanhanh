@@ -175,6 +175,37 @@
     if (img && img.tagName === "IMG" && img.closest(".img-box")) { img.remove(); }
   }, true);
 
+  // Dòng thuộc tính, đơn vị ở form hàng (tiêu chí 4.15): "+ Thêm …" chép dòng cuối thành dòng trống; ✕
+  // xóa dòng; bảng còn 1 dòng thì ✕ xám.
+  function syncRowButtons(tbody) {
+    var one = tbody.rows.length <= 1;
+    tbody.querySelectorAll("[data-del-row]").forEach(function (b) { b.disabled = one; });
+  }
+  document.addEventListener("click", function (e) {
+    var add = e.target.closest("[data-add-row]");
+    if (add) {
+      var tbody = document.getElementById(add.dataset.addRow);
+      if (!tbody || !tbody.rows.length) { return; }
+      var row = tbody.rows[tbody.rows.length - 1].cloneNode(true);
+      row.querySelectorAll("input").forEach(function (i) { i.value = ""; });
+      row.querySelectorAll("select").forEach(function (s) { s.selectedIndex = 0; });
+      row.querySelectorAll("td.note").forEach(function (td) { td.textContent = ""; });
+      tbody.appendChild(row);
+      syncRowButtons(tbody);
+      var first = row.querySelector("input");
+      if (first) { first.focus(); }
+      return;
+    }
+    var del = e.target.closest("[data-del-row]");
+    if (del && !del.disabled) {
+      var tb = del.closest("tbody");
+      if (tb && tb.rows.length > 1) {
+        del.closest("tr").remove();
+        syncRowButtons(tb);
+      }
+    }
+  });
+
   // Menu "+ Thêm hàng ▾": chọn một loại hoặc bấm ra ngoài thì đóng menu.
   document.addEventListener("click", function (e) {
     document.querySelectorAll("details.addmenu[open]").forEach(function (d) {

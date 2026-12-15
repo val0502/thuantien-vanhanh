@@ -62,14 +62,18 @@
 </div>
 
 <fieldset class="{{if index $e "attributes"}}field-error{{end}}"><legend>Thuộc tính</legend>
-  <table class="ftable"><thead><tr><th>Tên thuộc tính</th><th>Giá trị</th></tr></thead>
-  {{range .Attrs}}<tr><td><input name="attr_name" value="{{.Name}}" list="dl-attr" aria-label="Tên thuộc tính"></td><td><input name="attr_value" value="{{.Value}}" aria-label="Giá trị"></td></tr>
-  {{end}}</table>
+  <table class="ftable"><thead><tr><th>Tên thuộc tính</th><th>Giá trị</th><th></th></tr></thead>
+  <tbody id="attr-rows">{{$one := eq (len .Attrs) 1}}
+  {{range .Attrs}}<tr><td><input name="attr_name" value="{{.Name}}" list="dl-attr" aria-label="Tên thuộc tính"></td><td><input name="attr_value" value="{{.Value}}" aria-label="Giá trị"></td>
+    <td><button type="button" class="row-del" data-del-row{{if $one}} disabled{{end}} aria-label="Xóa dòng" title="Xóa dòng">✕</button></td></tr>
+  {{end}}</tbody></table>
+  <button type="button" class="link" data-add-row="attr-rows">+ Thêm thuộc tính</button>
   {{with index $e "attributes"}}<em>{{.}}</em>{{end}}
 </fieldset>
 
 <fieldset class="{{if index $e "units"}}field-error{{end}}"><legend>Đơn vị quy đổi</legend>
-  <table class="ftable"><thead><tr><th>Đơn vị</th><th>Cách ghi</th><th>N</th><th>Mã vạch</th><th>Mã cũ</th></tr></thead>
+  <table class="ftable"><thead><tr><th>Đơn vị</th><th>Cách ghi</th><th>N</th><th>Mã vạch</th>{{if .ID}}<th>Mã cũ</th>{{end}}<th></th></tr></thead>
+  <tbody id="unit-rows">{{$one := eq (len .Units) 1}}
   {{range .Units}}<tr>
     <td><input name="unit_name" value="{{.Name}}" list="dl-unit" aria-label="Đơn vị"></td>
     <td><select name="unit_side" aria-label="Cách ghi">
@@ -78,8 +82,10 @@
     </select></td>
     <td><input name="unit_factor" value="{{.Factor}}" inputmode="decimal" size="6" aria-label="N"></td>
     <td><input name="unit_barcode" value="{{.Barcode}}" aria-label="Mã vạch đơn vị"></td>
-    <td class="note">{{.OldCodes}}</td>
-  </tr>{{end}}</table>
+    {{if $f.ID}}<td class="note">{{.OldCodes}}</td>{{end}}
+    <td><button type="button" class="row-del" data-del-row{{if $one}} disabled{{end}} aria-label="Xóa dòng" title="Xóa dòng">✕</button></td>
+  </tr>{{end}}</tbody></table>
+  <button type="button" class="link" data-add-row="unit-rows">+ Thêm đơn vị</button>
   {{with index $e "units"}}<em>{{.}}</em>{{end}}
   <p class="note">Ví dụ sắt ống (cơ bản là cây): đơn vị "mét", 1 cây = 6 mét. Gạch (cơ bản là m2): đơn vị "viên", 1 viên = 0.18 m2.</p>
 </fieldset>

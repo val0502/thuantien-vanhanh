@@ -168,3 +168,6 @@ legend { font-size: .9rem; color: #445; padding: 0 .3rem; }
 .kind-row select { max-width: 16rem; }
 /* Menu ở chân popup (nhóm cùng loại): mở lên trên để không bị cắt ở mép dưới popup. */
 .dlg-foot .addmenu-items { top: auto; bottom: 100%; margin: 0 0 .25rem; }
+/* Nút ✕ xóa dòng thuộc tính, đơn vị (tiêu chí 4.15) */
+.row-del { padding: .2rem .5rem; color: #9b2c2c; }
+.row-del:disabled { color: #b8bec9; border-color: #e3e6eb; cursor: not-allowed; }

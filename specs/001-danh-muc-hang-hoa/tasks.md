@@ -557,7 +557,7 @@ Sửa; một hàng chỉ một loại (spec.md mục "Form theo loại hàng", F
   mặc định; `TestUS4_AC9_ThemQuaWeb` tạo hàng chế biến bằng `kind=processed`, không kèm hàng đặt
   (FR-039); `TestKhungBanA` đòi `hx-get="/products/new?kind=` thay `hx-get="/products/new"`
 
-- [ ] T118 [US4] Viết test internal/web/products_rows_test.go `TestUS4_AC15_DongThuocTinhDonVi` (form
+- [x] T118 [US4] Viết test internal/web/products_rows_test.go `TestUS4_AC15_DongThuocTinhDonVi` (form
   thêm: đúng 1 `name="attr_name"`, 1 `name="unit_name"`, nút `data-add-row`, `data-del-row` có
   `disabled`, không có cột "Mã cũ"; form sửa `SH-2X4-12` đúng số dòng đang có, có mã cũ; lưu lỗi vẽ lại
   đúng các dòng đã gửi). Làm `padRows` thành "ít nhất 1 dòng", template product_form.html, app.js (thêm,

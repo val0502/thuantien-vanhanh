@@ -145,12 +145,13 @@ type formOptions struct {
 	Categories, Brands, Units, Attributes []string
 }
 
-// blankRows: số dòng trống thêm vào cuối bảng thuộc tính, đơn vị để gõ thêm.
-const blankRows = 2
-
+// padRows cho bảng thuộc tính, đơn vị ít nhất 1 dòng (tiêu chí 4.15); thêm dòng bằng nút "+ Thêm …"
+// ở trình duyệt.
 func (f *productForm) padRows() {
-	for i := 0; i < blankRows; i++ {
+	if len(f.Attrs) == 0 {
 		f.Attrs = append(f.Attrs, attrRow{})
+	}
+	if len(f.Units) == 0 {
 		f.Units = append(f.Units, unitRow{Side: string(units.BigBase)})
 	}
 }
