@@ -54,11 +54,16 @@ func Read(r io.Reader) (*File, error) {
 			if hasUnit(row) {
 				f.readUnit(row)
 			}
-		case hasUnit(row):
+		case hasUnit(row) || extraMaterial(row, head):
 			f.checkSameAsHead(row, head, code)
-			f.readUnit(row)
+			if hasUnit(row) {
+				f.readUnit(row)
+			}
+			if extraMaterial(row, head) {
+				f.readMaterial(row)
+			}
 		default:
-			// Dòng sau cùng mã mà không có đơn vị: đọc như dòng hàng để Validate báo trùng mã.
+			// Dòng sau cùng mã mà không có đơn vị, nguyên liệu: đọc như dòng hàng để Validate báo trùng mã.
 			f.readProduct(row)
 		}
 		if code != "" {
@@ -87,9 +92,23 @@ func hasUnit(c cells) bool {
 	return false
 }
 
-// checkSameAsHead báo lỗi ô thông tin hàng ở dòng đơn vị khác dòng hàng (ô trống thì bỏ qua).
+// extraMaterial: dòng sau cùng mã ghi nguyên liệu (hoặc số lượng) khác dòng hàng, tức một nguyên liệu
+// nữa. Chép y hệt nguyên liệu của dòng hàng thì không tính.
+func extraMaterial(row, head cells) bool {
+	if row.get(ColMaterial) == "" && row.get(ColMaterialQty) == "" {
+		return false
+	}
+	return cellKey(ColMaterial, row.get(ColMaterial)) != cellKey(ColMaterial, head.get(ColMaterial)) ||
+		row.get(ColMaterialQty) != "" && cellKey(ColMaterialQty, row.get(ColMaterialQty)) != cellKey(ColMaterialQty, head.get(ColMaterialQty))
+}
+
+// checkSameAsHead báo lỗi ô thông tin hàng ở dòng đơn vị, dòng nguyên liệu khác dòng hàng (ô trống
+// thì bỏ qua; cột nguyên liệu không so vì dòng sau được ghi nguyên liệu khác).
 func (f *File) checkSameAsHead(row, head cells, code string) {
 	for _, col := range productColumns[1:] {
+		if col == ColMaterial || col == ColMaterialQty {
+			continue
+		}
 		if v := row.get(col); v != "" && cellKey(col, v) != cellKey(col, head.get(col)) {
 			f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: row.n, Code: code,
 				Reason: fmt.Sprintf("%s khác dòng %d cùng mã %s (dòng đơn vị để trống hoặc ghi y hệt dòng hàng)", col, head.n, code)})
@@ -246,6 +265,20 @@ func (f *File) readUnit(c cells) {
 	f.Units = append(f.Units, u)
 	for _, e := range rr.errs {
 		f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: c.n, Code: u.ProductCode, Reason: e})
+	}
+}
+
+func (f *File) readMaterial(c cells) {
+	rr := &rowReader{}
+	m := MaterialRow{
+		Row:         c.n,
+		ProductCode: catalog.NormalizeCode(c.get(ColCode)),
+		Code:        catalog.NormalizeCode(c.get(ColMaterial)),
+	}
+	m.Qty = rr.number(c.get(ColMaterialQty), ColMaterialQty)
+	f.Materials = append(f.Materials, m)
+	for _, e := range rr.errs {
+		f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: c.n, Code: m.ProductCode, Reason: e})
 	}
 }
 

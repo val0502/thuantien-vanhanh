@@ -48,7 +48,7 @@ func TestValidate_DongLoiTuFile(t *testing.T) {
 	song := ok("SONG")
 	song.MaterialCode, song.MaterialQty = "PHANG", dec("1")
 	ngoi := ok("NGOI")
-	ngoi.MaterialCode, ngoi.MaterialQty = "SONG", dec("1") // nguyên liệu là hàng chế biến trong file
+	ngoi.MaterialCode, ngoi.MaterialQty = "SONG", dec("1") // nguyên liệu là hàng chế biến: được (FR-012 sửa 15/12/2026)
 	trung1 := ok("TRUNG")
 	trung2 := ok("TRUNG")
 	oldDup := ok("CO-MA-CU")
@@ -76,7 +76,6 @@ func TestValidate_DongLoiTuFile(t *testing.T) {
 	expectErr(t, res.Errors, "SL-KHONG-NL", "không có nguyên liệu")
 	expectErr(t, res.Errors, "NL-KHONG-SL", "số lượng nguyên liệu")
 	expectErr(t, res.Errors, "NL-SL-0", "số lượng nguyên liệu")
-	expectErr(t, res.Errors, "NGOI", "là hàng chế biến")
 	expectErr(t, res.Errors, "TRUNG", "trùng trong file")
 	expectErr(t, res.Errors, "CO-MA-CU", "trùng")
 	expectErr(t, res.Errors, "DV-1", "trùng đơn vị cơ bản")
@@ -85,13 +84,13 @@ func TestValidate_DongLoiTuFile(t *testing.T) {
 	expectErr(t, res.Errors, "DV-4", "ghi hai lần")
 	expectErr(t, res.Errors, "KHONG-CO-HANG", "không có trong file")
 
-	for _, good := range []string{"PHANG", "SONG"} {
+	for _, good := range []string{"PHANG", "SONG", "NGOI"} {
 		if r := reasonsFor(res.Errors, good); r != "" {
 			t.Errorf("%s không lỗi mà bị báo: %s", good, r)
 		}
 	}
 	// Một hàng lỗi thì cả hàng (và các dòng đơn vị của nó) bị bỏ qua.
-	for _, code := range []string{"DV-1", "DV-4", "TRUNG", "NGOI"} {
+	for _, code := range []string{"DV-1", "DV-4", "TRUNG"} {
 		if !res.Bad[code] {
 			t.Errorf("%s phải nằm trong danh sách hàng lỗi", code)
 		}

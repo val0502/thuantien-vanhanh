@@ -216,8 +216,12 @@ func FromProducts(ps []*catalog.Product, imageBase string) *File {
 		}
 		var matCode string
 		var matQty *big.Rat
-		if len(in.Materials) > 0 { // T122: nhiều nguyên liệu mỗi cái một dòng
-			matCode, matQty = in.Materials[0].Code, in.Materials[0].Qty
+		for i, m := range in.Materials { // nguyên liệu đầu ở dòng hàng, còn lại mỗi cái một dòng
+			if i == 0 {
+				matCode, matQty = m.Code, m.Qty
+				continue
+			}
+			f.Materials = append(f.Materials, MaterialRow{ProductCode: in.Code, Code: m.Code, Qty: m.Qty})
 		}
 		f.Products = append(f.Products, ProductRow{
 			Code: in.Code, Name: in.Name, CategoryPath: in.CategoryPath, Brand: in.Brand, BaseUnit: in.BaseUnit,
@@ -247,6 +251,10 @@ func toInputs(f *File, bad map[string]bool) ([]catalog.ProductInput, map[string]
 		}
 		unitsBy[u.ProductCode] = append(unitsBy[u.ProductCode], catalog.UnitInput{Unit: u.Unit, BigSide: side, Factor: u.N, Barcode: u.Barcode, OldCodes: u.OldCodes})
 	}
+	matsBy := map[string][]catalog.MaterialLine{}
+	for _, m := range f.Materials {
+		matsBy[m.ProductCode] = append(matsBy[m.ProductCode], catalog.MaterialLine{Code: m.Code, Qty: m.Qty})
+	}
 	rows := map[string]int{}
 	var out []catalog.ProductInput
 	for _, p := range f.Products {
@@ -260,6 +268,7 @@ func toInputs(f *File, bad map[string]bool) ([]catalog.ProductInput, map[string]
 		if p.MaterialCode != "" {
 			mats = []catalog.MaterialLine{{Code: p.MaterialCode, Qty: p.MaterialQty}}
 		}
+		mats = append(mats, matsBy[p.Code]...)
 		out = append(out, catalog.ProductInput{
 			Code: p.Code, Name: p.Name, CategoryPath: p.CategoryPath, Brand: p.Brand, BaseUnit: p.BaseUnit, Barcode: p.Barcode,
 			WeightKg: p.WeightKg, Description: p.Description, FamilyCode: p.FamilyCode,

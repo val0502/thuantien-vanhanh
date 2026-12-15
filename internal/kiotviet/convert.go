@@ -90,6 +90,7 @@ type unitRow struct {
 type converter struct {
 	rep      *Report
 	products []*catalogfile.ProductRow
+	extraMat []catalogfile.MaterialRow // nguyên liệu thứ hai trở đi của combo nhiều thành phần
 	byCode   map[string]*catalogfile.ProductRow
 	units    []*unitRow
 	byKVCode map[string]*unitRow
@@ -183,21 +184,23 @@ func (cv *converter) product(r Row, families map[string]bool) {
 		}
 		p.FamilyCode = fam
 	}
+	var extra []catalogfile.MaterialRow
 	if r.Components != "" {
-		parts := strings.Split(r.Components, ",")
-		m, q, ok := strings.Cut(parts[0], ":")
-		qty, err := catalogfile.ParseNumber(strings.TrimSpace(q))
-		switch {
-		case len(parts) > 1:
-			cv.fail(r, "combo có %d thành phần; hàng chế biến chỉ có một nguyên liệu; bỏ dòng này", len(parts))
-			cv.rejected[code] = true
-			return
-		case !ok || err != nil || qty == nil || qty.Sign() <= 0:
-			cv.fail(r, "cột %s viết sai dạng MÃ:số lượng (%q); bỏ dòng này", ColComponents, r.Components)
-			cv.rejected[code] = true
-			return
-		default:
-			p.MaterialCode, p.MaterialQty = catalog.NormalizeCode(m), qty
+		// Combo nhiều thành phần thành nhiều nguyên liệu (FR-012 sửa 15/12/2026): đầu ở dòng hàng, còn lại
+		// mỗi cái một dòng nguyên liệu.
+		for i, part := range strings.Split(r.Components, ",") {
+			m, q, ok := strings.Cut(part, ":")
+			qty, err := catalogfile.ParseNumber(strings.TrimSpace(q))
+			if !ok || err != nil || qty == nil || qty.Sign() <= 0 || strings.TrimSpace(m) == "" {
+				cv.fail(r, "cột %s viết sai dạng MÃ:số lượng (%q); bỏ dòng này", ColComponents, r.Components)
+				cv.rejected[code] = true
+				return
+			}
+			if i == 0 {
+				p.MaterialCode, p.MaterialQty = catalog.NormalizeCode(m), qty
+			} else {
+				extra = append(extra, catalogfile.MaterialRow{ProductCode: code, Code: catalog.NormalizeCode(m), Qty: qty})
+			}
 		}
 	} else if r.Type == TypeCombo {
 		cv.fail(r, "combo không có hàng thành phần; bỏ dòng này")
@@ -209,6 +212,7 @@ func (cv *converter) product(r Row, families map[string]bool) {
 		cv.rep.MadeToOrder = append(cv.rep.MadeToOrder, code)
 	}
 	cv.products = append(cv.products, p)
+	cv.extraMat = append(cv.extraMat, extra...)
 	cv.byCode[code] = p
 	cv.lineOf[code] = r.Line
 }
@@ -434,6 +438,7 @@ func (cv *converter) finish() (*catalogfile.File, *Report) {
 		uu.spellings[spelling] = true
 		uu.products[code] = true
 	}
+	f.Materials = append(f.Materials, cv.extraMat...)
 	for _, p := range cv.products {
 		f.Products = append(f.Products, *p)
 		s.Products++

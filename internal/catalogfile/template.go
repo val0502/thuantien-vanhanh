@@ -40,6 +40,9 @@ func templateFile() *File {
 			ton("VD-TON-HS-5D", "0.50mm"),
 			{Code: "VD-TON-HS-4D-SV", Name: "Tôn 9 sóng vuông 0.40mm (ví dụ: hàng chế biến)", CategoryPath: "TÔN - MÁI>>TÔN LẠNH",
 				Brand: "Hoa Sen", BaseUnit: "mét", MaterialCode: "VD-TON-HS-4D", MaterialQty: d("1"), Active: true},
+			{Code: "VD-TON-HS-4D-MANG", Name: "Máng xối tôn 0.40mm (ví dụ: 2 nguyên liệu, nguyên liệu là hàng chế biến)",
+				CategoryPath: "TÔN - MÁI>>TÔN LẠNH", Brand: "Hoa Sen", BaseUnit: "mét", MaterialCode: "VD-TON-HS-4D-SV",
+				MaterialQty: d("0.5"), Active: true},
 			{Code: "VD-CUA-SAT", Name: "Cửa sắt làm theo đơn (ví dụ: hàng đặt)", CategoryPath: "CỬA", BaseUnit: "bộ",
 				MadeToOrder: true, Active: true},
 			{Code: "VD-SON-CU", Name: "Sơn loại cũ (ví dụ: ngừng kinh doanh, có mã cũ)", CategoryPath: "SƠN - CHỐNG THẤM",
@@ -51,5 +54,6 @@ func templateFile() *File {
 			{ProductCode: "VD-QUE-HAN", Unit: "thùng", BigUnit: "thùng", N: d("10")},
 			{ProductCode: "VD-GACH-8080", Unit: "thùng", BigUnit: "thùng", N: d("1.92"), Barcode: "8930000000024"},
 		},
+		Materials: []MaterialRow{{ProductCode: "VD-TON-HS-4D-MANG", Code: "VD-TON-HS-3D", Qty: d("0.2")}},
 	}
 }

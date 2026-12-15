@@ -235,7 +235,7 @@ func TestUS2_AC6_DongLoiKhongGhi(t *testing.T) {
 	for _, er := range pv.Errors {
 		reasons[er.Code] += er.Reason + "; "
 	}
-	for code, want := range map[string]string{"": "thiếu mã", "TON-HS-PHANG-4D": "trùng trong file", "TON-NGOI": "không có", "TON-NGOI-2": "là hàng chế biến"} {
+	for code, want := range map[string]string{"": "thiếu mã", "TON-HS-PHANG-4D": "trùng trong file", "TON-NGOI": "không có"} {
 		if !strings.Contains(reasons[code], want) {
 			t.Errorf("%q: muốn lỗi %q, got %q", code, want, reasons[code])
 		}

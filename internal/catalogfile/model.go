@@ -56,6 +56,9 @@ var requiredColumns = []string{ColCode, ColName, ColCategory, ColBaseUnit}
 type File struct {
 	Products []ProductRow
 	Units    []UnitRow
+	// Materials: nguyên liệu thứ hai trở đi của hàng chế biến, mỗi cái một dòng cùng Mã hàng (nguyên liệu
+	// đầu ghi ở dòng hàng; sửa 15/12/2026).
+	Materials []MaterialRow
 	// ExtraColumns: cột không thuộc mẫu, bỏ qua và báo trong xem trước ("Ghi chú").
 	ExtraColumns []string
 	// Errors: dòng có ô sai dạng (đọc được phần còn lại của file).
@@ -92,6 +95,15 @@ type UnitRow struct {
 	N           *big.Rat
 	Barcode     string
 	OldCodes    []string
+}
+
+// MaterialRow là một nguyên liệu thêm của hàng ProductCode: Qty đơn vị cơ bản nguyên liệu Code cho 1
+// đơn vị cơ bản hàng.
+type MaterialRow struct {
+	Row         int
+	ProductCode string
+	Code        string
+	Qty         *big.Rat
 }
 
 // RowError là một dòng lỗi và lý do.

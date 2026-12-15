@@ -49,17 +49,33 @@ func TestDonViTroMaKhongCo(t *testing.T) {
 	}
 }
 
-// Combo lỗi không thành hàng thường thiếu nguyên liệu: bỏ hẳn dòng, ghi Loi.
+// Combo lỗi không thành hàng thường thiếu nguyên liệu: bỏ hẳn dòng, ghi Loi. Sửa 15/12/2026 (FR-012):
+// combo nhiều thành phần thành nhiều nguyên liệu, không còn là lỗi; thành phần viết sai ở bất kỳ vị
+// trí nào vẫn là lỗi.
 func TestComboLoiBiBo(t *testing.T) {
 	a := base(2, "A", "m")
-	a.Type, a.Components = TypeCombo, "X:1,Y:2"
+	a.Type, a.Components = TypeCombo, "X:1,Y"
 	b := base(3, "B", "m")
 	b.Type, b.Components = TypeCombo, "X"
 	c := base(4, "C", "m")
 	c.Attributes = "KHONG-DUNG-DANG"
 	f, rep := Convert([]Row{a, b, c}, nil)
-	if len(f.Products) != 0 || !errFor(rep, 2, "2 thành phần") || !errFor(rep, 3, "MÃ:số lượng") || !errFor(rep, 4, "thuộc tính") {
+	if len(f.Products) != 0 || !errFor(rep, 2, "MÃ:số lượng") || !errFor(rep, 3, "MÃ:số lượng") || !errFor(rep, 4, "thuộc tính") {
 		t.Fatalf("hàng %+v lỗi %+v", f.Products, rep.Errors)
+	}
+}
+
+// Combo nhiều thành phần (FR-012 sửa 15/12/2026): thành phần đầu ở dòng hàng, mỗi thành phần nữa một
+// dòng nguyên liệu.
+func TestComboNhieuThanhPhan(t *testing.T) {
+	a := base(2, "A", "m")
+	a.Type, a.Components = TypeCombo, "x:1, Y:2"
+	f, rep := Convert([]Row{a}, nil)
+	if len(f.Products) != 1 || f.Products[0].MaterialCode != "X" || f.Products[0].MaterialQty.RatString() != "1" {
+		t.Fatalf("hàng %+v lỗi %+v", f.Products, rep.Errors)
+	}
+	if len(f.Materials) != 1 || f.Materials[0].ProductCode != "A" || f.Materials[0].Code != "Y" || f.Materials[0].Qty.RatString() != "2" {
+		t.Fatalf("nguyên liệu thêm: %+v", f.Materials)
 	}
 }
 

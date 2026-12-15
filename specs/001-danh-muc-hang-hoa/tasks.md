@@ -595,11 +595,14 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
   store, `RecipeText` nhiều dòng (data-model.md `product_recipes`). Theo spec mới, hai test cũ đổi điều kiện (luật "một bước" bỏ):
   internal/db `TestMigrations_CongThucMotBuoc` thành `TestMigrations_CongThucKhongVong`; internal/web
   `TestUS4_AC17_TimNguyenLieu` đòi có hàng chế biến, bỏ hàng làm từ hàng đang sửa
-- [ ] T122 [US1] [US2] Viết test internal/catalogfile: `TestUS2_AC15_NhieuNguyenLieu` (dòng hàng + dòng
+- [x] T122 [US1] [US2] Viết test internal/catalogfile: `TestUS2_AC15_NhieuNguyenLieu` (dòng hàng + dòng
   chỉ có nguyên liệu → 2 nguyên liệu; xuất rồi nhập lại 0 sửa; vòng trong file → lỗi cả hai dòng; trùng
   nguyên liệu → lỗi), file mẫu có `VD-TON-HS-4D-MANG`, nhập nguyên file mẫu vẫn 0 lỗi; internal/kiotviet:
   combo `X:1,Y:2` thành 2 nguyên liệu. Làm read.go, write.go, validate.go, import.go, template.go,
-  internal/kiotviet/convert.go (contracts/mau-nhap-danh-muc.md, cong-cu-chuyen-doi.md)
+  internal/kiotviet/convert.go (contracts/mau-nhap-danh-muc.md, cong-cu-chuyen-doi.md). Theo spec mới, ba test cũ đổi
+  điều kiện: `TestUS2_AC6_DongLoiKhongGhi` và `TestValidate_DongLoiTuFile` không còn đòi lỗi "là hàng chế
+  biến"; internal/kiotviet `TestComboLoiBiBo` không còn đòi lỗi "2 thành phần" (thay bằng thành phần
+  viết sai), thêm `TestComboNhieuThanhPhan`
 - [ ] T123 [US4] Viết test internal/web/products_pick_test.go (`TestUS4_AC17_TimNguyenLieu` đổi theo tiêu chí 4.17 mới: có hàng
   chế biến; sửa `TON-HS-PHANG-4D` thì không có `TON-HS-SV-4D`) và internal/web/products_materials_test.go
   `TestUS4_AC18_BangNguyenLieu` (form chế biến có `#mat-rows`, nút "+ Thêm nguyên liệu", mỗi dòng ô tìm;

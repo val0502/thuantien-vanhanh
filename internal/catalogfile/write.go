@@ -13,7 +13,7 @@ import (
 )
 
 // Write ghi file mẫu một trang, sắp theo mã hàng; đơn vị quy đổi của hàng ở các dòng ngay dưới, chỉ ghi
-// Mã hàng và cột đơn vị. Tiêu đề cột bắt buộc có dấu *. Số ghi dạng ô số với đúng chữ số đã lưu,
+// Mã hàng và cột đơn vị; nguyên liệu thêm ở các dòng sau đó, chỉ ghi Mã hàng và hai cột nguyên liệu. Tiêu đề cột bắt buộc có dấu *. Số ghi dạng ô số với đúng chữ số đã lưu,
 // không làm tròn.
 func Write(w io.Writer, f *File) error {
 	x := excelize.NewFile()
@@ -32,6 +32,19 @@ func Write(w io.Writer, f *File) error {
 			return fmt.Errorf("có đơn vị quy đổi của hàng %s nhưng không có dòng hàng %s", u.ProductCode, u.ProductCode)
 		}
 		unitsOf[u.ProductCode] = append(unitsOf[u.ProductCode], u)
+	}
+	matsOf := map[string][]MaterialRow{}
+	for _, m := range f.Materials {
+		if _, ok := unitsOf[m.ProductCode]; !ok {
+			return fmt.Errorf("có nguyên liệu của hàng %s nhưng không có dòng hàng %s", m.ProductCode, m.ProductCode)
+		}
+		matsOf[m.ProductCode] = append(matsOf[m.ProductCode], m)
+	}
+	materialCol := 0
+	for i, c := range productColumns {
+		if c == ColMaterial {
+			materialCol = i
+		}
 	}
 
 	sw := &sheetWriter{x: x, sheet: SheetProducts}
@@ -74,6 +87,13 @@ func Write(w io.Writer, f *File) error {
 			sw.number(u.N)
 			sw.text(u.Barcode)
 			sw.text(strings.Join(u.OldCodes, ","))
+		}
+		for _, m := range matsOf[p.Code] {
+			sw.next()
+			sw.text(m.ProductCode)
+			sw.col = materialCol
+			sw.text(m.Code)
+			sw.number(m.Qty)
 		}
 	}
 	_ = x.SetPanes(SheetProducts, &excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})

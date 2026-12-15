@@ -103,11 +103,40 @@ func Validate(f *File) *Result {
 			r.add(SheetProducts, row, p.Code, "hàng chế biến không đánh dấu hàng đặt được (một hàng chỉ một loại)")
 		case p.MaterialQty == nil || p.MaterialQty.Sign() <= 0:
 			r.add(SheetProducts, row, p.Code, "số lượng nguyên liệu phải là số dương")
-		default:
-			if m, ok := prods[p.MaterialCode]; ok && m.MaterialCode != "" {
-				r.add(SheetProducts, row, p.Code, "nguyên liệu %s là hàng chế biến (chỉ chế biến một bước)", p.MaterialCode)
-			}
 		}
+	}
+
+	// Nguyên liệu thêm (dòng sau cùng mã). Vòng (kể cả qua hàng đã có) kiểm ở bước so với danh mục.
+	type matKey struct{ code, mat string }
+	seenMat := map[matKey]bool{}
+	for _, p := range f.Products {
+		if p.MaterialCode != "" {
+			seenMat[matKey{p.Code, p.MaterialCode}] = true
+		}
+	}
+	for _, m := range f.Materials {
+		row := m.Row
+		p, ok := prods[m.ProductCode]
+		switch {
+		case !ok:
+			r.add(SheetProducts, row, m.ProductCode, "hàng %s không có trong file", m.ProductCode)
+			continue
+		case m.Code == "":
+			r.add(SheetProducts, row, m.ProductCode, "có số lượng nguyên liệu nhưng không có nguyên liệu")
+			continue
+		case m.Code == m.ProductCode:
+			r.add(SheetProducts, row, m.ProductCode, "nguyên liệu là chính nó")
+		case m.Qty == nil || m.Qty.Sign() <= 0:
+			r.add(SheetProducts, row, m.ProductCode, "số lượng nguyên liệu phải là số dương")
+		}
+		if p.MadeToOrder { // FR-039: một hàng một loại
+			r.add(SheetProducts, row, m.ProductCode, "hàng chế biến không đánh dấu hàng đặt được (một hàng chỉ một loại)")
+		}
+		k := matKey{m.ProductCode, m.Code}
+		if seenMat[k] {
+			r.add(SheetProducts, row, m.ProductCode, "nguyên liệu %s ghi hai lần cho hàng %s", m.Code, m.ProductCode)
+		}
+		seenMat[k] = true
 	}
 
 	type unitKey struct{ code, unit string }
