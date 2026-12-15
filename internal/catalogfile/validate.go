@@ -124,9 +124,11 @@ func Validate(f *File) *Result {
 		case m.Code == "":
 			r.add(SheetProducts, row, m.ProductCode, "có số lượng nguyên liệu nhưng không có nguyên liệu")
 			continue
-		case m.Code == m.ProductCode:
+		}
+		if m.Code == m.ProductCode {
 			r.add(SheetProducts, row, m.ProductCode, "nguyên liệu là chính nó")
-		case m.Qty == nil || m.Qty.Sign() <= 0:
+		}
+		if m.Qty == nil || m.Qty.Sign() <= 0 {
 			r.add(SheetProducts, row, m.ProductCode, "số lượng nguyên liệu phải là số dương")
 		}
 		if p.MadeToOrder { // FR-039: một hàng một loại

@@ -265,7 +265,7 @@ func loadCodes(ctx context.Context, c db.Conn, ids []int64, byID map[int64]*Prod
 func loadRecipes(ctx context.Context, c db.Conn, ids []int64, byID map[int64]*Product) error {
 	rows, err := c.Query(ctx, `SELECT r.product_id, r.material_id, m.code, m.name, r.material_qty
 		FROM product_recipes r JOIN products m ON m.id = r.material_id
-		WHERE r.product_id = ANY($1) ORDER BY r.product_id, m.code`, ids)
+		WHERE r.product_id = ANY($1) ORDER BY r.product_id, m.code COLLATE "C"`, ids) // khớp sort trong Go (so từng byte)
 	if err != nil {
 		return err
 	}

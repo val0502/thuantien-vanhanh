@@ -239,6 +239,30 @@ func TestUS4(t *testing.T) {
 		}
 	})
 
+	// Review: thứ tự nguyên liệu đọc từ DB khớp thứ tự sắp trong Go (so từng byte), để sửa hàng không
+	// đụng nguyên liệu không thành "đã đổi nguyên liệu" (tiêu chí 2.3).
+	t.Run("TestThuTuNguyenLieuOnDinh", func(t *testing.T) {
+		for _, code := range []string{"NL1", "NL-B"} {
+			if _, err := catalog.CreateProduct(ctx, tx, op, newInput(code)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		in := newInput("THU-THU-TU")
+		in.Materials = []catalog.MaterialLine{mat("NL1", "1"), mat("NL-B", "2")}
+		if _, err := catalog.CreateProduct(ctx, tx, op, in); err != nil {
+			t.Fatal(err)
+		}
+		p := byCode(t, "THU-THU-TU")
+		if len(p.Recipes) != 2 || p.Recipes[0].MaterialCode != "NL-B" || p.Recipes[1].MaterialCode != "NL1" {
+			t.Fatalf("thứ tự: %+v", p.Recipes)
+		}
+		a, b := p.Input(), p.Input()
+		b.Normalize()
+		if d := catalog.Diff(a, b); len(d) != 0 {
+			t.Fatalf("không đổi gì mà có khác: %+v", d)
+		}
+	})
+
 	// Tiêu chí 4.6: đánh dấu hàng đặt, hiện khi xem và khi tìm.
 	t.Run("TestUS4_AC6_HangDat", func(t *testing.T) {
 		p := byCode(t, "GACH-3060-POR")

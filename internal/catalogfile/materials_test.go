@@ -93,3 +93,33 @@ func TestNhieuNguyenLieu_LoiTrongFile(t *testing.T) {
 		t.Errorf("GACH-8080-XO phải lỗi")
 	}
 }
+
+// Review: dòng đơn vị chép số lượng nguyên liệu của dòng hàng nhưng để trống ô Nguyên liệu: vẫn là chép,
+// không thành nguyên liệu thêm.
+func TestNhieuNguyenLieu_ChepSoLuongDeTrongMa(t *testing.T) {
+	head := []any{"Mã hàng", "Tên hàng", "Nhóm hàng", "Đơn vị cơ bản", "Nguyên liệu", "Số lượng nguyên liệu", "Đơn vị", "Đơn vị lớn", "N"}
+	f, err := Read(rawFile(t, [][]any{head,
+		{"MANG-XOI", "Máng xối", "TÔN", "mét", "TON-SV", 1},
+		{"MANG-XOI", "", "", "", "", 1, "cây", "cây", 6},
+	}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Materials) != 0 || len(f.Units) != 1 || Validate(f).Bad["MANG-XOI"] {
+		t.Fatalf("nguyên liệu %+v đơn vị %+v lỗi %+v", f.Materials, f.Units, Validate(f).Errors)
+	}
+}
+
+// Review: dòng nguyên liệu thêm vừa là chính nó vừa số lượng 0: báo đủ cả hai lỗi.
+func TestNhieuNguyenLieu_BaoDuLoi(t *testing.T) {
+	f := sample()
+	f.Materials = []MaterialRow{{Row: 10, ProductCode: "SH-2X4-12", Code: "SH-2X4-12", Qty: dec("0")}}
+	var all []string
+	for _, e := range Validate(f).Errors {
+		all = append(all, e.Reason)
+	}
+	s := strings.Join(all, "; ")
+	if !strings.Contains(s, "chính nó") || !strings.Contains(s, "số dương") {
+		t.Fatalf("lỗi: %s", s)
+	}
+}

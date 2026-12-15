@@ -30,7 +30,9 @@ hiển thị. Hệ thống xuất số dạng ô số, không làm tròn.
   một dòng cùng Mã hàng, ghi Nguyên liệu và Số lượng nguyên liệu (dòng đơn vị cũng ghi kèm được). Dòng
   sau cùng mã mà không có Đơn vị **và** không có Nguyên liệu thì lỗi trùng mã như trên. Một nguyên liệu
   ghi hai lần cho một hàng thì lỗi. Hệ thống xuất: nguyên liệu đầu (theo mã) ở dòng hàng, mỗi nguyên
-  liệu còn lại một dòng sau các dòng đơn vị, chỉ ghi Mã hàng và hai cột nguyên liệu.
+  liệu còn lại một dòng sau các dòng đơn vị, chỉ ghi Mã hàng và hai cột nguyên liệu. Dòng sau chép y hệt
+  nguyên liệu của dòng hàng, hoặc để trống Nguyên liệu mà chép đúng Số lượng của dòng hàng, thì không
+  tính là nguyên liệu thêm (review 15/12/2026).
 
 ## Nhóm hàng, thương hiệu, đơn vị, tên thuộc tính: tự tạo mới
 

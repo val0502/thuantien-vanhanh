@@ -95,8 +95,9 @@ func hasUnit(c cells) bool {
 // extraMaterial: dòng sau cùng mã ghi nguyên liệu (hoặc số lượng) khác dòng hàng, tức một nguyên liệu
 // nữa. Chép y hệt nguyên liệu của dòng hàng thì không tính.
 func extraMaterial(row, head cells) bool {
-	if row.get(ColMaterial) == "" && row.get(ColMaterialQty) == "" {
-		return false
+	if row.get(ColMaterial) == "" && (row.get(ColMaterialQty) == "" ||
+		cellKey(ColMaterialQty, row.get(ColMaterialQty)) == cellKey(ColMaterialQty, head.get(ColMaterialQty))) {
+		return false // không ghi, hoặc chỉ chép số lượng của dòng hàng
 	}
 	return cellKey(ColMaterial, row.get(ColMaterial)) != cellKey(ColMaterial, head.get(ColMaterial)) ||
 		row.get(ColMaterialQty) != "" && cellKey(ColMaterialQty, row.get(ColMaterialQty)) != cellKey(ColMaterialQty, head.get(ColMaterialQty))
