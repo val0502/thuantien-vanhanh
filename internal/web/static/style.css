@@ -166,3 +166,5 @@ legend { font-size: .9rem; color: #445; padding: 0 .3rem; }
 .addmenu-items a { display: block; padding: .55rem .9rem; color: #1d2433; text-decoration: none; }
 .addmenu-items a:hover { background: #eef3fb; }
 .kind-row select { max-width: 16rem; }
+/* Menu ở chân popup (nhóm cùng loại): mở lên trên để không bị cắt ở mép dưới popup. */
+.dlg-foot .addmenu-items { top: auto; bottom: 100%; margin: 0 0 .25rem; }
