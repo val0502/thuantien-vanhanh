@@ -562,7 +562,7 @@ Sửa; một hàng chỉ một loại (spec.md mục "Form theo loại hàng", F
   `disabled`, không có cột "Mã cũ"; form sửa `SH-2X4-12` đúng số dòng đang có, có mã cũ; lưu lỗi vẽ lại
   đúng các dòng đã gửi). Làm `padRows` thành "ít nhất 1 dòng", template product_form.html, app.js (thêm,
   xóa dòng, bật tắt ✕)
-- [ ] T119 [US4] Viết test internal/catalog/acceptance_us4_test.go `TestUS4_AC16_ToiDa10Anh`
+- [x] T119 [US4] Viết test internal/catalog/acceptance_us4_test.go `TestUS4_AC16_ToiDa10Anh`
   (`CreateProduct` 11 ảnh → `FieldErrors["images"]`; `AddImage` khi đã 10 ảnh → `ErrTooManyImages`) và
   internal/web/products_images_test.go `TestUS4_AC16_AnhKhiThem` (tải nhiều tệp một lần ở form thêm
   và form sửa; tệp sai báo lỗi, tệp đúng vẫn nhận; lưu form thêm gắn ảnh; lưu lỗi giữ ảnh; khóa ảnh

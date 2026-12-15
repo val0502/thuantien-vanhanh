@@ -3,12 +3,20 @@ package catalog
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"thuantien/internal/db"
 )
 
 // ErrDeleted: hàng đã xóa không sửa được (khôi phục trước, câu chuyện 5).
 var ErrDeleted = errors.New("hàng đã xóa: khôi phục trước khi sửa")
+
+// MaxImages là số ảnh tối đa của một hàng khi thêm qua form hoặc tải lên (FR-040). Hàng nhập từ file có
+// nhiều hơn vẫn giữ, chỉ không tải thêm.
+const MaxImages = 10
+
+// ErrTooManyImages: hàng đã đủ MaxImages ảnh.
+var ErrTooManyImages = fmt.Errorf("mỗi hàng tối đa %d ảnh", MaxImages)
 
 // UpdateProduct sửa một hàng từ màn hình (câu chuyện 4): trường, đơn vị quy đổi, thuộc tính, công
 // thức, cờ hàng đặt. Mã (đổi mã), trạng thái (ngừng, kinh doanh lại) và ảnh (tải lên, bỏ ảnh) có
@@ -69,14 +77,23 @@ func mergeCodes(have, more []string) []string {
 // AddImage thêm ảnh (đã cất vào kho) vào cuối danh sách ảnh của hàng id; ảnh đã có thì thôi. Nhật ký
 // ghi trường ảnh (tiêu chí 4.10).
 func AddImage(ctx context.Context, c db.Conn, op Op, id int64, im ImageRef) error {
-	return editImages(ctx, c, op, id, func(imgs []ImageRef) []ImageRef {
+	full := false
+	err := editImages(ctx, c, op, id, func(imgs []ImageRef) []ImageRef {
 		for _, x := range imgs {
 			if x.Key == im.Key {
 				return imgs
 			}
 		}
+		if len(imgs) >= MaxImages {
+			full = true
+			return imgs
+		}
 		return append(imgs, im)
 	})
+	if err == nil && full {
+		err = ErrTooManyImages
+	}
+	return err
 }
 
 // RemoveImage bỏ ảnh key khỏi hàng id (tệp vẫn ở kho: ảnh có thể đang dùng ở hàng khác).

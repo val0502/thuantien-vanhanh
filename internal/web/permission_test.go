@@ -45,6 +45,7 @@ func TestUS4_AC8_KhongQuyenBiTuChoi(t *testing.T) {
 		{"GET", "/products/new", nil},
 		{"POST", "/products", newProductForm("NV-THEM")},
 		{"POST", "/products/new/form", url.Values{"kind": {"processed"}}},
+		{"POST", "/products/new/images/remove?key=abc", url.Values{}},
 		{"POST", fmt.Sprintf("/products/%d/form", id), url.Values{"kind": {"processed"}}},
 		{"GET", fmt.Sprintf("/products/%d/edit", id), nil},
 		{"POST", fmt.Sprintf("/products/%d", id), edit},
@@ -65,6 +66,9 @@ func TestUS4_AC8_KhongQuyenBiTuChoi(t *testing.T) {
 	for _, h := range [][]string{nil, hx} {
 		if rec := staff.upload(fmt.Sprintf("/products/%d/images", id), "image", "a.png", pngBytes(t, 20, 20), h...); rec.Code != http.StatusForbidden {
 			t.Errorf("tải ảnh: %d", rec.Code)
+		}
+		if rec := staff.upload("/products/new/images", "image", "a.png", pngBytes(t, 20, 20), h...); rec.Code != http.StatusForbidden {
+			t.Errorf("tải ảnh form thêm: %d", rec.Code)
 		}
 		if rec := staff.upload("/catalog/import", "file", "DanhMuc.xlsx", xlsxBytes(t, smallCatalog()), h...); rec.Code != http.StatusForbidden {
 			t.Errorf("nhập file: %d", rec.Code)

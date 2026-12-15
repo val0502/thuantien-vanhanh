@@ -10,7 +10,7 @@
 {{if $e}}<p class="error">Chưa lưu: sửa các ô báo đỏ bên dưới.</p>{{end}}
 
 <div class="frow"><label>Hình ảnh</label>
-{{if .ID}}{{template "imgsec" .Images}}{{else}}<p class="note">Lưu hàng xong thì thêm ảnh ở nút Sửa.</p>{{end}}
+{{template "imgsec" .Images}}
 </div>
 
 <form id="pform" method="post" action="{{.Action}}"{{if .Popup}} hx-post="{{.Action}}" hx-target="#popup-body"{{end}}>
@@ -117,16 +117,21 @@
 {{/* Ô ảnh vẽ riêng (sau tải lên, bỏ ảnh): .Data là imageSection. */}}
 {{define "images"}}{{template "imgsec" .Data}}{{end}}
 
-{{define "imgsec"}}{{with .}}{{$id := .ProductID}}
+{{/* Form sửa: tải lên, bỏ ảnh ghi ngay vào hàng. Form thêm (.New): ảnh cất vào kho, giữ trong ô ẩn "image"
+     thuộc form thêm (form="pform"), lưu form thì gắn vào hàng (tiêu chí 4.16). */}}
+{{define "imgsec"}}{{with .}}{{$id := .ProductID}}{{$new := .New}}
+{{$up := printf "/products/%d/images" $id}}{{if $new}}{{$up = "/products/new/images"}}{{end}}
 <div id="img-section" class="img-section{{if .Error}} field-error{{end}}">
   <div class="img-list">
   {{range .Images}}<span class="img-item"><span class="img-box big"><img src="/images/{{.Key}}/s.jpg" alt="" loading="lazy"></span>
-    <button type="button" class="link" hx-post="/products/{{$id}}/images/{{.Key}}/delete" hx-target="#img-section" hx-swap="outerHTML">Bỏ ảnh</button></span>
+    {{if $new}}<input type="hidden" form="pform" name="image" value="{{.Key}}:{{.Width}}:{{.Height}}">
+    <button type="button" class="link" hx-post="/products/new/images/remove?key={{.Key}}" hx-include="#img-section input[name=image][form=pform]" hx-target="#img-section" hx-swap="outerHTML">Bỏ ảnh</button>
+    {{else}}<button type="button" class="link" hx-post="/products/{{$id}}/images/{{.Key}}/delete" hx-target="#img-section" hx-swap="outerHTML">Bỏ ảnh</button>{{end}}</span>
   {{else}}<span class="img-box big"></span>{{end}}
   </div>
-  <form method="post" action="/products/{{$id}}/images" enctype="multipart/form-data" hx-post="/products/{{$id}}/images" hx-encoding="multipart/form-data" hx-target="#img-section" hx-swap="outerHTML" hx-trigger="change">
-    <label class="btn">Thêm ảnh từ máy <input type="file" name="image" accept="image/jpeg,image/png,image/webp" hidden></label>
-    <span class="note">JPEG, PNG, WebP, tối đa 10 MB.</span> <span class="busy">Đang tải ảnh…</span>
+  <form method="post" action="{{$up}}" enctype="multipart/form-data" hx-post="{{$up}}" hx-encoding="multipart/form-data" hx-target="#img-section" hx-swap="outerHTML" hx-trigger="change"{{if $new}} hx-include="#img-section input[name=image][form=pform]"{{end}}>
+    <label class="btn">Thêm ảnh từ máy <input type="file" name="image" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+    <span class="note">JPEG, PNG, WebP, tối đa 10 MB mỗi ảnh, 10 ảnh mỗi hàng. Chọn được nhiều ảnh một lần.</span> <span class="busy">Đang tải ảnh…</span>
     <noscript><button type="submit">Tải lên</button></noscript>
   </form>
   {{with .Error}}<em>{{.}}</em>{{end}}

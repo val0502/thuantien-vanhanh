@@ -226,6 +226,10 @@ func validate(ctx context.Context, c db.Conn, in *ProductInput, self *Product) (
 		}
 	}
 
+	if len(in.Images) > MaxImages && self == nil { // FR-040: thêm mới; hàng đã có giữ ảnh nhập từ file
+		fe.add("images", "tối đa %d ảnh (đang có %d)", MaxImages, len(in.Images))
+	}
+
 	// Chế biến một bước (FR-012).
 	if in.MaterialCode != "" {
 		if in.MaterialQty == nil || in.MaterialQty.Sign() <= 0 {

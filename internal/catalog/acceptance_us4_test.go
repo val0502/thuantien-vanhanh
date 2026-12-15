@@ -3,6 +3,7 @@ package catalog_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -212,6 +213,30 @@ func TestUS4(t *testing.T) {
 		up := p.Input()
 		up.MadeToOrder = true
 		fieldErr(t, catalog.UpdateProduct(ctx, tx, op, p.ID, up), "material", "hàng đặt")
+	})
+
+	// Tiêu chí 4.16 (FR-040): tối đa 10 ảnh khi thêm hoặc tải lên.
+	t.Run("TestUS4_AC16_ToiDa10Anh", func(t *testing.T) {
+		img := func(i int) catalog.ImageRef {
+			return catalog.ImageRef{Key: fmt.Sprintf("%064x", i+1), Width: 10, Height: 10}
+		}
+		in := newInput("THU-11-ANH")
+		for i := 0; i < 11; i++ {
+			in.Images = append(in.Images, img(i))
+		}
+		_, err := catalog.CreateProduct(ctx, tx, op, in)
+		fieldErr(t, err, "images", "tối đa 10 ảnh")
+		in.Images = in.Images[:10]
+		id, err := catalog.CreateProduct(ctx, tx, op, in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := catalog.AddImage(ctx, tx, op, id, img(10)); !errors.Is(err, catalog.ErrTooManyImages) {
+			t.Fatalf("ảnh thứ 11: %v", err)
+		}
+		if err := catalog.AddImage(ctx, tx, op, id, img(0)); err != nil { // ảnh đã có: không đổi, không lỗi
+			t.Fatalf("ảnh đã có: %v", err)
+		}
 	})
 
 	// Tiêu chí 4.7: nhật ký sửa ghi ai, lúc nào, trường, cũ, mới.

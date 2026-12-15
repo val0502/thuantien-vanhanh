@@ -32,6 +32,8 @@ func (s *Server) editRoutes() {
 	// Không có trang riêng của hàng (tiêu chí 3.11 sửa 14/12/2026): GET là 404, không phải 405.
 	s.mux.HandleFunc("GET /products/{id}", http.NotFound)
 	s.route("POST /products/{id}/images", auth.PermEditCatalog, s.imageUpload)
+	s.route("POST /products/new/images", auth.PermEditCatalog, s.newImageUpload)
+	s.route("POST /products/new/images/remove", auth.PermEditCatalog, s.newImageRemove)
 	s.route("POST /products/{id}/images/{key}/delete", auth.PermEditCatalog, s.imageDelete)
 	s.route("GET /families/{id}", auth.PermView, s.familyView)
 	s.route("POST /families/{id}", auth.PermEditCatalog, s.familyUpdate)
@@ -135,6 +137,7 @@ type productForm struct {
 
 // imageSection là ô ảnh của form sửa (tiêu chí 4.10), nạp lại riêng khi tải lên, bỏ ảnh.
 type imageSection struct {
+	New       bool // ô ảnh của form thêm: ảnh giữ trong ô ẩn "image", lưu form thì gắn
 	ProductID int64
 	Images    []catalog.ImageRef
 	Error     string
@@ -175,6 +178,9 @@ func (s *Server) loadOptions(r *http.Request, f *productForm) error {
 // renderForm vẽ form: htmx gọi thì mảnh cho popup, mở thẳng thì trang đủ.
 func (s *Server) renderForm(w http.ResponseWriter, r *http.Request, status int, f *productForm) {
 	f.Kinds = productKinds
+	if msg := f.Errors["images"]; msg != "" {
+		f.Images.Error = msg
+	}
 	if f.ID == 0 {
 		f.ReformURL = "/products/new/form"
 		f.Title = "Thêm " + strings.ToLower(f.Kind.label())
@@ -261,6 +267,13 @@ func formFromRequest(r *http.Request, f *productForm) (catalog.ProductInput, cat
 		}
 		return x
 	}
+	if f.ID == 0 { // form thêm: ảnh đã tải giữ trong ô ẩn (tiêu chí 4.16)
+		f.Images = imageSection{New: true, Images: postedImages(v["image"])}
+		in.Images = f.Images.Images
+		if len(in.Images) != len(v["image"]) {
+			fe["images"] = "có ảnh sai dạng: tải lại ảnh"
+		}
+	}
 	in.WeightKg = num("weight_kg", f.Weight)
 	if in.MaterialCode != "" {
 		in.MaterialQty = num("material", f.MatQty)
@@ -305,7 +318,7 @@ func formFromRequest(r *http.Request, f *productForm) (catalog.ProductInput, cat
 }
 
 func (s *Server) productNew(w http.ResponseWriter, r *http.Request) {
-	f := &productForm{Action: "/products", Kind: parseKind(r.URL.Query().Get("kind"))}
+	f := &productForm{Action: "/products", Kind: parseKind(r.URL.Query().Get("kind")), Images: imageSection{New: true}}
 	if v := r.URL.Query().Get("family"); v != "" {
 		id, err := strconv.ParseInt(v, 10, 64)
 		if err != nil {
@@ -344,6 +357,11 @@ func (s *Server) productCreate(w http.ResponseWriter, r *http.Request) {
 	in, fe := formFromRequest(r, f)
 	if fid := r.PostForm.Get("family_id"); fid != "" {
 		f.FamilyID, _ = strconv.ParseInt(fid, 10, 64)
+	}
+	for _, im := range in.Images {
+		if s.Images == nil || !s.Images.Has(im.Key) {
+			fe["images"] = "ảnh không có trong kho ảnh: tải lại ảnh"
+		}
 	}
 	err := error(fe)
 	if len(fe) == 0 {
@@ -480,55 +498,157 @@ func (s *Server) productUpdate(w http.ResponseWriter, r *http.Request) {
 	s.saved(w, r, "Đã lưu "+p.Code+".", "/products?q="+url.QueryEscape(p.Code)+"&status=all")
 }
 
-// maxImageUpload: ảnh 10 MB cộng phần đầu của form nhiều phần.
-const maxImageUpload = images.MaxBytes + 1<<20
+// maxImageUpload: một lần chọn tối đa MaxImages ảnh 10 MB, cộng phần đầu của form nhiều phần.
+const maxImageUpload = catalog.MaxImages*images.MaxBytes + 1<<20
 
-// imageUpload thêm ảnh tải lên từ máy (tiêu chí 4.10): trả lại ô ảnh; lỗi (sai loại, quá lớn) hiện ngay
-// ô ảnh, mã 422.
+// readUploads đọc các tệp ở trường "image" (chọn nhiều ảnh một lần, tiêu chí 4.16), kiểm, thu nhỏ, cất vào
+// kho. have cho số ảnh đã có (đọc sau khi đọc form): quá catalog.MaxImages thì tệp dư báo lỗi. Tệp sai báo lỗi theo tên tệp,
+// tệp đúng vẫn nhận. Cất tệp trước khi ghi hàng: ghi lỗi thì tệp nằm thừa trong kho, vô hại (khóa là băm
+// nội dung, lần tải lại dùng lại đúng tệp đó).
+func (s *Server) readUploads(w http.ResponseWriter, r *http.Request, have func() int) (refs []catalog.ImageRef, errs []string, err error) {
+	if s.Images == nil {
+		return nil, []string{"chưa có kho ảnh"}, nil
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxImageUpload)
+	if perr := r.ParseMultipartForm(32 << 20); perr != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(perr, &tooBig) {
+			return nil, []string{images.ErrTooBig.Error()}, nil
+		}
+		return nil, []string{"chưa chọn ảnh"}, nil
+	}
+	files := r.MultipartForm.File["image"]
+	if len(files) == 0 {
+		return nil, []string{"chưa chọn ảnh"}, nil
+	}
+	n := have()
+	for _, fh := range files {
+		if n+len(refs) >= catalog.MaxImages {
+			errs = append(errs, fh.Filename+": "+catalog.ErrTooManyImages.Error())
+			continue
+		}
+		if fh.Size > images.MaxBytes {
+			errs = append(errs, fh.Filename+": "+images.ErrTooBig.Error())
+			continue
+		}
+		file, oerr := fh.Open()
+		if oerr != nil {
+			return nil, nil, oerr
+		}
+		data, rerr := io.ReadAll(file)
+		file.Close()
+		if rerr != nil {
+			return nil, nil, rerr
+		}
+		img, perr := images.Process(data)
+		if perr != nil {
+			errs = append(errs, fh.Filename+": "+perr.Error())
+			continue
+		}
+		if err := s.Images.Put(img); err != nil {
+			return nil, nil, err
+		}
+		refs = append(refs, catalog.ImageRef{Key: img.Key, Width: img.Width, Height: img.Height})
+	}
+	return refs, errs, nil
+}
+
+// imageUpload thêm ảnh tải lên cho hàng đang sửa (tiêu chí 4.10, 4.16): trả lại ô ảnh; lỗi (sai loại, quá
+// lớn, quá số ảnh) hiện ngay ô ảnh. Không nhận được ảnh nào thì mã 422.
 func (s *Server) imageUpload(w http.ResponseWriter, r *http.Request) {
 	p, ok := s.productFor(w, r)
 	if !ok {
 		return
 	}
-	sec := imageSection{ProductID: p.ID, Images: p.Images}
-	fail := func(msg string) {
-		sec.Error = msg
-		s.renderBlock(w, r, http.StatusUnprocessableEntity, "product_form", "images", "", sec)
-	}
-	if s.Images == nil {
-		fail("chưa có kho ảnh")
-		return
-	}
-	r.Body = http.MaxBytesReader(w, r.Body, maxImageUpload)
-	file, _, err := r.FormFile("image")
+	refs, errs, err := s.readUploads(w, r, func() int { return len(p.Images) })
 	if err != nil {
-		var tooBig *http.MaxBytesError
-		if errors.As(err, &tooBig) {
-			fail(images.ErrTooBig.Error())
-			return
-		}
-		fail("chưa chọn ảnh")
-		return
-	}
-	defer file.Close()
-	data, err := io.ReadAll(file)
-	if err != nil {
-		fail(images.ErrTooBig.Error())
-		return
-	}
-	img, err := images.Process(data)
-	if err != nil {
-		fail(err.Error())
-		return
-	}
-	// Cất tệp trước giao dịch: giao dịch lỗi thì tệp nằm thừa trong kho, vô hại (khóa là băm nội dung, lần
-	// tải lại dùng lại đúng tệp đó).
-	if err := s.Images.Put(img); err != nil {
 		s.serverError(w, "cất ảnh", err)
 		return
 	}
-	ref := catalog.ImageRef{Key: img.Key, Width: img.Width, Height: img.Height}
-	s.imagesChanged(w, r, p.ID, func(tx pgx.Tx) error { return catalog.AddImage(r.Context(), tx, op(r), p.ID, ref) })
+	if len(refs) == 0 {
+		sec := imageSection{ProductID: p.ID, Images: p.Images, Error: strings.Join(errs, "; ")}
+		s.renderBlock(w, r, http.StatusUnprocessableEntity, "product_form", "images", "", sec)
+		return
+	}
+	s.imagesChanged(w, r, p.ID, strings.Join(errs, "; "), func(tx pgx.Tx) error {
+		for _, ref := range refs {
+			if err := catalog.AddImage(r.Context(), tx, op(r), p.ID, ref); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// parseImageRef đọc ô ẩn ảnh của form thêm: "khóa:rộng:cao".
+func parseImageRef(v string) (catalog.ImageRef, bool) {
+	parts := strings.Split(v, ":")
+	if len(parts) != 3 || !images.ValidKey(parts[0]) {
+		return catalog.ImageRef{}, false
+	}
+	wd, err1 := strconv.Atoi(parts[1])
+	ht, err2 := strconv.Atoi(parts[2])
+	if err1 != nil || err2 != nil || wd <= 0 || ht <= 0 {
+		return catalog.ImageRef{}, false
+	}
+	return catalog.ImageRef{Key: parts[0], Width: wd, Height: ht}, true
+}
+
+// postedImages đọc các ảnh đã tải ở form thêm (ô ẩn "image"); bỏ ô sai dạng, bỏ trùng.
+func postedImages(vals []string) []catalog.ImageRef {
+	var out []catalog.ImageRef
+	seen := map[string]bool{}
+	for _, v := range vals {
+		if ref, ok := parseImageRef(v); ok && !seen[ref.Key] {
+			seen[ref.Key] = true
+			out = append(out, ref)
+		}
+	}
+	return out
+}
+
+// newImageUpload: ô ảnh của form thêm (tiêu chí 4.16). Ảnh cất vào kho, chưa gắn hàng nào; trả lại ô ảnh
+// gồm ảnh đã có (gửi kèm) và ảnh mới, lưu form thì gắn.
+func (s *Server) newImageUpload(w http.ResponseWriter, r *http.Request) {
+	var have []catalog.ImageRef
+	refs, errs, err := s.readUploads(w, r, func() int {
+		have = postedImages(r.MultipartForm.Value["image"])
+		return len(have)
+	})
+	if err != nil {
+		s.serverError(w, "cất ảnh", err)
+		return
+	}
+	sec := imageSection{New: true, Images: postedImages(append(refsText(have), refsText(refs)...)), Error: strings.Join(errs, "; ")}
+	status := http.StatusOK
+	if len(refs) == 0 && len(errs) > 0 {
+		status = http.StatusUnprocessableEntity
+	}
+	s.renderBlock(w, r, status, "product_form", "images", "", sec)
+}
+
+func refsText(refs []catalog.ImageRef) []string {
+	var out []string
+	for _, x := range refs {
+		out = append(out, fmt.Sprintf("%s:%d:%d", x.Key, x.Width, x.Height))
+	}
+	return out
+}
+
+// newImageRemove bỏ một ảnh khỏi ô ảnh của form thêm (chưa gắn hàng nào nên không ghi gì).
+func (s *Server) newImageRemove(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "form sai", http.StatusBadRequest)
+		return
+	}
+	key := r.URL.Query().Get("key")
+	var left []catalog.ImageRef
+	for _, x := range postedImages(r.PostForm["image"]) {
+		if x.Key != key {
+			left = append(left, x)
+		}
+	}
+	s.renderBlock(w, r, http.StatusOK, "product_form", "images", "", imageSection{New: true, Images: left})
 }
 
 func (s *Server) imageDelete(w http.ResponseWriter, r *http.Request) {
@@ -537,11 +657,11 @@ func (s *Server) imageDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	key := r.PathValue("key")
-	s.imagesChanged(w, r, p.ID, func(tx pgx.Tx) error { return catalog.RemoveImage(r.Context(), tx, op(r), p.ID, key) })
+	s.imagesChanged(w, r, p.ID, "", func(tx pgx.Tx) error { return catalog.RemoveImage(r.Context(), tx, op(r), p.ID, key) })
 }
 
 // imagesChanged ghi thay đổi ảnh rồi trả ô ảnh mới; báo danh sách nạp lại (ảnh nhỏ) mà không đóng popup.
-func (s *Server) imagesChanged(w http.ResponseWriter, r *http.Request, id int64, fn func(pgx.Tx) error) {
+func (s *Server) imagesChanged(w http.ResponseWriter, r *http.Request, id int64, msg string, fn func(pgx.Tx) error) {
 	if err := db.WithTx(r.Context(), s.DB, fn); err != nil {
 		if errors.Is(err, catalog.ErrDeleted) || errors.Is(err, catalog.ErrNotFound) {
 			http.NotFound(w, r)
@@ -560,7 +680,7 @@ func (s *Server) imagesChanged(w http.ResponseWriter, r *http.Request, id int64,
 		return
 	}
 	w.Header().Set("HX-Trigger", "images-changed")
-	s.renderBlock(w, r, http.StatusOK, "product_form", "images", "", imageSection{ProductID: id, Images: p.Images})
+	s.renderBlock(w, r, http.StatusOK, "product_form", "images", "", imageSection{ProductID: id, Images: p.Images, Error: msg})
 }
 
 // uniqueViolation đổi lỗi trùng của chỉ mục duy nhất (hai người cùng lưu một mã, một tên đúng lúc: kiểm
