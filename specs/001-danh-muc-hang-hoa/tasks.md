@@ -621,7 +621,7 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
 
 ### Test câu chuyện 5 (viết trước, thấy đỏ)
 
-- [ ] T065 [P] [US5] Viết test nghiệm thu internal/catalog/acceptance_us5_test.go:
+- [x] T065 [P] [US5] Viết test nghiệm thu internal/catalog/acceptance_us5_test.go:
   `TestUS5_AC1_NgungVaKinhDoanhLai` (`SATD10-VAS`), `TestUS5_AC2_DoiMaGiuMaCu` (→ `SAT-VAN-VAS-D10`;
   tìm `satD10-vas` ra hàng, ghi "mã cũ"; không tạo được hàng mới với mã đó),
   `TestUS5_AC3_DoiTenTenCuTrongNhatKy` (phần chứng từ giữ tên lúc lập kiểm ở đặc tả #4),
@@ -634,12 +634,12 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
 
 ### Làm câu chuyện 5
 
-- [ ] T067 [US5] Làm internal/catalog/status.go: ngừng, kinh doanh lại (data-model.md
+- [x] T067 [US5] Làm internal/catalog/status.go: ngừng, kinh doanh lại (data-model.md
   products.status); ngừng nguyên liệu thì trả danh sách hàng chế biến còn kinh doanh để cảnh báo
-- [ ] T068 [US5] Làm internal/catalog/code.go: đổi mã trong một giao dịch, dòng `current` cũ thành
+- [x] T068 [US5] Làm internal/catalog/code.go: đổi mã trong một giao dịch, dòng `current` cũ thành
   `former`, thêm `current` mới, cập nhật data-model.md products.code (data-model.md
   product_codes.kind); nhật ký `change_code`
-- [ ] T069 [US5] Làm internal/catalog/delete.go: danh sách `UsageChecker` (0.1.0 có một: "là nguyên
+- [x] T069 [US5] Làm internal/catalog/delete.go: danh sách `UsageChecker` (0.1.0 có một: "là nguyên
   liệu của hàng chế biến"; data-model.md mục "Kiểm có chứng từ"); xóa đặt data-model.md
   products.deleted_at và giải phóng mọi mã, mã vạch (data-model.md product_codes.released_at,
   barcodes.released_at); khôi phục kiểm lại mọi mã, có `new_code` thì đổi mã trước; nhật ký `delete`,
