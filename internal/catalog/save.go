@@ -167,7 +167,7 @@ func saveImages(ctx context.Context, c db.Conn, op Op, id int64, imgs []ImageRef
 	return nil
 }
 
-// Snapshot là bản chụp đầy đủ một hàng cho nhật ký (create, delete, restore): số viết dạng thập
+// Snapshot là bản chụp đầy đủ một hàng cho nhật ký (create, delete; restore chưa dùng ở 0.1.0): số viết dạng thập
 // phân, để đọc được và dựng lại được hàng.
 func Snapshot(in ProductInput) map[string]any {
 	us := make([]map[string]any, 0, len(in.Units))

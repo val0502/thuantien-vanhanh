@@ -8,8 +8,8 @@ import (
 	"thuantien/internal/db"
 )
 
-// ErrDeleted: hàng đã xóa không sửa được (khôi phục trước, câu chuyện 5).
-var ErrDeleted = errors.New("hàng đã xóa: khôi phục trước khi sửa")
+// ErrDeleted: hàng đã xóa không sửa được (0.1.0 không khôi phục, câu chuyện 5).
+var ErrDeleted = errors.New("hàng đã xóa, không sửa được")
 
 // MaxImages là số ảnh tối đa của một hàng khi thêm qua form hoặc tải lên (FR-040). Hàng nhập từ file có
 // nhiều hơn vẫn giữ, chỉ không tải thêm.

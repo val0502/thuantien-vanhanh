@@ -20,7 +20,7 @@ const (
 	PermView Perm = "view"
 	// PermEditCatalog: "Sửa danh mục hàng hóa" (FR-027).
 	PermEditCatalog Perm = "edit_catalog"
-	// PermAdmin: "Sửa thiết lập": xem và khôi phục hàng đã xóa (FR-016).
+	// PermAdmin: "Sửa thiết lập": xem hàng đã xóa (FR-016; 0.1.0 không khôi phục).
 	PermAdmin Perm = "admin"
 )
 

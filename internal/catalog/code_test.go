@@ -21,7 +21,7 @@ func TestDoiMaBien(t *testing.T) {
 	}
 	op := catalog.Op{ActorID: u.ID}
 	newInput := func(code string) catalog.ProductInput {
-		return catalog.ProductInput{Code: code, Name: "Hàng thử khôi phục", CategoryPath: "SẮT THÉP>>SẮT HỘP", BaseUnit: "cây", Active: true}
+		return catalog.ProductInput{Code: code, Name: "Hàng thử đổi mã", CategoryPath: "SẮT THÉP>>SẮT HỘP", BaseUnit: "cây", Active: true}
 	}
 	create := func(t *testing.T, in catalog.ProductInput) int64 {
 		t.Helper()

@@ -164,6 +164,7 @@ type historyRow struct {
 	ImportBatch     int64
 }
 
+// actionLabels: "restore" giữ sẵn cho bản sau (0.1.0 không khôi phục).
 var actionLabels = map[string]string{
 	"create": "Thêm", "update": "Sửa", "discontinue": "Ngừng kinh doanh", "reactivate": "Cho bán lại",
 	"delete": "Xóa", "restore": "Khôi phục", "change_code": "Đổi mã", "import": "Nhập file",

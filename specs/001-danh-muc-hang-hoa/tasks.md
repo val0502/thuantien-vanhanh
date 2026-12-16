@@ -494,7 +494,7 @@ chủ.
   tên, nhóm, thương hiệu ở nhóm cùng loại đổi cho mọi hàng, nhật ký từng hàng
 - [x] T058 [P] [US4] Viết test internal/web/permission_test.go `TestUS4_AC8_KhongQuyenBiTuChoi`: phiên
   nhân viên gửi thẳng mọi địa chỉ ghi trong contracts/man-hinh.md (thêm, sửa, ngừng, kinh doanh lại,
-  đổi mã, xóa, khôi phục, nhập, xác nhận nhập, sửa nhóm cùng loại, sửa danh sách) → `403`, dữ liệu
+  đổi mã, xóa, ~~khôi phục~~, nhập, xác nhận nhập, sửa nhóm cùng loại, sửa danh sách) → `403`, dữ liệu
   không đổi, nhật ký không có dòng mới. Địa chỉ của câu chuyện 5 chưa có thì test đỏ tới T069
   (14/12/2026: phần câu chuyện 4 và nhập file đã xanh; địa chỉ câu chuyện 5 thêm vào test khi làm T069,
   đánh dấu xong T058 lúc đó)
@@ -615,9 +615,9 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
 
 ## Phase 7: Câu chuyện 5 - Ngừng kinh doanh, xóa, đổi mã, đổi tên (P2)
 
-**Mục tiêu**: ngừng, kinh doanh lại, đổi mã giữ mã cũ, xóa mềm giải phóng mã, khôi phục, lịch sử.
+**Mục tiêu**: ngừng, kinh doanh lại, đổi mã giữ mã cũ, xóa mềm giải phóng mã, ~~khôi phục~~, lịch sử (khôi phục bỏ 16/12/2026, xem T124).
 
-**Kiểm độc lập**: ngừng, xóa, khôi phục, đổi mã, đổi tên vài hàng; kiểm tìm, xem, nhật ký.
+**Kiểm độc lập**: ngừng, xóa, ~~khôi phục~~, đổi mã, đổi tên vài hàng; kiểm tìm, xem, nhật ký.
 
 ### Test câu chuyện 5 (viết trước, thấy đỏ)
 
@@ -627,10 +627,10 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
   `TestUS5_AC3_DoiTenTenCuTrongNhatKy` (phần chứng từ giữ tên lúc lập kiểm ở đặc tả #4),
   `TestUS5_AC4_XoaChiQuanTriThay`, `TestUS5_AC5_CoChungTuKhongXoaDuoc` (đăng ký một `UsageChecker` giả
   trong test, vì chưa có chứng từ thật), `TestUS5_AC6_NguyenLieuKhongXoaDuocVaCanhBaoKhiNgung`
-  (`TON-HS-PHANG-4D`), `TestUS5_AC7_XoaGiaiPhongMaKhoiPhucBatDoiMa` (cả mã cũ, mã vạch)
+  (`TON-HS-PHANG-4D`), ~~`TestUS5_AC7_XoaGiaiPhongMaKhoiPhucBatDoiMa`~~ `TestUS5_AC7_XoaGiaiPhongMa` (cả mã cũ, mã vạch) (khôi phục bỏ 16/12/2026, xem T124)
 - [x] T066 [P] [US5] Viết test internal/web/products_status_test.go: ngừng (trang cảnh báo rồi gửi
   lại kèm `confirm=1`), kinh doanh lại, đổi mã, xóa (từ chối kèm lý do), `/products/deleted` và khôi
-  phục chỉ cho "Quản trị", khôi phục đòi `new_code` khi mã đã bị dùng, `/products/{id}/history`
+  phục chỉ cho "Quản trị", khôi phục đòi `new_code` khi mã đã bị dùng (khôi phục bỏ 16/12/2026, xem T124), `/products/{id}/history`
 
 ### Làm câu chuyện 5
 
@@ -646,9 +646,10 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
   `restore` chép toàn bộ hàng; khôi phục hàng thuộc nhóm cùng loại thì lấy lại tên, nhóm, thương hiệu
   hiện tại của nhóm (nhóm có thể đã sửa khi hàng đang xóa, FR-009; review Phase 6) và kiểm trùng thuộc
   tính trong nhóm; cho xanh T065
+  Phần khôi phục của T069 đã bỏ (khôi phục bỏ 16/12/2026, xem T124).
 - [x] T070 [US5] Làm internal/web/products_status.go, internal/web/history.go và templates
   discontinue_warning.html, restore_form.html, history.html (sửa 14/12/2026: nút ngừng, cho bán lại,
-  đổi mã, xóa, khôi phục đặt ở popup Sửa; hàng đã xóa xem bằng lọc trạng thái "Đã xóa", không có
+  đổi mã, xóa, ~~khôi phục~~ đặt ở popup Sửa; hàng đã xóa xem bằng lọc trạng thái "Đã xóa", không có
   trang deleted_list.html riêng) (lịch sử hiện phần
   `text` của data-model.md audit_log.old_value, audit_log.new_value) cho xanh T066 và phần còn lại
   của T058; hiện tab "Lịch sử thay đổi" trong dòng mở chi tiết (nạp `/products/{id}/history`, tiêu
@@ -665,7 +666,8 @@ Hàng đã xóa chỉ xem lại (mục "Hàng đã xóa", lịch sử), không k
 
 - [x] T124 [US5] Bỏ `catalog.RestoreProduct`, `ErrNotDeleted`, `POST /products/{id}/restore`,
   restore_form.html, nút Khôi phục ở dòng chi tiết. Sửa test theo đặc tả mới: bỏ phần khôi phục ở
-  `TestUS5_AC4`, `TestUS5_AC7`, các ca khôi phục ở `TestKhoiPhucBien` (internal/catalog/restore_test.go),
+  `TestUS5_AC4`, `TestUS5_AC7`, các ca khôi phục ở `TestKhoiPhucBien` (internal/catalog/restore_test.go; ca đổi mã còn lại chuyển sang
+  `TestDoiMaBien` ở internal/catalog/code_test.go),
   `TestUS5_ManHinh/XoaVaKhoiPhuc`, dòng restore ở `TestUS4_AC8`; thêm test: dòng hàng đã xóa không có
   nút khôi phục, `POST /products/{id}/restore` không có (404/405), mục "Hàng đã xóa" vẫn xem được
 
@@ -681,7 +683,7 @@ Hàng đã xóa chỉ xem lại (mục "Hàng đã xóa", lịch sử), không k
 - [ ] T072 [P] Viết và cho xanh internal/catalog/sc004_test.go `TestSC004_QuyDoiQuaLaiLech0`: mọi đơn
   vị quy đổi của mọi hàng trong file mẫu, quy đi rồi quy về lệch 0
 - [ ] T073 [P] Viết và cho xanh internal/catalog/audit_coverage_test.go: mỗi hàm ghi của `catalog`
-  (thêm, sửa, sửa nhóm cùng loại, danh sách, nhập, ngừng, kinh doanh lại, đổi mã, xóa, khôi phục) đều
+  (thêm, sửa, sửa nhóm cùng loại, danh sách, nhập, ngừng, kinh doanh lại, đổi mã, xóa, ~~khôi phục~~) đều
   sinh dòng nhật ký có `id` trong giá trị cũ, mới (data-model.md audit_log.old_value; giữ đường để
   thêm "quay lại giá trị cũ" sau)
 - [ ] T074 Chạy specs/001-danh-muc-hang-hoa/quickstart.md mục 1–6 trên máy phát triển, đo SC-001 (từ

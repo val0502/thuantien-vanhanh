@@ -54,7 +54,7 @@ func Ref(id int64, text string) *Value { return &Value{ID: &id, Text: text} }
 // Text là giá trị chữ hoặc số đã viết thành chữ; value và text như nhau.
 func Text(s string) *Value { return &Value{Value: s, Text: s} }
 
-// Snapshot chép toàn bộ một bản ghi (dùng cho create, delete, restore).
+// Snapshot chép toàn bộ một bản ghi (dùng cho create, delete; restore chưa dùng ở 0.1.0).
 func Snapshot(text string, v any) *Value { return &Value{Text: text, Snapshot: v} }
 
 // Entry là một dòng nhật ký.
