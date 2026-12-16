@@ -57,12 +57,48 @@ body { font-family: var(--font); margin: 0; font-size: var(--fs-base); color: va
 a { color: var(--c-link); }
 [hidden] { display: none !important; }
 
-/* Menu ngang mảnh */
-.top { display: flex; align-items: center; gap: 1.2rem; padding: .55rem 1rem; border-bottom: 1px solid var(--c-line); flex-wrap: wrap; }
-.top a { color: var(--c-text-2); text-decoration: none; }
-.top a:hover { color: var(--c-primary); }
-.top .logo { font-weight: 700; color: var(--c-primary); }
-.top .user { margin-left: auto; color: var(--c-muted); display: flex; gap: .5rem; align-items: center; }
+/* Thanh menu trên cùng (giao-dien.md "Thanh menu"): cao 48px, nền --c-nav. */
+.nav { position: relative; z-index: 40; display: flex; align-items: stretch; height: 48px; background: var(--c-nav); color: var(--c-nav-fg); flex: none; }
+.nav a, .nav button { color: inherit; text-decoration: none; font: inherit; background: none; border: 0; border-radius: 0; cursor: pointer; }
+.nav-logo { display: flex; align-items: center; gap: .55rem; padding: 0 1.1rem 0 .9rem; font-weight: 700; font-size: var(--fs-lg); flex: none; }
+.nav-mark { width: 30px; height: 30px; border-radius: 7px; background: var(--c-tint); color: var(--c-nav); display: grid; place-items: center; font-size: var(--fs-sm); }
+.nav-items { display: flex; align-items: stretch; flex: 1; min-width: 0; }
+.nav-item { position: relative; display: flex; flex: none; }
+.nav-item[hidden] { display: none; }
+.nav-item > a, .nav-item > button { display: flex; align-items: center; gap: .3rem; padding: 0 .9rem; white-space: nowrap; color: var(--c-nav-dim); border-top: 3px solid transparent; border-bottom: 3px solid transparent; }
+.nav-item > a:hover, .nav-item > button:hover, .nav-item.open > button { background: var(--c-nav-hover); color: var(--c-nav-fg); }
+.nav-item.on > a, .nav-item.on > button { color: var(--c-nav-fg); font-weight: 600; border-bottom-color: var(--c-nav-on); }
+.nav-item > a:focus-visible, .nav-item > button:focus-visible, .nav-logo:focus-visible { outline: 2px solid var(--c-nav-on); outline-offset: -2px; }
+.nav .caret { font-size: var(--fs-xs); opacity: .8; }
+.nav-right { display: flex; align-items: stretch; margin-left: auto; flex: none; }
+.nav-icon { display: flex; align-items: center; gap: .4rem; padding: 0 .75rem !important; }
+.nav-icon .gear { font-size: var(--fs-lg); }
+.nav-sep { width: 1px; background: var(--c-nav-sep); margin: 10px 4px; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; flex: none; background: var(--c-img-bg) url("/static/no-avatar.svg") center/80% no-repeat; }
+.nav-ham { display: none !important; align-items: center; padding: 0 .9rem !important; font-size: var(--fs-xl) !important; }
+
+/* Danh sách thả xuống của thanh menu: mở khi rê chuột (máy có chuột) hoặc bấm (lớp .open, app.js). */
+.nav-menu { display: none; position: absolute; top: 100%; left: 0; min-width: 230px; background: var(--c-bg); color: var(--c-text); border: 1px solid var(--c-input); border-radius: 0 0 8px 8px; box-shadow: var(--shadow-menu); padding: .35rem 0; z-index: 50; font-weight: 400; }
+.nav-right .nav-menu { left: auto; right: 0; }
+.nav-item.open > .nav-menu { display: block; }
+@media (hover: hover) { .nav-item.has-menu:hover > .nav-menu { display: block; } }
+.nav-menu a, .nav-menu-btn { display: block; width: 100%; text-align: left; padding: .5rem 1rem !important; color: var(--c-text) !important; white-space: nowrap; }
+.nav-menu a:hover, .nav-menu-btn:hover, .nav-menu a:focus-visible { background: var(--c-tint); }
+.nav-menu a.on { font-weight: 600; color: var(--c-link) !important; }
+.nav-menu form { margin: .35rem 0 0; border-top: 1px solid var(--c-line-soft); padding-top: .35rem; }
+.nav-grp { padding: .5rem 1rem .2rem; font-size: var(--fs-sm); color: var(--c-muted); }
+.nav-menu .nav-grp ~ .nav-grp { border-top: 1px solid var(--c-line-soft); margin-top: .35rem; }
+.nav-menu .nav-more-sub { padding-left: 1.7rem !important; }
+.nav-who { padding: .5rem 1rem .6rem; border-bottom: 1px solid var(--c-line-soft); margin-bottom: .3rem; }
+.nav-who small { display: block; color: var(--c-muted); }
+
+/* Danh sách cho điện thoại (nút ☰) */
+.nav-drawer { background: var(--c-bg); border-bottom: 1px solid var(--c-line); box-shadow: var(--shadow-menu); position: relative; z-index: 39; }
+.nav-drawer a, .nav-drawer .nav-menu-btn { display: block; padding: .7rem 1.1rem .7rem 2rem; border: 0; border-bottom: 1px solid var(--c-line-soft); color: var(--c-text); text-decoration: none; background: none; font: inherit; width: 100%; text-align: left; }
+.nav-drawer a.on { color: var(--c-link); font-weight: 600; }
+.nav-drawer-grp { padding: .5rem 1.1rem; background: var(--c-bg-soft); color: var(--c-muted); font-size: var(--fs-sm); font-weight: 600; }
+.nav-drawer form { margin: 0; }
+
 main { padding: 0 0 2rem; }
 main > h1, main > p, main > form:not(.bar), main > table, main > div:not(#rows), main > section { margin-left: 1rem; margin-right: 1rem; }
 h1 { font-size: var(--fs-xl); margin: 1rem 1rem .8rem; }
@@ -163,6 +199,8 @@ dialog#popup::backdrop { background: var(--c-backdrop); }
   .list-pane { overflow: visible; }
   .filters-toggle { display: inline-block; }
   .hide-phone { display: none !important; }
+  .nav-items, .nav-right [data-nav-settings], .nav-sep, .nav-uname, .nav-right .caret { display: none !important; }
+  .nav-ham { display: flex !important; }
   input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: var(--fs-phone-input); }
   dialog#popup { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
   .dlg, #popup-body { max-height: 100vh; height: 100vh; }

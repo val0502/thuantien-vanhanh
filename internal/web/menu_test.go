@@ -68,3 +68,72 @@ func TestKhungBanA(t *testing.T) {
 		t.Errorf("app.js: %d", code)
 	}
 }
+
+// header trả phần thanh menu và danh sách cho điện thoại (trước <main>).
+func header(t *testing.T, body string) string {
+	t.Helper()
+	i := strings.Index(body, "<main")
+	if i < 0 {
+		t.Fatalf("trang không có <main>: %s", body)
+	}
+	return body[:i]
+}
+
+// Giao diện chung tiêu chí 1: chủ thấy thanh menu: ô logo về trang chính; "Hàng hóa ▾" có 3 trang, trang
+// đang mở được đánh dấu; ⚙ có Nhật ký đăng nhập; tài khoản có ảnh giữ chỗ, tên, chức vụ, Đăng xuất.
+func TestThanhMenu_Chu(t *testing.T) {
+	_, owner, _ := newTestServer(t)
+	_, body := get(owner, "/products", nil)
+	h := header(t, body)
+	for _, want := range []string{
+		`class="nav"`, `class="nav-logo" href="/"`, `Thuận Tiến`,
+		`aria-haspopup="true"`, `>Hàng hóa <span class="caret">▾</span>`,
+		`<a href="/products" class="on" aria-current="page">Danh mục hàng hóa</a>`,
+		`<a href="/lists/categories">Nhóm, thương hiệu, đơn vị</a>`,
+		`<a href="/products/deleted">Hàng đã xóa</a>`,
+		`data-nav-settings`, `<a href="/admin/login-log">Nhật ký đăng nhập</a>`,
+		`data-nav-account`, `class="avatar"`, `<b>chu</b>`, `Chủ cửa hàng`,
+		`action="/logout"`, `Đăng xuất`,
+		`data-nav-drawer-toggle`, `id="nav-drawer"`,
+	} {
+		if !strings.Contains(h, want) {
+			t.Errorf("thanh menu thiếu %s", want)
+		}
+	}
+	if !regexp.MustCompile(`class="nav-item has-menu on"[^>]*>\s*<button[^>]*>Hàng hóa`).MatchString(h) {
+		t.Errorf("nhóm Hàng hóa phải được đánh dấu đang mở:\n%s", h)
+	}
+}
+
+// Tiêu chí 2: nhân viên không thấy Hàng đã xóa, không có nút ⚙; chức vụ Nhân viên.
+func TestThanhMenu_NhanVien(t *testing.T) {
+	_, _, staff := newTestServer(t)
+	_, body := get(staff, "/products", nil)
+	h := header(t, body)
+	for _, no := range []string{"/products/deleted", "data-nav-settings", "/admin/login-log"} {
+		if strings.Contains(h, no) {
+			t.Errorf("nhân viên thấy %s", no)
+		}
+	}
+	for _, want := range []string{`<a href="/lists/categories">`, `Nhân viên`, `action="/logout"`} {
+		if !strings.Contains(h, want) {
+			t.Errorf("thiếu %s", want)
+		}
+	}
+}
+
+// Tiêu chí 4: danh sách cho điện thoại (nút ☰) có đủ trang như trên máy tính.
+func TestThanhMenu_DienThoai(t *testing.T) {
+	_, owner, _ := newTestServer(t)
+	_, body := get(owner, "/lists/brands", nil)
+	h := header(t, body)
+	d := h[strings.Index(h, `id="nav-drawer"`):]
+	for _, want := range []string{"/products", "/lists/categories", "/products/deleted", "/admin/login-log", `action="/logout"`} {
+		if !strings.Contains(d, want) {
+			t.Errorf("danh sách điện thoại thiếu %s", want)
+		}
+	}
+	if !strings.Contains(d, `<a href="/lists/categories" class="on" aria-current="page">`) {
+		t.Errorf("trang đang mở (/lists/brands) phải đánh dấu ở Nhóm, thương hiệu, đơn vị")
+	}
+}
