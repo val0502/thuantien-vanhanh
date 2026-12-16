@@ -690,8 +690,20 @@ Hàng đã xóa chỉ xem lại (mục "Hàng đã xóa", lịch sử), không k
   bản ghi khác có `id`, trường thường có `value`, thêm, xóa hàng có `snapshot`.
 - [x] T074 Chạy specs/001-danh-muc-hang-hoa/quickstart.md mục 1–6 trên máy phát triển, đo SC-001 (từ
   chạy công cụ tới nhập xong dưới 10 phút), ghi kết quả đo vào cuối quickstart.md
-- [ ] T075 `gofmt`, `go vet ./...`, `go test ./...` xanh; review toàn nhánh theo
+- [x] T075 `gofmt`, `go vet ./...`, `go test ./...` xanh; review toàn nhánh theo
   superpowers:requesting-code-review (đúng đặc tả trước, chất lượng code sau)
+  Làm 16/12/2026: review không có lỗi nghiêm trọng. Đã sửa (commit 4a58e79): sửa hàng khóa hàng trước khi
+  đọc; nhập file khóa bảng hàng, đọc ảnh cũ trong cùng giao dịch; ảnh cũ không lấy từ hàng đã xóa.
+  Để sau (anh Dũng quyết 16/12/2026, lỗi có thật, chưa cần làm ngay; ghi vào CHANGELOG khi release):
+  - Xác nhận nhập trúng mã, mã vạch người khác vừa dùng: chỉ báo "lỗi hệ thống, chưa ghi gì" (không ghi
+    gì, an toàn). Nên báo mã nào trùng và hiện lại xem trước.
+  - Ai có quyền sửa danh mục cũng xác nhận, hủy được lần nhập của người khác (chưa kiểm `created_by`).
+    Nay chỉ chủ cửa hàng sửa được; làm trước khi thêm vai trò có quyền sửa (đặc tả quyền).
+  Điểm nhỏ của review, chưa xếp lịch: CSP chưa có `script-src 'self'`, chưa có HSTS, chưa có
+  `Cache-Control: no-store` cho trang đã đăng nhập; `login_events` không giới hạn dòng; lọc SSRF chưa
+  chặn 100.64/10, 0/8; `clientIP` lấy địa chỉ cuối trong `X-Forwarded-For` (kiểm lại trên Cloud Run); máy chủ
+  chưa có `ReadTimeout`; chú thích cũ ở products_edit.go (materialOptions "một bước") và layout.html
+  ("T070 thêm"); docs/du-lieu-mau/rustdesk-1.5.5-x86_64.msi (26 MB) không phải dữ liệu mẫu.
 - [ ] T076 Anh Dũng mở ngẫu nhiên 20 hàng trên hệ thống mới và trên KiotViet (SC-005); ghi kết quả vào
   specs/001-danh-muc-hang-hoa/quickstart.md
 
