@@ -189,6 +189,14 @@ Sổ đăng ký mọi mã dùng để tra một hàng.
 - Xóa hàng: đặt `released_at` cho mọi mã của hàng (cả mã cũ, mã vạch; anh Dũng chốt 13/12/2026).
   Khôi phục: bỏ `released_at`; nếu mã nào đã có
   hàng khác dùng thì từ chối, bắt đổi mã trước (tiêu chí 5.7).
+  Chi tiết (đề xuất 16/12/2026, chờ anh Dũng duyệt): chỉ lấy lại các dòng giải phóng đúng lúc xóa
+  (`released_at = products.deleted_at`), không lấy lại mã vạch đã bỏ từ trước. Mã hiện tại đã có
+  hàng khác dùng thì bắt nhập mã mới; mã cũ, mã đơn vị, mã vạch đã có hàng khác dùng thì không lấy
+  lại được (không "đổi" được mã cũ), khôi phục vẫn chạy và báo danh sách mã không lấy lại.
+- Công thức của hàng đã xóa giữ nguyên trong `product_recipes` (khôi phục lấy lại). Không thành vòng
+  được qua hàng đã xóa: hàng đã xóa không chọn làm nguyên liệu được và nguyên liệu không xóa được,
+  nên hàng đã xóa không có cạnh đi vào. Kiểm "là nguyên liệu" chỉ tính hàng chế biến chưa xóa; khôi
+  phục hàng chế biến mà có nguyên liệu đã xóa thì từ chối, bắt khôi phục nguyên liệu trước.
 
 ### `barcodes` (Mã vạch, FR-001, FR-005)
 
@@ -289,7 +297,7 @@ Sổ đăng ký mọi mã dùng để tra một hàng.
 ## Kiểm "có chứng từ" (FR-017)
 
 Đặc tả này chưa có chứng từ. Gói `catalog` khai báo một danh sách hàm kiểm
-`UsageChecker(ctx, tx, productID) (inUse bool, reason string)`. 0.1.0 có một hàm: "là nguyên liệu
+`UsageChecker(ctx, tx, productID) (inUse bool, reason string, err error)`. 0.1.0 có một hàm: "là nguyên liệu
 của hàng chế biến". Mỗi đặc tả có chứng từ (#4 bán hàng, #7 nhập hàng, #11 hóa đơn cũ) thêm một
 hàm kiểm của mình; dòng chứng từ còn có khóa ngoại tới `products` để cơ sở dữ liệu cũng chặn.
 
