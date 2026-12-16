@@ -112,6 +112,10 @@ func serve(ctx context.Context, url string, args []string) {
 	s.Log = logger
 	s.Images = &images.Store{Dir: imageDir()}
 	s.Fetcher = &images.HTTPFetcher{}
+	if os.Getenv("UI_DEMO_MENU") == "1" { // chỉ máy phát triển (docs/tai-lieu-chot/giao-dien.md)
+		s.EnableDemoMenu()
+		log.Print("Chế độ thử menu: menu có trang ảo /demo/…")
+	}
 	srv := &http.Server{Addr: *addr, Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("Đang chạy ở %s", listenURL(*addr))
 	log.Fatal(srv.ListenAndServe())

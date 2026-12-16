@@ -50,12 +50,12 @@ type Server struct {
 	// (link ngoài thành cảnh báo), không có ảnh để trả.
 	Images  *images.Store
 	Fetcher images.Fetcher
-	// DemoMenu: chế độ thử menu (UI_DEMO_MENU=1, chỉ máy phát triển): menu có thêm nhóm, trang ảo.
-	DemoMenu bool
 
-	mux     *http.ServeMux
-	handler http.Handler
-	pages   map[string]*template.Template
+	mux *http.ServeMux
+	// demoMenu: chế độ thử menu (EnableDemoMenu, menu.go).
+	demoMenu bool
+	handler  http.Handler
+	pages    map[string]*template.Template
 }
 
 // New dựng máy chủ với mọi địa chỉ.
@@ -248,7 +248,7 @@ func (s *Server) renderBlock(w http.ResponseWriter, r *http.Request, status int,
 		return
 	}
 	var buf strings.Builder
-	if err := t.ExecuteTemplate(&buf, block, page{Title: title, User: currentUser(r), Nav: buildNav(siteMenu(s.DemoMenu), currentUser(r), r.URL.Path), Data: data}); err != nil {
+	if err := t.ExecuteTemplate(&buf, block, page{Title: title, User: currentUser(r), Nav: buildNav(siteMenu(s.demoMenu), currentUser(r), r.URL.Path), Data: data}); err != nil {
 		s.Log.Error("vẽ trang", "page", name, "block", block, "err", err)
 		http.Error(w, "lỗi vẽ trang", http.StatusInternalServerError)
 		return

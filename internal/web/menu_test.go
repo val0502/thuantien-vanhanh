@@ -137,3 +137,40 @@ func TestThanhMenu_DienThoai(t *testing.T) {
 		t.Errorf("trang đang mở (/lists/brands) phải đánh dấu ở Nhóm, thương hiệu, đơn vị")
 	}
 }
+
+// Giao diện chung tiêu chí 6: chế độ thử menu (UI_DEMO_MENU=1) thêm nhóm, trang ảo; mở được trang ảo.
+// Không bật thì không có mục ảo nào và địa chỉ trang ảo trả 404.
+func TestMenu_CheDoThu(t *testing.T) {
+	s, owner, _ := newTestServer(t)
+	_, body := get(owner, "/products", nil)
+	if strings.Contains(header(t, body), "/demo/") {
+		t.Fatal("chưa bật mà menu có trang ảo")
+	}
+	if code, _ := get(owner, "/demo/ban-hang", nil); code != http.StatusNotFound {
+		t.Fatalf("chưa bật: trang ảo trả %d, muốn 404", code)
+	}
+
+	s.EnableDemoMenu()
+	_, body = get(owner, "/products", nil)
+	h := header(t, body)
+	for _, want := range []string{`href="/demo/ban-hang"`, `>Kho <span class="caret">▾</span>`, `href="/demo/nhap-hang"`, `href="/demo/doi-mat-khau"`} {
+		if !strings.Contains(h, want) {
+			t.Errorf("bật thử menu: thiếu %s", want)
+		}
+	}
+	code, page := get(owner, "/demo/nhap-hang", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Trang ảo để thử menu") || !strings.Contains(page, "Nhập hàng") {
+		t.Fatalf("trang ảo: %d", code)
+	}
+	if !strings.Contains(header(t, page), `<a href="/demo/nhap-hang" class="on" aria-current="page">`) {
+		t.Error("trang ảo đang mở phải được đánh dấu trong menu")
+	}
+	for _, l := range regexp.MustCompile(`href="(/demo/[^"]*)"`).FindAllStringSubmatch(h, -1) {
+		if code, _ := get(owner, l[1], nil); code != http.StatusOK {
+			t.Errorf("link menu ảo %s trả %d", l[1], code)
+		}
+	}
+	if code, _ := get(owner, "/demo/khong-co", nil); code != http.StatusNotFound {
+		t.Errorf("trang ảo không khai báo: %d, muốn 404", code)
+	}
+}

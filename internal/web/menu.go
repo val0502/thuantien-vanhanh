@@ -1,6 +1,7 @@
 package web
 
 import (
+	"net/http"
 	"strings"
 
 	"thuantien/internal/auth"
@@ -127,5 +128,68 @@ func anyOn(ps []navPage) bool {
 	return false
 }
 
-// withDemo: chế độ thử menu, viết ở T081.
-func withDemo(m menuDef) menuDef { return m }
+// Chế độ thử menu (giao-dien.md mục 8, chỉ máy phát triển): nhóm, trang ảo của các phần sau để thử dồn
+// mục, danh sách thả xuống khi trang thật chưa có. Mọi trang ảo ở /demo/{slug}, ai đăng nhập cũng xem.
+
+func demoPage(label, slug string) menuPage {
+	return menuPage{Label: label, Path: "/demo/" + slug, Perm: auth.PermView}
+}
+
+// withDemo chèn nhóm, trang ảo vào menu thật m (giữ thứ tự gần với lộ trình giai đoạn 1).
+func withDemo(m menuDef) menuDef {
+	var groups []menuGroup
+	groups = append(groups,
+		menuGroup{Label: "Bán hàng", Pages: []menuPage{demoPage("Bán hàng", "ban-hang")}},
+		menuGroup{Label: "Đơn hàng", Pages: []menuPage{demoPage("Đơn bán", "don-ban"), demoPage("Đơn đặt, giao nhiều đợt", "don-dat"), demoPage("Đơn sơn pha", "don-son-pha")}},
+	)
+	for _, g := range m.Groups {
+		if g.Label == "Hàng hóa" {
+			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Bảng giá", "bang-gia"))
+		}
+		groups = append(groups, g)
+	}
+	groups = append(groups,
+		menuGroup{Label: "Kho", Pages: []menuPage{demoPage("Nhập hàng", "nhap-hang"), demoPage("Kiểm kho", "kiem-kho"), demoPage("Nhà cung cấp", "nha-cung-cap")}},
+		menuGroup{Label: "Khách hàng", Pages: []menuPage{demoPage("Khách hàng, công trình", "khach-hang")}},
+		menuGroup{Label: "Sổ quỹ, công nợ", Pages: []menuPage{demoPage("Sổ quỹ", "so-quy"), demoPage("Công nợ khách", "cong-no-khach"), demoPage("Công nợ nhà cung cấp", "cong-no-ncc")}},
+		menuGroup{Label: "Giao hàng", Pages: []menuPage{demoPage("Giao hàng", "giao-hang")}},
+		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
+		menuGroup{Label: "Nhân sự", Pages: []menuPage{demoPage("Chấm công", "cham-cong"), demoPage("Bảng lương", "bang-luong")}},
+	)
+	m.Groups = groups
+	m.Settings = append([]menuPage{demoPage("Thông tin cửa hàng", "thong-tin-cua-hang"), demoPage("Tài khoản nhân viên, phân quyền", "phan-quyen"), demoPage("Mẫu in, làm tròn giá", "mau-in")}, m.Settings...)
+	m.Account = append(m.Account, demoPage("Thông tin của tôi, ảnh đại diện", "thong-tin-cua-toi"), demoPage("Đổi mật khẩu", "doi-mat-khau"))
+	return m
+}
+
+// demoLabel trả tên trang ảo theo địa chỉ, false nếu không có trang ảo đó.
+func demoLabel(path string) (string, bool) {
+	m := siteMenu(true)
+	all := append(append([]menuPage(nil), m.Settings...), m.Account...)
+	for _, g := range m.Groups {
+		all = append(all, g.Pages...)
+	}
+	for _, p := range all {
+		if p.Path == path {
+			return p.Label, true
+		}
+	}
+	return "", false
+}
+
+// EnableDemoMenu bật chế độ thử menu (UI_DEMO_MENU=1): menu có trang ảo, đăng ký GET /demo/{slug}. Gọi
+// trước khi chạy máy chủ, một lần.
+func (s *Server) EnableDemoMenu() {
+	if s.demoMenu {
+		return
+	}
+	s.demoMenu = true
+	s.route("GET /demo/{slug}", auth.PermView, func(w http.ResponseWriter, r *http.Request) {
+		label, ok := demoLabel(r.URL.Path)
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		s.render(w, r, http.StatusOK, "demo", label, label)
+	})
+}
