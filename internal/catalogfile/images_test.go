@@ -347,3 +347,36 @@ func TestUS2_AC14_KhongMatAnhCu(t *testing.T) {
 		t.Fatalf("mất ảnh cũ: A %v C %v", a, c)
 	}
 }
+
+// Ô ảnh trống giữ ảnh cũ của hàng đang có, không lấy ảnh của hàng đã xóa cùng mã (FR-016: mã đã nhả,
+// nhập lại là hàng mới).
+func TestNhapLaiMaDaXoaKhongLayAnhCu(t *testing.T) {
+	e := newEnv(t)
+	imp := &catalogfile.Importer{Store: &images.Store{Dir: t.TempDir()}, Fetcher: &fakeFetcher{}}
+	id, _, err := imp.Upload(e.ctx, e.tx, e.op, "Anh.xlsx", bytesOf(t, imageFile()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := imp.Confirm(e.ctx, e.tx, e.op, id, catalog.ImportOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	a, err := catalog.GetProductByCode(e.ctx, e.tx, "A")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := catalog.DeleteProduct(e.ctx, e.tx, e.op, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	f := imageFile()
+	f.Products[0].ImageURLs = nil
+	id, _, err = imp.Upload(e.ctx, e.tx, e.op, "Lan2.xlsx", bytesOf(t, f))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := imp.Confirm(e.ctx, e.tx, e.op, id, catalog.ImportOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := keysOf(t, e, "A"); len(got) != 0 {
+		t.Fatalf("hàng A mới lấy ảnh của hàng A đã xóa: %v", got)
+	}
+}

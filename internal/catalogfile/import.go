@@ -7,6 +7,8 @@ import (
 	"math/big"
 	"sort"
 
+	"github.com/jackc/pgx/v5"
+
 	"thuantien/internal/catalog"
 	"thuantien/internal/db"
 	"thuantien/internal/units"
@@ -172,12 +174,22 @@ func (imp *Importer) Confirm(ctx context.Context, c db.Conn, op catalog.Op, id i
 	}
 	res := Validate(f)
 	inputs, rows := toInputs(f, res.Bad)
-	existing, err := existingImages(ctx, c, inputs)
-	if err != nil {
-		return nil, err
-	}
-	applyImages(f, inputs, imgs, rows, existing)
-	return catalog.ApplyImport(ctx, c, op, id, inputs, countBad(f, res.Bad), opts)
+	var out *catalog.ImportResult
+	// Ảnh cũ đọc trong cùng giao dịch ghi, sau khi khóa bảng hàng: ai đổi ảnh cùng lúc thì lần nhập
+	// thấy ảnh mới, không ghi đè bằng danh sách cũ.
+	err = db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		if err := catalog.LockForImport(ctx, tx); err != nil {
+			return err
+		}
+		existing, err := existingImages(ctx, tx, inputs)
+		if err != nil {
+			return err
+		}
+		applyImages(f, inputs, imgs, rows, existing)
+		out, err = catalog.ApplyImport(ctx, tx, op, id, inputs, countBad(f, res.Bad), opts)
+		return err
+	})
+	return out, err
 }
 
 // Cancel hủy một lần nhập đang chờ.

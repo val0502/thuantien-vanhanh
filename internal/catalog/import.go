@@ -355,6 +355,9 @@ func ApplyImport(ctx context.Context, c db.Conn, op Op, batchID int64, inputs []
 		if status != "pending" {
 			return fmt.Errorf("%w (%s)", ErrBatchClosed, map[string]string{"confirmed": "đã xác nhận", "cancelled": "đã hủy"}[status])
 		}
+		if err := LockForImport(ctx, tx); err != nil {
+			return err
+		}
 		plan, err := PlanImport(ctx, tx, inputs)
 		if err != nil {
 			return err
@@ -399,6 +402,15 @@ func ApplyImport(ctx context.Context, c db.Conn, op Op, batchID int64, inputs []
 		return nil, err
 	}
 	return res, nil
+}
+
+// LockForImport giữ bảng hàng tới hết giao dịch nhập: đọc vẫn được, mọi thao tác ghi khác (sửa, ngừng,
+// xóa) chờ lần nhập xong, để lần nhập lập lại và ghi theo đúng danh mục đang có, không ghi vào hàng vừa
+// bị xóa. Khóa cả bảng một lần (không khóa từng hàng) nên không kẹt chéo với sửa hàng. Gọi trước khi đọc
+// dữ liệu hàng dùng để lập lần nhập; gọi lại trong cùng giao dịch không sao.
+func LockForImport(ctx context.Context, tx pgx.Tx) error {
+	_, err := tx.Exec(ctx, `LOCK TABLE products IN EXCLUSIVE MODE`)
+	return err
 }
 
 // CreateBatch lưu file vừa tải lên thành một lần nhập chờ xác nhận. imageMap (JSON) là kết quả chép

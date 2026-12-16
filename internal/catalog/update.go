@@ -21,9 +21,10 @@ var ErrTooManyImages = fmt.Errorf("mỗi hàng tối đa %d ảnh", MaxImages)
 // UpdateProduct sửa một hàng từ màn hình (câu chuyện 4): trường, đơn vị quy đổi, thuộc tính, công
 // thức, cờ hàng đặt. Mã (đổi mã), trạng thái (ngừng, kinh doanh lại) và ảnh (tải lên, bỏ ảnh) có
 // đường riêng nên giữ nguyên ở đây. Có ô sai thì trả FieldErrors, không ghi gì. Nhật ký ghi từng
-// trường đổi. Phải chạy trong giao dịch.
+// trường đổi. Phải chạy trong giao dịch. Khóa hàng trước khi đọc: ai ngừng, xóa hàng cùng lúc thì bản
+// sửa thấy trạng thái mới, không ghi đè.
 func UpdateProduct(ctx context.Context, c db.Conn, op Op, id int64, in ProductInput) error {
-	p, err := GetProduct(ctx, c, id)
+	p, err := lockProduct(ctx, c, id)
 	if err != nil {
 		return err
 	}

@@ -201,7 +201,7 @@ func existingImages(ctx context.Context, c db.Conn, inputs []catalog.ProductInpu
 	}
 	rows, err := c.Query(ctx, `SELECT p.code, i.key, COALESCE(pi.source_url, ''), i.width, i.height
 		FROM products p JOIN product_images pi ON pi.product_id = p.id JOIN images i ON i.key = pi.image_key
-		WHERE p.code = ANY($1) ORDER BY p.code, pi.position`, codes)
+		WHERE p.code = ANY($1) AND p.deleted_at IS NULL ORDER BY p.code, pi.position`, codes)
 	if err != nil {
 		return nil, err
 	}

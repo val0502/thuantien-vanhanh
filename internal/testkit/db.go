@@ -4,6 +4,8 @@ package testkit
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
@@ -65,6 +67,11 @@ func packageSchema(ctx context.Context, url string) (string, error) {
 		}
 		return '_'
 	}, strings.ToLower(filepath.Base(wd)))
+	return schemaURL(ctx, url, name)
+}
+
+// schemaURL tạo (nếu chưa có) schema name và trả url đặt search_path vào đó.
+func schemaURL(ctx context.Context, url, name string) (string, error) {
 	conn, err := pgx.Connect(ctx, url)
 	if err != nil {
 		return "", err
@@ -78,6 +85,45 @@ func packageSchema(ctx context.Context, url string) (string, error) {
 		sep = "&"
 	}
 	return url + sep + "search_path=" + name, nil
+}
+
+// IsolatedPool trả pool nối một schema mới, riêng cho test này, đã chạy migration; test xong thì xóa
+// cả schema. Dùng cho test phải commit thật (hai giao dịch cùng lúc), để dữ liệu đã commit, nhất là
+// nhật ký (chỉ thêm, không xóa được), không lọt sang các test khác của gói.
+func IsolatedPool(t testing.TB) *pgxpool.Pool {
+	t.Helper()
+	Pool(t) // nạp .env, báo lỗi nếu thiếu TEST_DATABASE_URL
+	ctx := context.Background()
+	base := os.Getenv("TEST_DATABASE_URL")
+	b := make([]byte, 6)
+	if _, err := rand.Read(b); err != nil {
+		t.Fatal(err)
+	}
+	name := "t_rieng_" + hex.EncodeToString(b)
+	url, err := schemaURL(ctx, base, name)
+	if err != nil {
+		t.Fatalf("schema riêng: %v", err)
+	}
+	t.Cleanup(func() {
+		conn, err := pgx.Connect(ctx, base)
+		if err != nil {
+			t.Errorf("xóa schema %s: %v", name, err)
+			return
+		}
+		defer conn.Close(ctx)
+		if _, err := conn.Exec(ctx, `DROP SCHEMA `+name+` CASCADE`); err != nil {
+			t.Errorf("xóa schema %s: %v", name, err)
+		}
+	})
+	if err := db.Migrate(ctx, url); err != nil {
+		t.Fatalf("migration schema riêng: %v", err)
+	}
+	p, err := db.Open(ctx, url)
+	if err != nil {
+		t.Fatalf("nối schema riêng: %v", err)
+	}
+	t.Cleanup(p.Close)
+	return p
 }
 
 type testErr string
