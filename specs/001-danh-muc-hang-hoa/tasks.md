@@ -712,21 +712,21 @@ Hàng đã xóa chỉ xem lại (mục "Hàng đã xóa", lịch sử), không k
 Mục đích: spec.md "Giao diện chung" (tiêu chí 1–7), docs/tai-lieu-chot/giao-dien.md. Thanh lọc trái,
 bảng hàng là phase sau, khi anh Dũng duyệt bản vẽ.
 
-- [ ] T077 Biến chung ở đầu internal/web/static/style.css: `--font`, `--fs-xs` … `--fs-xl`, `--c-*` theo
+- [x] T077 Biến chung ở đầu internal/web/static/style.css: `--font`, `--fs-xs` … `--fs-xl`, `--c-*` theo
   giao-dien.md; thay mọi cỡ chữ, mã màu gõ thẳng bằng biến; nút chính, link, tab, dòng đang mở sang
   màu xanh rêu ngọc. Test internal/web/style_test.go `TestStyle_ChiDungBien`: ngoài khối `:root` không
   còn `font-size` số, mã màu `#…` (tiêu chí 7)
-- [ ] T078 Cây menu khai báo một chỗ: internal/web/menu.go (nhóm, trang, quyền; ⚙ Thiết lập; tài
+- [x] T078 Cây menu khai báo một chỗ: internal/web/menu.go (nhóm, trang, quyền; ⚙ Thiết lập; tài
   khoản). Lọc theo quyền, bỏ nhóm rỗng, nhóm còn một trang thành link thẳng, đánh dấu trang đang mở.
   Test internal/web/menu_test.go `TestMenu_Chu`, `TestMenu_NhanVien`, `TestMenu_NhomMotTrang`,
   `TestMenu_TrangDangMo` (tiêu chí 1, 2); giữ `TestMenu_KhongCoLinkChet`, `TestKhungBanA`
-- [ ] T079 layout.html dựng thanh menu từ cây menu: ô logo, nhóm (link thẳng hoặc ▾ + danh sách), ⚙,
+- [x] T079 layout.html dựng thanh menu từ cây menu: ô logo, nhóm (link thẳng hoặc ▾ + danh sách), ⚙,
   ảnh đại diện giữ chỗ + tên ▾ (tên, chức vụ, Đăng xuất), nút ☰ và danh sách cho điện thoại; CSS thanh
   menu theo giao-dien.md. Test HTML trong menu_test.go (tiêu chí 1, 2, 4)
-- [ ] T080 app.js: mở, đóng danh sách thả xuống (rê chuột, bấm, Esc, bấm ra ngoài, Tab + Enter), dồn mục
+- [x] T080 app.js: mở, đóng danh sách thả xuống (rê chuột, bấm, Esc, bấm ra ngoài, Tab + Enter), dồn mục
   vào "Thêm ▾" và tính lại khi đổi cỡ cửa sổ, nút ☰. Kiểm bằng ảnh chụp trình duyệt chạy ngầm ở rộng
   1280, 820, 360px với `UI_DEMO_MENU=1`; ghi kết quả vào quickstart.md (tiêu chí 3, 4, 5)
-- [ ] T081 Chế độ thử menu: `UI_DEMO_MENU=1` (internal/config) thêm nhóm, trang ảo vào cây menu và đăng
+- [x] T081 Chế độ thử menu: `UI_DEMO_MENU=1` (internal/config) thêm nhóm, trang ảo vào cây menu và đăng
   ký `GET /demo/{trang}` (trang "Trang ảo để thử menu"); không bật thì không đăng ký. Test
   `TestMenu_CheDoThu` bật, tắt (tiêu chí 6)
 - [ ] T082 `gofmt`, `go vet ./...`, `go test ./...` xanh; review theo superpowers:requesting-code-review

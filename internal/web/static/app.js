@@ -33,6 +33,100 @@
     });
   });
 
+  // ---- Thanh menu (docs/tai-lieu-chot/giao-dien.md) ----
+  // Danh sách thả xuống: rê chuột mở (CSS); bấm nút cũng mở, đóng (lớp .open); bấm ra ngoài hoặc Esc thì
+  // đóng. Mục không đủ chỗ dồn vào "Thêm ▾" cuối dãy; nút ☰ (điện thoại) hiện, ẩn danh sách đầy đủ.
+  function closeNavMenus(except) {
+    document.querySelectorAll(".nav-item.open").forEach(function (it) {
+      if (it !== except) {
+        it.classList.remove("open");
+        var b = it.querySelector(":scope > button");
+        if (b) { b.setAttribute("aria-expanded", "false"); }
+      }
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest(".nav-item.has-menu > button");
+    var ham = e.target.closest && e.target.closest("[data-nav-drawer-toggle]");
+    if (!e.target.closest || !e.target.closest(".nav-menu")) { closeNavMenus(btn ? btn.parentElement : null); }
+    if (btn) {
+      var open = btn.parentElement.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    if (ham) {
+      var d = document.getElementById("nav-drawer");
+      if (d) {
+        d.hidden = !d.hidden;
+        ham.setAttribute("aria-expanded", d.hidden ? "false" : "true");
+      }
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") { return; }
+    var open = document.querySelector(".nav-item.open");
+    if (open) {
+      closeNavMenus(null);
+      var b = open.querySelector(":scope > button");
+      if (b) { b.focus(); }
+    }
+  });
+
+  // fitNav dồn mục cuối dãy vào "Thêm ▾" cho tới khi dãy vừa chỗ; dãy không lấn qua phần bên phải.
+  function fitNav() {
+    var items = document.querySelector("[data-nav-items]");
+    if (!items) { return; }
+    var old = items.querySelector(".nav-more");
+    if (old) { old.remove(); }
+    var kids = Array.prototype.slice.call(items.children);
+    kids.forEach(function (k) { k.hidden = false; });
+    if (items.clientWidth === 0) { return; } // điện thoại: dãy mục ẩn, dùng nút ☰
+    function width() {
+      var w = 0;
+      Array.prototype.forEach.call(items.children, function (k) { if (!k.hidden) { w += k.offsetWidth; } });
+      return w;
+    }
+    if (width() <= items.clientWidth) { return; }
+    var more = document.createElement("div");
+    more.className = "nav-item has-menu nav-more";
+    more.innerHTML = '<button type="button" aria-haspopup="true" aria-expanded="false">Thêm <span class="caret">▾</span></button><div class="nav-menu"></div>';
+    items.appendChild(more);
+    var moved = [];
+    for (var i = kids.length - 1; i >= 0 && width() > items.clientWidth; i--) {
+      kids[i].hidden = true;
+      moved.unshift(kids[i]);
+    }
+    var menu = more.querySelector(".nav-menu");
+    moved.forEach(function (k) {
+      var link = k.querySelector(":scope > a");
+      if (link) {
+        var a = link.cloneNode(true);
+        if (k.classList.contains("on")) { a.classList.add("on"); }
+        menu.appendChild(a);
+        return;
+      }
+      var grp = document.createElement("div");
+      grp.className = "nav-grp";
+      grp.textContent = k.querySelector(":scope > button").textContent.replace("▾", "").trim();
+      menu.appendChild(grp);
+      k.querySelectorAll(".nav-menu a").forEach(function (sub) {
+        var a = sub.cloneNode(true);
+        a.classList.add("nav-more-sub");
+        menu.appendChild(a);
+      });
+    });
+    if (moved.some(function (k) { return k.classList.contains("on"); })) { more.classList.add("on"); }
+  }
+  var fitTimer;
+  window.addEventListener("resize", function () {
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(fitNav, 60);
+  });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", fitNav);
+  } else {
+    fitNav();
+  }
+
   // Điện thoại: nút "Bộ lọc" hiện, ẩn thanh lọc.
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-toggle-filters]");

@@ -123,3 +123,16 @@ Chưa làm ở đây: thao tác bằng trình duyệt thật (popup, nút).
 **SC-005 (T076, 16/12/2026):** anh Dũng mở xem các mặt hàng trên bản chạy ở máy phát triển, so với
 KiotViet: "không có vấn đề gì lớn". Không ghi lại danh sách hàng đã mở, cũng không ghi chỗ lệch nhỏ nào.
 
+
+## Thanh menu (T080, 16/12/2026)
+
+Chạy với `UI_DEMO_MENU=1`, đăng nhập `chu`, trang `/products`; chụp bằng Edge chạy ngầm (headless).
+
+| Cỡ | Kết quả |
+| --- | --- |
+| 1600px | Đủ 9 nhóm (Bán hàng … Nhân sự) trên thanh, không có "Thêm"; "Hàng hóa" đậm, có vạch dưới; ⚙ và ảnh + tên sát phải |
+| 820px | Bán hàng, Đơn hàng, Hàng hóa, Kho trên thanh; còn lại vào "Thêm ▾": Khách hàng, nhóm Sổ quỹ công nợ (3 trang), Giao hàng, Báo cáo, nhóm Nhân sự (2 trang); không đè ⚙ |
+| 1280px, bấm tài khoản | Danh sách: chu, Chủ cửa hàng, Thông tin của tôi, Đổi mật khẩu (ảo), Đăng xuất |
+| 360px (khung iframe) | Còn ô logo, ảnh đại diện, ☰; bấm ☰ ra danh sách theo nhóm, Danh mục hàng hóa đánh dấu. Sửa khi chụp: link đơn (Bán hàng, Khách hàng) trước đây trông như mục con của nhóm trên, nay thụt lề bằng tên nhóm |
+
+Chưa kiểm bằng máy: rê chuột mở danh sách (CSS `:hover`), Tab + Enter, Esc; anh Dũng thử tay.

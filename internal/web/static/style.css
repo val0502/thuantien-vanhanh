@@ -96,6 +96,7 @@ a { color: var(--c-link); }
 .nav-drawer { background: var(--c-bg); border-bottom: 1px solid var(--c-line); box-shadow: var(--shadow-menu); position: relative; z-index: 39; }
 .nav-drawer a, .nav-drawer .nav-menu-btn { display: block; padding: .7rem 1.1rem .7rem 2rem; border: 0; border-bottom: 1px solid var(--c-line-soft); color: var(--c-text); text-decoration: none; background: none; font: inherit; width: 100%; text-align: left; }
 .nav-drawer a.on { color: var(--c-link); font-weight: 600; }
+.nav-drawer a.nav-drawer-top { padding-left: 1.1rem; font-weight: 600; background: var(--c-bg-soft); }
 .nav-drawer-grp { padding: .5rem 1.1rem; background: var(--c-bg-soft); color: var(--c-muted); font-size: var(--fs-sm); font-weight: 600; }
 .nav-drawer form { margin: 0; }
 

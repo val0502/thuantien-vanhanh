@@ -47,7 +47,7 @@
 {{if .User}}
 {{/* Điện thoại: bấm ☰ thì hiện danh sách đầy đủ theo nhóm. */}}
 <div class="nav-drawer" id="nav-drawer" hidden>
-  {{range .Nav.Items}}{{if .Path}}<a href="{{.Path}}"{{if .On}} class="on" aria-current="page"{{end}}>{{.Label}}</a>
+  {{range .Nav.Items}}{{if .Path}}<a class="nav-drawer-top{{if .On}} on{{end}}" href="{{.Path}}"{{if .On}} aria-current="page"{{end}}>{{.Label}}</a>
   {{else}}<div class="nav-drawer-grp">{{.Label}}</div>{{range .Pages}}{{template "navlink" .}}{{end}}
   {{end}}{{end}}
   {{if .Nav.Settings}}<div class="nav-drawer-grp">Thiết lập</div>{{range .Nav.Settings}}{{template "navlink" .}}{{end}}{{end}}
