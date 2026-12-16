@@ -21,8 +21,8 @@ func auditRows(t *testing.T, s *Server) int {
 }
 
 // Tiêu chí 4.8: nhân viên (không có quyền sửa danh mục) gửi thẳng mọi địa chỉ ghi của câu chuyện 4 và
-// nhập file: 403, dữ liệu không đổi, nhật ký không có dòng mới. Địa chỉ của câu chuyện 5 (ngừng, kinh
-// doanh lại, đổi mã, xóa, khôi phục) thêm vào đây khi làm T069.
+// nhập file, câu chuyện 5 (ngừng, kinh doanh lại, đổi mã, xóa, khôi phục, mục đã xóa): 403, dữ liệu
+// không đổi, nhật ký không có dòng mới.
 func TestUS4_AC8_KhongQuyenBiTuChoi(t *testing.T) {
 	s, owner, staff := newTestServer(t)
 	s.Images = &images.Store{Dir: t.TempDir()}
@@ -56,6 +56,12 @@ func TestUS4_AC8_KhongQuyenBiTuChoi(t *testing.T) {
 		{"GET", "/catalog/import", nil},
 		{"POST", batch + "/confirm", url.Values{}},
 		{"POST", batch + "/cancel", url.Values{}},
+		{"POST", fmt.Sprintf("/products/%d/discontinue", id), url.Values{"confirm": {"1"}}},
+		{"POST", fmt.Sprintf("/products/%d/reactivate", id), url.Values{}},
+		{"POST", fmt.Sprintf("/products/%d/code", id), url.Values{"new_code": {"NV-DOI-MA"}}},
+		{"POST", fmt.Sprintf("/products/%d/delete", id), url.Values{}},
+		{"POST", fmt.Sprintf("/products/%d/restore", id), url.Values{"new_code": {"NV-KHOI-PHUC"}}},
+		{"GET", "/products/deleted", nil},
 	} {
 		for _, h := range [][]string{nil, hx} {
 			if rec := staff.do(c.method, c.path, c.form, h...); rec.Code != http.StatusForbidden {

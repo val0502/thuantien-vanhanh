@@ -492,7 +492,7 @@ chủ.
   `TestUS4_AC5_NguyenLieuLaChinhNoHoacHangCheBien`, `TestUS4_AC6_HangDat` (`GACH-3060-POR`),
   `TestUS4_AC7_NhatKySua` (tên, nhóm, quy đổi, trọng lượng: ai, lúc nào, trường, cũ, mới); sửa
   tên, nhóm, thương hiệu ở nhóm cùng loại đổi cho mọi hàng, nhật ký từng hàng
-- [ ] T058 [P] [US4] Viết test internal/web/permission_test.go `TestUS4_AC8_KhongQuyenBiTuChoi`: phiên
+- [x] T058 [P] [US4] Viết test internal/web/permission_test.go `TestUS4_AC8_KhongQuyenBiTuChoi`: phiên
   nhân viên gửi thẳng mọi địa chỉ ghi trong contracts/man-hinh.md (thêm, sửa, ngừng, kinh doanh lại,
   đổi mã, xóa, khôi phục, nhập, xác nhận nhập, sửa nhóm cùng loại, sửa danh sách) → `403`, dữ liệu
   không đổi, nhật ký không có dòng mới. Địa chỉ của câu chuyện 5 chưa có thì test đỏ tới T069
@@ -628,7 +628,7 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
   `TestUS5_AC4_XoaChiQuanTriThay`, `TestUS5_AC5_CoChungTuKhongXoaDuoc` (đăng ký một `UsageChecker` giả
   trong test, vì chưa có chứng từ thật), `TestUS5_AC6_NguyenLieuKhongXoaDuocVaCanhBaoKhiNgung`
   (`TON-HS-PHANG-4D`), `TestUS5_AC7_XoaGiaiPhongMaKhoiPhucBatDoiMa` (cả mã cũ, mã vạch)
-- [ ] T066 [P] [US5] Viết test internal/web/products_status_test.go: ngừng (trang cảnh báo rồi gửi
+- [x] T066 [P] [US5] Viết test internal/web/products_status_test.go: ngừng (trang cảnh báo rồi gửi
   lại kèm `confirm=1`), kinh doanh lại, đổi mã, xóa (từ chối kèm lý do), `/products/deleted` và khôi
   phục chỉ cho "Quản trị", khôi phục đòi `new_code` khi mã đã bị dùng, `/products/{id}/history`
 
@@ -646,13 +646,15 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
   `restore` chép toàn bộ hàng; khôi phục hàng thuộc nhóm cùng loại thì lấy lại tên, nhóm, thương hiệu
   hiện tại của nhóm (nhóm có thể đã sửa khi hàng đang xóa, FR-009; review Phase 6) và kiểm trùng thuộc
   tính trong nhóm; cho xanh T065
-- [ ] T070 [US5] Làm internal/web/products_status.go, internal/web/history.go và templates
+- [x] T070 [US5] Làm internal/web/products_status.go, internal/web/history.go và templates
   discontinue_warning.html, restore_form.html, history.html (sửa 14/12/2026: nút ngừng, cho bán lại,
   đổi mã, xóa, khôi phục đặt ở popup Sửa; hàng đã xóa xem bằng lọc trạng thái "Đã xóa", không có
   trang deleted_list.html riêng) (lịch sử hiện phần
   `text` của data-model.md audit_log.old_value, audit_log.new_value) cho xanh T066 và phần còn lại
   của T058; hiện tab "Lịch sử thay đổi" trong dòng mở chi tiết (nạp `/products/{id}/history`, tiêu
   chí 3.11)
+  Sửa test cũ theo đặc tả (16/12/2026): `TestUS3_DongMoChiTiet` đếm 4 tab (trạng thái trước T070),
+  tiêu chí 3.11 có 5 tab nên đổi thành 5 và kiểm thêm chữ "Lịch sử thay đổi".
 
 **Mốc**: đủ 5 câu chuyện, đủ 37 tiêu chí nghiệm thu.
 

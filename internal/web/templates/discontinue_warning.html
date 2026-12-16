@@ -1,0 +1,21 @@
+{{define "content"}}<div class="page-form">{{template "body" .}}</div>{{end}}
+
+{{/* Cảnh báo khi ngừng một nguyên liệu còn hàng chế biến đang kinh doanh dùng (tiêu chí 5.6): gửi lại kèm
+     confirm=1 mới ngừng. .Data là discontinueWarning. */}}
+{{define "body"}}{{with .Data}}{{$p := .Product}}
+<div class="dlg-form">
+<div class="dlg-head">Ngừng kinh doanh {{$p.Code}}?</div>
+<div class="dlg-body">
+<p><b>{{$p.Code}}</b> {{$p.Name}} là nguyên liệu của {{len .Users}} hàng chế biến còn kinh doanh:</p>
+<ul>{{range .Users}}<li><b>{{.Code}}</b> {{.Name}}</li>{{end}}</ul>
+<p class="note">Ngừng nguyên liệu thì các hàng này vẫn kinh doanh; ngừng chúng riêng nếu cần.</p>
+<form id="discform" method="post" action="/products/{{$p.ID}}/discontinue"{{if .Popup}} hx-post="/products/{{$p.ID}}/discontinue" hx-target="#popup-body"{{end}}>
+  <input type="hidden" name="confirm" value="1">
+</form>
+</div>
+<div class="dlg-foot">
+  {{if .Popup}}<button type="button" data-close>Hủy</button>{{else}}<a class="btn" href="/products?q={{$p.Code}}&status=all">Hủy</a>{{end}}
+  <button class="primary" type="submit" form="discform">Vẫn ngừng kinh doanh</button>
+</div>
+</div>
+{{end}}{{end}}

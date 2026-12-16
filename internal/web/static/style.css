@@ -178,3 +178,11 @@ legend { font-size: .9rem; color: #445; padding: 0 .3rem; }
 .pick-list .pick { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; padding: .45rem .7rem; }
 .pick-list .pick:hover { background: #eef3fb; }
 .pick-list p { margin: .4rem .7rem; }
+
+/* Trạng thái, mã hàng ở popup Sửa (câu chuyện 5). */
+.status-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: flex-start; }
+.status-actions form.inline { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.status-actions form.inline input { width: 12rem; }
+button.danger { color: #c62828; border-color: #e0a5a5; }
+table.history { width: 100%; font-size: .88rem; }
+table.history td { vertical-align: top; }

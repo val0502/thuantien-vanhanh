@@ -114,6 +114,22 @@
 <datalist id="dl-unit">{{range .Opts.Units}}<option value="{{.}}">{{end}}</datalist>
 <datalist id="dl-attr">{{range .Opts.Attributes}}<option value="{{.}}">{{end}}</datalist>
 </form>
+{{if .ID}}{{$st := printf "/products/%d" .ID}}
+<fieldset class="status-box" id="status-box"><legend>Trạng thái, mã hàng</legend>
+  {{with .StatusError}}<p class="error">{{.}}</p>{{end}}
+  <div class="status-actions">
+  {{if .Active}}<form method="post" action="{{$st}}/discontinue"{{if .Popup}} hx-post="{{$st}}/discontinue" hx-target="#popup-body"{{end}}>
+    <button type="submit">Ngừng kinh doanh</button></form>
+  {{else}}<form method="post" action="{{$st}}/reactivate"{{if .Popup}} hx-post="{{$st}}/reactivate" hx-target="#popup-body"{{end}}>
+    <button type="submit">Cho bán lại</button></form>{{end}}
+  <form class="inline{{if index $e "new_code"}} field-error{{end}}" method="post" action="{{$st}}/code"{{if .Popup}} hx-post="{{$st}}/code" hx-target="#popup-body"{{end}}>
+    <label for="f-newcode">Mã mới</label> <input id="f-newcode" name="new_code" value="{{.NewCode}}" autocomplete="off" required>
+    <button type="submit">Đổi mã</button>{{with index $e "new_code"}}<em>{{.}}</em>{{end}}</form>
+  <form method="post" action="{{$st}}/delete"{{if .Popup}} hx-post="{{$st}}/delete" hx-target="#popup-body" hx-confirm="Xóa hàng {{.Code}}? Chỉ xóa hàng nhập nhầm, chưa có chứng từ; hàng không bán nữa thì ngừng kinh doanh."{{end}}>
+    <button type="submit" class="danger">Xóa</button></form>
+  </div>
+  <p class="note">Mã cũ vẫn tìm được sau khi đổi mã. Xóa chỉ cho hàng nhập nhầm, chưa có chứng từ.</p>
+</fieldset>{{end}}
 </div>
 <div class="dlg-foot">
   {{if .Popup}}<span class="busy">Đang lưu…</span><button type="button" data-close>Hủy</button>{{else}}<a class="btn" href="/products">Hủy</a>{{end}}

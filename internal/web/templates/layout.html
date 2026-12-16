@@ -15,6 +15,7 @@
   <a href="/products">Hàng hóa</a>
   <a class="hide-phone" href="/lists/categories">Nhóm, thương hiệu, đơn vị</a>
   {{/* Chỉ link trang đã làm. T070 thêm "Hàng đã xóa". */}}
+  {{if .Can "admin"}}<a class="hide-phone" href="/products/deleted">Hàng đã xóa</a>{{end}}
   {{if .Can "admin"}}<a class="hide-phone" href="/admin/login-log">Nhật ký đăng nhập</a>{{end}}
   <form class="user" method="post" action="/logout"><span>{{.User.Username}}</span> <button class="link" type="submit">Đăng xuất</button></form>
   {{end}}

@@ -130,6 +130,11 @@ type productForm struct {
 	Attrs     []attrRow
 	Units     []unitRow
 	OldCodes  []string
+	// Phần trạng thái, mã của form sửa (câu chuyện 5): đang kinh doanh, mã mới đã gõ khi đổi mã lỗi, lời
+	// báo khi xóa bị từ chối.
+	Active      bool
+	NewCode     string
+	StatusError string
 	// FamilyID khác 0: tên, nhóm, thương hiệu lấy theo nhóm cùng loại, chỉ đọc ở đây.
 	FamilyID int64
 	Images   imageSection
@@ -221,7 +226,7 @@ func formFromProduct(p *catalog.Product) *productForm {
 		ID: p.ID, Action: fmt.Sprintf("/products/%d", p.ID), Title: "Sửa hàng " + p.Code,
 		Code: p.Code, Name: p.Name, Category: p.CategoryPath, Brand: p.Brand, BaseUnit: p.BaseUnit,
 		Barcode: p.Barcode, Weight: catalog.DecimalText(p.WeightKg), Desc: p.Description, Family: p.FamilyCode,
-		MTO: p.MadeToOrder, OldCodes: p.OldCodes, Kind: kindOf(p),
+		MTO: p.MadeToOrder, OldCodes: p.OldCodes, Kind: kindOf(p), Active: p.Status == catalog.StatusActive,
 		Images: imageSection{ProductID: p.ID, Images: p.Images},
 	}
 	if p.FamilyID != nil {
@@ -475,6 +480,7 @@ func (s *Server) productEdit(w http.ResponseWriter, r *http.Request) {
 func editFormBase(p *catalog.Product) *productForm {
 	base := formFromProduct(p)
 	f := &productForm{ID: p.ID, Action: base.Action, Title: base.Title, FamilyID: base.FamilyID, OldCodes: p.OldCodes, Images: base.Images,
+		Active:       base.Active,
 		unitOldCodes: map[string]string{}}
 	for _, u := range p.Units {
 		f.unitOldCodes[u.Unit] = strings.Join(u.OldCodes, ", ")

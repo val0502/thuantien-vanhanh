@@ -1,0 +1,13 @@
+{{define "content"}}{{with .Data}}<h1>Lịch sử thay đổi {{.Product.Code}}</h1>
+<p>{{.Product.Name}} · <a href="/products?q={{.Product.Code}}&status=all">về danh sách</a></p>{{end}}
+{{template "rows" .}}{{end}}
+
+{{/* Nhật ký của một hàng, mới trước (tiêu chí 4.7, 5.3): phần chữ của giá trị cũ, mới. Tab "Lịch sử thay
+     đổi" ở dòng chi tiết nạp mảnh này. .Data là historyView. */}}
+{{define "rows"}}{{with .Data}}
+{{if .Rows}}<table class="history">
+  <thead><tr><th>Lúc</th><th>Ai</th><th>Việc</th><th>Trường</th><th>Cũ</th><th>Mới</th></tr></thead>
+  {{range .Rows}}<tr><td>{{.At}}</td><td>{{.Actor}}</td><td>{{.Action}}{{if .ImportBatch}} <span class="note">(lần nhập {{.ImportBatch}})</span>{{end}}</td>
+    <td>{{.Field}}</td><td>{{.Old}}</td><td>{{.New}}</td></tr>{{end}}
+</table>{{else}}<p class="note">Chưa có thay đổi nào.</p>{{end}}
+{{end}}{{end}}

@@ -1,5 +1,5 @@
 {{/* Phần chi tiết mở ngay dưới dòng hàng (tiêu chí 3.11). Tab đổi bằng app.js, không gọi lại máy chủ.
-     T070 thêm tab "Lịch sử thay đổi" (nạp /products/{id}/history). Nút mở popup ghi hx-replace-url="false":
+     Tab "Lịch sử thay đổi" nạp /products/{id}/history lần bấm đầu. Nút mở popup ghi hx-replace-url="false":
      dòng chi tiết nằm trong form danh sách (hx-replace-url="true" kế thừa xuống). */}}
 {{define "detail"}}{{with .Data}}{{$d := .}}{{with .Product}}
 <tr class="detail"><td colspan="5">
@@ -9,6 +9,7 @@
     <span data-tab="units" role="tab">Đơn vị quy đổi{{if $d.Units}} ({{len $d.Units}}){{end}}</span>
     <span data-tab="family" role="tab">Hàng cùng loại{{if $d.Family}} ({{len $d.Family}}){{end}}</span>
     <span data-tab="recipe" role="tab">Chế biến</span>
+    <span data-tab="history" role="tab" hx-get="/products/{{.ID}}/history" hx-target="#hist-{{.ID}}" hx-trigger="click once" hx-replace-url="false" hx-push-url="false">Lịch sử thay đổi</span>
   </div>
 
   <div data-panel="info">
@@ -62,8 +63,14 @@
     {{if not (or .Recipes $d.UsedBy)}}<p class="note">Không phải hàng chế biến, không là nguyên liệu của hàng nào.</p>{{end}}
   </div>
 
+  <div data-panel="history" id="hist-{{.ID}}" hidden><p class="note">Đang tải…</p></div>
+
   {{if and ($.Can "edit_catalog") (not .DeletedAt)}}<div class="detail-actions">
     <button type="button" class="primary" hx-get="/products/{{.ID}}/edit" hx-target="#popup-body" hx-replace-url="false" hx-push-url="false">Sửa</button>
+  </div>{{end}}
+  {{if and ($.Can "admin") .DeletedAt}}<div class="detail-actions">
+    <span class="note">Xóa lúc {{vntime .DeletedAt}}{{with .DeletedBy}} bởi {{.}}{{end}}</span>
+    <button type="button" class="primary" hx-post="/products/{{.ID}}/restore" hx-target="#popup-body" hx-replace-url="false" hx-push-url="false">Khôi phục</button>
   </div>{{end}}
 </div>
 </td></tr>

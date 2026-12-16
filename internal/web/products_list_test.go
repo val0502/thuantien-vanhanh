@@ -104,13 +104,14 @@ func TestUS3_DongMoChiTiet(t *testing.T) {
 		t.Fatalf("%d %s", code, body)
 	}
 	// Sửa 14/12/2026 (tiêu chí 3.11): bỏ "Mở trang riêng"; nút Sửa có ở Phase 6.
-	for _, want := range []string{"Thông tin", "Đơn vị quy đổi", "Hàng cùng loại", "Chế biến", "1 cây = 6 m", "SH-2X4-12-MET", "5.94", "SH-13X26-9", "DST Cường Phát Sài Gòn"} {
+	for _, want := range []string{"Thông tin", "Đơn vị quy đổi", "Hàng cùng loại", "Chế biến", "Lịch sử thay đổi", "1 cây = 6 m", "SH-2X4-12-MET", "5.94", "SH-13X26-9", "DST Cường Phát Sài Gòn"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("thiếu %q", want)
 		}
 	}
-	if strings.Count(body, "data-tab=") != 4 || strings.Count(body, "data-panel=") != 4 {
-		t.Errorf("phải có 4 tab: %s", body)
+	// 5 tab theo tiêu chí 3.11; tab "Lịch sử thay đổi" có từ T070 (trước đó test đếm 4).
+	if strings.Count(body, "data-tab=") != 5 || strings.Count(body, "data-panel=") != 5 {
+		t.Errorf("phải có 5 tab: %s", body)
 	}
 	for _, p := range []string{"/products/999999999/row", "/products/abc/row"} {
 		if code, _ := get(staff, p, nil); code != http.StatusNotFound {
