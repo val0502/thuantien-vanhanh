@@ -1,6 +1,8 @@
 # Hệ thống vận hành Thuận Tiến – Vấn đề, nhu cầu, yêu cầu
 
-Dec 12, 2026 · @Dung · Bản nháp v0.4
+Dec 12, 2026 · @Dung · Bản nháp v0.5
+
+> v0.5 (16/12/2026): thêm HD-06 (giá vốn theo đơn nhập cho hàng đặt chưa biết trước mẫu, giá; chưa xếp giai đoạn) và câu hỏi mở kèm theo.
 
 > v0.4 (12/12/2026, khi viết đặc tả #1): HH-04 bỏ combo, chỉ còn hàng chế biến một bước; HH-08 thêm xóa mềm cho hàng nhập sai chưa có chứng từ; HH-09 nhập qua công cụ chuyển file KiotViet sang mẫu nhập của hệ thống; thêm KH-07 (hàng nguyên / lẻ, GĐ2).
 
@@ -189,6 +191,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | HD-03 | Đơn mua NCC gắn với đơn khách; hàng về thành lô giữ riêng cho khách đó, người khác không bán nhầm; giá vốn theo lô mới | 2 |
 | HD-04 | Tôn cùng cuộn (vd cuộn còn 20 m, khách cần 50 m): chọn cắt từ cuộn mới, ghi số cuộn trên đơn; đoạn cũ ở lại kho | 2 |
 | HD-05 | Nhắc khi hàng đặt quá hẹn chưa về hoặc khách chưa lấy | 2 |
+| HD-06 | Giá vốn theo đơn nhập cho hàng đặt chưa biết trước mẫu, giá (vd gạch theo mẫu: đặt về mới biết mẫu nào, giá bao nhiêu). Cần cơ chế: tạo hoặc gắn mẫu vào danh mục khi hàng về; áp giá vốn của đơn nhập vào đơn bán đã lập trước; một đơn nhập nhiều mẫu; phần đặt về không bán hết thành tồn kho với giá vốn nào. Cách làm chưa chốt, xem câu hỏi mở (thêm 16/12/2026) | chưa xếp |
 
 ### F. Sơn pha và sơn đặt
 
@@ -366,6 +369,16 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Hệ số hao của hàng chế biến (vd tôn phẳng cán sóng): ghi theo phần trăm (hao 5%) hay số cụ thể? Bán 1 m tôn sóng thì trừ nguyên liệu = tỷ lệ × (1 + hao)? Hao tính lúc bán hay lúc làm phiếu cán? (Phải chốt trước bản cho nhân viên dùng, 15/12/2026.)
 - [ ] Hàng đặt lô mới đắt hoặc rẻ hơn lô cũ: khách trả giá bán hiện hành, hay giá theo lô mới?
 - [ ] Phần lô cũ còn lại (vd 10 m² gạch, 20 m tôn): bán lẻ bình thường hay hạ giá?
+- [ ] HD-06 hàng đặt chưa biết trước mẫu, giá (gạch theo mẫu; thêm 16/12/2026, tính sau):
+  - Mỗi mẫu là một mã hàng riêng (tạo lúc hàng về), hay một mã chung "gạch đặt theo mẫu" và ghi mẫu ở
+    dòng nhập, dòng bán?
+  - Đơn bán lập trước khi biết giá: báo khách giá tạm rồi chốt khi hàng về, hay chốt giá bán ngay?
+  - Giá vốn dòng bán lấy lúc nào: cập nhật theo phiếu nhập khi hàng về (đích danh theo đơn nhập), hay
+    bình quân như hàng thường?
+  - Một đơn nhập nhiều mẫu, chung tiền xe, bốc dỡ: phân bổ theo giá trị, số lượng hay m²?
+  - Đặt về không bán hết: phần dư vào tồn bán lẻ với giá vốn của đơn nhập đó? Mẫu không nhập lại nữa thì
+    ngừng kinh doanh khi hết tồn? Có hạ giá phần dư không?
+  - Khách không lấy hoặc lấy ít hơn số đã đặt: hàng thành tồn kho, tiền cọc xử lý thế nào?
 - [ ] Đối soát chuyển khoản: cú pháp nội dung anh muốn (vd chỉ mã đơn, hay mã đơn + tên)? Khách trả gộp nhiều đơn thì xử lý thế nào?
 - [ ] PN-03 mất mạng vẫn bán (anh Dũng muốn đánh giá, 14/12/2026; chốt khi viết đặc tả #4): cửa hàng mất
   mạng bao lâu một lần, mỗi lần bao lâu? Chọn: (a) phiếu tay nhập lại; (b) màn hình bán hàng chạy trên
