@@ -32,7 +32,7 @@ Kỳ vọng: xanh hết. Test nghiệm thu đọc file mẫu trong `docs/du-lieu
 `TEST_DATABASE_URL`. Test tốc độ tìm (SC-003):
 
 ```powershell
-go test ./internal/catalog -run TestSC003 -v
+go test ./internal/catalog -run 'TestUS3/TestSC003' -v
 ```
 
 Kỳ vọng: "sat hop 20x40" trên 2.356 hàng dưới 1 giây.
@@ -98,3 +98,25 @@ bằng mắt (SC-005).
    trang đăng nhập.
 4. Chạy thật trên Cloud Run: đặt `COOKIE_SECURE=1`, `TRUST_PROXY=1`; kiểm nhật ký đăng nhập ghi đúng
    địa chỉ máy (không phải địa chỉ của Google).
+
+## Kết quả đo (T074, 16/12/2026, máy phát triển Windows 11, PostgreSQL 17 cùng máy)
+
+Chạy trên schema trống (tài khoản tạm, xóa sau khi đo), máy chủ thật (`thuantien serve`), gửi yêu cầu
+bằng `curl` thay cho trình duyệt; ảnh chép thật từ link KiotViet.
+
+| Mục | Kết quả |
+| --- | --- |
+| 2. `go test ./...` | Xanh hết |
+| 2. SC-003 tìm "sat hop 20x40" | ~0,01 giây (giới hạn 1 giây). Lệnh cũ `-run TestSC003` không chạy test nào (test con của `TestUS3`), đã sửa |
+| 3. Công cụ chuyển đổi | 2.530 dòng → 2.356 hàng (213 chế biến), 174 đơn vị quy đổi, 100 nhóm, 29 thương hiệu; sửa tay 2 dòng, 0 dòng lỗi |
+| 4.1 Xem trước | 2.356 thêm mới, 0 sửa, 0 lỗi, không cảnh báo ảnh |
+| 4.1 Xác nhận | Thêm 2.356; 142/142 link ảnh chép được (141 ảnh gắn vào hàng: `TON-TRANG-SV-45D` có 2 link cùng một ảnh, giữ 1) |
+| 4.2 `SH-2X4-12` | cây, "1 cây = 6 mét", 5,94 kg/cây (0,99 kg/mét), KÍCH THƯỚC 20x40mm, ĐỘ DÀY 1.2mm, CHIỀU DÀI 6000mm, 18 hàng cùng loại |
+| 4.3 Xuất rồi nhập lại | 0 thêm, 0 sửa, 2.356 không đổi; hủy |
+| 4.4 Tìm | "sat hop 20x40": 7 hàng; `SH-2X4-12-MET`: ghi "mã cũ của đơn vị mét" |
+| 5. Nhân viên | Xem, xuất được; không có nút thêm, nhập; `POST /products/{id}/discontinue` trả 403 |
+| 6. SC-002 | `TestSC002_DoiChieuTungTruong`: 2.356 hàng, 88 chỗ lệch có trong báo cáo, 0 chỗ lệch không có |
+| **SC-001** | Công cụ 0,5 s + xem trước (có chép ảnh) 5,2 s + xác nhận 4,9 s = **~11 giây** (giới hạn 10 phút), chưa kể thao tác bấm của người dùng |
+
+Chưa làm ở đây: thao tác bằng trình duyệt thật (popup, nút), SC-005 (anh Dũng so 20 hàng, T076).
+

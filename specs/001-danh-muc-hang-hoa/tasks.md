@@ -688,7 +688,7 @@ Hàng đã xóa chỉ xem lại (mục "Hàng đã xóa", lịch sử), không k
   thêm "quay lại giá trị cũ" sau)
   Làm 16/12/2026: test là `TestNhatKyDuMoiThaoTac`; "có `id`" hiểu là có phần máy đọc được: trường trỏ
   bản ghi khác có `id`, trường thường có `value`, thêm, xóa hàng có `snapshot`.
-- [ ] T074 Chạy specs/001-danh-muc-hang-hoa/quickstart.md mục 1–6 trên máy phát triển, đo SC-001 (từ
+- [x] T074 Chạy specs/001-danh-muc-hang-hoa/quickstart.md mục 1–6 trên máy phát triển, đo SC-001 (từ
   chạy công cụ tới nhập xong dưới 10 phút), ghi kết quả đo vào cuối quickstart.md
 - [ ] T075 `gofmt`, `go vet ./...`, `go test ./...` xanh; review toàn nhánh theo
   superpowers:requesting-code-review (đúng đặc tả trước, chất lượng code sau)
