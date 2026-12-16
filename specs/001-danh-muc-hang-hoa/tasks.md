@@ -704,7 +704,7 @@ Hàng đã xóa chỉ xem lại (mục "Hàng đã xóa", lịch sử), không k
   chặn 100.64/10, 0/8; `clientIP` lấy địa chỉ cuối trong `X-Forwarded-For` (kiểm lại trên Cloud Run); máy chủ
   chưa có `ReadTimeout`; chú thích cũ ở products_edit.go (materialOptions "một bước") và layout.html
   ("T070 thêm"); docs/du-lieu-mau/rustdesk-1.5.5-x86_64.msi (26 MB) không phải dữ liệu mẫu.
-- [ ] T076 Anh Dũng mở ngẫu nhiên 20 hàng trên hệ thống mới và trên KiotViet (SC-005); ghi kết quả vào
+- [x] T076 Anh Dũng mở ngẫu nhiên 20 hàng trên hệ thống mới và trên KiotViet (SC-005); ghi kết quả vào
   specs/001-danh-muc-hang-hoa/quickstart.md
 
 ---

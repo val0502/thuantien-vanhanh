@@ -118,5 +118,8 @@ bằng `curl` thay cho trình duyệt; ảnh chép thật từ link KiotViet.
 | 6. SC-002 | `TestSC002_DoiChieuTungTruong`: 2.356 hàng, 88 chỗ lệch có trong báo cáo, 0 chỗ lệch không có |
 | **SC-001** | Công cụ 0,5 s + xem trước (có chép ảnh) 5,2 s + xác nhận 4,9 s = **~11 giây** (giới hạn 10 phút), chưa kể thao tác bấm của người dùng |
 
-Chưa làm ở đây: thao tác bằng trình duyệt thật (popup, nút), SC-005 (anh Dũng so 20 hàng, T076).
+Chưa làm ở đây: thao tác bằng trình duyệt thật (popup, nút).
+
+**SC-005 (T076, 16/12/2026):** anh Dũng mở xem các mặt hàng trên bản chạy ở máy phát triển, so với
+KiotViet: "không có vấn đề gì lớn". Không ghi lại danh sách hàng đã mở, cũng không ghi chỗ lệch nhỏ nào.
 
