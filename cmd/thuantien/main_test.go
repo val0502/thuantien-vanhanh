@@ -15,3 +15,24 @@ func TestListenURL(t *testing.T) {
 		}
 	}
 }
+
+// Review T082: chế độ thử menu chỉ cho máy phát triển; chạy qua HTTPS (COOKIE_SECURE=1, staging, chạy
+// thật) mà bật UI_DEMO_MENU thì báo lỗi, không chạy.
+func TestDemoMenuChiMayPhatTrien(t *testing.T) {
+	cases := []struct {
+		demo, secure string
+		on           bool
+		bad          bool
+	}{
+		{"", "", false, false},
+		{"1", "", true, false},
+		{"", "1", false, false},
+		{"1", "1", false, true},
+	}
+	for _, c := range cases {
+		on, err := demoMenu(c.demo, c.secure)
+		if on != c.on || (err != nil) != c.bad {
+			t.Errorf("UI_DEMO_MENU=%q COOKIE_SECURE=%q: %v %v", c.demo, c.secure, on, err)
+		}
+	}
+}

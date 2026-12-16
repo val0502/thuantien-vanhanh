@@ -99,6 +99,8 @@ a { color: var(--c-link); }
 .nav-drawer a.nav-drawer-top { padding-left: 1.1rem; font-weight: 600; background: var(--c-bg-soft); }
 .nav-drawer-grp { padding: .5rem 1.1rem; background: var(--c-bg-soft); color: var(--c-muted); font-size: var(--fs-sm); font-weight: 600; }
 .nav-drawer form { margin: 0; }
+/* Mở ☰ trên điện thoại rồi xoay ngang, kéo rộng: ☰ đã ẩn nên ẩn luôn danh sách (review T082). */
+@media (min-width: 601px) { .nav-drawer { display: none !important; } }
 
 main { padding: 0 0 2rem; }
 main > h1, main > p, main > form:not(.bar), main > table, main > div:not(#rows), main > section { margin-left: 1rem; margin-right: 1rem; }

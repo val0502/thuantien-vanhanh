@@ -13,6 +13,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
@@ -112,7 +113,11 @@ func serve(ctx context.Context, url string, args []string) {
 	s.Log = logger
 	s.Images = &images.Store{Dir: imageDir()}
 	s.Fetcher = &images.HTTPFetcher{}
-	if os.Getenv("UI_DEMO_MENU") == "1" { // chỉ máy phát triển (docs/tai-lieu-chot/giao-dien.md)
+	demo, err := demoMenu(os.Getenv("UI_DEMO_MENU"), os.Getenv("COOKIE_SECURE"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	if demo {
 		s.EnableDemoMenu()
 		log.Print("Chế độ thử menu: menu có trang ảo /demo/…")
 	}
@@ -218,4 +223,16 @@ func logDir() string {
 	default:
 		return d
 	}
+}
+
+// demoMenu cho biết có bật chế độ thử menu không (UI_DEMO_MENU=1, docs/tai-lieu-chot/giao-dien.md). Chỉ
+// máy phát triển: chạy qua HTTPS (COOKIE_SECURE=1: staging, chạy thật) mà bật thì báo lỗi.
+func demoMenu(demo, secure string) (bool, error) {
+	if demo != "1" {
+		return false, nil
+	}
+	if secure == "1" {
+		return false, errors.New("UI_DEMO_MENU chỉ dùng trên máy phát triển: bỏ UI_DEMO_MENU khi COOKIE_SECURE=1")
+	}
+	return true, nil
 }

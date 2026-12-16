@@ -54,15 +54,27 @@
       btn.setAttribute("aria-expanded", open ? "true" : "false");
     }
     if (ham) {
-      var d = document.getElementById("nav-drawer");
-      if (d) {
-        d.hidden = !d.hidden;
-        ham.setAttribute("aria-expanded", d.hidden ? "false" : "true");
-      }
+      setDrawer(document.getElementById("nav-drawer").hidden);
+    } else if (!e.target.closest || !e.target.closest("#nav-drawer")) {
+      setDrawer(false);
     }
   });
+  // setDrawer mở, đóng danh sách ☰ (điện thoại).
+  function setDrawer(open) {
+    var d = document.getElementById("nav-drawer");
+    var ham = document.querySelector("[data-nav-drawer-toggle]");
+    if (!d || !ham) { return; }
+    d.hidden = !open;
+    ham.setAttribute("aria-expanded", open ? "true" : "false");
+  }
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") { return; }
+    var d = document.getElementById("nav-drawer");
+    if (d && !d.hidden) {
+      setDrawer(false);
+      document.querySelector("[data-nav-drawer-toggle]").focus();
+      return;
+    }
     var open = document.querySelector(".nav-item.open");
     if (open) {
       closeNavMenus(null);
@@ -76,6 +88,7 @@
     var items = document.querySelector("[data-nav-items]");
     if (!items) { return; }
     var old = items.querySelector(".nav-more");
+    var wasOpen = !!(old && old.classList.contains("open"));
     if (old) { old.remove(); }
     var kids = Array.prototype.slice.call(items.children);
     kids.forEach(function (k) { k.hidden = false; });
@@ -115,6 +128,10 @@
       });
     });
     if (moved.some(function (k) { return k.classList.contains("on"); })) { more.classList.add("on"); }
+    if (wasOpen) {
+      more.classList.add("open");
+      more.querySelector(":scope > button").setAttribute("aria-expanded", "true");
+    }
   }
   var fitTimer;
   window.addEventListener("resize", function () {
@@ -126,6 +143,9 @@
   } else {
     fitNav();
   }
+  // Font, ảnh tải xong có thể đổi bề rộng chữ: tính lại một lần nữa.
+  window.addEventListener("load", fitNav);
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fitNav); }
 
   // Điện thoại: nút "Bộ lọc" hiện, ẩn thanh lọc.
   document.addEventListener("click", function (e) {

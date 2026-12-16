@@ -729,7 +729,13 @@ bảng hàng là phase sau, khi anh Dũng duyệt bản vẽ.
 - [x] T081 Chế độ thử menu: `UI_DEMO_MENU=1` (internal/config) thêm nhóm, trang ảo vào cây menu và đăng
   ký `GET /demo/{trang}` (trang "Trang ảo để thử menu"); không bật thì không đăng ký. Test
   `TestMenu_CheDoThu` bật, tắt (tiêu chí 6)
-- [ ] T082 `gofmt`, `go vet ./...`, `go test ./...` xanh; review theo superpowers:requesting-code-review
+- [x] T082 `gofmt`, `go vet ./...`, `go test ./...` xanh; review theo superpowers:requesting-code-review
+  Làm 16/12/2026: không có lỗi nghiêm trọng. Đã sửa: danh sách ☰ ẩn khi rộng quá 600px (trước đó mở trên
+  điện thoại rồi xoay ngang thì không đóng được); Esc, bấm ra ngoài đóng danh sách ☰; tính lại menu khi
+  trang, font tải xong, giữ "Thêm" đang mở; không chạy khi bật UI_DEMO_MENU cùng COOKIE_SECURE=1.
+  Để đó: rê chuột rồi bấm thì danh sách mở bằng cả hai cách (bấm lần hai như không có tác dụng, rời chuột
+  vẫn mở tới khi bấm ra ngoài); dựng menu ở cả mảnh htmx (rẻ, chưa cần tối ưu); JS chưa có test tự
+  động, kiểm bằng ảnh chụp và anh Dũng thử tay (quickstart.md "Thanh menu").
 
 ---
 

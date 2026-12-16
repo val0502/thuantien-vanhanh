@@ -38,3 +38,16 @@ func TestStyle_ChiDungBien(t *testing.T) {
 		}
 	}
 }
+
+// Review T082: danh sách ☰ mở trên điện thoại rồi xoay ngang, kéo rộng quá 600px thì phải ẩn (nút ☰ đã
+// ẩn, không còn cách đóng).
+func TestStyle_DanhSachDienThoaiAnTrenMayTinh(t *testing.T) {
+	b, err := staticFS.ReadFile("static/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	re := regexp.MustCompile(`(?s)@media \(min-width: 601px\)\s*\{[^@]*\.nav-drawer\s*\{[^}]*display:\s*none`)
+	if !re.Match(b) {
+		t.Fatal("style.css thiếu luật ẩn .nav-drawer khi rộng hơn 600px")
+	}
+}
