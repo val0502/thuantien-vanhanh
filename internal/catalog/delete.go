@@ -63,6 +63,9 @@ func materialUsage(ctx context.Context, c db.Conn, id int64) (bool, string, erro
 	return true, "là nguyên liệu của hàng chế biến " + strings.Join(codes, ", "), nil
 }
 
+// ErrNotDeleted: khôi phục hàng chưa xóa (vd bấm Khôi phục hai lần).
+var ErrNotDeleted = errors.New("hàng chưa xóa")
+
 // InUseError: hàng đang được dùng nên không xóa được (FR-017).
 type InUseError struct {
 	Code    string
@@ -124,7 +127,7 @@ func RestoreProduct(ctx context.Context, c db.Conn, op Op, id int64, newCode str
 		return nil, err
 	}
 	if p.DeletedAt == nil {
-		return nil, errors.New("hàng chưa xóa")
+		return nil, ErrNotDeleted
 	}
 	deletedAt := *p.DeletedAt
 	newCode = NormalizeCode(newCode)
@@ -152,12 +155,22 @@ func RestoreProduct(ctx context.Context, c db.Conn, op Op, id int64, newCode str
 		for k, v := range nfe {
 			fe.add(k, "%s", v)
 		}
+		// Mã đơn vị của chính hàng đang giải phóng (lấy lại khi khôi phục) cũng không làm mã hàng được.
+		var unitCode bool
+		if err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM product_codes WHERE product_id = $1 AND code = $2
+			AND kind = 'kiotviet_unit' AND released_at = $3)`, id, newCode, deletedAt).Scan(&unitCode); err != nil {
+			return nil, err
+		}
+		if unitCode && len(nfe) == 0 {
+			fe.add("new_code", "mã %s là mã của một đơn vị quy đổi của hàng này", newCode)
+		}
 	}
 
 	// Nguyên liệu phải còn.
 	for _, r := range p.Recipes {
 		var del *time.Time
-		if err := c.QueryRow(ctx, `SELECT deleted_at FROM products WHERE id = $1`, r.MaterialID).Scan(&del); err != nil {
+		// FOR SHARE: người khác xóa nguyên liệu cùng lúc phải chờ giao dịch này (rồi thấy hàng này dùng nó).
+		if err := c.QueryRow(ctx, `SELECT deleted_at FROM products WHERE id = $1 FOR SHARE`, r.MaterialID).Scan(&del); err != nil {
 			return nil, err
 		}
 		if del != nil {
@@ -180,14 +193,15 @@ func RestoreProduct(ctx context.Context, c db.Conn, op Op, id int64, newCode str
 		return nil, fe
 	}
 
-	// Lấy lại mã, mã vạch giải phóng lúc xóa mà chưa ai dùng (trừ mã hiện tại cũ khi đã đổi mã).
+	// Lấy lại mã, mã vạch giải phóng lúc xóa mà chưa ai dùng. Mã hiện tại còn trống mà có newCode thì lấy
+	// lại rồi ChangeCode đổi nó thành mã cũ (FR-018: vẫn tra được, không cấp cho hàng khác).
 	codeRows, err := releasedAt(ctx, c, `SELECT id, code FROM product_codes WHERE product_id = $1 AND released_at = $2`, id, deletedAt)
 	if err != nil {
 		return nil, err
 	}
 	for _, r := range codeRows {
-		if r.text == p.Code && (codeTaken || newCode != "") {
-			continue
+		if r.text == p.Code && codeTaken {
+			continue // đã thuộc hàng khác; hàng này lấy mã mới
 		}
 		ok, err := reclaim(ctx, c, `UPDATE product_codes SET released_at = NULL WHERE id = $1
 			AND NOT EXISTS (SELECT 1 FROM product_codes WHERE code = $2 AND released_at IS NULL)`, r.id, r.text)

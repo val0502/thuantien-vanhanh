@@ -653,6 +653,7 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
   `text` của data-model.md audit_log.old_value, audit_log.new_value) cho xanh T066 và phần còn lại
   của T058; hiện tab "Lịch sử thay đổi" trong dòng mở chi tiết (nạp `/products/{id}/history`, tiêu
   chí 3.11)
+  Làm xong: lịch sử nằm trong internal/web/products_status.go (không tách history.go).
   Sửa test cũ theo đặc tả (16/12/2026): `TestUS3_DongMoChiTiet` đếm 4 tab (trạng thái trước T070),
   tiêu chí 3.11 có 5 tab nên đổi thành 5 và kiểm thêm chữ "Lịch sử thay đổi".
 

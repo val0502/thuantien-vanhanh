@@ -420,7 +420,8 @@ func saveRecipe(ctx context.Context, c db.Conn, id int64, in ProductInput) error
 	}
 	for _, m := range in.Materials {
 		var mat int64
-		err := c.QueryRow(ctx, `SELECT id FROM products WHERE code = $1 AND deleted_at IS NULL`, m.Code).Scan(&mat)
+		// FOR SHARE: xóa nguyên liệu cùng lúc phải chờ giao dịch này, rồi thấy hàng này dùng nó (FR-017).
+		err := c.QueryRow(ctx, `SELECT id FROM products WHERE code = $1 AND deleted_at IS NULL FOR SHARE`, m.Code).Scan(&mat)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return fmt.Errorf("nguyên liệu %s không có", m.Code)
 		}

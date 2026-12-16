@@ -28,7 +28,7 @@ func ChangeCode(ctx context.Context, c db.Conn, op Op, id int64, newCode string)
 		return errOr(err, fe)
 	}
 	if newCode == p.Code {
-		return nil
+		return FieldErrors{"new_code": "mã " + newCode + " trùng mã đang có"}
 	}
 	if _, err := c.Exec(ctx, `UPDATE product_codes SET kind = 'former'
 		WHERE product_id = $1 AND kind = 'current' AND released_at IS NULL`, id); err != nil {

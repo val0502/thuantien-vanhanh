@@ -36,8 +36,8 @@ func (s *Server) statusFailed(w http.ResponseWriter, r *http.Request, what strin
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, catalog.ErrDeleted) || errors.Is(err, catalog.ErrNotFound) {
-		http.NotFound(w, r)
+	if errors.Is(err, catalog.ErrDeleted) || errors.Is(err, catalog.ErrNotFound) || errors.Is(err, catalog.ErrNotDeleted) {
+		http.NotFound(w, r) // hàng đã đổi trạng thái (vd người khác vừa khôi phục, bấm hai lần)
 		return true
 	}
 	s.serverError(w, what, err)
