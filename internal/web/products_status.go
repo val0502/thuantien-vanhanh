@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -16,15 +15,14 @@ import (
 	"thuantien/internal/db"
 )
 
-// Ngừng, cho bán lại, đổi mã, xóa, khôi phục (câu chuyện 5; contracts/man-hinh.md). Nút nằm ở popup
-// Sửa; hàng đã xóa xem bằng lọc "Đã xóa" (chỉ Quản trị), nút Khôi phục ở dòng chi tiết.
+// Ngừng, cho bán lại, đổi mã, xóa (câu chuyện 5; contracts/man-hinh.md). Nút nằm ở popup Sửa; hàng đã
+// xóa chỉ xem bằng lọc "Đã xóa" (chỉ Quản trị), không khôi phục (sửa 16/12/2026).
 func (s *Server) statusRoutes() {
 	s.route("POST /products/{id}/discontinue", auth.PermEditCatalog, s.productDiscontinue)
 	s.route("POST /products/{id}/reactivate", auth.PermEditCatalog, s.productReactivate)
 	s.route("POST /products/{id}/code", auth.PermEditCatalog, s.productChangeCode)
 	s.route("POST /products/{id}/delete", auth.PermEditCatalog, s.productDelete)
 	s.route("GET /products/deleted", auth.PermAdmin, s.productsDeleted)
-	s.route("POST /products/{id}/restore", auth.PermAdmin, s.productRestore)
 	s.route("GET /products/{id}/history", auth.PermView, s.productHistory)
 }
 
@@ -36,8 +34,8 @@ func (s *Server) statusFailed(w http.ResponseWriter, r *http.Request, what strin
 	if err == nil {
 		return false
 	}
-	if errors.Is(err, catalog.ErrDeleted) || errors.Is(err, catalog.ErrNotFound) || errors.Is(err, catalog.ErrNotDeleted) {
-		http.NotFound(w, r) // hàng đã đổi trạng thái (vd người khác vừa khôi phục, bấm hai lần)
+	if errors.Is(err, catalog.ErrDeleted) || errors.Is(err, catalog.ErrNotFound) {
+		http.NotFound(w, r)
 		return true
 	}
 	s.serverError(w, what, err)
@@ -151,70 +149,6 @@ func (s *Server) productDelete(w http.ResponseWriter, r *http.Request) {
 // productsDeleted: mục "Hàng đã xóa" là danh sách lọc trạng thái "Đã xóa" (sửa 14/12/2026).
 func (s *Server) productsDeleted(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/products?status="+string(catalog.FilterDeleted), http.StatusSeeOther)
-}
-
-// restoreForm là form khôi phục khi cần mã mới hoặc có lỗi (tiêu chí 5.7).
-type restoreForm struct {
-	Product *catalog.Product
-	Errors  catalog.FieldErrors
-	NewCode string
-	Popup   bool
-}
-
-// deletedProduct đọc hàng {id} đã xóa; false nếu đã trả lời (404, lỗi).
-func (s *Server) deletedProduct(w http.ResponseWriter, r *http.Request) (*catalog.Product, bool) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
-		return nil, false
-	}
-	p, err := catalog.GetProduct(r.Context(), s.DB, id)
-	if errors.Is(err, catalog.ErrNotFound) || err == nil && p.DeletedAt == nil {
-		http.NotFound(w, r)
-		return nil, false
-	}
-	if err != nil {
-		s.serverError(w, "đọc hàng", err)
-		return nil, false
-	}
-	return p, true
-}
-
-func (s *Server) productRestore(w http.ResponseWriter, r *http.Request) {
-	p, ok := s.deletedProduct(w, r)
-	if !ok {
-		return
-	}
-	newCode := catalog.NormalizeCode(r.PostFormValue("new_code"))
-	var lost []string
-	err := db.WithTx(r.Context(), s.DB, func(tx pgx.Tx) error {
-		var err error
-		lost, err = catalog.RestoreProduct(r.Context(), tx, op(r), p.ID, newCode)
-		return err
-	})
-	var fe catalog.FieldErrors
-	if errors.As(uniqueViolation(err), &fe) {
-		f := restoreForm{Product: p, Errors: fe, NewCode: newCode, Popup: isHX(r)}
-		title := "Khôi phục " + p.Code
-		if f.Popup {
-			s.renderBlock(w, r, http.StatusUnprocessableEntity, "restore_form", "body", title, f)
-			return
-		}
-		s.render(w, r, http.StatusUnprocessableEntity, "restore_form", title, f)
-		return
-	}
-	if s.statusFailed(w, r, "khôi phục hàng", err) {
-		return
-	}
-	code := p.Code
-	if newCode != "" {
-		code = newCode
-	}
-	msg := "Đã khôi phục " + code + "."
-	if len(lost) > 0 {
-		msg += " Không lấy lại được (đã thuộc hàng khác): " + strings.Join(lost, ", ") + "."
-	}
-	s.saved(w, r, msg, listURL(code))
 }
 
 // historyView là nhật ký của một hàng (tiêu chí 4.7, 5.3): phần chữ của giá trị cũ, mới.

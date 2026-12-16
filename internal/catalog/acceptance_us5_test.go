@@ -13,7 +13,7 @@ import (
 	"thuantien/internal/testkit"
 )
 
-// Câu chuyện 5 trên danh mục mẫu thật: ngừng, kinh doanh lại, đổi mã, đổi tên, xóa, khôi phục (HH-08).
+// Câu chuyện 5 trên danh mục mẫu thật: ngừng, kinh doanh lại, đổi mã, đổi tên, xóa (HH-08).
 func TestUS5(t *testing.T) {
 	tx := testkit.Tx(t)
 	ctx := context.Background()
@@ -160,8 +160,8 @@ func TestUS5(t *testing.T) {
 		}
 	})
 
-	// Tiêu chí 5.4: xóa thì không thấy ở đâu cả; lọc "đã xóa" thấy ai xóa, lúc nào; khôi phục được về
-	// đúng trạng thái trước khi xóa.
+	// Tiêu chí 5.4: xóa thì không thấy ở đâu cả; lọc "đã xóa" thấy ai xóa, lúc nào (không khôi phục,
+	// sửa 16/12/2026).
 	t.Run("TestUS5_AC4_XoaChiQuanTriThay", func(t *testing.T) {
 		id, err := catalog.CreateProduct(ctx, tx, op, newInput("THU-XOA-NHAM"))
 		if err != nil {
@@ -202,18 +202,9 @@ func TestUS5(t *testing.T) {
 		if err := catalog.DeleteProduct(ctx, tx, op, id); !errors.Is(err, catalog.ErrDeleted) {
 			t.Fatalf("xóa lần nữa: %v", err)
 		}
-		if _, err := catalog.RestoreProduct(ctx, tx, op, id, ""); err != nil {
-			t.Fatal(err)
-		}
-		p = byCode(t, "THU-XOA-NHAM")
-		if p.Status != catalog.StatusDiscontinued || p.DeletedAt != nil {
-			t.Fatalf("khôi phục: trạng thái %q, xóa lúc %v; muốn về đã ngừng", p.Status, p.DeletedAt)
-		}
-		if a := last(actions(t, id)); a.Action != audit.Restore || a.New == nil || a.New.Snapshot == nil {
-			t.Fatalf("nhật ký khôi phục: %+v", a)
-		}
-		if _, err := catalog.RestoreProduct(ctx, tx, op, id, ""); err == nil {
-			t.Fatal("khôi phục hàng chưa xóa mà không lỗi")
+		// Sửa 16/12/2026: không khôi phục; hàng đã xóa giữ trạng thái lúc xóa để xem lại.
+		if p.Status != catalog.StatusDiscontinued {
+			t.Fatalf("trạng thái lúc xóa: %q, muốn đã ngừng", p.Status)
 		}
 	})
 
@@ -287,8 +278,8 @@ func TestUS5(t *testing.T) {
 		}
 	})
 
-	// Tiêu chí 5.7: xóa giải phóng mọi mã (mã, mã cũ, mã vạch); khôi phục mà mã đã bị dùng thì bắt đổi mã.
-	t.Run("TestUS5_AC7_XoaGiaiPhongMaKhoiPhucBatDoiMa", func(t *testing.T) {
+	// Tiêu chí 5.7: xóa giải phóng mọi mã (mã, mã cũ, mã vạch). Phần khôi phục bỏ (sửa 16/12/2026).
+	t.Run("TestUS5_AC7_XoaGiaiPhongMa", func(t *testing.T) {
 		in := newInput("THU-GIAI-PHONG")
 		in.OldCodes = []string{"THU-GIAI-PHONG-CU"}
 		in.Barcode = "0089990001"
@@ -307,51 +298,12 @@ func TestUS5(t *testing.T) {
 		if _, err := catalog.CreateProduct(ctx, tx, op, reuse); err != nil {
 			t.Fatal(err)
 		}
-		// Khôi phục không mã mới: từ chối, đòi mã mới.
-		_, err = catalog.RestoreProduct(ctx, tx, op, id, "")
-		fieldErr(t, err, "new_code", "THU-GIAI-PHONG")
-		if p, _ := catalog.GetProduct(ctx, tx, id); p.DeletedAt == nil {
-			t.Fatal("từ chối mà hàng đã khôi phục")
-		}
-		// Mã mới cũng đã có hàng dùng: từ chối.
-		_, err = catalog.RestoreProduct(ctx, tx, op, id, "SH-2X4-12")
-		fieldErr(t, err, "new_code", "SH-2X4-12")
-		// Mã mới chưa ai dùng: khôi phục; mã cũ, mã vạch đã thuộc hàng khác thì không lấy lại, báo ra.
-		lost, err := catalog.RestoreProduct(ctx, tx, op, id, "thu-giai-phong-2")
-		if err != nil {
-			t.Fatal(err)
-		}
-		if !contains(lost, "THU-GIAI-PHONG-CU") || !contains(lost, "0089990001") {
-			t.Fatalf("mã không lấy lại được: %v", lost)
-		}
-		p := byCode(t, "THU-GIAI-PHONG-2")
-		if p.ID != id || p.Barcode != "" || contains(p.OldCodes, "THU-GIAI-PHONG-CU") {
-			t.Fatalf("hàng khôi phục: %+v", p)
-		}
 		if byCode(t, "THU-GIAI-PHONG").Name != "Hàng dùng lại mã" {
-			t.Fatal("hàng dùng lại mã bị đổi")
+			t.Fatal("mã dùng lại không thuộc hàng mới")
 		}
-		// Khôi phục khi mã chưa ai dùng: lấy lại đủ mã, mã cũ, mã vạch.
-		in2 := newInput("THU-LAY-LAI")
-		in2.OldCodes = []string{"THU-LAY-LAI-CU"}
-		in2.Barcode = "0089990002"
-		id2, err := catalog.CreateProduct(ctx, tx, op, in2)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := catalog.DeleteProduct(ctx, tx, op, id2); err != nil {
-			t.Fatal(err)
-		}
-		if lost, err := catalog.RestoreProduct(ctx, tx, op, id2, ""); err != nil || len(lost) > 0 {
-			t.Fatalf("khôi phục: %v, mất %v", err, lost)
-		}
-		p2 := byCode(t, "THU-LAY-LAI")
-		if p2.Barcode != "0089990002" || !contains(p2.OldCodes, "THU-LAY-LAI-CU") {
-			t.Fatalf("khôi phục thiếu mã: %+v", p2)
-		}
-		h := found(t, "THU-LAY-LAI-CU", catalog.FilterActive, id2)
-		if h == nil || h.Note != "mã cũ" {
-			t.Fatalf("tìm mã cũ sau khôi phục: %+v", h)
+		// Hàng đã xóa vẫn xem lại được, giữ mã lúc xóa.
+		if p, err := catalog.GetProduct(ctx, tx, id); err != nil || p.DeletedAt == nil || p.Code != "THU-GIAI-PHONG" {
+			t.Fatalf("hàng đã xóa: %v", err)
 		}
 	})
 }

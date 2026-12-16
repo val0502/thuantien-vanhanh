@@ -70,7 +70,6 @@
   </div>{{end}}
   {{if and ($.Can "admin") .DeletedAt}}<div class="detail-actions">
     <span class="note">Xóa lúc {{vntime .DeletedAt}}{{with .DeletedBy}} bởi {{.}}{{end}}</span>
-    <button type="button" class="primary" hx-post="/products/{{.ID}}/restore" hx-target="#popup-body" hx-params="none" hx-replace-url="false" hx-push-url="false">Khôi phục</button>
   </div>{{end}}
 </div>
 </td></tr>

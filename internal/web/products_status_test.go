@@ -12,7 +12,7 @@ import (
 )
 
 // Câu chuyện 5 trên màn hình (HH-08; contracts/man-hinh.md): ngừng, cho bán lại, đổi mã, xóa ở popup
-// Sửa; hàng đã xóa và khôi phục chỉ cho quản trị; lịch sử thay đổi.
+// Sửa; hàng đã xóa chỉ quản trị xem (không khôi phục, sửa 16/12/2026); lịch sử thay đổi.
 func TestUS5_ManHinh(t *testing.T) {
 	s, owner, staff := newTestServer(t)
 	loadSmall(t, s)
@@ -116,8 +116,8 @@ func TestUS5_ManHinh(t *testing.T) {
 		changed(t, h)
 	})
 
-	// Tiêu chí 5.4–5.7: xóa (từ chối kèm lý do), đã xóa và khôi phục chỉ cho quản trị.
-	t.Run("XoaVaKhoiPhuc", func(t *testing.T) {
+	// Tiêu chí 5.4–5.7: xóa (từ chối kèm lý do); hàng đã xóa chỉ quản trị xem, không khôi phục.
+	t.Run("XoaVaXemDaXoa", func(t *testing.T) {
 		code, body, _ := post(fmt.Sprintf("/products/%d/delete", mat), nil)
 		if code != http.StatusUnprocessableEntity || !strings.Contains(body, "TON-HS-SV-4D") || !strings.Contains(body, "ngừng kinh doanh") {
 			t.Fatalf("xóa nguyên liệu: %d %s", code, body)
@@ -139,7 +139,7 @@ func TestUS5_ManHinh(t *testing.T) {
 		if code, _ := get(owner, fmt.Sprintf("/products/%d/edit", id), nil, hx...); code != http.StatusNotFound {
 			t.Fatalf("sửa hàng đã xóa: %d", code)
 		}
-		// Mục "đã xóa": nhân viên 403, quản trị thấy hàng, ai xóa, nút khôi phục.
+		// Mục "đã xóa": nhân viên 403, quản trị xem được.
 		if rec := staff.do("GET", "/products/deleted", nil); rec.Code != http.StatusForbidden {
 			t.Fatalf("nhân viên xem đã xóa: %d", rec.Code)
 		}
@@ -147,33 +147,20 @@ func TestUS5_ManHinh(t *testing.T) {
 		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/products?status=deleted" {
 			t.Fatalf("quản trị xem đã xóa: %d %s", rec.Code, rec.Header().Get("Location"))
 		}
+		// Quản trị xem dòng hàng đã xóa: ai xóa, lúc nào; không có nút khôi phục (sửa 16/12/2026).
 		_, body = get(owner, fmt.Sprintf("/products/%d/row", id), nil, hx...)
-		if !strings.Contains(body, fmt.Sprintf(`hx-post="/products/%d/restore"`, id)) || !strings.Contains(body, "chu") {
-			t.Fatalf("dòng hàng đã xóa thiếu nút khôi phục, người xóa: %s", body)
+		if !strings.Contains(body, "đã xóa") || !strings.Contains(body, "chu") || strings.Contains(body, "/restore") || strings.Contains(body, "Khôi phục") {
+			t.Fatalf("dòng hàng đã xóa: phải có ai xóa, không có nút khôi phục: %s", body)
 		}
-		if _, body := get(staff, fmt.Sprintf("/products/%d/row", id), nil, hx...); strings.Contains(body, "/restore") {
-			t.Fatal("nhân viên thấy nút khôi phục")
+		if code, _ := get(owner, fmt.Sprintf("/products?status=deleted&q=%s", "WEB-XOA"), nil); code != http.StatusOK {
+			t.Fatalf("quản trị lọc đã xóa: %d", code)
 		}
-		for _, h := range [][]string{nil, hx} {
-			if rec := staff.do("POST", fmt.Sprintf("/products/%d/restore", id), url.Values{}, h...); rec.Code != http.StatusForbidden {
-				t.Fatalf("nhân viên khôi phục: %d", rec.Code)
-			}
+		if rec := owner.do("POST", fmt.Sprintf("/products/%d/restore", id), url.Values{}, hx...); rec.Code != http.StatusNotFound && rec.Code != http.StatusMethodNotAllowed {
+			t.Fatalf("khôi phục phải không có: %d", rec.Code)
 		}
-		// Mã đã có hàng khác dùng: đòi mã mới.
-		if _, err := catalog.CreateProduct(ctx, s.DB, ownerOp(t, s), catalog.ProductInput{Code: "WEB-XOA", Name: "Hàng mới dùng mã",
-			CategoryPath: "SẮT THÉP>>SẮT HỘP", BaseUnit: "cây", Active: true}); err != nil {
-			t.Fatal(err)
+		if product(t, id).DeletedAt == nil {
+			t.Fatal("hàng đã xóa được khôi phục")
 		}
-		code, body, _ = post(fmt.Sprintf("/products/%d/restore", id), nil)
-		if code != http.StatusUnprocessableEntity || !strings.Contains(body, `name="new_code"`) || !strings.Contains(body, "WEB-XOA") {
-			t.Fatalf("khôi phục mã đã bị dùng: %d %s", code, body)
-		}
-		code, _, h = post(fmt.Sprintf("/products/%d/restore", id), url.Values{"new_code": {"web-xoa-2"}})
-		p := product(t, id)
-		if code != http.StatusOK || p.DeletedAt != nil || p.Code != "WEB-XOA-2" {
-			t.Fatalf("khôi phục: %d %+v", code, p)
-		}
-		changed(t, h)
 	})
 
 	// Tiêu chí 4.7, 5.3: lịch sử thay đổi (tab ở dòng chi tiết).
