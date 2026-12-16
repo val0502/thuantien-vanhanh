@@ -677,15 +677,17 @@ Hàng đã xóa chỉ xem lại (mục "Hàng đã xóa", lịch sử), không k
 
 **Mục đích**: tiêu chí thành công đo được, nhật ký đủ, kiểm từ đầu tới cuối.
 
-- [ ] T071 [P] Viết và cho xanh internal/kiotviet/sc002_test.go `TestSC002_DoiChieuTungTruong`: so từng
+- [x] T071 [P] Viết và cho xanh internal/kiotviet/sc002_test.go `TestSC002_DoiChieuTungTruong`: so từng
   trường FR-019 của 2.356 hàng (sau khi nhập) với file KiotViet; chỉ chấp nhận khác biệt có trong báo
   cáo của công cụ
-- [ ] T072 [P] Viết và cho xanh internal/catalog/sc004_test.go `TestSC004_QuyDoiQuaLaiLech0`: mọi đơn
+- [x] T072 [P] Viết và cho xanh internal/catalog/sc004_test.go `TestSC004_QuyDoiQuaLaiLech0`: mọi đơn
   vị quy đổi của mọi hàng trong file mẫu, quy đi rồi quy về lệch 0
-- [ ] T073 [P] Viết và cho xanh internal/catalog/audit_coverage_test.go: mỗi hàm ghi của `catalog`
+- [x] T073 [P] Viết và cho xanh internal/catalog/audit_coverage_test.go: mỗi hàm ghi của `catalog`
   (thêm, sửa, sửa nhóm cùng loại, danh sách, nhập, ngừng, kinh doanh lại, đổi mã, xóa, ~~khôi phục~~) đều
   sinh dòng nhật ký có `id` trong giá trị cũ, mới (data-model.md audit_log.old_value; giữ đường để
   thêm "quay lại giá trị cũ" sau)
+  Làm 16/12/2026: test là `TestNhatKyDuMoiThaoTac`; "có `id`" hiểu là có phần máy đọc được: trường trỏ
+  bản ghi khác có `id`, trường thường có `value`, thêm, xóa hàng có `snapshot`.
 - [ ] T074 Chạy specs/001-danh-muc-hang-hoa/quickstart.md mục 1–6 trên máy phát triển, đo SC-001 (từ
   chạy công cụ tới nhập xong dưới 10 phút), ghi kết quả đo vào cuối quickstart.md
 - [ ] T075 `gofmt`, `go vet ./...`, `go test ./...` xanh; review toàn nhánh theo
