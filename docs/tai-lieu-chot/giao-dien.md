@@ -24,15 +24,15 @@ khi có font riêng thì đổi một chỗ ở biến `--font`.
 
 | Biến | Cỡ | Dùng cho |
 | --- | --- | --- |
-| `--fs-xs` | 12px | Nhãn tròn (hàng đặt, chế biến, đã ngừng), lời báo lỗi dưới ô, ô ngày trong thanh lọc |
-| `--fs-sm` | 12.8px | Tiêu đề cột bảng (IN HOA, giãn chữ .02em), tên trường ở phần chi tiết, nhóm trong danh sách thả xuống |
-| `--fs-md` | 13.6px | Thanh lọc, mã hàng, thuộc tính dưới tên, nhóm hàng trong bảng, chữ phụ, nhãn ô form, bảng trong popup, lịch sử |
-| `--fs-base` | 14.5px | Chữ chính: bảng, menu, nút, ô nhập |
-| `--fs-lg` | 16.8px | Tiêu đề popup, tên hàng ở phần chi tiết, tên "Thuận Tiến" trên menu |
+| `--fs-xs` | 12px | Nhãn tròn (hàng đặt, chế biến, đã ngừng), ô ngày trong thanh lọc |
+| `--fs-sm` | 12.8px | Tiêu đề cột bảng (IN HOA, giãn chữ .02em), tên trường ở phần chi tiết, lời báo lỗi dưới ô, nhóm trong danh sách thả xuống |
+| `--fs-md` | 13.6px | Thanh lọc, mã hàng, thuộc tính dưới tên, nhóm hàng trong bảng, nhãn ô form |
+| `--fs-base` | 14.5px | Chữ chính: bảng, menu, nút, ô nhập; chữ phụ (ghi chú xám), bảng trong popup, lịch sử thay đổi |
+| `--fs-lg` | 16.8px | Tiêu đề popup, tên hàng ở phần chi tiết, tiêu đề phần trong popup, tên "Thuận Tiến" trên menu |
 | `--fs-xl` | 20.8px | Tiêu đề trang (h1) |
 
 Trên điện thoại (màn hình hẹp hơn 600px) giữ thang này; ô nhập dùng 16px để điện thoại không tự phóng
-to khi bấm vào ô.
+to khi bấm vào ô (`--fs-phone-input`).
 
 ### Màu (màu chính: màu 2, xanh rêu ngọc)
 
