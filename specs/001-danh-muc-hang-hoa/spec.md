@@ -47,8 +47,8 @@ bằng script ngày 12/12/2026.
   là một. Hệ thống lưu và hiển thị mã **in hoa**; gõ chữ thường khi tìm, thêm, nhập file vẫn được.
   File mẫu có 20 mã hàng chữ thường (vd `satD10-vas`, `satD6-cuon-vas`) và 4 mã nhóm cùng loại chữ
   thường; công cụ đổi sang in hoa và ghi trong báo cáo.
-- **Xóa hàng** thì mọi mã của nó (mã hiện tại, mã cũ, mã vạch) được dùng lại; khôi phục thì kiểm lại
-  tất cả.
+- **Xóa hàng** thì mọi mã của nó (mã hiện tại, mã cũ, mã vạch) được dùng lại. ~~Khôi phục thì kiểm lại
+  tất cả.~~ Sửa 16/12/2026 (anh Dũng chốt): không khôi phục hàng đã xóa (xem FR-016).
 - **Hàng cùng loại**: tên, nhóm, thương hiệu sửa chung ở nhóm cùng loại, đổi cho mọi hàng trong nhóm.
 - **Đơn vị tính** lưu và hiển thị **viết thường hết** ("Cây" → "cây", "M2" → "m2"). Gộp đơn vị khác
   hoa thường thì dùng bản viết thường.
@@ -114,7 +114,7 @@ bằng script ngày 12/12/2026.
 - **Bấm một dòng hàng thì mở chi tiết ngay dưới dòng đó**, chia tab: Thông tin, Đơn vị quy đổi, Hàng
   cùng loại, Chế biến, Lịch sử thay đổi; bấm lại thì đóng. ~~Trang riêng `/products/{id}` vẫn giữ (nút
   "Mở trang riêng").~~ Sửa 14/12/2026: bỏ trang riêng của hàng; phần chi tiết có nút **Sửa** (người
-  có quyền sửa danh mục) mở popup sửa. Các thao tác ngừng, cho bán lại, đổi mã, xóa, khôi phục đặt ở
+  có quyền sửa danh mục) mở popup sửa. Các thao tác ngừng, cho bán lại, đổi mã, xóa ~~, khôi phục~~ đặt ở
   popup Sửa.
 - **Nhóm hàng cùng loại trong danh sách**: không tìm thì mỗi nhóm cùng loại là một dòng nhóm (gập,
   ghi số hàng), bấm để xổ ra. Có tìm thì hàng khớp nằm dưới dòng nhóm đang mở, ghi "khớp k/n" và
@@ -387,7 +387,7 @@ Hàng không bán nữa thì ngừng kinh doanh. Hàng nhập sai thì xóa. Đ�
 **Vì sao ưu tiên này**: KiotViet đang có mã chưa chuẩn (vd `satD10-vas` bên cạnh `SAT-VAN-PMN-D10`);
 chuẩn hóa mã tiếp tục sau khi chuyển. Hóa đơn cũ (QT-04) dùng mã cũ nên mã cũ phải tra được.
 
-**Kiểm độc lập**: ngừng, xóa, khôi phục, đổi mã, đổi tên vài hàng; kiểm tìm, xem, nhật ký.
+**Kiểm độc lập**: ngừng, xóa, đổi mã, đổi tên vài hàng; kiểm tìm, xem, nhật ký.
 
 **Tiêu chí nghiệm thu**:
 
@@ -399,14 +399,16 @@ chuẩn hóa mã tiếp tục sau khi chuyển. Hóa đơn cũ (QT-04) dùng mã
    vẫn hiện tên lúc lập (constitution IV).
 4. **Khi** xóa một hàng vừa thêm nhầm, chưa có chứng từ nào, **thì** người dùng không còn thấy hàng
    đó ở bất kỳ đâu (danh mục, tìm, lọc "đã ngừng"); quản trị viên thấy nó trong mục "đã xóa", xem
-   được ai xóa, lúc nào, và khôi phục được.
+   được ai xóa, lúc nào ~~, và khôi phục được~~ và lịch sử thay đổi, nhưng không khôi phục được
+   (Sửa 16/12/2026 (anh Dũng chốt): khôi phục để bản sau).
 5. **Khi** xóa một hàng đã có chứng từ (từ đặc tả #4 trở đi, gồm hóa đơn cũ nhập theo QT-04), **thì**
    hệ thống từ chối và gợi ý ngừng kinh doanh.
 6. **Khi** xóa `TON-HS-PHANG-4D` đang là nguyên liệu của hàng chế biến, **thì** hệ thống từ chối và
    liệt kê các hàng chế biến đó. **Khi** ngừng kinh doanh nó, **thì** hệ thống cảnh báo và liệt kê
    các hàng chế biến còn kinh doanh trước khi cho ngừng.
-7. **Khi** đã xóa một hàng, **thì** mã của nó dùng lại được cho hàng mới; **khi** khôi phục hàng đã
-   xóa mà mã đã có hàng khác dùng, **thì** hệ thống bắt đổi mã trước khi khôi phục.
+7. **Khi** đã xóa một hàng, **thì** mã của nó dùng lại được cho hàng mới; ~~**khi** khôi phục hàng đã
+   xóa mà mã đã có hàng khác dùng, **thì** hệ thống bắt đổi mã trước khi khôi phục.~~ Sửa 16/12/2026 (anh Dũng chốt):
+   bỏ khôi phục.
 
 ### Câu chuyện 6 - Đăng nhập an toàn (Ưu tiên: P1)
 
@@ -554,7 +556,8 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
   kiếm mặc định.
 - **FR-016**: Hàng chưa có chứng từ nào MAY bị xóa. Xóa chỉ là đánh dấu (không xóa thật,
   constitution IV): người dùng không thấy hàng đã xóa ở đâu cả; quản trị viên (người có quyền sửa
-  thiết lập, xem docs/tai-lieu-chot/phan-quyen.md) xem và khôi phục được. Mã của hàng đã xóa được
+  thiết lập, xem docs/tai-lieu-chot/phan-quyen.md) xem ~~và khôi phục~~ được (Sửa 16/12/2026 (anh Dũng chốt):
+  0.1.0 không khôi phục, chỉ xem; khôi phục tính ở bản sau). Mã của hàng đã xóa được
   dùng lại.
 - **FR-017**: Hàng có chứng từ, hoặc đang là nguyên liệu của hàng chế biến, MUST không xóa được.
 - **FR-018**: Đổi mã hàng MUST giữ mã cũ làm mã tra cứu; mã cũ không cấp cho hàng khác. Chứng từ lưu

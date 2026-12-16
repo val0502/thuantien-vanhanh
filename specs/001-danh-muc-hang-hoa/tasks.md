@@ -659,6 +659,16 @@ thành vòng (FR-012 sửa, tiêu chí 2.6, 2.15, 4.5, 4.17, 4.18). Tồn của 
 
 **Mốc**: đủ 5 câu chuyện, đủ 37 tiêu chí nghiệm thu.
 
+### Bỏ khôi phục (anh Dũng chốt 16/12/2026)
+
+Hàng đã xóa chỉ xem lại (mục "Hàng đã xóa", lịch sử), không khôi phục; khôi phục tính ở bản sau.
+
+- [ ] T124 [US5] Bỏ `catalog.RestoreProduct`, `ErrNotDeleted`, `POST /products/{id}/restore`,
+  restore_form.html, nút Khôi phục ở dòng chi tiết. Sửa test theo đặc tả mới: bỏ phần khôi phục ở
+  `TestUS5_AC4`, `TestUS5_AC7`, các ca khôi phục ở `TestKhoiPhucBien` (internal/catalog/restore_test.go),
+  `TestUS5_ManHinh/XoaVaKhoiPhuc`, dòng restore ở `TestUS4_AC8`; thêm test: dòng hàng đã xóa không có
+  nút khôi phục, `POST /products/{id}/restore` không có (404/405), mục "Hàng đã xóa" vẫn xem được
+
 ---
 
 ## Phase 8: Hoàn thiện và đối chiếu

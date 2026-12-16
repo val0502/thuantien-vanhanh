@@ -13,7 +13,7 @@ Làm danh mục hàng hóa và đường chuyển danh mục từ KiotViet sang:
 1. Lệnh `kvconvert` đổi file "Danh sách sản phẩm" KiotViet sang mẫu nhập của hệ thống, áp luật tự
    động và bảng sửa tay, ra báo cáo.
 2. Ứng dụng web Go: nhập, xuất theo mẫu (có xem trước, đủ cả hoặc không gì cả); xem, tìm không dấu,
-   lọc; thêm, sửa, ngừng, xóa mềm, khôi phục, đổi mã; nhật ký mọi thay đổi; tài khoản chủ tối thiểu.
+   lọc; thêm, sửa, ngừng, xóa mềm (không khôi phục, sửa 16/12/2026), đổi mã; nhật ký mọi thay đổi; tài khoản chủ tối thiểu.
 
 Đây là kế hoạch đầu tiên nên chốt luôn nền tảng cho cả dự án: Go + PostgreSQL, HTML dựng ở máy chủ +
 htmx (anh Dũng chốt 12/12/2026, lý do ở [research.md](research.md)).
@@ -75,7 +75,7 @@ Anh Dũng chốt 13/12/2026 (đã ghi vào spec.md, mục "Quyết định khi d
 
 1. **Mã không phân biệt hoa thường**, lưu và hiển thị **in hoa**. Công cụ đổi 20 mã hàng và 4 mã nhóm
    cùng loại chữ thường trong file mẫu sang in hoa.
-2. **Xóa hàng giải phóng mọi mã của nó** (mã hiện tại, mã cũ, mã vạch); khôi phục thì kiểm lại tất cả.
+2. **Xóa hàng giải phóng mọi mã của nó** (mã hiện tại, mã cũ, mã vạch); ~~khôi phục thì kiểm lại tất cả~~ (bỏ khôi phục, sửa 16/12/2026).
 3. **Hàng cùng loại**: tên, nhóm, thương hiệu sửa chung ở nhóm cùng loại, đổi cho mọi hàng trong nhóm
    (nhật ký ghi từng hàng).
 4. **Đơn vị tính viết thường hết**; gộp đơn vị khác hoa thường thành bản viết thường.
@@ -240,7 +240,7 @@ Mẫu nhập và phần nhập làm **trước** công cụ chuyển đổi (res
 3. Câu chuyện 2: `catalog` (ghi tối thiểu) + `audit` + nhập (xem trước, xác nhận), xuất.
 4. Câu chuyện 1: `kiotviet` + `kvconvert`, ghi qua `catalogfile`; test nhập thẳng file kết quả.
 5. Câu chuyện 3: tìm, lọc, xem chi tiết; `auth` + `web` tối thiểu.
-6. Câu chuyện 4, 5: thêm, sửa, ngừng, xóa, khôi phục, đổi mã; kiểm quyền qua HTTP.
+6. Câu chuyện 4, 5: thêm, sửa, ngừng, xóa, đổi mã; kiểm quyền qua HTTP.
 7. Đối chiếu SC-002, đo SC-001, SC-003.
 
 ## Theo dõi độ phức tạp

@@ -65,10 +65,11 @@ vào "m" bằng bảng sửa tay nếu chủ muốn).
 ```text
 active ⇄ discontinued          (ngừng / kinh doanh lại, FR-015)
 active | discontinued → deleted (đặt deleted_at; chỉ khi không có chứng từ và không là nguyên liệu, FR-016, FR-017)
-deleted → trạng thái trước khi xóa (khôi phục; phải đổi mã nếu mã đã có hàng khác dùng, tiêu chí 5.7)
+~~deleted → trạng thái trước khi xóa (khôi phục; phải đổi mã nếu mã đã có hàng khác dùng, tiêu chí 5.7)~~
+deleted là trạng thái cuối (Sửa 16/12/2026 (anh Dũng chốt): 0.1.0 không khôi phục)
 ```
 
-"Đã xóa" là `deleted_at` không NULL, độc lập với `status`, để khôi phục về đúng trạng thái cũ. Mọi
+"Đã xóa" là `deleted_at` không NULL, độc lập với `status` (giữ trạng thái lúc xóa để xem lại; khôi phục, nếu bản sau làm, về đúng trạng thái cũ). Mọi
 truy vấn cho người dùng thường lọc `deleted_at IS NULL`; chỉ trang "đã xóa" cho quản trị viên thì
 không lọc.
 
@@ -187,16 +188,13 @@ Sổ đăng ký mọi mã dùng để tra một hàng.
   một giao dịch. Dòng `former` không bao giờ được giải phóng khi hàng còn (mã cũ không cấp cho hàng
   khác).
 - Xóa hàng: đặt `released_at` cho mọi mã của hàng (cả mã cũ, mã vạch; anh Dũng chốt 13/12/2026).
-  Khôi phục: bỏ `released_at`; nếu mã nào đã có
-  hàng khác dùng thì từ chối, bắt đổi mã trước (tiêu chí 5.7).
-  Chi tiết (đề xuất 16/12/2026, chờ anh Dũng duyệt): chỉ lấy lại các dòng giải phóng đúng lúc xóa
-  (`released_at = products.deleted_at`), không lấy lại mã vạch đã bỏ từ trước. Mã hiện tại đã có
-  hàng khác dùng thì bắt nhập mã mới; mã cũ, mã đơn vị, mã vạch đã có hàng khác dùng thì không lấy
-  lại được (không "đổi" được mã cũ), khôi phục vẫn chạy và báo danh sách mã không lấy lại.
-- Công thức của hàng đã xóa giữ nguyên trong `product_recipes` (khôi phục lấy lại). Không thành vòng
+  ~~Khôi phục: bỏ `released_at`; nếu mã nào đã có hàng khác dùng thì từ chối, bắt đổi mã trước
+  (tiêu chí 5.7).~~ Sửa 16/12/2026 (anh Dũng chốt): không khôi phục; mã giải phóng lúc xóa có `released_at` bằng
+  `products.deleted_at`, để bản sau làm khôi phục biết dòng nào của lần xóa.
+- Công thức của hàng đã xóa giữ nguyên trong `product_recipes` (để xem lại). Không thành vòng
   được qua hàng đã xóa: hàng đã xóa không chọn làm nguyên liệu được và nguyên liệu không xóa được,
-  nên hàng đã xóa không có cạnh đi vào. Kiểm "là nguyên liệu" chỉ tính hàng chế biến chưa xóa; khôi
-  phục hàng chế biến mà có nguyên liệu đã xóa thì từ chối, bắt khôi phục nguyên liệu trước.
+  nên hàng đã xóa không có cạnh đi vào. Kiểm "là nguyên liệu" chỉ tính hàng chế biến chưa xóa. Lưu
+  công thức khóa dòng nguyên liệu (FOR SHARE) để xóa nguyên liệu cùng lúc phải chờ rồi thấy hàng dùng nó.
 
 ### `barcodes` (Mã vạch, FR-001, FR-005)
 
@@ -275,7 +273,7 @@ Sổ đăng ký mọi mã dùng để tra một hàng.
 
 - Ghi trong **cùng giao dịch** với thay đổi (constitution IV). Chỉ thêm, không sửa, không xóa.
 - Đổi tên: tên cũ nằm ở `old_value` (tiêu chí 5.3). Trang lịch sử hiện phần `text`.
-- `create`, `delete`, `restore`: `new_value` / `old_value` chép **toàn bộ hàng** (mã, tên, nhóm,
+- `create`, `delete`, `restore` (`restore` chưa dùng ở 0.1.0): `new_value` / `old_value` chép **toàn bộ hàng** (mã, tên, nhóm,
   thương hiệu, đơn vị, quy đổi, thuộc tính, mã vạch, mã cũ, công thức, trạng thái), để dựng lại được
   hàng ở mọi thời điểm chỉ từ nhật ký.
 - Mọi đường ghi (màn hình, nhập file, sửa chung nhóm cùng loại, tên tự tạo) đi qua một hàm ghi nhật

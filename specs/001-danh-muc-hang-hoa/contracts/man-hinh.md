@@ -7,7 +7,7 @@ Quyền (FR-027, FR-028; kiểm ở máy chủ bằng `auth.Can`, constitution X
 
 - **Xem**: mọi tài khoản đang làm việc, đã đăng nhập.
 - **Sửa DM**: quyền "Sửa danh mục hàng hóa". 0.1.0: chỉ chức vụ chủ.
-- **Quản trị**: quyền "Sửa thiết lập" (xem, khôi phục hàng đã xóa, FR-016). 0.1.0: chỉ chức vụ chủ.
+- **Quản trị**: quyền "Sửa thiết lập" (xem hàng đã xóa, FR-016; ~~khôi phục~~ bỏ ở 0.1.0, sửa 16/12/2026). 0.1.0: chỉ chức vụ chủ.
 
 Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền …", không ghi gì (tiêu chí 4.8). Chưa
 đăng nhập: chuyển về `/login`.
@@ -29,8 +29,8 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 | `POST /products/{id}/reactivate` | Sửa DM | Cho kinh doanh lại | 5.1 |
 | `POST /products/{id}/code` | Sửa DM | Đổi mã | 5.2 |
 | `POST /products/{id}/delete` | Sửa DM | Xóa mềm; có chứng từ hoặc là nguyên liệu thì từ chối, nói lý do | 5.4–5.6 |
-| `GET /products/deleted` | Quản trị | Hàng đã xóa, ai xóa, lúc nào | 5.4 |
-| `POST /products/{id}/restore` | Quản trị | Khôi phục; mã đã bị dùng thì đòi mã mới (trường `new_code`) | 5.4, 5.7 |
+| `GET /products/deleted` | Quản trị | Hàng đã xóa, ai xóa, lúc nào (chuyển sang `/products?status=deleted`; chỉ xem, có lịch sử) | 5.4 |
+| ~~`POST /products/{id}/restore`~~ | ~~Quản trị~~ | ~~Khôi phục~~. Sửa 16/12/2026: bỏ ở 0.1.0, khôi phục tính ở bản sau | |
 | `GET /products/{id}/history` | Xem | Nhật ký của hàng | 4.7, 5.3 |
 | `GET /families/{id}`, `POST /families/{id}` | Xem / Sửa DM | Nhóm cùng loại: xem; sửa tên, nhóm, thương hiệu chung | 3.4 |
 | `GET /catalog/export` | Xem | Xuất danh mục ra file theo mẫu | 2.3 |
