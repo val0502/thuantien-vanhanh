@@ -43,6 +43,12 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 Menu (sửa 14/12/2026): chỉ hiện trang đã làm xong. Mục `/lists/categories` tên "Nhóm, thương hiệu,
 đơn vị". "Nhập file" là nút trên trang danh sách hàng, không ở menu.
 
+Menu (sửa 16/12/2026, docs/tai-lieu-chot/giao-dien.md): nhóm **Hàng hóa ▾** gồm `/products` "Danh mục
+hàng hóa", `/lists/categories` "Nhóm, thương hiệu, đơn vị", `/products/deleted` "Hàng đã xóa" (Sửa
+thiết lập). **⚙ Thiết lập**: `/admin/login-log` "Nhật ký đăng nhập" (Sửa thiết lập). **Tài khoản ▾**:
+`POST /logout` "Đăng xuất". Chế độ thử menu (`UI_DEMO_MENU=1`): `GET /demo/{trang}` (Xem) là trang ảo;
+không bật thì 404.
+
 ## Popup (sửa 14/12/2026)
 
 - Nhập file (`/catalog/import`), Thêm hàng (`/products/new`), Sửa hàng (`/products/{id}/edit`) mở

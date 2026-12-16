@@ -19,3 +19,4 @@ nào dựa vào file CHƯA CHỐT thì đặc tả của tính năng đó phải
 | [noi-quy.md](noi-quy.md) | Nội quy nhân viên | CHƯA CHỐT |
 | [luong.md](luong.md) | Phiếu lương, bảng lương | CHƯA CHỐT |
 | [phan-quyen.md](phan-quyen.md) | Vai trò, chức vụ, quyền mặc định | ĐANG CHỐT |
+| [giao-dien.md](giao-dien.md) | Chữ, màu, thanh menu, thanh lọc, bảng dùng chung | ĐANG CHỐT |

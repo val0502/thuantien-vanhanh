@@ -1,0 +1,95 @@
+# Giao diện chung: chữ, màu, menu, thanh lọc, bảng
+
+**Trạng thái:** ĐANG CHỐT (chữ, màu, thanh menu chốt 16/12/2026; thanh lọc trái, bảng danh sách chưa chốt)
+**Áp cho:** mọi trang của hệ thống, từ đặc tả #1 trở đi. Trang mới dùng đúng thông số ở đây; cần cỡ
+chữ, màu ngoài bảng này thì sửa file này trước (anh Dũng duyệt), không đặt thông số riêng trong trang.
+**Bản vẽ đã duyệt:** [giao-dien/ban-ve-1-co-chu.html](giao-dien/ban-ve-1-co-chu.html) (kiểu A),
+[giao-dien/ban-ve-2-menu.html](giao-dien/ban-ve-2-menu.html) (thanh menu màu 2). Mở bằng trình duyệt.
+**Trong code:** biến CSS ở đầu `internal/web/static/style.css` (`--fs-*`, `--c-*`); mọi chỗ khác dùng
+biến, không gõ cỡ chữ, mã màu trực tiếp.
+
+## Đã chốt 16/12/2026
+
+### Chữ (kiểu A: giữ cỡ chữ đang dùng, gom về một thang)
+
+Anh Dũng chọn kiểu A (như bản đang chạy). Bản cũ có khoảng 15 cỡ chữ rải rác (12,5px, .78rem, .82rem,
+.85rem, .88rem…); gom về 6 cỡ, mỗi cỡ lệch bản cũ dưới 1px nên nhìn không khác.
+
+Ghi chú: trong bản vẽ 1, khung A vẽ tiêu đề cột, mã hàng, chữ phụ, nhãn nhỏ hơn bản thật khoảng 1px
+(vẽ nhầm). Thông số dưới đây lấy theo bản thật đang chạy, là cái anh Dũng đã dùng thử.
+
+Font: font có sẵn của máy (`system-ui`: Segoe UI trên Windows, Roboto trên Android), không tải font
+ngoài. Mã hàng dùng font chữ đều (`ui-monospace, Consolas`) để dễ dò từng ký tự. Chưa có branding;
+khi có font riêng thì đổi một chỗ ở biến `--font`.
+
+| Biến | Cỡ | Dùng cho |
+| --- | --- | --- |
+| `--fs-xs` | 12px | Nhãn tròn (hàng đặt, chế biến, đã ngừng), lời báo lỗi dưới ô, ô ngày trong thanh lọc |
+| `--fs-sm` | 12.8px | Tiêu đề cột bảng (IN HOA, giãn chữ .02em), tên trường ở phần chi tiết, nhóm trong danh sách thả xuống |
+| `--fs-md` | 13.6px | Thanh lọc, mã hàng, thuộc tính dưới tên, nhóm hàng trong bảng, chữ phụ, nhãn ô form, bảng trong popup, lịch sử |
+| `--fs-base` | 14.5px | Chữ chính: bảng, menu, nút, ô nhập |
+| `--fs-lg` | 16.8px | Tiêu đề popup, tên hàng ở phần chi tiết, tên "Thuận Tiến" trên menu |
+| `--fs-xl` | 20.8px | Tiêu đề trang (h1) |
+
+Trên điện thoại (màn hình hẹp hơn 600px) giữ thang này; ô nhập dùng 16px để điện thoại không tự phóng
+to khi bấm vào ô.
+
+### Màu (màu chính: màu 2, xanh rêu ngọc)
+
+Chưa có branding; chọn màu dịu, dễ nhìn. Cả trang chỉ một màu nhấn: thanh menu, nút chính, chữ link,
+tab đang chọn, dòng đang mở dùng cùng tông xanh rêu ngọc (trước đây nút, link màu xanh dương
+`#1f5fbf`). Màu báo (đỏ lỗi, nhãn hàng đặt vàng, chế biến xanh lá, đã ngừng đỏ nhạt) giữ nguyên.
+
+| Biến | Màu | Dùng cho |
+| --- | --- | --- |
+| `--c-nav` | `#22605e` | Nền thanh menu |
+| `--c-nav-fg` / `--c-nav-dim` | `#ffffff` / `#d5ebe8` | Chữ menu: mục đang mở / mục khác |
+| `--c-nav-on` | `#8fdccf` | Vạch dưới mục đang mở |
+| `--c-primary` | `#22605e` | Nút chính (+ Thêm hàng, Lưu), tab đang chọn |
+| `--c-primary-hover` | `#1a4b4a` | Nút chính khi rê chuột |
+| `--c-link` | `#1d6b67` | Chữ link |
+| `--c-tint` | `#e6f2f1` | Nền dòng đang mở, mục danh sách thả xuống khi rê chuột |
+| `--c-tint-soft` | `#f2f8f7` | Nền dòng bảng khi rê chuột |
+| `--c-text` / `--c-muted` | `#1d2433` / `#667` | Chữ chính / chữ phụ |
+| `--c-line` / `--c-line-soft` | `#e3e6ec` / `#f0f1f4` | Viền khung / viền giữa các dòng |
+| `--c-danger` | `#c62828` | Lỗi, nút xóa |
+
+### Thanh menu trên cùng
+
+Nhìn vào là biết thanh điều hướng: nền màu `--c-nav`, cao 48px, chữ trắng, sát mép trên trang.
+
+1. **Ô logo** bên trái: ô vuông bo góc 30px (chữ "TT" cho tới khi có logo) + chữ "Thuận Tiến".
+   Bấm về trang chính.
+2. **Mục menu** nối dài theo thanh ngang, theo thứ tự đặt sẵn trong code (một chỗ khai báo cho cả hệ
+   thống). Mỗi mục là một nhóm trang:
+   - Nhóm chỉ có **một trang** tài khoản được vào: bấm vào thẳng trang đó.
+   - Nhóm có **từ hai trang** trở lên: có dấu ▾; rê chuột hoặc bấm thì xổ danh sách trang con.
+     Bấm ra ngoài hoặc nhấn Esc thì đóng.
+   - Trang tài khoản không có quyền vào thì không hiện; nhóm không còn trang nào thì không hiện.
+   - Nhóm chứa trang đang mở: chữ đậm, có vạch `--c-nav-on` bên dưới; trang đang mở trong danh sách
+     thả xuống in đậm.
+   - Ví dụ: "Hàng hóa" hôm nay có Danh mục hàng hóa, Nhóm-thương hiệu-đơn vị, Hàng đã xóa nên là
+     danh sách thả xuống; về sau thêm Bảng giá, Nhập hàng… vào nhóm phù hợp.
+3. **Không đủ chỗ:** mục cuối dãy dồn vào nút **Thêm ▾** đứng cuối dãy mục. Trong danh sách của
+   "Thêm", nhóm có trang con hiện thành tiêu đề nhóm và các trang con bên dưới. Trang đang mở nằm
+   trong phần bị dồn thì "Thêm" được đánh dấu như mục đang mở. Dãy mục không bao giờ lấn qua phần bên
+   phải (⚙ và tài khoản). Đổi cỡ cửa sổ thì tính lại.
+4. **⚙ Thiết lập** (bên phải): danh sách thả xuống các trang thiết lập cửa hàng, hệ thống (hôm nay:
+   Nhật ký đăng nhập). Tài khoản không vào được trang thiết lập nào thì không hiện nút.
+5. **Tài khoản** (sát mép phải): ảnh đại diện tròn 28px (chưa có ảnh thì hình giữ chỗ hình người, cùng
+   kiểu ô ảnh hàng chưa có ảnh) + tên đăng nhập ▾. Danh sách: tên và chức vụ ở đầu; các trang, cài
+   đặt của tài khoản (thêm khi có: thông tin của tôi, đổi mật khẩu, máy đã tin cậy…); Đăng xuất ở cuối.
+6. **Điện thoại** (hẹp hơn 600px): ẩn dãy mục, ⚙ và tên; còn ô logo, ảnh đại diện, nút ☰. Bấm ☰ xổ
+   danh sách đầy đủ theo nhóm (các nhóm mục, Thiết lập, tài khoản). Không có rê chuột nên mọi danh
+   sách mở bằng bấm.
+7. **Bàn phím:** Tab đi qua các mục, Enter hoặc Space mở danh sách, Esc đóng.
+8. **Chế độ thử menu** (chỉ máy phát triển, anh Dũng yêu cầu 16/12/2026): bật bằng `UI_DEMO_MENU=1`
+   trong `.env`, menu có thêm nhóm và trang ảo của các phần sau (Bán hàng, Đơn hàng ▾, Kho ▾,
+   Khách hàng, Sổ quỹ ▾…), mở ra trang "Trang ảo để thử menu", để thử dồn mục, danh sách thả xuống
+   trước khi các trang thật có. Không bật thì không có mục ảo nào và địa chỉ trang ảo trả 404. Bản chạy
+   thật không bật (constitution: không làm trước giao diện của tính năng chưa tới).
+
+## Chưa chốt (làm tiếp sau thanh menu)
+
+- Thanh lọc bên trái: bố cục, cỡ, cách gập mở từng phần, trên điện thoại.
+- Bảng danh sách hàng: cột, độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng.

@@ -159,6 +159,39 @@ bằng script ngày 12/12/2026.
   một lần. Mỗi hàng tối đa 10 ảnh (FR-040); ảnh lỗi (sai loại, quá 10 MB, quá số ảnh) báo ngay ô ảnh,
   các ảnh đúng trong cùng lần chọn vẫn nhận.
 
+## Giao diện chung: chữ, màu, thanh menu (16/12/2026, anh Dũng duyệt)
+
+Anh Dũng yêu cầu tinh chỉnh giao diện cho dùng được trước khi coi đặc tả #1 là xong, theo thứ tự:
+chữ → thanh menu → thanh lọc trái → bảng hàng. Thông số dùng chung cho mọi trang ghi ở
+docs/tai-lieu-chot/giao-dien.md (kèm bản vẽ đã duyệt); phần này ghi những gì đặc tả #1 phải đạt.
+
+- **Chữ**: kiểu A (giữ cỡ chữ đang dùng), gom về thang 6 cỡ trong giao-dien.md. Mọi cỡ chữ, màu trong
+  CSS lấy từ biến chung, không gõ thẳng.
+- **Màu chính**: xanh rêu ngọc (màu 2) cho thanh menu, nút chính, link, tab đang chọn, dòng đang mở.
+- **Thanh menu**: ô logo + "Thuận Tiến" (về trang chính); nhóm trang nối dài theo thanh ngang, nhóm
+  một trang thì vào thẳng, nhóm nhiều trang thì rê chuột hoặc bấm xổ danh sách; hết chỗ thì dồn vào
+  "Thêm ▾", không lấn qua phần bên phải; ⚙ Thiết lập; ảnh đại diện + tên ▾ (Đăng xuất ở đây).
+  Trên điện thoại thu vào nút ☰.
+- Menu hôm nay: **Hàng hóa ▾** (Danh mục hàng hóa; Nhóm, thương hiệu, đơn vị; Hàng đã xóa: chỉ quản
+  trị viên). **⚙**: Nhật ký đăng nhập (chỉ quản trị viên). **Tài khoản ▾**: Đăng xuất.
+- **Chế độ thử menu** `UI_DEMO_MENU=1` (chỉ máy phát triển): thêm nhóm, trang ảo để thử menu; tắt thì
+  không có dấu vết.
+
+Tiêu chí nghiệm thu:
+
+1. Chủ mở trang nào cũng thấy thanh menu màu `--c-nav`; "Hàng hóa ▾" xổ 3 trang; trang đang mở được
+   đánh dấu ở nhóm và trong danh sách; ⚙ có Nhật ký đăng nhập; danh sách tài khoản có tên, chức vụ,
+   Đăng xuất. Mọi link trong menu mở được (không 404).
+2. Nhân viên không thấy Hàng đã xóa, không thấy nút ⚙ (không có trang thiết lập nào được vào);
+   "Hàng hóa ▾" còn 2 trang. Nhóm chỉ còn một trang thì là link thẳng, không có ▾.
+3. Cửa sổ hẹp dần: mục cuối dãy lần lượt dồn vào "Thêm ▾", dãy mục không đè lên ⚙ và tài khoản; trang
+   đang mở bị dồn thì "Thêm" được đánh dấu. Rộng ra thì mục trở lại thanh.
+4. Điện thoại (rộng 360px): chỉ còn ô logo, ảnh đại diện, ☰; bấm ☰ thấy đủ các trang như trên máy tính.
+5. Bàn phím: Tab tới "Hàng hóa", Enter mở danh sách, Esc đóng.
+6. `UI_DEMO_MENU=1`: menu có các nhóm ảo, bấm mở được trang ảo; không đặt thì không có mục ảo, địa chỉ
+   trang ảo trả 404.
+7. Không còn cỡ chữ, mã màu gõ thẳng trong style.css ngoài phần khai báo biến.
+
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
 ### Câu chuyện 1 - Chuyển danh mục từ KiotViet sang (Ưu tiên: P1)
