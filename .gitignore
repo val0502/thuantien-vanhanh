@@ -37,3 +37,6 @@ desktop.ini
 
 # Bản vẽ thử khi bàn giao diện
 .superpowers/
+
+# Bộ cài phần mềm (không phải dữ liệu mẫu)
+*.msi
