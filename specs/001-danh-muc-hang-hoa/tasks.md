@@ -801,8 +801,9 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
 
 - [ ] T089 Chia trang ở máy chủ: `catalog.List` trả tổng số dòng (dòng nhóm cùng loại tính 1) và một trang
   theo `page`, cỡ trang 20/50/100/Tất cả; bỏ giới hạn 300 dòng. Tham số `page`, `size` (contracts/
-  man-hinh.md); đổi lọc, tìm thì về trang 1. Thanh trang dưới bảng. Test catalog (275 sắt thép: 14 trang
-  20 dòng, dòng nhóm tính 1), test web (tiêu chí 3)
+  man-hinh.md); đổi lọc, tìm thì về trang 1. Thanh trang dưới bảng ghi "1–20 / D dòng · N hàng" (anh Dũng
+  17/12/2026). Test catalog (SẮT THÉP 275 hàng = 26 dòng: 2 trang 20 dòng, dòng nhóm tính 1), test web
+  (tiêu chí 3; đợt A số dòng một trang chỉ nằm trong địa chỉ trang, nhớ theo tài khoản làm ở T091)
 - [ ] T090 Đứng yên, kéo ngang: CSS thanh nút + dòng tên cột `position: sticky`, khung bảng cuộn ngang,
   cột ô chọn + Mã hàng đứng yên trái. Test trình duyệt (tiêu chí 1, 2)
 

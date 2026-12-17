@@ -247,8 +247,8 @@ docs/tai-lieu-chot/giao-dien.md mục "Bảng danh sách". Làm 3 đợt, mỗi 
   kéo danh sách xuống. Bảng rộng hơn chỗ thì có thanh kéo ngang; cột ô chọn và cột Mã hàng đứng yên bên
   trái khi kéo ngang (không có vạch ngăn riêng sau cột Mã hàng).
 - Chia trang thay cho "chỉ hiện 300 dòng đầu": chọn 20 (mặc định, anh Dũng: mặc định là mức nhỏ nhất),
-  50, 100 dòng một trang hoặc Tất cả; dưới bảng ghi "1–20 / 275 hàng" và các nút trang. Dòng nhóm cùng
-  loại tính là 1 dòng; mở nhóm thì hàng con hiện ngay trong trang đó. Đổi bộ lọc, ô tìm thì về trang 1.
+  50, 100 dòng một trang hoặc Tất cả; dưới bảng ghi "1–20 / 26 dòng · 275 hàng" (anh Dũng
+  17/12/2026: ghi cả số dòng lẫn số hàng) và các nút trang. Dòng nhóm cùng loại tính là 1 dòng; mở nhóm thì hàng con hiện ngay trong trang đó. Đổi bộ lọc, ô tìm thì về trang 1.
   Trang đang xem ghi trong địa chỉ trang.
 
 **Đợt B: chọn cột, đổi chỗ, đổi độ rộng**
@@ -285,7 +285,8 @@ Tiêu chí nghiệm thu:
 1. (A) Danh sách 275 hàng sắt thép, kéo xuống cuối trang: thanh tìm, nút và dòng tên cột vẫn thấy ở trên.
 2. (A) Bật nhiều cột cho bảng rộng hơn màn hình: có thanh kéo ngang; kéo sang phải thì ô chọn và Mã hàng
    vẫn ở bên trái.
-3. (A) Mở danh sách lần đầu: 20 dòng, ghi "1–20 / N hàng"; bấm trang 2 ra 20 dòng tiếp; chọn 50 thì 50
+3. (A) Mở danh sách lần đầu: 20 dòng, ghi "1–20 / D dòng · N hàng" (lọc SẮT THÉP: "1–20 / 26 dòng
+   · 275 hàng"); bấm trang 2 ra 20 dòng tiếp; chọn 50 thì 50
    dòng và lần sau mở vẫn 50; chọn Tất cả thì không chia trang. Dòng nhóm 18 cây sắt hộp tính là 1 dòng.
    Gõ tìm hoặc đổi lọc khi đang ở trang 3 thì về trang 1. Tải lại trang thì vẫn ở trang đang xem.
 4. (B) Bật Thương hiệu, tắt Ảnh trong "Cột ▾": bảng đổi ngay; đăng xuất, đăng nhập lại (hoặc máy khác)

@@ -131,8 +131,8 @@ bắt mở danh sách, không thấy đang lọc gì nếu không cuộn).
    cột ô chọn và cột mã (cột nhận diện dòng) đứng yên bên trái. Không kẻ vạch ngăn riêng sau cột đứng yên
    (anh Dũng: nhìn kỳ).
 2. **Dòng tên cột:** chữ `--fs-sm`, in hoa, đậm vừa, nền `--c-bg-soft`. Dòng hàng chữ `--fs-md`.
-3. **Chia trang:** 20 (mặc định, mức nhỏ nhất), 50, 100 dòng hoặc Tất cả; dưới bảng bên phải: "1–20 / N
-   hàng", nút ‹ trang ›, "Mỗi trang". Đổi lọc, tìm thì về trang 1.
+3. **Chia trang:** 20 (mặc định, mức nhỏ nhất), 50, 100 dòng hoặc Tất cả; dưới bảng bên phải: "1–20 / D
+   dòng · N hàng" (chia theo dòng, dòng nhóm tính 1; N là số hàng thật; anh Dũng 17/12/2026), nút ‹ trang ›, "Mỗi trang". Đổi lọc, tìm thì về trang 1.
 4. **Nút "Cột ▾"** cuối thanh nút: danh sách cột theo nhóm, ô vuông bật tắt; cột nhận diện luôn hiện (ô
    tick mờ, ghi "luôn hiện"); "Về mặc định". Mặc định chỉ vài cột chính; cột của tính năng sau thêm vào
    danh sách khi có.
