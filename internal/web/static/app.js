@@ -30,6 +30,8 @@
     var ev = e.detail.triggeringEvent;
     if (ev && (ev.type === "change" || ev.type === "input")) {
       if (p instanceof FormData) { p.delete("page"); } else { delete p.page; }
+      // Đổi lọc, gõ tìm thì bỏ chọn (T093); đổi "Mỗi trang" thì giữ.
+      if (!(ev.target && ev.target.name === "size")) { clearSel(); }
     }
     // Nhóm hàng: đã chọn nhóm trên thì không ghi nhóm con (máy chủ tự tick nhóm con), địa chỉ gọn.
     var tree = el.closest("form.catalog").querySelector(".filters [data-tree]");
@@ -384,6 +386,8 @@
   // Lưu, xác nhận xong (máy chủ gửi HX-Trigger: catalog-changed): việc đã xong nên bỏ địa chỉ hủy, đóng
   // popup, hiện lời báo; bảng hàng tự tải lại (nghe catalog-changed).
   document.addEventListener("catalog-changed", function (e) {
+    // Danh mục đổi (lưu, ngừng, xóa, nhập file): hàng đã chọn có thể không còn khớp, bỏ chọn (review T093).
+    clearSel();
     document.querySelectorAll("#popup-body [data-cancel-url]").forEach(function (el) {
       el.removeAttribute("data-cancel-url");
     });
@@ -570,6 +574,88 @@
     });
   });
 
+  // ---- Bảng danh sách: chọn nhiều dòng (giao-dien.md "Bảng danh sách" mục 8, T093) ----
+  // Hàng đã chọn giữ trong trang (selIds, mã số hàng): chuyển trang, đổi số dòng, đổi cột vẫn giữ; đổi lọc,
+  // gõ tìm thì bỏ. Ô chọn không có name nên không đi vào bộ lọc.
+  var selIds = new Set(), selGen = 0;
+  function clearSel() {
+    selGen++; // lượt "Chọn cả" đang chờ (theo bộ lọc cũ) về muộn thì bỏ
+    selIds.clear();
+    drawSel();
+  }
+  // shownBoxes: ô chọn của các dòng hàng đang thấy (hàng con của nhóm đang gập thì không).
+  function shownBoxes() {
+    return Array.prototype.filter.call(document.querySelectorAll("#rows tr[data-row] input[data-sel]"), function (b) {
+      return !b.closest("tr").hidden;
+    });
+  }
+  function fmtNum(n) { return n.toLocaleString("vi-VN"); }
+  function drawSel() {
+    document.querySelectorAll("#rows tr[data-row] input[data-sel]").forEach(function (b) {
+      b.checked = selIds.has(b.value);
+      b.closest("tr").classList.toggle("sel", b.checked);
+    });
+    var boxes = shownBoxes();
+    var on = boxes.filter(function (b) { return b.checked; }).length;
+    var all = document.querySelector("#rows input[data-sel-page]");
+    if (all) {
+      all.checked = boxes.length > 0 && on === boxes.length;
+      all.indeterminate = on > 0 && on < boxes.length;
+    }
+    var bar = document.querySelector("[data-selbar]");
+    if (!bar) { return; }
+    bar.hidden = selIds.size === 0;
+    bar.querySelector("[data-sel-count]").textContent = "Đã chọn " + fmtNum(selIds.size) + " hàng";
+    var pager = document.querySelector("#rows [data-total]");
+    var total = pager ? parseInt(pager.dataset.total, 10) : 0;
+    var more = bar.querySelector("[data-sel-all]");
+    more.textContent = "Chọn cả " + fmtNum(total) + " hàng đang lọc";
+    more.hidden = selIds.size >= total;
+  }
+  document.addEventListener("change", function (e) {
+    var b = e.target;
+    if (!b.matches || !b.matches("#rows input[data-sel], #rows input[data-sel-page]")) { return; }
+    e.stopPropagation(); // không phải đổi lọc
+    if (b.hasAttribute("data-sel-page")) {
+      shownBoxes().forEach(function (x) {
+        if (b.checked) { selIds.add(x.value); } else { selIds.delete(x.value); }
+      });
+    } else if (b.checked) {
+      selIds.add(b.value);
+    } else {
+      selIds.delete(b.value);
+    }
+    drawSel();
+  }, true);
+  document.addEventListener("click", function (e) {
+    var none = e.target.closest && e.target.closest("[data-sel-none]");
+    var all = e.target.closest && e.target.closest("[data-sel-all]");
+    if (!none && !all) { return; }
+    e.preventDefault();
+    if (none) {
+      clearSel();
+      return;
+    }
+    var root = document.documentElement;
+    if (root.hasAttribute("data-sel-loading")) { return; }
+    var q = new URLSearchParams(location.search), gen = selGen;
+    q.delete("page");
+    q.set("part", "ids");
+    root.setAttribute("data-sel-loading", "");
+    fetch("/products?" + q.toString(), { credentials: "same-origin" }).then(function (r) {
+      if (!r.ok) { throw new Error(r.statusText); }
+      return r.json();
+    }).then(function (ids) {
+      if (gen !== selGen) { return; }
+      ids.forEach(function (id) { selIds.add(String(id)); });
+      drawSel();
+    }).catch(function (err) {
+      toast("Không lấy được danh sách hàng đang lọc: " + err.message);
+    }).then(function () { root.removeAttribute("data-sel-loading"); });
+  });
+  // Bảng, hàng con của nhóm vừa nạp: tick lại theo hàng đã chọn.
+  document.addEventListener("htmx:afterSettle", drawSel);
+
   // ---- Bảng danh sách: "Cột ▾", kéo đổi chỗ, kéo đổi độ rộng (giao-dien.md "Bảng danh sách" mục 4–6) ----
   // Cách bày lưu ở máy chủ theo tài khoản (POST /prefs/products); lưu xong báo cols-changed để form danh
   // sách nạp lại bảng (giữ trang đang xem: không phải đổi lọc).
@@ -608,20 +694,25 @@
         toast("Không lưu được cách bày bảng: " + err.message);
       }).then(function () {
         if (--colSaves > 0) { return; }
-        // Lỗi hay không cũng nạp lại: bảng và ô tick theo đúng cách bày máy chủ đang giữ.
-        colPending = null;
-        root.removeAttribute("data-cols-saving");
+        // Lỗi hay không cũng nạp lại: bảng và ô tick theo đúng cách bày máy chủ đang giữ. colPending giữ
+        // tới khi bảng nạp xong (bảng cũ còn đó thì thao tác kế tiếp vẫn tính trên colPending).
         htmx.trigger(document.body, "cols-changed");
       });
     });
   }
   function saveColList(list) { saveCols(colParams(list), list); }
 
-  // Bảng nạp lại: ô tick của "Cột ▾" theo các cột đang hiện.
+  // Bảng nạp lại: hết lượt lưu nào đang chờ thì bảng đã theo cách bày mới; ô tick của "Cột ▾" theo các
+  // cột đang hiện.
   document.addEventListener("htmx:afterSettle", function (e) {
     var t = e.detail && e.detail.target;
+    if (!t || t.id !== "rows" || colSaves > 0) { return; }
+    if (colPending) {
+      colPending = null;
+      document.documentElement.removeAttribute("data-cols-saving");
+    }
     var menu = document.querySelector("[data-colmenu]");
-    if (!menu || !t || t.id !== "rows" || colPending) { return; }
+    if (!menu) { return; }
     var on = {};
     headCols().forEach(function (th) { on[th.dataset.col] = true; });
     menu.querySelectorAll("input[type=checkbox]:not([disabled])").forEach(function (b) { b.checked = !!on[b.value]; });

@@ -200,6 +200,12 @@ body.resizing, body.resizing * { cursor: col-resize !important; user-select: non
    (100cqw = bề ngang .table-scroll), không trôi theo khi kéo ngang (review T090). */
 tr.detail > td > .detail { position: sticky; left: 3.2rem; width: calc(100cqw - 4.4rem); box-sizing: border-box; }
 tr.group .grp { position: sticky; left: .6rem; display: inline-block; max-width: calc(100cqw - 1.2rem); }
+/* Chọn nhiều dòng (mục 8, T093): ô chọn trong ô mã (đứng yên cùng mã), thanh "Đã chọn" dưới thanh nút. */
+.sel-box { margin: 0 .5rem 0 0; vertical-align: middle; cursor: pointer; }
+tr.sel > td { background: var(--c-tint-soft); }
+.selbar { flex: none; display: flex; gap: 1rem; align-items: center; padding: .45rem 1rem; background: var(--c-tint); border-bottom: 1px solid var(--c-tint-line); }
+.selbar[hidden] { display: none; }
+.selbar [data-sel-count] { font-weight: 600; }
 /* Nút "Cột ▾" (mục 4) */
 .colmenu { position: relative; display: inline-block; }
 .colmenu > summary { list-style: none; }

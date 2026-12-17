@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -213,8 +214,12 @@ func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	part := r.URL.Query().Get("part")
-	if part != "" && part != "filters" {
+	if part != "" && part != "filters" && part != "ids" {
 		http.Error(w, "phần trang không có", http.StatusBadRequest)
+		return
+	}
+	if part == "ids" {
+		s.matchingIDs(w, r, d)
 		return
 	}
 	if part == "filters" {
@@ -368,4 +373,23 @@ func optID(s string) (int64, error) {
 func (s *Server) serverError(w http.ResponseWriter, what string, err error) {
 	s.Log.Error(what, "err", err)
 	http.Error(w, "lỗi máy chủ", http.StatusInternalServerError)
+}
+
+// matchingIDs là GET /products?part=ids (contracts/man-hinh.md, T093): mã số mọi hàng khớp bộ lọc và ô
+// tìm, không chia trang, cho "Chọn cả M hàng đang lọc".
+func (s *Server) matchingIDs(w http.ResponseWriter, r *http.Request, d productListData) {
+	hits, err := catalog.Search(r.Context(), s.DB, d.query)
+	if err != nil {
+		s.serverError(w, "tìm hàng", err)
+		return
+	}
+	ids := make([]int64, len(hits))
+	for i, h := range hits {
+		ids[i] = h.ID
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	if err := json.NewEncoder(w).Encode(ids); err != nil {
+		s.serverError(w, "ghi mã hàng", err)
+	}
 }

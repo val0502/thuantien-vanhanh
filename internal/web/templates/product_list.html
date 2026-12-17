@@ -14,6 +14,8 @@
     <a class="btn hide-phone" href="/catalog/export">Xuất Excel</a>
     {{template "colmenu" .Table.Menu}}
   </div>
+  {{/* Thanh "Đã chọn" (giao-dien.md "Bảng danh sách" mục 8, T093): app.js hiện khi có hàng được chọn. */}}
+  <div class="selbar" data-selbar hidden><span data-sel-count></span> <a href="#" data-sel-all></a> <a href="#" data-sel-none>Bỏ chọn</a></div>
   <div id="rows">{{template "rows" $}}</div>
 </section>
 </form>
@@ -115,7 +117,7 @@
 <div class="table-scroll">
 <table class="list">
 {{/* Cột theo cách bày của người đang đăng nhập (T091, columns.go); Mã hàng luôn hiện, đứng đầu. */}}
-<thead><tr><th data-col="code">Mã hàng</th>{{range .Table.Cols}}<th data-col="{{.Key}}"{{if .HidePhone}} class="hide-phone"{{end}}{{if .Width}} data-w="{{.Width}}" style="width: {{.Width}}px"{{end}}>{{if .Width}}<div class="cw" style="width: {{.Width}}px">{{.Label}}</div>{{else}}{{.Label}}{{end}}<span class="rz"></span></th>{{end}}</tr></thead>
+<thead><tr><th data-col="code"><input type="checkbox" class="sel-box" data-sel-page aria-label="Chọn cả trang">Mã hàng</th>{{range .Table.Cols}}<th data-col="{{.Key}}"{{if .HidePhone}} class="hide-phone"{{end}}{{if .Width}} data-w="{{.Width}}" style="width: {{.Width}}px"{{end}}>{{if .Width}}<div class="cw" style="width: {{.Width}}px">{{.Label}}</div>{{else}}{{.Label}}{{end}}<span class="rz"></span></th>{{end}}</tr></thead>
 <tbody>
 {{range .Rows}}
 {{if .Group}}{{with .Group}}
@@ -140,7 +142,7 @@
 {{/* Thanh trang dưới bảng (giao-dien.md "Bảng danh sách" mục 3): ô page ẩn giữ trang đang xem cho
      form (tải lại bảng khi danh mục đổi); app.js bỏ page khi đổi lọc, gõ tìm, đổi "Mỗi trang".
      Đổi "Mỗi trang" còn gửi POST /prefs/products để lần sau mở vẫn vậy (T091). */}}
-{{define "pager"}}<div class="pager">
+{{define "pager"}}<div class="pager" data-total="{{.Count}}">
   <input type="hidden" name="page" value="{{.Page}}">
   {{if .Searching}}<span class="note">Tìm thấy {{num .Count}} hàng.</span>{{end}}
   <span class="pg-range">{{num .RowFrom}}–{{num .RowTo}} / {{num .Lines}} dòng · {{num .Count}} hàng{{if eq .Status "deleted"}} đã xóa{{end}}</span>
@@ -155,7 +157,7 @@
 {{/* Một dòng hàng (rowView: catalog.ListRow có Hit và cách bày bảng). */}}
 {{define "item"}}{{$t := .T}}{{$mo := .Row.MemberOf}}{{with .Row.Hit}}{{$h := .}}
 <tr data-row="/products/{{.ID}}/row"{{if $mo}} data-member-of="{{$mo}}"{{end}}>
-  <td><span class="code">{{.Code}}</span>{{if .Note}}<br><span class="note">{{.Note}}</span>{{end}}</td>
+  <td><input type="checkbox" class="sel-box" data-sel value="{{.ID}}" aria-label="Chọn {{.Code}}"><span class="code">{{.Code}}</span>{{if .Note}}<br><span class="note">{{.Note}}</span>{{end}}</td>
   {{range $t.Cols}}{{template "cell" (cellv $h $t .)}}{{end}}
 </tr>
 {{end}}{{end}}

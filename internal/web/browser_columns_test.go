@@ -323,3 +323,21 @@ func TestTrinhDuyet_ChiTietKhiKeoNgang(t *testing.T) {
 		t.Errorf("kéo ngang: phần chi tiết, dòng nhóm phải còn thấy: %s", got)
 	}
 }
+
+// Review T092 (lỗi thấy khi chạy cả bộ test, 17/12/2026): tick cột tiếp theo đúng lúc bảng đang nạp lại sau
+// lượt lưu trước (lượt lưu đã xong, bảng chưa thay) không được mất cột vừa bật.
+func TestTrinhDuyet_ChonCotKhiDangNap(t *testing.T) {
+	b := newBrowser(t, 1280, 900, true, false)
+	b.open("/products")
+	b.exec(colJS + `;window.__next = ['old_code', 'weight'];
+		document.body.addEventListener('htmx:beforeRequest', function (e) {
+			var ev = e.detail.requestConfig && e.detail.requestConfig.triggeringEvent;
+			if (ev && ev.type === 'cols-changed' && __next.length) { C.box(__next.shift()).click(); }
+		});`)
+	b.run(chromedp.Click(chromedp.CSS(`[data-colmenu] > summary`)), chromedp.Click(chromedp.CSS(`[data-colmenu] input[value="barcode"]`)))
+	b.waitJS("bật 3 cột", `!__next.length && C.heads() === 'code image name category unit tags barcode old_code weight'`)
+	b.settle()
+	if got := evalJS[string](b, `C.heads()`); got != "code image name category unit tags barcode old_code weight" {
+		t.Fatalf("tick khi bảng đang nạp: %q", got)
+	}
+}

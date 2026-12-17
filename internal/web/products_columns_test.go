@@ -157,7 +157,12 @@ func TestBangDanhSach_MenuCot(t *testing.T) {
 	if !strings.Contains(body, "data-colmenu") || !strings.Contains(body, "Cột ▾") {
 		t.Fatal(`thiếu nút "Cột ▾"`)
 	}
-	menu := body[strings.Index(body, "data-colmenu"):]
+	// menuOf cắt đúng thẻ menu "Cột ▾" (tới </details>), không lẫn các ô khác của trang.
+	menuOf := func(body string) string {
+		m := body[strings.Index(body, "data-colmenu"):]
+		return m[:strings.Index(m, "</details>")]
+	}
+	menu := menuOf(body)
 	for _, g := range []string{"<h4>Cơ bản</h4>", "<h4>Mã</h4>", "<h4>Thuộc tính</h4>", "<h4>Khác</h4>"} {
 		if !strings.Contains(menu, g) {
 			t.Errorf("menu cột thiếu nhóm %s", g)
@@ -194,7 +199,7 @@ func TestBangDanhSach_MenuCot(t *testing.T) {
 		t.Fatalf("lưu cột: %d", code)
 	}
 	_, body = get(staff, "/products", nil)
-	menu = body[strings.Index(body, "data-colmenu"):]
+	menu = menuOf(body)
 	if !strings.Contains(box(menu, "brand"), "checked") || strings.Contains(box(menu, "image"), "checked") {
 		t.Error("ô tick phải theo cách bày đã lưu")
 	}

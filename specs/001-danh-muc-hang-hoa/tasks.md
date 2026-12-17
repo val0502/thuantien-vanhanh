@@ -832,8 +832,23 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
 
 Đợt C
 
-- [ ] T093 Chọn nhiều dòng: ô đầu dòng, ô cả trang, giữ khi chuyển trang, bỏ khi đổi lọc; thanh "Đã chọn
+- [x] T093 Chọn nhiều dòng: ô đầu dòng, ô cả trang, giữ khi chuyển trang, bỏ khi đổi lọc; thanh "Đã chọn
   N", "Chọn cả M hàng đang lọc". Test trình duyệt (tiêu chí 7, phần chọn)
+  Làm 17/12/2026: ô chọn nằm trong ô Mã hàng (đứng yên cùng mã, như bản vẽ); "Chọn cả M" lấy mã qua
+  `GET /products?part=ids`. Hàng đã chọn giữ khi chuyển trang, đổi số dòng một trang, đổi cột; bỏ khi đổi
+  lọc, gõ tìm, và khi danh mục đổi (lưu, ngừng, xóa, nhập file) vì hàng đã chọn có thể không còn khớp.
+  "Chọn cả trang" chỉ lấy dòng đang thấy (hàng con của nhóm đang gập thì không). Dòng nhóm không có ô chọn
+  (đặc tả: ô ở mỗi dòng hàng). Test: TestBangDanhSach_ChonCaHangDangLoc, TestTrinhDuyet_ChonNhieu,
+  TestTrinhDuyet_ChonNhieuNhomCotLoc; kiểm test bắt lỗi: bỏ "đổi lọc thì bỏ chọn" thì đỏ.
+  Review: không có lỗi nghiêm trọng; đã sửa chọn cả trang lấy cả hàng ẩn, giữ chọn khi danh mục đổi, lượt
+  "Chọn cả" về muộn sau khi đổi lọc. TestBangDanhSach_MenuCot (T092) đọc lẫn ô chọn của dòng hàng vì cắt
+  "phần menu" tới hết trang: sửa cho cắt đúng thẻ menu, điều kiểm không đổi (báo anh Dũng 17/12/2026).
+  Chạy cả bộ test thấy thêm lỗi của T092: tick cột đúng lúc bảng đang nạp lại sau lượt lưu trước thì mất
+  cột vừa bật (máy chậm dễ gặp). Đã sửa (giữ cách bày đang chờ tới khi bảng nạp xong), thêm test
+  TestTrinhDuyet_ChonCotKhiDangNap tái hiện chắc chắn.
+  `go test ./...` chạy các gói song song trên cùng cơ sở dữ liệu test: thỉnh thoảng giành khóa (deadlock ở
+  internal/catalog, test trình duyệt chậm quá hạn chờ). Kiểm bằng `go test -p 1 ./...` thì xanh; cách sửa
+  hẳn (testkit) hỏi anh Dũng.
 - [ ] T094 Xuất theo bộ lọc và theo hàng đã chọn: `GET /catalog/export` nhận tham số lọc như danh sách và
   `id` lặp lại; không có gì thì cả danh mục như cũ. Test (tiêu chí 7; giữ tiêu chí 2.3)
 - [ ] T095 Ngừng, xóa nhiều: `POST /products/bulk/discontinue|delete` (quyền như từng hàng, kiểm ở máy
