@@ -136,6 +136,16 @@ không làm ứng dụng một trang (SPA); 0.1.0 chạy trên máy phát triể
   thật để kiểm đúng ràng buộc, giao dịch, `NUMERIC`.
 - **Đã cân nhắc**: giả lập cơ sở dữ liệu (không kiểm được ràng buộc, giao dịch); testcontainers (cần
   Docker, máy chưa có).
+- **Thêm 17/12/2026 (anh Dũng duyệt): test JS bằng trình duyệt thật, thư viện `github.com/chromedp/chromedp`.**
+  Test Go bật máy chủ thử (cơ sở dữ liệu test), mở trang trong Chromium chạy ngầm, bấm, gõ, nhấn phím
+  rồi kiểm ô tick, nhãn, địa chỉ trang, danh sách hàng. Tìm trình duyệt theo `TEST_BROWSER` (.env),
+  rồi Brave, Chrome, Edge ở chỗ cài mặc định; không có thì test tự bỏ qua (`t.Skip`, có ghi lý do).
+  Test trình duyệt đặt tên `TestTrinhDuyet_…`; chờ theo dấu hiệu trên trang, không chờ theo giờ.
+  Lý do: phần JS (menu, thanh lọc) có trạng thái, trước đó chỉ kiểm bằng ảnh chụp và thử tay; chromedp
+  là Go, chạy trong `go test ./...`, không cần Node.js; chạy trên trình duyệt thật nên kiểm được cả CSS
+  (`:focus-within`), htmx. Đã cân nhắc: jsdom, vitest (cần Node.js, không có CSS, htmx thật);
+  Playwright Python (kiểm được Safari, nhưng tải thêm khoảng 300MB trình duyệt, ngoài `go test`).
+  Không kiểm được Safari: phần đó vẫn thử tay.
 
 ## R11. Nhập file: xem trước rồi xác nhận
 
@@ -206,4 +216,5 @@ không làm ứng dụng một trang (SPA); 0.1.0 chạy trên máy phát triể
 | `golang.org/x/text` | Bỏ dấu tiếng Việt | Phần mở rộng chính thức của Go |
 | `golang.org/x/crypto` | Băm mật khẩu bcrypt | Phần mở rộng chính thức của Go |
 | htmx 2.x (JS, để sẵn trong repo) | Tìm khi gõ, thay mảnh trang | Tránh tự viết JavaScript |
+| `github.com/chromedp/chromedp` (thêm 17/12/2026, chỉ dùng trong test) | Test JS trên trình duyệt thật (R10) | Thư viện chuẩn không điều khiển được trình duyệt |
 | `golang.org/x/image` (thêm 14/12/2026) | Giải mã ảnh WebP, thu nhỏ ảnh hàng (FR-038) | Phần mở rộng chính thức của Go; thư viện chuẩn chỉ giải mã JPEG, PNG và không có thu nhỏ chất lượng tốt |
