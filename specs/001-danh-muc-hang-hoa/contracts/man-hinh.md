@@ -33,7 +33,7 @@ Không đủ quyền: trả `403` và trang báo "Anh/chị không có quyền �
 | ~~`POST /products/{id}/restore`~~ | ~~Quản trị~~ | ~~Khôi phục~~. Sửa 16/12/2026: bỏ ở 0.1.0, khôi phục tính ở bản sau | |
 | `GET /products/{id}/history` | Xem | Nhật ký của hàng | 4.7, 5.3 |
 | `GET /families/{id}`, `POST /families/{id}` | Xem / Sửa DM | Nhóm cùng loại: xem; sửa tên, nhóm, thương hiệu chung | 3.4 |
-| `GET /catalog/export` | Xem | Xuất danh mục ra file theo mẫu | 2.3 |
+| `GET /catalog/export?id=&q=&category=&brand=&status=&kind=&attr=&added=&from=&to=` | Xem | Xuất danh mục ra file theo mẫu. Sửa 17/12/2026 (T094): có `id` (lặp, mã số hàng) thì chỉ các hàng đó, bỏ qua tham số lọc; không có `id` mà có tham số lọc (như `GET /products`, `page`, `size` bỏ qua) thì mọi hàng khớp bộ lọc và ô tìm; không có gì thì cả danh mục như cũ (trừ hàng đã xóa). Hàng đã xóa không bao giờ xuất. Giá trị sai thì `400` | 2.3, bảng hàng 7 |
 | `GET /catalog/template` | Sửa DM | Tải file mẫu để điền, có ví dụ (sửa 14/12/2026) | 2.10 |
 | `GET /catalog/import`, `POST /catalog/import` | Sửa DM | Tải file lên → trang xem trước | 2.1, 2.4, 2.6 |
 | `POST /catalog/import/{batch}/confirm` | Sửa DM | Xác nhận (kèm `skip_errors=1` nếu chọn bỏ qua dòng lỗi) | 2.1, 2.6–2.8 |
