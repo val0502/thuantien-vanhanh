@@ -346,10 +346,13 @@
     if (t && t.querySelector && (t.matches(".filters") || t.querySelector(".filters"))) { initFilters(); }
   });
 
-  // Mảnh vừa nạp vào popup (có nội dung) thì mở popup.
+  // Mảnh vừa nạp vào popup (có nội dung) thì mở popup. Máy chủ trả HX-Reswap: none (lưu xong, popup vừa
+  // đóng) thì không thay gì: không mở lại với nội dung cũ (T095).
   document.addEventListener("htmx:afterSwap", function (e) {
     var p = popup();
     var t = e.detail.target;
+    var xhr = e.detail.xhr;
+    if (xhr && xhr.getResponseHeader("HX-Reswap") === "none") { return; }
     if (p && t && t.id === "popup-body" && t.firstElementChild && !p.open) {
       p.showModal();
     }
@@ -696,6 +699,18 @@
     document.body.appendChild(f);
     f.requestSubmit();
     setTimeout(function () { f.remove(); }, 1000);
+  });
+
+  // Ngừng, xóa nhiều hàng (T095): gửi các hàng đã chọn, máy chủ trả bước hỏi lại vào popup; đồng ý xong máy
+  // chủ báo catalog-changed (bảng nạp lại, bỏ chọn, lời báo kết quả).
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-bulk]");
+    if (!b || !selIds.size) { return; }
+    htmx.ajax("POST", "/products/bulk/" + b.dataset.bulk, {
+      target: "#popup-body",
+      swap: "innerHTML",
+      values: { id: Array.from(selIds) }
+    });
   });
 
   // Bảng, hàng con của nhóm vừa nạp: tick lại theo hàng đã chọn. Mở trang: link xuất theo bộ lọc.

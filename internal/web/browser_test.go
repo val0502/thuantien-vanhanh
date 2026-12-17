@@ -63,6 +63,18 @@ type browser struct {
 // nhập bằng tài khoản chủ.
 func newBrowser(t *testing.T, w, h int, sample bool, demo bool) *browser {
 	t.Helper()
+	return newBrowserAs(t, w, h, sample, demo, "chu", "mat-khau-chu-1")
+}
+
+// newStaffBrowser như newBrowser (1280×900, danh mục mẫu) nhưng đăng nhập bằng tài khoản nhân viên (chỉ
+// xem danh mục).
+func newStaffBrowser(t *testing.T) *browser {
+	t.Helper()
+	return newBrowserAs(t, 1280, 900, true, false, "thungan", "mat-khau-tn-1")
+}
+
+func newBrowserAs(t *testing.T, w, h int, sample bool, demo bool, user, pass string) *browser {
+	t.Helper()
 	if testing.Short() {
 		t.Skip("bỏ test trình duyệt khi chạy -short")
 	}
@@ -112,8 +124,8 @@ func newBrowser(t *testing.T, w, h int, sample bool, demo bool) *browser {
 	b := &browser{t: t, ctx: ctx, base: srv.URL}
 	b.run(chromedp.EmulateViewport(int64(w), int64(h)),
 		chromedp.Navigate(srv.URL+"/login"),
-		chromedp.SendKeys(chromedp.CSS(`input[name=username]`), "chu"),
-		chromedp.SendKeys(chromedp.CSS(`input[name=password]`), "mat-khau-chu-1"))
+		chromedp.SendKeys(chromedp.CSS(`input[name=username]`), user),
+		chromedp.SendKeys(chromedp.CSS(`input[name=password]`), pass))
 	b.load(chromedp.Submit(chromedp.CSS(`input[name=password]`)))
 	return b
 }

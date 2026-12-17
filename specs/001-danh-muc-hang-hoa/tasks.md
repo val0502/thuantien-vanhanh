@@ -863,6 +863,17 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
 - [ ] T095 Ngừng, xóa nhiều: `POST /products/bulk/discontinue|delete` (quyền như từng hàng, kiểm ở máy
   chủ), bước hỏi lại liệt kê hàng làm được, hàng bị từ chối và lý do, hàng chế biến bị ảnh hưởng; làm
   trong một giao dịch theo từng hàng như làm từng hàng, nhật ký từng hàng. Test (tiêu chí 8, 9)
+  Làm 17/12/2026: products_bulk.go, bulk_confirm.html; catalog.DeleteBlockers (tách từ DeleteProduct),
+  catalog.Briefs. Lúc đồng ý xét lại từng hàng rồi làm, mỗi hàng một giao dịch; lỗi máy chủ giữa chừng thì
+  dừng nhưng vẫn báo đã làm bao nhiêu, bảng nạp lại. Bước hỏi lại liệt kê tối đa 20 hàng mỗi danh sách.
+  Ngừng cả nguyên liệu và hàng chế biến dùng nó trong một lượt thì không cảnh báo. Xóa nguyên liệu cùng
+  hàng chế biến dùng nó: theo luật từng hàng lúc xét, nguyên liệu bị từ chối (xóa lại lần nữa thì được);
+  hỏi anh Dũng có muốn xóa được luôn một lượt không. Sửa popup dùng chung: máy chủ trả `HX-Reswap: none`
+  (lưu xong) thì không mở lại popup với nội dung cũ. Test: TestNgungXoaNhieuHang,
+  TestNgungXoaNhieuHang_NguyenLieuVaDanhSachDai, TestTrinhDuyet_XoaNhieu,
+  TestTrinhDuyet_NhanVienKhongThayNgungXoa; kiểm test bắt lỗi: bỏ phần bớt cảnh báo thì đỏ.
+  Review: không có lỗi nghiêm trọng; đã sửa các điểm trên. Để đó: xét từng hàng chạy nhiều truy vấn (cả
+  danh mục vài giây), hàng bị người khác ngừng giữa lúc hỏi và lúc đồng ý vẫn được đếm là đã ngừng.
 - [ ] T096 `gofmt`, `go vet`, `go test ./...` xanh; review theo superpowers:requesting-code-review
 
 ---

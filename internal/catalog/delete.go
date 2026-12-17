@@ -59,6 +59,50 @@ func materialUsage(ctx context.Context, c db.Conn, id int64) (bool, string, erro
 	return true, "là nguyên liệu của hàng chế biến " + strings.Join(codes, ", "), nil
 }
 
+// DeleteBlockers là các lý do hàng id không xóa được (có chứng từ, là nguyên liệu…; FR-017); rỗng là
+// xóa được. Dùng cho DeleteProduct và bước hỏi lại khi xóa nhiều hàng (T095).
+func DeleteBlockers(ctx context.Context, c db.Conn, id int64) ([]string, error) {
+	var reasons []string
+	for _, check := range usageCheckers() {
+		inUse, reason, err := check(ctx, c, id)
+		if err != nil {
+			return nil, err
+		}
+		if inUse {
+			reasons = append(reasons, reason)
+		}
+	}
+	return reasons, nil
+}
+
+// Brief là vài trường của một hàng để liệt kê (ngừng, xóa nhiều hàng; T095).
+type Brief struct {
+	ID         int64
+	Code, Name string
+	Status     Status
+	Deleted    bool
+}
+
+// Briefs đọc các hàng có mã số trong ids (kể cả đã xóa), theo mã số; mã không có thì không có trong kết quả.
+func Briefs(ctx context.Context, c db.Conn, ids []int64) (map[int64]Brief, error) {
+	rows, err := c.Query(ctx, `SELECT id, code, name, status, deleted_at IS NOT NULL FROM products WHERE id = ANY($1)`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]Brief{}
+	for rows.Next() {
+		var b Brief
+		var st string
+		if err := rows.Scan(&b.ID, &b.Code, &b.Name, &st, &b.Deleted); err != nil {
+			return nil, err
+		}
+		b.Status = Status(st)
+		out[b.ID] = b
+	}
+	return out, rows.Err()
+}
+
 // InUseError: hàng đang được dùng nên không xóa được (FR-017).
 type InUseError struct {
 	Code    string
@@ -80,15 +124,9 @@ func DeleteProduct(ctx context.Context, c db.Conn, op Op, id int64) error {
 	if p.DeletedAt != nil {
 		return ErrDeleted
 	}
-	var reasons []string
-	for _, check := range usageCheckers() {
-		inUse, reason, err := check(ctx, c, id)
-		if err != nil {
-			return err
-		}
-		if inUse {
-			reasons = append(reasons, reason)
-		}
+	reasons, err := DeleteBlockers(ctx, c, id)
+	if err != nil {
+		return err
 	}
 	if len(reasons) > 0 {
 		return &InUseError{Code: p.Code, Reasons: reasons}
