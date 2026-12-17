@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"thuantien/internal/auth"
+	"thuantien/internal/catalog"
 	"thuantien/internal/catalogfile"
 	"thuantien/internal/db"
 	"thuantien/internal/images"
@@ -201,6 +202,10 @@ var funcs = template.FuncMap{
 	"join": strings.Join,
 	// addmenu: dữ liệu menu "+ Thêm hàng ▾" chọn loại hàng (template "addmenu" ở layout.html).
 	"addmenu": addMenu,
+	// lower: chữ thường, cho "Chọn độ dày" từ tên thuộc tính "ĐỘ DÀY".
+	"lower": strings.ToLower,
+	// attrRow: dữ liệu một thuộc tính ở thanh lọc (template "attr" ở product_list.html).
+	"attrRow": func(d productListData, a catalog.AttributeOption) attrRowData { return attrRowData{D: d, A: a} },
 	// vntime viết thời điểm theo giờ Việt Nam: 03/02/2026 09:15.
 	"vntime": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006 15:04") },
 	// dec viết số thập phân (big.Rat) để hiển thị.

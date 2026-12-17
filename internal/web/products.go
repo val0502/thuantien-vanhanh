@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -27,31 +28,34 @@ type productListData struct {
 	query      catalog.SearchQuery
 	Categories []categoryItem
 	BrandList  []catalog.Option
-	AttrOpts   []catalog.AttributeOption
+	AttrShown  []catalog.AttributeOption // thuộc tính hiện sẵn (nhiều hàng nhất, đang chọn)
+	AttrMore   []catalog.AttributeOption // còn lại, sau "Thêm N thuộc tính"
+	CatChips   []filterChip
+	BrandChips []filterChip
+	raw        url.Values // tham số lọc đang dùng: dựng link bỏ từng lựa chọn
 	IsAdmin    bool
 	Rows       []catalog.ListRow
 	Count      int  // số hàng ra (không tính dòng nhóm)
 	More       bool // còn dòng chưa hiện
 }
 
-// categoryItem là một nhóm trong cây nhóm ở thanh lọc: tên cấp cuối, thụt theo cấp.
-type categoryItem struct {
-	ID    int64
-	Label string
-	Depth int
-}
-
 // Searching: chỉ một phần nhóm cùng loại khớp (tìm chữ hoặc lọc thuộc tính, loại, ngày thêm): dòng
 // nhóm mở, ghi "khớp k/n".
 func (d productListData) Searching() bool { return d.query.Narrowed() }
+
+// attrIDs: các thuộc tính có giá trị đang tick.
+func (d productListData) attrIDs() map[int64]bool {
+	out := map[int64]bool{}
+	for id := range d.query.Attrs {
+		out[id] = true
+	}
+	return out
+}
 
 // HasAttr: ô giá trị thuộc tính có được tick không.
 func (d productListData) HasAttr(id int64, v string) bool {
 	return d.AttrSel[fmt.Sprintf("%d:%s", id, v)]
 }
-
-// AttrOpen: mục thuộc tính có ô nào được tick (mở sẵn mục đó).
-func (d productListData) AttrOpen(id int64) bool { return len(d.query.Attrs[id]) > 0 }
 
 // statusFilters: made_to_order, processed giữ để link cũ vẫn chạy (nay là mục Loại hàng). deleted chỉ
 // quản trị viên (tiêu chí 3.14).
@@ -165,6 +169,12 @@ func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 		return d, errors.New("ngày thêm hàng không có")
 	}
 	d.query = sq
+	d.raw = url.Values{}
+	for k, v := range q {
+		if k != "part" && k != "status" || k == "status" && d.Status != "" {
+			d.raw[k] = v
+		}
+	}
 	return d, nil
 }
 
@@ -218,13 +228,13 @@ func (s *Server) fillFilters(r *http.Request, d *productListData) error {
 	if d.BrandList, err = catalog.BrandOptions(r.Context(), s.DB); err != nil {
 		return err
 	}
-	if d.AttrOpts, err = catalog.AttributeOptions(r.Context(), s.DB); err != nil {
+	attrs, err := catalog.AttributeOptions(r.Context(), s.DB)
+	if err != nil {
 		return err
 	}
-	for _, c := range cats {
-		parts := strings.Split(c.Name, ">>")
-		d.Categories = append(d.Categories, categoryItem{ID: c.ID, Label: parts[len(parts)-1], Depth: len(parts) - 1})
-	}
+	d.AttrShown, d.AttrMore = splitAttrs(attrs, d.attrIDs())
+	d.buildCategories(cats)
+	d.buildBrandChips()
 	d.IsAdmin = auth.Can(currentUser(r), auth.PermAdmin)
 	return nil
 }

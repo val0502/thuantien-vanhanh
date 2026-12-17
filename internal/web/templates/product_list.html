@@ -19,54 +19,93 @@
 {{end}}
 {{end}}
 
-{{/* Thanh lọc (GET /products?part=filters nạp lại khi danh mục đổi, vd sau nhập file). */}}
+{{/* Thanh lọc (GET /products?part=filters nạp lại khi danh mục đổi, vd sau nhập file).
+     Bố cục theo giao-dien.md "Thanh lọc bên trái" (17/12/2026): mỗi mục một ô chọn có tìm (data-combo),
+     danh sách ô tick trong .combo-pop chỉ hiện khi ô được chọn; nhãn đã chọn nằm dưới ô của mục đó.
+     Không có <button>: nhãn ×, "Bỏ chọn" là link bỏ đúng lựa chọn đó (app.js chặn để lọc tại chỗ). */}}
 {{define "filters"}}{{with .Data}}{{$d := .}}
 <aside class="filters" id="filters" hx-get="/products?part=filters" hx-include="closest form" hx-trigger="catalog-changed from:body" hx-target="this" hx-swap="outerHTML" hx-replace-url="false" hx-sync="this:replace">
   <div class="f-head"><strong>Bộ lọc</strong> <a href="/products">Bỏ lọc</a></div>
 
-  <details open><summary>Nhóm hàng</summary>
-    {{range .Categories}}<label class="d{{.Depth}}"><input name="category" type="checkbox" value="{{.ID}}"{{if index $d.CatSel .ID}} checked{{end}}> {{.Label}}</label>
-    {{end}}
-  </details>
+  <section class="fsec" data-fsec="category">
+    <div class="fsec-head"><h3>Nhóm hàng</h3>{{if .CatChips}}<a class="fsec-reset" href="{{.ResetURL "category"}}">Bỏ chọn</a>{{end}}</div>
+    <div class="combo combo-tall" data-combo data-tree>
+      <input class="combo-q" type="search" placeholder="Chọn nhóm hàng" aria-label="Chọn nhóm hàng" autocomplete="off">
+      <div class="combo-pop">
+        {{range .Categories}}<label class="d{{.Depth}}{{if .HasKids}} g{{end}}" data-id="{{.ID}}" data-parent="{{.Parent}}" data-path="{{.Path}}"><input name="category" type="checkbox" value="{{.ID}}"{{if index $d.CatSel .ID}} checked{{end}}> <span>{{.Label}}</span></label>
+        {{end}}<p class="combo-none" hidden>Không có nhóm này</p>
+      </div>
+    </div>
+    {{template "chips" .CatChips}}
+  </section>
 
-  <details open><summary>Thương hiệu</summary>
-    {{range .BrandList}}<label><input name="brand" type="checkbox" value="{{.ID}}"{{if index $d.Brands .ID}} checked{{end}}> {{.Name}}</label>
-    {{end}}
-  </details>
+  <section class="fsec" data-fsec="brand">
+    <div class="fsec-head"><h3>Thương hiệu</h3>{{if .BrandChips}}<a class="fsec-reset" href="{{.ResetURL "brand"}}">Bỏ chọn</a>{{end}}</div>
+    <div class="combo" data-combo>
+      <input class="combo-q" type="search" placeholder="Chọn thương hiệu" aria-label="Chọn thương hiệu" autocomplete="off">
+      <div class="combo-pop">
+        {{range .BrandList}}<label data-path="{{.Name}}"><input name="brand" type="checkbox" value="{{.ID}}"{{if index $d.Brands .ID}} checked{{end}}> <span>{{.Name}}</span></label>
+        {{end}}<p class="combo-none" hidden>Không có thương hiệu này</p>
+      </div>
+    </div>
+    {{template "chips" .BrandChips}}
+  </section>
 
-  <details open><summary>Trạng thái</summary>
+  <section class="fsec" data-fsec="attr">
+    <div class="fsec-head"><h3>Thuộc tính</h3>{{if .AttrSel}}<a class="fsec-reset" href="{{.ResetURL "attr"}}">Bỏ chọn</a>{{end}}</div>
+    {{range .AttrShown}}{{template "attr" (attrRow $d .)}}{{end}}
+    {{if .AttrMore}}<details class="attr-more"><summary>Thêm {{len .AttrMore}} thuộc tính</summary>
+    {{range .AttrMore}}{{template "attr" (attrRow $d .)}}{{end}}
+    </details>{{end}}
+  </section>
+
+  <section class="fsec" data-fsec="status">
+    <div class="fsec-head"><h3>Trạng thái</h3></div>
     {{$st := .Status}}
     <label><input name="status" type="radio" value="active"{{if or (eq $st "") (eq $st "active")}} checked{{end}}> Đang kinh doanh</label>
     <label><input name="status" type="radio" value="discontinued"{{if eq $st "discontinued"}} checked{{end}}> Đã ngừng</label>
     <label><input name="status" type="radio" value="all"{{if eq $st "all"}} checked{{end}}> Tất cả</label>
     {{if .IsAdmin}}<label><input name="status" type="radio" value="deleted"{{if eq $st "deleted"}} checked{{end}}> Đã xóa</label>{{end}}
-  </details>
+  </section>
 
-  <details open><summary>Loại hàng</summary>
-    <label><input name="kind" type="checkbox" value="made_to_order"{{if index .Kinds "made_to_order"}} checked{{end}}> Hàng đặt</label>
-    <label><input name="kind" type="checkbox" value="processed"{{if index .Kinds "processed"}} checked{{end}}> Hàng chế biến</label>
-  </details>
+  <section class="fsec" data-fsec="kind">
+    <div class="fsec-head"><h3>Loại hàng</h3></div>
+    <div class="fsec-inline">
+      <label><input name="kind" type="checkbox" value="made_to_order"{{if index .Kinds "made_to_order"}} checked{{end}}> Hàng đặt</label>
+      <label><input name="kind" type="checkbox" value="processed"{{if index .Kinds "processed"}} checked{{end}}> Chế biến</label>
+    </div>
+  </section>
 
-  <details open><summary>Ngày thêm hàng</summary>
+  <section class="fsec" data-fsec="added">
+    <div class="fsec-head"><h3>Ngày thêm hàng</h3></div>
     {{$a := .Added}}
-    <label><input name="added" type="radio" value=""{{if eq $a ""}} checked{{end}}> Mọi ngày</label>
-    <label><input name="added" type="radio" value="today"{{if eq $a "today"}} checked{{end}}> Hôm nay</label>
-    <label><input name="added" type="radio" value="7d"{{if eq $a "7d"}} checked{{end}}> 7 ngày qua</label>
-    <label><input name="added" type="radio" value="30d"{{if eq $a "30d"}} checked{{end}}> 30 ngày qua</label>
-    <label><input name="added" type="radio" value="range"{{if eq $a "range"}} checked{{end}}> Từ ngày đến ngày</label>
+    <select name="added" aria-label="Ngày thêm hàng">
+      <option value=""{{if eq $a ""}} selected{{end}}>Mọi ngày</option>
+      <option value="today"{{if eq $a "today"}} selected{{end}}>Hôm nay</option>
+      <option value="7d"{{if eq $a "7d"}} selected{{end}}>7 ngày qua</option>
+      <option value="30d"{{if eq $a "30d"}} selected{{end}}>30 ngày qua</option>
+      <option value="range"{{if eq $a "range"}} selected{{end}}>Từ ngày… đến ngày…</option>
+    </select>
     <div class="dates"><input name="from" type="date" value="{{.From}}" aria-label="Từ ngày"> <input name="to" type="date" value="{{.To}}" aria-label="Đến ngày"></div>
-  </details>
-
-  <details open><summary>Thuộc tính</summary>
-    {{range .AttrOpts}}{{$id := .ID}}
-    <details class="attr"{{if $d.AttrOpen .ID}} open{{end}}><summary>{{.Name}}</summary>
-      {{range .Values}}<label><input name="attr" type="checkbox" value="{{$id}}:{{.}}"{{if $d.HasAttr $id .}} checked{{end}}> {{.}}</label>
-      {{end}}
-    </details>
-    {{end}}
-  </details>
+  </section>
 </aside>
 {{end}}{{end}}
+
+{{/* Một thuộc tính ở thanh lọc: tên trên ô, ô chọn giá trị, nhãn đã chọn. */}}
+{{define "attr"}}{{$d := .D}}{{with .A}}{{$id := .ID}}
+<div class="attr-row" data-attr="{{.ID}}"><div class="attr-name">{{.Name}}</div>
+  <div class="combo" data-combo>
+    <input class="combo-q" type="search" placeholder="Chọn {{lower .Name}}" aria-label="Chọn {{lower .Name}}" autocomplete="off">
+    <div class="combo-pop">
+      {{range .Values}}<label data-path="{{.}}"><input name="attr" type="checkbox" value="{{$id}}:{{.}}"{{if $d.HasAttr $id .}} checked{{end}}> <span>{{.}}</span></label>
+      {{end}}<p class="combo-none" hidden>Không có giá trị này</p>
+    </div>
+  </div>
+  {{template "chips" ($d.AttrChips .)}}
+</div>{{end}}{{end}}
+
+{{/* Nhãn đã chọn dưới ô của một mục. */}}
+{{define "chips"}}<div class="chips">{{range .}}<span class="chip" title="{{.Title}}"><span>{{.Label}}</span><a href="{{.RemoveURL}}" aria-label="Bỏ {{.Title}}">×</a></span>{{end}}</div>{{end}}
 
 {{define "rows"}}
 {{with .Data}}{{$d := .}}

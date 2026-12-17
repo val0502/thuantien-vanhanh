@@ -749,7 +749,7 @@ thường trong app.js, danh sách vẫn là ô vuông thật trong form (không
   Test trong internal/catalog/search_test.go: SẮT HỘP + SẮT ỐNG chỉ ra hàng hai nhóm; SẮT THÉP + SẮT HỘP
   bằng SẮT THÉP. acceptance_us3_test.go đổi `CategoryID: cat` thành `CategoryIDs: []int64{cat}`, giữ
   nguyên kết quả mong đợi (tiêu chí 3.3) (thanh lọc tiêu chí 2, 3)
-- [ ] T084 Thanh lọc dựng ở máy chủ theo bản vẽ: mỗi mục một ô chọn (danh sách ô vuông ẩn trong ô), nhãn
+- [x] T084 Thanh lọc dựng ở máy chủ theo bản vẽ: mỗi mục một ô chọn (danh sách ô vuông ẩn trong ô), nhãn
   đã chọn dưới ô (nhóm: gộp nhãn khi đã chọn cả nhóm lớn), "Bỏ chọn" từng mục; thuộc tính có tên trên ô,
   4 cái nhiều hàng nhất rồi "Thêm N thuộc tính ▾", cái đang chọn luôn hiện; trạng thái, loại hàng bày sẵn;
   ngày thêm hàng một ô chọn + 2 ô ngày. CSS theo giao-dien.md, chỉ dùng biến. Test HTML trong

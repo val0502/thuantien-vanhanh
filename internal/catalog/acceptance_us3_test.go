@@ -557,6 +557,15 @@ func TestUS3(t *testing.T) {
 		if found == nil || found.Name != "ĐỘ DÀY" || !contains(found.Values, "1.2mm") || !contains(found.Values, "1.4mm") {
 			t.Fatalf("ĐỘ DÀY: %+v", found)
 		}
+		// Số hàng có thuộc tính này (hiện 4 thuộc tính nhiều hàng nhất, thanh lọc tiêu chí 7).
+		var n int
+		if err := tx.QueryRow(ctx, `SELECT count(DISTINCT pa.product_id) FROM product_attributes pa
+			JOIN products p ON p.id = pa.product_id AND p.deleted_at IS NULL WHERE pa.attribute_id = $1`, doDay).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n == 0 || found.Products != n {
+			t.Fatalf("ĐỘ DÀY có %d hàng, AttributeOptions ghi %d", n, found.Products)
+		}
 		// Xếp theo số (review: "1.2mm" trước "10mm", không xếp kiểu chữ), không lặp.
 		for i := 1; i < len(found.Values); i++ {
 			if found.Values[i-1] == found.Values[i] || catalog.NaturalLess(found.Values[i], found.Values[i-1]) {

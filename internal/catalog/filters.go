@@ -12,14 +12,16 @@ import (
 
 // AttributeOption là một thuộc tính ở thanh lọc cùng các giá trị đang dùng (tiêu chí 3.12).
 type AttributeOption struct {
-	ID     int64
-	Name   string
-	Values []string // không lặp, xếp theo số (NaturalLess)
+	ID       int64
+	Name     string
+	Values   []string // không lặp, xếp theo số (NaturalLess)
+	Products int      // số hàng (chưa xóa) có thuộc tính này: thanh lọc hiện mấy cái nhiều hàng nhất trước
 }
 
 // AttributeOptions trả mọi thuộc tính có hàng chưa xóa đang dùng, xếp theo tên.
 func AttributeOptions(ctx context.Context, c db.Conn) ([]AttributeOption, error) {
-	rows, err := c.Query(ctx, `SELECT a.id, a.name, array_agg(DISTINCT pa.value COLLATE "C" ORDER BY pa.value COLLATE "C")
+	rows, err := c.Query(ctx, `SELECT a.id, a.name, array_agg(DISTINCT pa.value COLLATE "C" ORDER BY pa.value COLLATE "C"),
+			count(DISTINCT pa.product_id)
 		FROM attributes a JOIN product_attributes pa ON pa.attribute_id = a.id
 		JOIN products p ON p.id = pa.product_id AND p.deleted_at IS NULL
 		GROUP BY a.id, a.name ORDER BY a.name, a.id`)
@@ -30,7 +32,7 @@ func AttributeOptions(ctx context.Context, c db.Conn) ([]AttributeOption, error)
 	var out []AttributeOption
 	for rows.Next() {
 		var o AttributeOption
-		if err := rows.Scan(&o.ID, &o.Name, &o.Values); err != nil {
+		if err := rows.Scan(&o.ID, &o.Name, &o.Values, &o.Products); err != nil {
 			return nil, err
 		}
 		sort.SliceStable(o.Values, func(i, j int) bool { return NaturalLess(o.Values[i], o.Values[j]) })
