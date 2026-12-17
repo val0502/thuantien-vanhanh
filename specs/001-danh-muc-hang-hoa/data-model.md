@@ -256,6 +256,22 @@ Sổ đăng ký mọi mã dùng để tra một hàng.
 - Đổi mật khẩu, khóa tài khoản: xóa mọi dòng của tài khoản đó.
 - Giữ mãi, không tự xóa (quyết định 13/12/2026).
 
+### `user_list_prefs` (cách bày bảng danh sách theo tài khoản, T091; migration 00011)
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `user_id` | BIGINT → users (xóa tài khoản thì xóa theo) | |
+| `list_key` | TEXT | Danh sách nào: `products` (sau này `customers`, `orders`…) |
+| `columns` | JSONB NULL | Các cột hiện theo thứ tự, mỗi cột `{"key": "brand", "width": 300}`; `width` bỏ trống là tự co. NULL = mặc định |
+| `page_size` | INT NULL | 20, 50, 100 hoặc 0 (Tất cả); NULL = mặc định 20 |
+| `updated_at` | TIMESTAMPTZ | |
+
+- Khóa chính (`user_id`, `list_key`): mỗi người một cách bày cho mỗi danh sách (spec "Bảng danh sách
+  hàng", đợt B).
+- Danh sách cột chọn được khai báo một chỗ trong Go (khóa, tên, nhóm, mặc định, luôn hiện); cột thuộc
+  tính có khóa `attr:<mã thuộc tính>`. Cột mã luôn hiện, đứng đầu, không lưu trong `columns`.
+- Đọc cách bày đã lưu: cột không còn (vd thuộc tính đã bỏ) thì bỏ qua, không báo lỗi.
+
 ## Nhật ký và nhập file
 
 ### `audit_log` (FR-029, QT-02)
