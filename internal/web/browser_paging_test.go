@@ -47,8 +47,21 @@ func TestTrinhDuyet_ChiaTrang(t *testing.T) {
 	// Sang trang 2 của kết quả tìm rồi chọn 50 dòng một trang: về trang 1, 50 dòng.
 	b.run(chromedp.Click(chromedp.CSS(`#rows .pg a[href*="page=2"]`)))
 	b.waitJS("trang 2 kết quả tìm", `R().indexOf('21–40 /') === 0`)
+	// Chờ htmx gắn xong xử lý cho phần bảng mới (hết lớp htmx-settling) rồi mới đổi ô chọn.
+	b.waitJS("htmx xong", `!document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')`)
 	b.run(chromedp.SetValue(chromedp.CSS(`#rows select[name=size]`), "50"))
 	b.exec(`document.querySelector('#rows select[name=size]').dispatchEvent(new Event('change', {bubbles: true}))`)
 	b.waitJS("50 dòng, trang 1", `R().indexOf('1–50 /') === 0 && P() === null && new URLSearchParams(location.search).get('size') === '50'`)
+
+	// Lần sau mở (không ghi size trong địa chỉ) vẫn 50 dòng một trang: nhớ theo tài khoản (T091). Địa chỉ
+	// trang không đổi sang địa chỉ lưu.
+	if got := evalJS[string](b, `location.pathname`); got != "/products" {
+		t.Fatalf("địa chỉ trang đổi thành %s", got)
+	}
+	b.open("/products")
+	b.exec(`window.R = function () { var e = document.querySelector('#rows .pg-range'); return e ? e.textContent : ''; }`)
+	if got := evalJS[string](b, `R()`); got != "1–50 / 1.516 dòng · 2.356 hàng" {
+		t.Fatalf("lần sau mở phải vẫn 50 dòng: %q", got)
+	}
 
 }

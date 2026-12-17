@@ -42,7 +42,8 @@ type productListData struct {
 	Page       int    // trang đang xem
 	Pages      int    // số trang
 	Size       string // số dòng một trang: 20, 50, 100, all
-	pageNum    int    // trang xin (tham số page)
+	Table      tableView
+	pageNum    int // trang xin (tham số page)
 }
 
 // Searching: chỉ một phần nhóm cùng loại khớp (tìm chữ hoặc lọc thuộc tính, loại, ngày thêm): dòng
@@ -174,11 +175,9 @@ func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 	default:
 		return d, errors.New("ngày thêm hàng không có")
 	}
+	// Không ghi size thì productList lấy theo cách bày đã lưu (T091).
 	d.Size = q.Get("size")
-	if d.Size == "" {
-		d.Size = defaultPageSize
-	}
-	if _, ok := pageSizes[d.Size]; !ok {
+	if _, ok := pageSizes[d.Size]; d.Size != "" && !ok {
 		return d, errors.New("số dòng một trang không có")
 	}
 	d.pageNum = 1
@@ -193,7 +192,7 @@ func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 	d.raw = url.Values{}
 	for k, v := range q {
 		// Bỏ trang: link bỏ lọc, đổi lọc thì về trang 1.
-		if k == "page" || k == "size" && d.Size == defaultPageSize {
+		if k == "page" {
 			continue
 		}
 		if k != "part" && k != "status" || k == "status" && d.Status != "" {
@@ -226,12 +225,28 @@ func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 		s.renderBlock(w, r, http.StatusOK, "product_list", "filters", "Hàng hóa", d)
 		return
 	}
+	cols, saved, err := s.tableLayout(r)
+	if err != nil {
+		s.serverError(w, "cách bày bảng", err)
+		return
+	}
+	d.Table.Cols = cols
+	if d.Size == "" {
+		d.Size = saved
+	}
+	if d.Size == "" {
+		d.Size = defaultPageSize
+	}
 	res, err := catalog.List(r.Context(), s.DB, d.query, catalog.Page{Num: d.pageNum, Size: pageSizes[d.Size]})
 	if err != nil {
 		s.serverError(w, "tìm hàng", err)
 		return
 	}
 	d.Rows, d.Count, d.Lines, d.Page, d.Pages = res.Rows, res.Hits, res.Lines, res.Page, res.Pages
+	if err := s.loadExtras(r.Context(), &d.Table, d.Rows); err != nil {
+		s.serverError(w, "dữ liệu cột", err)
+		return
+	}
 	// htmx khôi phục lịch sử (nút Back) cần trang đủ.
 	if r.Header.Get("HX-Request") != "" && r.Header.Get("HX-History-Restore-Request") == "" {
 		s.renderBlock(w, r, http.StatusOK, "product_list", "rows", "Hàng hóa", d)
@@ -318,7 +333,21 @@ func (s *Server) familyRows(w http.ResponseWriter, r *http.Request) {
 	for i := range hits {
 		rows[i] = catalog.ListRow{Hit: &hits[i], MemberOf: id}
 	}
-	s.renderBlock(w, r, http.StatusOK, "product_list", "members", "Hàng cùng loại", rows)
+	var t tableView
+	if t.Cols, _, err = s.tableLayout(r); err == nil {
+		err = s.loadExtras(r.Context(), &t, rows)
+	}
+	if err != nil {
+		s.serverError(w, "cách bày bảng", err)
+		return
+	}
+	s.renderBlock(w, r, http.StatusOK, "product_list", "members", "Hàng cùng loại", membersData{Rows: rows, T: t})
+}
+
+// membersData: các dòng hàng con của một nhóm cùng loại và cách bày bảng.
+type membersData struct {
+	Rows []catalog.ListRow
+	T    tableView
 }
 
 // clipQuery cắt chữ tìm quá dài (không ai gõ hơn 200 ký tự để tìm hàng).

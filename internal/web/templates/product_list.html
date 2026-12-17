@@ -113,17 +113,18 @@
 {{/* Khung cuộn của bảng (T090): kéo dọc, kéo ngang trong khung; thanh nút ở ngoài nên đứng yên. */}}
 <div class="table-scroll">
 <table class="list">
-<thead><tr><th>Mã hàng</th><th>Tên hàng</th><th class="hide-phone">Nhóm</th><th>Đơn vị</th><th class="hide-phone">Nhãn</th></tr></thead>
+{{/* Cột theo cách bày của người đang đăng nhập (T091, columns.go); Mã hàng luôn hiện, đứng đầu. */}}
+<thead><tr><th data-col="code">Mã hàng</th>{{range .Table.Cols}}<th data-col="{{.Key}}"{{if .HidePhone}} class="hide-phone"{{end}}{{if .Width}} style="width: {{.Width}}px"{{end}}>{{if .Width}}<div class="cw" style="width: {{.Width}}px">{{.Label}}</div>{{else}}{{.Label}}{{end}}</th>{{end}}</tr></thead>
 <tbody>
 {{range .Rows}}
 {{if .Group}}{{with .Group}}
 <tr class="group{{if .Open}} open{{end}}{{if and .Open (lt .Matched .Size)}} partial{{end}}" data-family="{{.ID}}" data-rows="/families/{{.ID}}/rows?status={{$d.Status}}">
-  <td colspan="5">{{.Name}} <span class="attrs">· {{.Code}}</span>
+  <td colspan="{{add 1 (len $d.Table.Cols)}}">{{.Name}} <span class="attrs">· {{.Code}}</span>
     {{if $d.Searching}}<span class="tag count">khớp {{.Matched}}/{{.Size}}</span>{{if lt .Matched .Size}} <span class="more-link">Xem cả {{.Size}}</span>{{end}}
     {{else}}<span class="tag count">{{.Size}} hàng</span>{{end}}
   </td>
 </tr>
-{{end}}{{else}}{{template "item" .}}{{end}}
+{{end}}{{else}}{{template "item" (rowv . $d.Table)}}{{end}}
 {{end}}
 </tbody>
 </table>
@@ -136,7 +137,8 @@
 {{end}}
 
 {{/* Thanh trang dưới bảng (giao-dien.md "Bảng danh sách" mục 3): ô page ẩn giữ trang đang xem cho
-     form (tải lại bảng khi danh mục đổi); app.js bỏ page khi đổi lọc, gõ tìm, đổi "Mỗi trang". */}}
+     form (tải lại bảng khi danh mục đổi); app.js bỏ page khi đổi lọc, gõ tìm, đổi "Mỗi trang".
+     Đổi "Mỗi trang" còn gửi POST /prefs/products để lần sau mở vẫn vậy (T091). */}}
 {{define "pager"}}<div class="pager">
   <input type="hidden" name="page" value="{{.Page}}">
   {{if .Searching}}<span class="note">Tìm thấy {{num .Count}} hàng.</span>{{end}}
@@ -146,23 +148,43 @@
     {{range .PageLinks}}{{if .Gap}}<span class="gap">…</span>{{else if .Current}}<span class="cur" aria-current="page">{{.Num}}</span>{{else}}<a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#rows" hx-replace-url="true">{{.Num}}</a>{{end}}{{end}}
     {{if lt .Page .Pages}}<a href="{{.PageURL (add .Page 1)}}" hx-get="{{.PageURL (add .Page 1)}}" hx-target="#rows" hx-replace-url="true" aria-label="Trang sau">›</a>{{else}}<span class="off">›</span>{{end}}
   </nav>{{end}}
-  <label class="pg-size">Mỗi trang <select name="size">{{range $v := pageSizeOpts}}<option value="{{$v}}"{{if eq $v $.Size}} selected{{end}}>{{if eq $v "all"}}Tất cả{{else}}{{$v}}{{end}}</option>{{end}}</select></label>
+  <label class="pg-size">Mỗi trang <select name="size" hx-post="/prefs/products" hx-trigger="change" hx-params="size" hx-swap="none" hx-sync="this" hx-replace-url="false">{{range $v := pageSizeOpts}}<option value="{{$v}}"{{if eq $v $.Size}} selected{{end}}>{{if eq $v "all"}}Tất cả{{else}}{{$v}}{{end}}</option>{{end}}</select></label>
 </div>{{end}}
 
-{{/* Một dòng hàng (catalog.ListRow có Hit). */}}
-{{define "item"}}{{with .Hit}}
-<tr data-row="/products/{{.ID}}/row"{{if $.MemberOf}} data-member-of="{{$.MemberOf}}"{{end}}>
+{{/* Một dòng hàng (rowView: catalog.ListRow có Hit và cách bày bảng). */}}
+{{define "item"}}{{$t := .T}}{{$mo := .Row.MemberOf}}{{with .Row.Hit}}{{$h := .}}
+<tr data-row="/products/{{.ID}}/row"{{if $mo}} data-member-of="{{$mo}}"{{end}}>
   <td><span class="code">{{.Code}}</span>{{if .Note}}<br><span class="note">{{.Note}}</span>{{end}}</td>
-  <td><div class="namecell"><span class="img-box">{{if .Image}}<img src="/images/{{.Image}}/s.jpg" alt="" loading="lazy">{{end}}</span><div>{{.Name}}{{if .Attrs}}<div class="attrs">{{.Attrs}}</div>{{end}}</div></div></td>
-  <td class="hide-phone attrs">{{.CategoryPath}}</td>
-  <td>{{.BaseUnit}}</td>
-  <td class="hide-phone">
-    {{if .MadeToOrder}}<span class="tag tag-mto">hàng đặt</span>{{end}}
-    {{if .Processed}}<span class="tag tag-proc">chế biến</span>{{end}}
-    {{if eq .Status "discontinued"}}<span class="tag tag-off">đã ngừng</span>{{end}}
-  </td>
+  {{range $t.Cols}}{{template "cell" (cellv $h $t .)}}{{end}}
 </tr>
 {{end}}{{end}}
 
+{{/* Một ô của dòng hàng theo khóa cột (columns.go productCols; "attr:<mã>" là một thuộc tính). Cột có độ
+     rộng đã lưu: chữ nằm trong khung .cw đúng độ rộng đó, dài thì cắt "…" (tiêu chí 6). */}}
+{{define "cell"}}{{$c := .C}}<td{{if eq $c.Key "category"}} class="hide-phone attrs"{{else if eq $c.Key "tags"}} class="hide-phone"{{else if eq $c.Key "attrs"}} class="attrs"{{end}}>
+  {{- if $c.Width}}<div class="cw" style="width: {{$c.Width}}px">{{template "cellin" .}}</div>{{else}}{{template "cellin" .}}{{end -}}
+</td>{{end}}
+
+{{define "cellin"}}{{$e := .E}}{{$c := .C}}{{with .H}}
+  {{- if eq $c.Key "image"}}<span class="img-box">{{if .Image}}<img src="/images/{{.Image}}/s.jpg" alt="" loading="lazy">{{end}}</span>
+  {{- else if eq $c.Key "name"}}{{.Name}}{{if .Attrs}}<div class="attrs">{{.Attrs}}</div>{{end}}
+  {{- else if eq $c.Key "category"}}{{.CategoryPath}}
+  {{- else if eq $c.Key "brand"}}{{.Brand}}
+  {{- else if eq $c.Key "unit"}}{{.BaseUnit}}
+  {{- else if eq $c.Key "tags"}}
+    {{- if .MadeToOrder}}<span class="tag tag-mto">hàng đặt</span>{{end}}
+    {{- if .Processed}}<span class="tag tag-proc">chế biến</span>{{end}}
+    {{- if eq .Status "discontinued"}}<span class="tag tag-off">đã ngừng</span>{{end}}
+  {{- else if eq $c.Key "attrs"}}{{.Attrs}}
+  {{- else if eq $c.Key "status"}}{{if eq .Status "discontinued"}}Đã ngừng{{else}}Đang kinh doanh{{end}}
+  {{- else if not $e}}
+  {{- else if $c.AttrID}}{{index $e.Attrs $c.AttrID}}
+  {{- else if eq $c.Key "barcode"}}{{join $e.Barcodes ", "}}
+  {{- else if eq $c.Key "old_code"}}<span class="code">{{join $e.OldCodes ", "}}</span>
+  {{- else if eq $c.Key "weight"}}{{if $e.Weight}}{{$e.Weight}} kg{{end}}
+  {{- else if eq $c.Key "created"}}{{vndate $e.CreatedAt}}
+  {{- end}}
+{{- end}}{{end}}
+
 {{/* Các dòng hàng của một nhóm cùng loại (GET /families/{id}/rows). */}}
-{{define "members"}}{{range .Data}}{{template "item" .}}{{end}}{{end}}
+{{define "members"}}{{$t := .Data.T}}{{range .Data.Rows}}{{template "item" (rowv . $t)}}{{end}}{{end}}

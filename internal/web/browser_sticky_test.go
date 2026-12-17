@@ -61,6 +61,35 @@ func TestTrinhDuyet_DungYenKeoNgang(t *testing.T) {
 	if got := evalJS[string](b, `(function () { var c = document.querySelectorAll('#rows tr[data-row].open > td'); return getComputedStyle(c[0]).backgroundColor + ' | ' + getComputedStyle(c[1]).backgroundColor; })()`); !sameBg(got) {
 		t.Errorf("dòng mở: nền ô mã khác ô bên cạnh: %s", got)
 	}
+
+	// Bật thật nhiều cột (T091): chữ trong ô không xuống dòng, mã hàng không gãy; bảng rộng ra và kéo
+	// ngang được.
+	b.exec(`fetch('/prefs/products', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+		body: 'cols=1&col=image&col=name&col=category&col=brand&col=unit&col=old_code&col=barcode&col=attrs&col=weight&col=created&col=status&col=tags'})
+		.then(function (r) { window.__luu = r.status; })`)
+	b.waitJS("lưu cách bày", `window.__luu === 204`)
+	b.open("/products?size=100")
+	b.exec(`window.S = function () { return document.querySelector('#rows .table-scroll'); }`)
+	if got := evalJS[string](b, `(function () { var bad = [].slice.call(document.querySelectorAll('#rows tr[data-row] .code')).filter(function (c) { return c.getClientRects().length > 1 || c.getBoundingClientRect().height > 24; }); return bad.length ? bad[0].textContent : ''; })()`); got != "" {
+		t.Errorf("mã hàng bị xuống dòng: %s", got)
+	}
+	if !b.truthy(`S().scrollWidth > S().clientWidth`) {
+		t.Error("nhiều cột: bảng phải rộng hơn khung và kéo ngang được")
+	}
+
+	// Độ rộng đã lưu được giữ đúng (tiêu chí 6), cả khi hẹp hơn chữ trong cột (chữ dài thì cắt "…").
+	b.exec(`window.__luu = 0; fetch('/prefs/products', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+		body: 'cols=1&col=name:120&col=category:300&col=unit'}).then(function (r) { window.__luu = r.status; })`)
+	b.waitJS("lưu độ rộng", `window.__luu === 204`)
+	b.open("/products?size=100")
+	got := evalJS[string](b, `['name', 'category'].map(function (k) {
+		var th = document.querySelector('#rows th[data-col="' + k + '"]'), td = document.querySelector('#rows tr[data-row] > td:nth-child(' + (th.cellIndex + 1) + ')');
+		var pad = parseFloat(getComputedStyle(td).paddingLeft) + parseFloat(getComputedStyle(td).paddingRight);
+		return Math.round(td.getBoundingClientRect().width - pad);
+	}).join(' ')`)
+	if got != "120 300" {
+		t.Errorf("độ rộng cột Tên hàng, Nhóm (trừ lề): %s, muốn 120 300", got)
+	}
 }
 
 func sameBg(pair string) bool {

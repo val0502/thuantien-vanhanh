@@ -809,7 +809,7 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
 
 Đợt B
 
-- [ ] T091 Migration mới `user_list_prefs` (tài khoản, danh sách, cột hiện, thứ tự, độ rộng, số dòng một
+- [x] T091 Migration mới `user_list_prefs` (tài khoản, danh sách, cột hiện, thứ tự, độ rộng, số dòng một
   trang). Danh sách cột khai báo một chỗ trong Go (khóa, tên, nhóm, mặc định, luôn hiện), thuộc tính lấy
   từ danh mục; cột lạ trong cách bày đã lưu thì bỏ qua. `POST /prefs/products` lưu (kiểm khóa cột, độ rộng
   50–800, cỡ trang), bảng dựng theo cách bày của người đang đăng nhập. Test (tiêu chí 4, 6; tài khoản khác

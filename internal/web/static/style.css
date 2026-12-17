@@ -179,6 +179,14 @@ table.list thead th:first-child { left: 0; z-index: 4; }
 table.list tr[data-row] > td:first-child { position: sticky; left: 0; z-index: 2; }
 /* Nền trắng cho ô mã đứng yên (che chữ cột khác trượt qua), độ ưu tiên thấp để màu dòng rê, mở thắng. */
 :where(table.list tr[data-row]) > td:first-child { background: var(--c-bg); }
+/* Máy tính: chữ trong ô không xuống dòng (mã hàng không gãy); nhiều cột thì bảng rộng ra, kéo ngang
+   (bản vẽ 4). Điện thoại vẫn xuống dòng cho vừa màn hình. Ô chi tiết, dòng nhóm giữ như cũ. */
+@media (min-width: 601px) {
+  table.list th, table.list tr[data-row] > td { white-space: nowrap; }
+}
+/* Cột có độ rộng đã lưu (T091): khung đúng độ rộng, chữ dài cắt "…". */
+.cw { overflow: hidden; text-overflow: ellipsis; }
+.cw > * { overflow: hidden; text-overflow: ellipsis; }
 .filters-toggle { display: none; }
 
 /* Bảng */

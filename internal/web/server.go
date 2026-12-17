@@ -80,6 +80,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
+	s.route("POST /prefs/products", auth.PermView, s.savePrefs)
 	s.route("GET /images/{key}/{file}", auth.PermView, s.imageFile)
 	s.route("GET /admin/login-log", auth.PermAdmin, s.loginLog)
 	s.handler = s.logRequests(securityHeaders(http.NewCrossOriginProtection().Handler(s.withUser(s.mux))))
@@ -210,6 +211,12 @@ var funcs = template.FuncMap{
 	"vntime": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006 15:04") },
 	// num viết số nguyên có dấu chấm ngăn hàng nghìn: 2.356.
 	"num": formatInt,
+	// vndate: ngày theo giờ Việt Nam: 03/02/2026.
+	"vndate": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006") },
+	"rowv":   func(r catalog.ListRow, t tableView) rowView { return rowView{Row: r, T: t} },
+	"cellv": func(h *catalog.Hit, t tableView, c column) cellView {
+		return cellView{H: h, E: t.Extras[h.ID], C: c}
+	},
 	"add": func(a, b int) int { return a + b },
 	"sub": func(a, b int) int { return a - b },
 	// pageSizeOpts: các lựa chọn "Mỗi trang" theo thứ tự.
