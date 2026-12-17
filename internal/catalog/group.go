@@ -24,16 +24,23 @@ type ListRow struct {
 	MemberOf int64 // dòng hàng nằm dưới dòng nhóm này (FamilyID); 0 = hàng lẻ
 }
 
-// ListResult là danh sách đã gom nhóm.
+// ListResult là một trang của danh sách đã gom nhóm.
 type ListResult struct {
-	Rows []ListRow
-	Hits int  // số hàng ra (không tính dòng nhóm), trước khi cắt
-	More bool // còn dòng chưa hiện vì quá giới hạn
+	Rows  []ListRow // các dòng của trang đang xem
+	Hits  int       // số hàng ra (không tính dòng nhóm)
+	Lines int       // số dòng cả danh sách: dòng nhóm cùng hàng con dưới nó tính 1
+	Page  int       // trang đang xem, từ 1
+	Pages int       // số trang, ít nhất 1
 }
 
-// List tìm (Search) rồi gom theo nhóm cùng loại (GroupRows). limit: số dòng tối đa (0 = không giới
-// hạn); có tìm thì đếm hàng, không tìm thì dòng nhóm gập đếm là 1.
-func List(ctx context.Context, c db.Conn, q SearchQuery, limit int) (*ListResult, error) {
+// Page chọn một trang của danh sách (spec "Bảng danh sách hàng"). Num từ 1 (0 coi như 1); Size 0 là
+// tất cả.
+type Page struct{ Num, Size int }
+
+// List tìm (Search), gom theo nhóm cùng loại (GroupRows) rồi lấy một trang (PageRows).
+// Cắt trang trong Go sau khi lấy hết hàng khớp, không cắt bằng SQL: mức khớp tính trong Go và dòng
+// nhóm gom từ nhiều hàng; danh mục vài nghìn hàng nên vẫn nhanh.
+func List(ctx context.Context, c db.Conn, q SearchQuery, p Page) (*ListResult, error) {
 	q.Limit = 0
 	hits, err := Search(ctx, c, q)
 	if err != nil {
@@ -43,8 +50,33 @@ func List(ctx context.Context, c db.Conn, q SearchQuery, limit int) (*ListResult
 	if err != nil {
 		return nil, err
 	}
-	rows, more := GroupRows(hits, sizes, q.Narrowed(), limit)
-	return &ListResult{Rows: rows, Hits: len(hits), More: more}, nil
+	rows, _ := GroupRows(hits, sizes, q.Narrowed(), 0)
+	res := &ListResult{Hits: len(hits)}
+	res.Rows, res.Lines, res.Page, res.Pages = PageRows(rows, p)
+	return res, nil
+}
+
+// PageRows lấy trang p của rows. Một dòng là một dòng hàng lẻ hoặc một dòng nhóm cùng các hàng con
+// ngay dưới nó (MemberOf), nên nhóm đang mở không bị cắt ngang hai trang. Trang quá cuối thì ra trang
+// cuối. Trả các dòng của trang, số dòng cả danh sách, trang đang xem, số trang.
+func PageRows(rows []ListRow, p Page) ([]ListRow, int, int, int) {
+	var starts []int // chỉ số đầu của từng dòng
+	for i, r := range rows {
+		if r.MemberOf == 0 {
+			starts = append(starts, i)
+		}
+	}
+	lines := len(starts)
+	if p.Size <= 0 || lines <= p.Size {
+		return rows, lines, 1, 1
+	}
+	pages := (lines + p.Size - 1) / p.Size
+	page := min(max(p.Num, 1), pages)
+	from, to := starts[(page-1)*p.Size], len(rows)
+	if page*p.Size < lines {
+		to = starts[page*p.Size]
+	}
+	return rows[from:to], lines, page, pages
 }
 
 // FamilySizes đếm số hàng chưa xóa của từng nhóm cùng loại theo bộ lọc trạng thái. Nhóm và thương

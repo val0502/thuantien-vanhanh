@@ -377,7 +377,7 @@ func TestUS3(t *testing.T) {
 
 	list := func(t *testing.T, text string) *catalog.ListResult {
 		t.Helper()
-		res, err := catalog.List(ctx, tx, catalog.SearchQuery{Text: text}, 0)
+		res, err := catalog.List(ctx, tx, catalog.SearchQuery{Text: text}, catalog.Page{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -451,6 +451,37 @@ func TestUS3(t *testing.T) {
 		}
 	})
 
+	// Bảng danh sách hàng, tiêu chí 3 (17/12/2026): SẮT THÉP 275 hàng là 26 dòng (dòng nhóm tính 1),
+	// trang 20 dòng: trang 1 có 20 dòng, trang 2 có 6; nhóm 18 cây sắt hộp là 1 dòng.
+	t.Run("BangDanhSach_AC3_ChiaTrangSatThep", func(t *testing.T) {
+		var sat int64
+		if err := tx.QueryRow(ctx, `SELECT id FROM categories WHERE name = 'SẮT THÉP' AND parent_id IS NULL`).Scan(&sat); err != nil {
+			t.Fatal(err)
+		}
+		q := catalog.SearchQuery{CategoryIDs: []int64{sat}}
+		groups := 0
+		for page, want := range map[int]int{1: 20, 2: 6} {
+			res, err := catalog.List(ctx, tx, q, catalog.Page{Num: page, Size: 20})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(res.Rows) != want || res.Lines != 26 || res.Hits != 275 || res.Page != page || res.Pages != 2 {
+				t.Fatalf("trang %d: %d dòng, cả %d dòng, %d hàng, trang %d/%d", page, len(res.Rows), res.Lines, res.Hits, res.Page, res.Pages)
+			}
+			for _, r := range res.Rows {
+				if r.Group != nil && r.Group.Code == "SH-13X26-9" {
+					groups++
+					if r.Group.Size != 18 {
+						t.Fatalf("nhóm sắt hộp %d hàng", r.Group.Size)
+					}
+				}
+			}
+		}
+		if groups != 1 {
+			t.Fatalf("nhóm 18 cây sắt hộp hiện %d lần, muốn 1", groups)
+		}
+	})
+
 	// Tiêu chí 3.10: gõ mã nhóm cùng loại thì ra cả nhóm, mở sẵn.
 	t.Run("TestUS3_AC10_GoMaNhom", func(t *testing.T) {
 		for _, q := range []string{"SH-13X26-9", "sh-13x26-9"} {
@@ -492,7 +523,7 @@ func TestUS3(t *testing.T) {
 			t.Fatalf("tìm + lọc: %v", got)
 		}
 		// Có lọc thuộc tính thì dòng nhóm ghi "khớp k/n" như khi tìm.
-		res, err := catalog.List(ctx, tx, catalog.SearchQuery{BrandIDs: []int64{dst}, Attrs: map[int64][]string{doDay: {"1.2mm"}}}, 0)
+		res, err := catalog.List(ctx, tx, catalog.SearchQuery{BrandIDs: []int64{dst}, Attrs: map[int64][]string{doDay: {"1.2mm"}}}, catalog.Page{})
 		if err != nil {
 			t.Fatal(err)
 		}

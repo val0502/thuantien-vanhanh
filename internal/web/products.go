@@ -13,8 +13,10 @@ import (
 	"thuantien/internal/catalog"
 )
 
-// listLimit: danh sách hiện tối đa chừng này hàng; nhiều hơn thì gõ thêm để lọc.
-const listLimit = 300
+// pageSizes: số dòng một trang chọn được (spec "Bảng danh sách hàng"); "all" là Tất cả (0).
+var pageSizes = map[string]int{"20": 20, "50": 50, "100": 100, "all": 0}
+
+const defaultPageSize = "20"
 
 type productListData struct {
 	Q          string
@@ -35,8 +37,12 @@ type productListData struct {
 	raw        url.Values // tham số lọc đang dùng: dựng link bỏ từng lựa chọn
 	IsAdmin    bool
 	Rows       []catalog.ListRow
-	Count      int  // số hàng ra (không tính dòng nhóm)
-	More       bool // còn dòng chưa hiện
+	Count      int    // số hàng ra (không tính dòng nhóm)
+	Lines      int    // số dòng cả danh sách (dòng nhóm tính 1)
+	Page       int    // trang đang xem
+	Pages      int    // số trang
+	Size       string // số dòng một trang: 20, 50, 100, all
+	pageNum    int    // trang xin (tham số page)
 }
 
 // Searching: chỉ một phần nhóm cùng loại khớp (tìm chữ hoặc lọc thuộc tính, loại, ngày thêm): dòng
@@ -168,9 +174,28 @@ func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 	default:
 		return d, errors.New("ngày thêm hàng không có")
 	}
+	d.Size = q.Get("size")
+	if d.Size == "" {
+		d.Size = defaultPageSize
+	}
+	if _, ok := pageSizes[d.Size]; !ok {
+		return d, errors.New("số dòng một trang không có")
+	}
+	d.pageNum = 1
+	if v := q.Get("page"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return d, errors.New("trang không đúng")
+		}
+		d.pageNum = n
+	}
 	d.query = sq
 	d.raw = url.Values{}
 	for k, v := range q {
+		// Bỏ trang: link bỏ lọc, đổi lọc thì về trang 1.
+		if k == "page" || k == "size" && d.Size == defaultPageSize {
+			continue
+		}
 		if k != "part" && k != "status" || k == "status" && d.Status != "" {
 			d.raw[k] = v
 		}
@@ -201,12 +226,12 @@ func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 		s.renderBlock(w, r, http.StatusOK, "product_list", "filters", "Hàng hóa", d)
 		return
 	}
-	res, err := catalog.List(r.Context(), s.DB, d.query, listLimit)
+	res, err := catalog.List(r.Context(), s.DB, d.query, catalog.Page{Num: d.pageNum, Size: pageSizes[d.Size]})
 	if err != nil {
 		s.serverError(w, "tìm hàng", err)
 		return
 	}
-	d.Rows, d.Count, d.More = res.Rows, res.Hits, res.More
+	d.Rows, d.Count, d.Lines, d.Page, d.Pages = res.Rows, res.Hits, res.Lines, res.Page, res.Pages
 	// htmx khôi phục lịch sử (nút Back) cần trang đủ.
 	if r.Header.Get("HX-Request") != "" && r.Header.Get("HX-History-Restore-Request") == "" {
 		s.renderBlock(w, r, http.StatusOK, "product_list", "rows", "Hàng hóa", d)

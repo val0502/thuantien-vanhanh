@@ -208,6 +208,12 @@ var funcs = template.FuncMap{
 	"attrRow": func(d productListData, a catalog.AttributeOption) attrRowData { return attrRowData{D: d, A: a} },
 	// vntime viết thời điểm theo giờ Việt Nam: 03/02/2026 09:15.
 	"vntime": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006 15:04") },
+	// num viết số nguyên có dấu chấm ngăn hàng nghìn: 2.356.
+	"num": formatInt,
+	"add": func(a, b int) int { return a + b },
+	"sub": func(a, b int) int { return a - b },
+	// pageSizeOpts: các lựa chọn "Mỗi trang" theo thứ tự.
+	"pageSizeOpts": func() []string { return []string{"20", "50", "100", "all"} },
 	// dec viết số thập phân (big.Rat) để hiển thị.
 	"dec": func(r *big.Rat) string {
 		if r == nil {

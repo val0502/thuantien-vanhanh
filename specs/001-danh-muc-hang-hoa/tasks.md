@@ -799,7 +799,7 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
 
 Đợt A
 
-- [ ] T089 Chia trang ở máy chủ: `catalog.List` trả tổng số dòng (dòng nhóm cùng loại tính 1) và một trang
+- [x] T089 Chia trang ở máy chủ: `catalog.List` trả tổng số dòng (dòng nhóm cùng loại tính 1) và một trang
   theo `page`, cỡ trang 20/50/100/Tất cả; bỏ giới hạn 300 dòng. Tham số `page`, `size` (contracts/
   man-hinh.md); đổi lọc, tìm thì về trang 1. Thanh trang dưới bảng ghi "1–20 / D dòng · N hàng" (anh Dũng
   17/12/2026). Test catalog (SẮT THÉP 275 hàng = 26 dòng: 2 trang 20 dòng, dòng nhóm tính 1), test web

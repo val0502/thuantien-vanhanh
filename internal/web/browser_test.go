@@ -91,7 +91,9 @@ func newBrowser(t *testing.T, w, h int, sample bool, demo bool) *browser {
 		start := time.Now()
 		mu.Lock()
 		defer mu.Unlock()
-		s.ServeHTTP(w, r)
+		// Trình duyệt hủy yêu cầu (htmx hx-sync replace) thì truy vấn bị hủy giữa chừng làm hỏng cả giao
+		// dịch test dùng chung; máy thật mỗi yêu cầu một kết nối nên không bị. Không truyền việc hủy vào.
+		s.ServeHTTP(w, r.WithContext(context.WithoutCancel(r.Context())))
 		if os.Getenv("TEST_BROWSER_LOG") != "" { // ghi từng yêu cầu khi cần dò test treo (.env.example)
 			t.Logf("%s %s %v", r.Method, r.URL, time.Since(start))
 		}

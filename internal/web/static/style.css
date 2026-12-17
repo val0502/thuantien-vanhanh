@@ -313,3 +313,14 @@ legend { font-size: var(--fs-base); color: var(--c-text-2); padding: 0 .3rem; }
 button.danger { color: var(--c-danger); border-color: var(--c-danger-line); }
 table.history { width: 100%; font-size: var(--fs-base); }
 table.history td { vertical-align: top; }
+
+/* Thanh trang dưới bảng danh sách (giao-dien.md "Bảng danh sách" mục 3). */
+.pager { display: flex; flex-wrap: wrap; gap: .9rem; align-items: center; justify-content: flex-end; padding: .5rem .75rem; border-top: 1px solid var(--c-line); font-size: var(--fs-md); }
+.pager .note { margin-right: auto; }
+.pager .pg { display: flex; gap: .2rem; align-items: center; }
+.pager .pg a, .pager .pg span { min-width: 1.9rem; padding: .25rem .5rem; border: 1px solid var(--c-input); border-radius: 5px; text-align: center; color: var(--c-text); text-decoration: none; background: var(--c-bg); }
+.pager .pg a:hover { border-color: var(--c-input-hover); }
+.pager .pg .cur { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-nav-fg); }
+.pager .pg .off { opacity: .4; }
+.pager .pg .gap { border-color: transparent; background: none; min-width: 0; padding: .25rem .1rem; }
+.pager select { font: inherit; }

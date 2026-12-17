@@ -20,10 +20,17 @@
   // /products?category=&status=active&added=&from=&to=&q=&brand=3).
   document.addEventListener("htmx:configRequest", function (e) {
     var el = e.detail.elt;
-    if (!el || !el.closest || !el.closest("form.catalog")) {
+    // Nút trang (link) mang sẵn đủ bộ lọc trong địa chỉ: không thêm gì.
+    if (!el || !el.closest || !el.closest("form.catalog") || el.tagName === "A") {
       return;
     }
     var p = e.detail.parameters;
+    // Chia trang (giao-dien.md "Bảng danh sách" mục 3): đổi lọc, gõ tìm, đổi "Mỗi trang" thì về trang 1;
+    // bảng nạp lại vì danh mục đổi (catalog-changed) thì giữ trang đang xem (ô page ẩn trong bảng).
+    var ev = e.detail.triggeringEvent;
+    if (ev && (ev.type === "change" || ev.type === "input")) {
+      if (p instanceof FormData) { p.delete("page"); } else { delete p.page; }
+    }
     // Nhóm hàng: đã chọn nhóm trên thì không ghi nhóm con (máy chủ tự tick nhóm con), địa chỉ gọn.
     var tree = el.closest("form.catalog").querySelector(".filters [data-tree]");
     if (tree) {

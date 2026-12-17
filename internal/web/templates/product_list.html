@@ -125,12 +125,26 @@
 {{end}}
 </tbody>
 </table>
-{{if .More}}<p class="note pad">Chỉ hiện {{len .Rows}} dòng đầu. Gõ thêm hoặc chọn nhóm để lọc.</p>{{else if $d.Searching}}<p class="note pad">Tìm thấy {{.Count}} hàng.</p>{{else}}<p class="note pad">{{.Count}} hàng{{if eq $d.Status "deleted"}} đã xóa{{end}}.</p>{{end}}
+{{template "pager" $d}}
 {{else}}
 <p class="pad">Không có hàng nào khớp.</p>
 {{end}}
 {{end}}
 {{end}}
+
+{{/* Thanh trang dưới bảng (giao-dien.md "Bảng danh sách" mục 3): ô page ẩn giữ trang đang xem cho
+     form (tải lại bảng khi danh mục đổi); app.js bỏ page khi đổi lọc, gõ tìm, đổi "Mỗi trang". */}}
+{{define "pager"}}<div class="pager">
+  <input type="hidden" name="page" value="{{.Page}}">
+  {{if .Searching}}<span class="note">Tìm thấy {{num .Count}} hàng.</span>{{end}}
+  <span class="pg-range">{{num .RowFrom}}–{{num .RowTo}} / {{num .Lines}} dòng · {{num .Count}} hàng{{if eq .Status "deleted"}} đã xóa{{end}}</span>
+  {{if gt .Pages 1}}<nav class="pg" aria-label="Trang">
+    {{if gt .Page 1}}<a href="{{.PageURL (sub .Page 1)}}" hx-get="{{.PageURL (sub .Page 1)}}" hx-target="#rows" hx-replace-url="true" aria-label="Trang trước">‹</a>{{else}}<span class="off">‹</span>{{end}}
+    {{range .PageLinks}}{{if .Gap}}<span class="gap">…</span>{{else if .Current}}<span class="cur" aria-current="page">{{.Num}}</span>{{else}}<a href="{{.URL}}" hx-get="{{.URL}}" hx-target="#rows" hx-replace-url="true">{{.Num}}</a>{{end}}{{end}}
+    {{if lt .Page .Pages}}<a href="{{.PageURL (add .Page 1)}}" hx-get="{{.PageURL (add .Page 1)}}" hx-target="#rows" hx-replace-url="true" aria-label="Trang sau">›</a>{{else}}<span class="off">›</span>{{end}}
+  </nav>{{end}}
+  <label class="pg-size">Mỗi trang <select name="size">{{range $v := pageSizeOpts}}<option value="{{$v}}"{{if eq $v $.Size}} selected{{end}}>{{if eq $v "all"}}Tất cả{{else}}{{$v}}{{end}}</option>{{end}}</select></label>
+</div>{{end}}
 
 {{/* Một dòng hàng (catalog.ListRow có Hit). */}}
 {{define "item"}}{{with .Hit}}
