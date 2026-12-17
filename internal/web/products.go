@@ -17,7 +17,7 @@ const listLimit = 300
 
 type productListData struct {
 	Q          string
-	Category   int64
+	CatSel     map[int64]bool // nhóm hàng đã tick
 	Status     string
 	Brands     map[int64]bool  // thương hiệu đã tick
 	Kinds      map[string]bool // loại hàng đã tick
@@ -72,7 +72,7 @@ func parseStatus(r *http.Request, v string) (catalog.StatusFilter, bool) {
 // parseFilters đọc tham số lọc của danh sách (contracts/man-hinh.md GET /products). Sai thì lỗi.
 func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 	q := r.URL.Query()
-	d := productListData{Q: clipQuery(q.Get("q")), Status: q.Get("status"), Brands: map[int64]bool{},
+	d := productListData{Q: clipQuery(q.Get("q")), Status: q.Get("status"), Brands: map[int64]bool{}, CatSel: map[int64]bool{},
 		Kinds: map[string]bool{}, AttrSel: map[string]bool{}, Added: q.Get("added"), From: q.Get("from"), To: q.Get("to")}
 	// Link cũ: status=made_to_order, processed nay là mục Loại hàng.
 	if d.Status == string(catalog.FilterMadeToOrder) || d.Status == string(catalog.FilterProcessed) {
@@ -84,11 +84,19 @@ func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 		return d, errors.New("bộ lọc trạng thái không có")
 	}
 	sq := catalog.SearchQuery{Text: d.Q, Status: st}
-	var err error
-	if d.Category, err = optID(q.Get("category")); err != nil {
-		return d, errors.New("nhóm hàng không đúng")
+	for _, v := range q["category"] {
+		if v == "" {
+			continue
+		}
+		id, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			return d, errors.New("nhóm hàng không đúng")
+		}
+		if !d.CatSel[id] {
+			d.CatSel[id] = true
+			sq.CategoryIDs = append(sq.CategoryIDs, id)
+		}
 	}
-	sq.CategoryID = d.Category
 	for _, v := range q["brand"] {
 		if v == "" {
 			continue
@@ -141,6 +149,7 @@ func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 	case "range":
 		day := func(v string) (time.Time, error) { return time.ParseInLocation("2006-01-02", v, vnZone) }
 		if d.From != "" {
+			var err error
 			if sq.AddedFrom, err = day(d.From); err != nil {
 				return d, errors.New("ngày không đúng")
 			}

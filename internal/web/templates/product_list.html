@@ -25,8 +25,7 @@
   <div class="f-head"><strong>Bộ lọc</strong> <a href="/products">Bỏ lọc</a></div>
 
   <details open><summary>Nhóm hàng</summary>
-    <label><input name="category" type="radio" value=""{{if not .Category}} checked{{end}}> Mọi nhóm</label>
-    {{range .Categories}}<label class="d{{.Depth}}"><input name="category" type="radio" value="{{.ID}}"{{if eq .ID $d.Category}} checked{{end}}> {{.Label}}</label>
+    {{range .Categories}}<label class="d{{.Depth}}"><input name="category" type="checkbox" value="{{.ID}}"{{if index $d.CatSel .ID}} checked{{end}}> {{.Label}}</label>
     {{end}}
   </details>
 

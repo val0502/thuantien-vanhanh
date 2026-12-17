@@ -100,7 +100,7 @@ func TestUS3(t *testing.T) {
 		if err := tx.QueryRow(ctx, `SELECT id FROM categories WHERE name = 'SẮT THÉP' AND parent_id IS NULL`).Scan(&cat); err != nil {
 			t.Fatal(err)
 		}
-		hits := search(t, catalog.SearchQuery{CategoryID: cat})
+		hits := search(t, catalog.SearchQuery{CategoryIDs: []int64{cat}})
 		paths := map[string]int{}
 		for _, h := range hits {
 			if !strings.HasPrefix(h.CategoryPath, "SẮT THÉP>>") {
@@ -112,13 +112,45 @@ func TestUS3(t *testing.T) {
 			t.Fatalf("%d hàng: %v", len(hits), paths)
 		}
 		// Lọc nhóm hợp với chữ gõ.
-		for _, h := range search(t, catalog.SearchQuery{Text: "20x40", CategoryID: cat}) {
+		for _, h := range search(t, catalog.SearchQuery{Text: "20x40", CategoryIDs: []int64{cat}}) {
 			if !strings.HasPrefix(h.CategoryPath, "SẮT THÉP>>") {
 				t.Fatalf("lọc nhóm + chữ: %+v", h)
 			}
 		}
-		if got := codes(search(t, catalog.SearchQuery{Text: "20x40", CategoryID: cat})); !contains(got, "SH-2X4-12") {
+		if got := codes(search(t, catalog.SearchQuery{Text: "20x40", CategoryIDs: []int64{cat}})); !contains(got, "SH-2X4-12") {
 			t.Fatalf("lọc nhóm + chữ: %v", got)
+		}
+	})
+
+	// Thanh lọc tiêu chí 2, 3 (17/12/2026): chọn nhiều nhóm là "hoặc", mỗi nhóm gồm nhóm con.
+	t.Run("TestThanhLoc_NhieuNhom", func(t *testing.T) {
+		id := func(path string) int64 {
+			var parent, child string
+			parent, child, _ = strings.Cut(path, ">>")
+			var v int64
+			if err := tx.QueryRow(ctx, `SELECT c.id FROM categories c JOIN categories p ON p.id = c.parent_id
+				WHERE p.name = $1 AND c.name = $2 AND p.parent_id IS NULL`, parent, child).Scan(&v); err != nil {
+				t.Fatalf("%s: %v", path, err)
+			}
+			return v
+		}
+		var sat int64
+		if err := tx.QueryRow(ctx, `SELECT id FROM categories WHERE name = 'SẮT THÉP' AND parent_id IS NULL`).Scan(&sat); err != nil {
+			t.Fatal(err)
+		}
+		hop, ong := id("SẮT THÉP>>SẮT HỘP"), id("SẮT THÉP>>SẮT ỐNG")
+
+		paths := map[string]int{}
+		hits := search(t, catalog.SearchQuery{CategoryIDs: []int64{hop, ong}})
+		for _, h := range hits {
+			paths[h.CategoryPath]++
+		}
+		if len(hits) != 135+66 || len(paths) != 2 || paths["SẮT THÉP>>SẮT HỘP"] != 135 || paths["SẮT THÉP>>SẮT ỐNG"] != 66 {
+			t.Fatalf("SẮT HỘP + SẮT ỐNG: %d hàng: %v", len(hits), paths)
+		}
+		// Nhóm lớn + nhóm con của nó = nhóm lớn (không lặp hàng).
+		if got := len(search(t, catalog.SearchQuery{CategoryIDs: []int64{sat, hop}})); got != 275 {
+			t.Fatalf("SẮT THÉP + SẮT HỘP: %d hàng, muốn 275", got)
 		}
 	})
 

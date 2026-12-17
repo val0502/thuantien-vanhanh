@@ -36,11 +36,11 @@ const (
 
 // SearchQuery là điều kiện tìm (câu chuyện 3). Mọi trường để trống là không lọc theo trường đó.
 type SearchQuery struct {
-	Text       string // mã, mã cũ, mã vạch, hoặc các từ có trong tên, thuộc tính (gõ không dấu được)
-	CategoryID int64  // gồm mọi nhóm con
-	BrandID    int64
-	BrandIDs   []int64       // tick nhiều thương hiệu: hoặc (gộp với BrandID)
-	Kinds      []ProductKind // loại hàng: hoặc
+	Text        string  // mã, mã cũ, mã vạch, hoặc các từ có trong tên, thuộc tính (gõ không dấu được)
+	CategoryIDs []int64 // tick nhiều nhóm: hoặc, mỗi nhóm gồm mọi nhóm con
+	BrandID     int64
+	BrandIDs    []int64       // tick nhiều thương hiệu: hoặc (gộp với BrandID)
+	Kinds       []ProductKind // loại hàng: hoặc
 	// ExcludeUsersOf (khác 0) bỏ hàng này và mọi hàng đang dùng nó làm nguyên liệu, trực tiếp hay qua
 	// nhiều bước (gợi ý nguyên liệu, tiêu chí 4.17: chọn chúng sẽ thành vòng); lọc trước khi cắt Limit.
 	ExcludeUsersOf int64
@@ -186,11 +186,11 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 		where = append(where, "p.created_at < "+arg(q.AddedTo))
 	}
 	cte := ""
-	if q.CategoryID != 0 {
+	if len(q.CategoryIDs) > 0 {
 		cte = fmt.Sprintf(`cat AS (
-			SELECT id FROM categories WHERE id = %s
+			SELECT id FROM categories WHERE id = ANY(%s)
 			UNION -- không ALL: dữ liệu lỡ có vòng cũng không lặp mãi
-			SELECT c.id FROM categories c JOIN cat ON c.parent_id = cat.id), `, arg(q.CategoryID))
+			SELECT c.id FROM categories c JOIN cat ON c.parent_id = cat.id), `, arg(q.CategoryIDs))
 		where = append(where, "p.category_id IN (SELECT id FROM cat)")
 	}
 	sql := `WITH RECURSIVE ` + cte + `m (id, rank, note) AS (` + strings.Join(matches, "\nUNION ALL\n") + `),

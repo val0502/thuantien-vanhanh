@@ -192,3 +192,18 @@ func TestParseFilters_NgayTheoGioVietNam(t *testing.T) {
 		t.Fatalf("30 ngày: %v", d.query.AddedFrom)
 	}
 }
+
+// Thanh lọc tiêu chí 2 (17/12/2026): `category` lặp được, bỏ ô trống, không lặp; mã sai thì lỗi.
+func TestParseFilters_NhieuNhom(t *testing.T) {
+	now := time.Now()
+	r := httptest.NewRequest("GET", "/products?category=5&category=&category=9&category=5", nil)
+	d, err := parseFilters(r, now)
+	if err != nil || len(d.query.CategoryIDs) != 2 || d.query.CategoryIDs[0] != 5 || d.query.CategoryIDs[1] != 9 ||
+		!d.CatSel[5] || !d.CatSel[9] || len(d.CatSel) != 2 {
+		t.Fatalf("nhiều nhóm: %v %v", d.query.CategoryIDs, err)
+	}
+	r = httptest.NewRequest("GET", "/products?category=x", nil)
+	if _, err := parseFilters(r, now); err == nil {
+		t.Fatal("mã nhóm sai mà không lỗi")
+	}
+}

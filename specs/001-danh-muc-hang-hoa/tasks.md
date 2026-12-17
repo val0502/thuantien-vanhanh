@@ -744,7 +744,7 @@ Mục đích: spec.md "Thanh lọc bên trái" (tiêu chí 1–8), giao-dien.md 
 docs/tai-lieu-chot/giao-dien/ban-ve-3-thanh-loc.html. Không thêm thư viện: ô chọn có tìm viết bằng JS
 thường trong app.js, danh sách vẫn là ô vuông thật trong form (không có JS vẫn lọc được).
 
-- [ ] T083 Lọc nhiều nhóm: `catalog.SearchQuery` đổi `CategoryID int64` thành `CategoryIDs []int64`, mỗi
+- [x] T083 Lọc nhiều nhóm: `catalog.SearchQuery` đổi `CategoryID int64` thành `CategoryIDs []int64`, mỗi
   nhóm gồm nhóm con, các nhóm là "hoặc"; web đọc `category` lặp lại (bỏ mã sai như các tham số khác).
   Test trong internal/catalog/search_test.go: SẮT HỘP + SẮT ỐNG chỉ ra hàng hai nhóm; SẮT THÉP + SẮT HỘP
   bằng SẮT THÉP. acceptance_us3_test.go đổi `CategoryID: cat` thành `CategoryIDs: []int64{cat}`, giữ
