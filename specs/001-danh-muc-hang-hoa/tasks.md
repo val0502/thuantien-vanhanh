@@ -789,6 +789,43 @@ Mục đích: research.md R10 (thêm 17/12/2026). Thay các bước thử tay �
   cao vào giao-dien.md; tìm trình duyệt qua PATH (Linux). Để đó: chạy trong Docker cần `--no-sandbox` (chưa
   có CI); thử nghiệm dồn mục ở 820px phụ thuộc font của máy.
 
+
+## Phase 12: Bảng danh sách hàng (17/12/2026, anh Dũng duyệt bản vẽ)
+
+Mục đích: spec.md "Bảng danh sách hàng" (tiêu chí 1–9), giao-dien.md mục "Bảng danh sách", bản vẽ
+docs/tai-lieu-chot/giao-dien/ban-ve-4-bang-hang.html. Ba đợt, đợt sau làm khi đợt trước xong và review.
+Không thêm thư viện. Mỗi việc có test Go (máy chủ) và test trình duyệt `TestTrinhDuyet_…` (phần JS).
+
+Đợt A
+
+- [ ] T089 Chia trang ở máy chủ: `catalog.List` trả tổng số dòng (dòng nhóm cùng loại tính 1) và một trang
+  theo `page`, cỡ trang 20/50/100/Tất cả; bỏ giới hạn 300 dòng. Tham số `page`, `size` (contracts/
+  man-hinh.md); đổi lọc, tìm thì về trang 1. Thanh trang dưới bảng. Test catalog (275 sắt thép: 14 trang
+  20 dòng, dòng nhóm tính 1), test web (tiêu chí 3)
+- [ ] T090 Đứng yên, kéo ngang: CSS thanh nút + dòng tên cột `position: sticky`, khung bảng cuộn ngang,
+  cột ô chọn + Mã hàng đứng yên trái. Test trình duyệt (tiêu chí 1, 2)
+
+Đợt B
+
+- [ ] T091 Migration mới `user_list_prefs` (tài khoản, danh sách, cột hiện, thứ tự, độ rộng, số dòng một
+  trang). Danh sách cột khai báo một chỗ trong Go (khóa, tên, nhóm, mặc định, luôn hiện), thuộc tính lấy
+  từ danh mục; cột lạ trong cách bày đã lưu thì bỏ qua. `POST /prefs/products` lưu (kiểm khóa cột, độ rộng
+  50–800, cỡ trang), bảng dựng theo cách bày của người đang đăng nhập. Test (tiêu chí 4, 6; tài khoản khác
+  không đổi; giá trị sai bị từ chối)
+- [ ] T092 "Cột ▾", "Về mặc định"; app.js kéo đổi chỗ (theo chuột, vạch xanh, 5px, Esc, tự cuộn) và kéo đổi
+  độ rộng, xong thì lưu rồi nạp lại bảng. Test trình duyệt (tiêu chí 4, 5, 6)
+
+Đợt C
+
+- [ ] T093 Chọn nhiều dòng: ô đầu dòng, ô cả trang, giữ khi chuyển trang, bỏ khi đổi lọc; thanh "Đã chọn
+  N", "Chọn cả M hàng đang lọc". Test trình duyệt (tiêu chí 7, phần chọn)
+- [ ] T094 Xuất theo bộ lọc và theo hàng đã chọn: `GET /catalog/export` nhận tham số lọc như danh sách và
+  `id` lặp lại; không có gì thì cả danh mục như cũ. Test (tiêu chí 7; giữ tiêu chí 2.3)
+- [ ] T095 Ngừng, xóa nhiều: `POST /products/bulk/discontinue|delete` (quyền như từng hàng, kiểm ở máy
+  chủ), bước hỏi lại liệt kê hàng làm được, hàng bị từ chối và lý do, hàng chế biến bị ảnh hưởng; làm
+  trong một giao dịch theo từng hàng như làm từng hàng, nhật ký từng hàng. Test (tiêu chí 8, 9)
+- [ ] T096 `gofmt`, `go vet`, `go test ./...` xanh; review theo superpowers:requesting-code-review
+
 ---
 
 ## Phụ thuộc và thứ tự

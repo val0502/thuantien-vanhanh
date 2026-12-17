@@ -236,6 +236,72 @@ Tiêu chí nghiệm thu:
 8. Bàn phím: Tab vào ô chọn thì danh sách bật ra, gõ để lọc, Esc đóng. Điện thoại 360px: nút "Bộ lọc"
    mở thanh lọc, ô chọn dùng được bằng ngón tay.
 
+## Bảng danh sách hàng (17/12/2026, anh Dũng duyệt)
+
+Anh Dũng duyệt bản vẽ docs/tai-lieu-chot/giao-dien/ban-ve-4-bang-hang.html; quy tắc dùng chung ở
+docs/tai-lieu-chot/giao-dien.md mục "Bảng danh sách". Làm 3 đợt, mỗi đợt xong mới sang đợt sau.
+
+**Đợt A: đứng yên, kéo ngang, chia trang**
+
+- Thanh tìm và các nút (Thêm hàng, Nhập file, Xuất Excel, Cột) cùng dòng tên cột đứng yên trên cùng khi
+  kéo danh sách xuống. Bảng rộng hơn chỗ thì có thanh kéo ngang; cột ô chọn và cột Mã hàng đứng yên bên
+  trái khi kéo ngang (không có vạch ngăn riêng sau cột Mã hàng).
+- Chia trang thay cho "chỉ hiện 300 dòng đầu": chọn 20 (mặc định, anh Dũng: mặc định là mức nhỏ nhất),
+  50, 100 dòng một trang hoặc Tất cả; dưới bảng ghi "1–20 / 275 hàng" và các nút trang. Dòng nhóm cùng
+  loại tính là 1 dòng; mở nhóm thì hàng con hiện ngay trong trang đó. Đổi bộ lọc, ô tìm thì về trang 1.
+  Trang đang xem ghi trong địa chỉ trang.
+
+**Đợt B: chọn cột, đổi chỗ, đổi độ rộng**
+
+- Nút "Cột ▾": chọn được mọi cột của hàng (anh Dũng: cho chọn tất cả, mặc định chỉ một số cột). Nhóm
+  Cơ bản: Ảnh, Tên hàng, Nhóm, Thương hiệu, Đơn vị, Nhãn; nhóm Mã: Mã vạch, Mã cũ; nhóm Thuộc tính: một
+  cột gộp mọi thuộc tính và mỗi thuộc tính một cột riêng; nhóm Khác: Trọng lượng, Ngày thêm, Trạng thái.
+  Mặc định như bảng hiện nay: Ảnh, Tên hàng, Nhóm, Đơn vị, Nhãn. Mã hàng luôn hiện, không tắt được. Có
+  "Về mặc định". Cột của các đặc tả sau (tồn kho, giá…) thêm vào danh sách này khi có.
+- Kéo tên cột để đổi chỗ: vị trí thả tính theo chuột (qua nửa cột nào thì chỗ thả sang bên kia cột đó),
+  có vạch xanh báo chỗ thả, thả ở đâu cũng được, nhích dưới 5px không tính là kéo, Esc để hủy, sát mép
+  thì bảng tự cuộn (anh Dũng: kéo thả không thể chính xác tuyệt đối, phải dễ trúng).
+- Kéo mép phải tên cột để đổi độ rộng (tối thiểu 50px).
+- Cách bày (cột nào hiện, thứ tự, độ rộng, số dòng một trang) nhớ theo tài khoản: đăng nhập máy khác
+  vẫn thấy như vậy; mỗi người một cách bày.
+
+**Đợt C: chọn nhiều hàng, ngừng, xóa, xuất**
+
+- Ô vuông đầu mỗi dòng hàng; ô ở dòng tên cột chọn, bỏ cả trang. Đã chọn thì hiện thanh: "Đã chọn N
+  hàng", "Chọn cả M hàng đang lọc", "Bỏ chọn", và các nút theo quyền: Ngừng kinh doanh, Xóa (như nút
+  từng hàng: ai không có quyền thì không thấy), Xuất các hàng đã chọn. Chuyển trang vẫn giữ hàng đã chọn;
+  đổi bộ lọc, ô tìm thì bỏ chọn.
+- Ngừng, xóa nhiều theo đúng luật từng hàng (câu chuyện 5): trước khi làm hỏi lại, ghi số hàng sẽ làm
+  và hàng nào bị từ chối kèm lý do (vd xóa hàng đang là nguyên liệu); ngừng hàng đang là nguyên liệu thì
+  liệt kê hàng chế biến còn kinh doanh như cảnh báo khi ngừng từng hàng. Đồng ý thì làm các hàng làm được,
+  báo kết quả; mỗi hàng một dòng nhật ký như làm từng hàng.
+- Xuất Excel (đổi so với trước): không chọn hàng nào thì xuất mọi hàng khớp bộ lọc và ô tìm đang dùng
+  (bấm "Bỏ lọc" trước thì xuất cả danh mục như cũ); có chọn thì chỉ xuất hàng đã chọn. File vẫn đúng mẫu
+  nhập (tiêu chí 2.3: xuất cả danh mục rồi nhập lại vẫn báo 0 thêm, 0 sửa); nhập lại file xuất một phần
+  không đụng tới hàng không có trong file (contracts/mau-nhap-danh-muc.md).
+
+Tiêu chí nghiệm thu:
+
+1. (A) Danh sách 275 hàng sắt thép, kéo xuống cuối trang: thanh tìm, nút và dòng tên cột vẫn thấy ở trên.
+2. (A) Bật nhiều cột cho bảng rộng hơn màn hình: có thanh kéo ngang; kéo sang phải thì ô chọn và Mã hàng
+   vẫn ở bên trái.
+3. (A) Mở danh sách lần đầu: 20 dòng, ghi "1–20 / N hàng"; bấm trang 2 ra 20 dòng tiếp; chọn 50 thì 50
+   dòng và lần sau mở vẫn 50; chọn Tất cả thì không chia trang. Dòng nhóm 18 cây sắt hộp tính là 1 dòng.
+   Gõ tìm hoặc đổi lọc khi đang ở trang 3 thì về trang 1. Tải lại trang thì vẫn ở trang đang xem.
+4. (B) Bật Thương hiệu, tắt Ảnh trong "Cột ▾": bảng đổi ngay; đăng xuất, đăng nhập lại (hoặc máy khác)
+   vẫn thế; tài khoản khác không bị đổi. "Về mặc định" trả về 5 cột ban đầu. Không tắt được Mã hàng.
+5. (B) Kéo tên cột Ảnh qua quá nửa cột Tên hàng rồi thả trên các dòng: Ảnh đứng sau Tên hàng; nhích
+   3px rồi thả, hoặc chưa qua nửa cột kế bên: không đổi; Esc khi đang kéo: không đổi.
+6. (B) Kéo mép cột Nhóm rộng ra 300px: lần sau mở vẫn 300px.
+7. (C) Chọn 3 hàng ở trang 1, 2 hàng ở trang 2: thanh ghi "Đã chọn 5 hàng"; Xuất thì file có đúng 5 hàng
+   đó. Bỏ chọn hết rồi lọc SẮT HỘP, Xuất: file có đúng các hàng sắt hộp (135 hàng), nhập lại file đó báo
+   0 thêm, 0 sửa.
+8. (C) Chọn `TON-HS-PHANG-4D` và 2 hàng khác rồi Xóa (chủ): hỏi lại ghi 2 hàng sẽ xóa, `TON-HS-PHANG-4D`
+   bị từ chối vì là nguyên liệu (kèm hàng chế biến); đồng ý thì 2 hàng bị xóa, `TON-HS-PHANG-4D` còn.
+   Ngừng kinh doanh nhiều hàng có `TON-HS-PHANG-4D`: hỏi lại liệt kê các hàng chế biến dùng nó.
+9. (C) Nhân viên (không có quyền sửa danh mục) chọn được hàng để xuất nhưng không thấy nút Ngừng, Xóa;
+   gửi thẳng yêu cầu ngừng, xóa nhiều thì máy chủ từ chối.
+
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
 ### Câu chuyện 1 - Chuyển danh mục từ KiotViet sang (Ưu tiên: P1)

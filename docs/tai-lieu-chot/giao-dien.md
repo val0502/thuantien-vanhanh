@@ -1,12 +1,13 @@
 # Giao diện chung: chữ, màu, menu, thanh lọc, bảng
 
-**Trạng thái:** ĐANG CHỐT (chữ, màu, thanh menu chốt 16/12/2026; thanh lọc trái chốt 17/12/2026; bảng
-danh sách chưa chốt)
+**Trạng thái:** ĐANG CHỐT (chữ, màu, thanh menu chốt 16/12/2026; thanh lọc trái, bảng danh sách chốt
+17/12/2026)
 **Áp cho:** mọi trang của hệ thống, từ đặc tả #1 trở đi. Trang mới dùng đúng thông số ở đây; cần cỡ
 chữ, màu ngoài bảng này thì sửa file này trước (anh Dũng duyệt), không đặt thông số riêng trong trang.
 **Bản vẽ đã duyệt:** [giao-dien/ban-ve-1-co-chu.html](giao-dien/ban-ve-1-co-chu.html) (kiểu A),
 [giao-dien/ban-ve-2-menu.html](giao-dien/ban-ve-2-menu.html) (thanh menu màu 2),
-[giao-dien/ban-ve-3-thanh-loc.html](giao-dien/ban-ve-3-thanh-loc.html) (thanh lọc trái). Mở bằng trình duyệt.
+[giao-dien/ban-ve-3-thanh-loc.html](giao-dien/ban-ve-3-thanh-loc.html) (thanh lọc trái),
+[giao-dien/ban-ve-4-bang-hang.html](giao-dien/ban-ve-4-bang-hang.html) (bảng danh sách). Mở bằng trình duyệt.
 **Trong code:** biến CSS ở đầu `internal/web/static/style.css` (`--fs-*`, `--c-*`); mọi chỗ khác dùng
 biến, không gõ cỡ chữ, mã màu trực tiếp.
 
@@ -122,6 +123,30 @@ bắt mở danh sách, không thấy đang lọc gì nếu không cuộn).
    như trước.
 9. Chọn, bỏ chọn là lọc lại ngay, không có nút áp dụng; địa chỉ trang ghi lại lựa chọn.
 
+## Bảng danh sách (chốt 17/12/2026)
+
+Áp cho mọi trang danh sách dạng bảng (hàng hóa, sau này khách hàng, đơn hàng…).
+
+1. **Đứng yên:** thanh tìm và nút, dòng tên cột đứng yên khi kéo xuống. Bảng rộng hơn chỗ thì kéo ngang;
+   cột ô chọn và cột mã (cột nhận diện dòng) đứng yên bên trái. Không kẻ vạch ngăn riêng sau cột đứng yên
+   (anh Dũng: nhìn kỳ).
+2. **Dòng tên cột:** chữ `--fs-sm`, in hoa, đậm vừa, nền `--c-bg-soft`. Dòng hàng chữ `--fs-md`.
+3. **Chia trang:** 20 (mặc định, mức nhỏ nhất), 50, 100 dòng hoặc Tất cả; dưới bảng bên phải: "1–20 / N
+   hàng", nút ‹ trang ›, "Mỗi trang". Đổi lọc, tìm thì về trang 1.
+4. **Nút "Cột ▾"** cuối thanh nút: danh sách cột theo nhóm, ô vuông bật tắt; cột nhận diện luôn hiện (ô
+   tick mờ, ghi "luôn hiện"); "Về mặc định". Mặc định chỉ vài cột chính; cột của tính năng sau thêm vào
+   danh sách khi có.
+5. **Kéo đổi chỗ cột:** giữ chuột ở tên cột; nhích quá 5px mới bắt đầu; bản mờ của tên cột bám theo
+   chuột, cột gốc mờ đi; vạch xanh (`--c-primary`, 3px) ở chỗ sẽ thả, tính theo chuột: qua nửa cột nào thì
+   sang bên kia cột đó; thả ở đâu cũng được; Esc hủy; sát mép (60px) thì tự cuộn ngang.
+6. **Kéo đổi độ rộng:** vùng 7px ở mép phải tên cột, con trỏ ↔, sáng màu khi rê; tối thiểu 50px.
+7. **Nhớ theo tài khoản:** cột hiện, thứ tự, độ rộng, số dòng một trang.
+8. **Chọn nhiều dòng:** ô vuông đầu dòng; ô ở dòng tên cột chọn cả trang (có dấu (–) khi chọn một phần).
+   Đã chọn thì thanh nền `--c-tint` ngay dưới thanh nút: "Đã chọn N", "Chọn cả M đang lọc", "Bỏ chọn",
+   rồi các nút việc bên phải (nút xóa viền đỏ). Dòng đã chọn nền `--c-tint-soft`. Việc làm nhiều dòng luôn
+   hỏi lại, ghi số dòng sẽ làm và dòng bị từ chối kèm lý do.
+
 ## Chưa chốt
 
-- Bảng danh sách hàng: cột, độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng.
+- Độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng: giữ như hiện nay, anh Dũng chưa yêu cầu
+  đổi.
