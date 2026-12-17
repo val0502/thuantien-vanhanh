@@ -135,7 +135,10 @@ Chạy với `UI_DEMO_MENU=1`, đăng nhập `chu`, trang `/products`; chụp b�
 | 1280px, bấm tài khoản | Danh sách: chu, Chủ cửa hàng, Thông tin của tôi, Đổi mật khẩu (ảo), Đăng xuất |
 | 360px (khung iframe) | Còn ô logo, ảnh đại diện, ☰; bấm ☰ ra danh sách theo nhóm, Danh mục hàng hóa đánh dấu. Sửa khi chụp: link đơn (Bán hàng, Khách hàng) trước đây trông như mục con của nhóm trên, nay thụt lề bằng tên nhóm |
 
-Chưa kiểm bằng máy: rê chuột mở danh sách (CSS `:hover`), Tab + Enter, Esc; anh Dũng thử tay.
+Có test tự động từ 17/12/2026 (T088, `TestTrinhDuyet_MenuDonMuc`, `TestTrinhDuyet_MenuBanPhim`,
+`TestTrinhDuyet_MenuDienThoai`): dồn mục vào "Thêm" khi hẹp và trả lại khi rộng, Tab + Enter mở, Esc
+đóng, bấm ra ngoài đóng, ☰ ở 360px, danh sách ☰ ẩn khi rộng quá 600px. Còn thử tay: rê chuột mở danh
+sách (CSS `:hover`).
 
 ## Thanh lọc bên trái (T085, 17/12/2026)
 
@@ -150,7 +153,9 @@ Edge chạy ngầm, thao tác (bỏ tick, gõ tìm) bằng đoạn JS chạy sau
 | Gõ "noi that" trong ô Nhóm hàng (tiêu chí 4) | Còn 7 nhóm "SƠN - CHỐNG THẤM › SƠN … › SƠN NỘI THẤT" (gồm SƠN LÓT NỘI THẤT), ghi cả đường dẫn. Sửa khi chụp: ▾ đè nút xóa chữ của ô tìm, nay ẩn ▾ khi đang gõ |
 | 360px (khung iframe), bấm "Bộ lọc" (tiêu chí 8) | Thanh lọc mở trên danh sách, ô chọn, nhãn rộng vừa màn hình |
 
-Chưa kiểm bằng máy (JS chưa có test tự động); thử tay trên Chrome hoặc Edge, và trên Safari, iPhone nếu có:
+Có test tự động từ 17/12/2026 (T087, internal/web/browser_test.go `TestTrinhDuyet_ThanhLoc`,
+`TestTrinhDuyet_ThanhLocDienThoai`, chạy trong `go test ./...` trên Brave, Chrome hoặc Edge): bước 1–8
+dưới đây, trừ phần Safari, iPhone. Test chạy bằng Chromium, nên trên Safari, iPhone vẫn thử tay:
 
 1. Bấm vào ô Nhóm hàng: danh sách bật ra; bấm thẳng vào ô vuông (không bấm chữ) vẫn tick được và danh
    sách không đóng (review T086: Safari không cho ô vuông nhận focus).

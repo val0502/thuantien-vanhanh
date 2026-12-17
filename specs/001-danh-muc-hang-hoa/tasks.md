@@ -771,15 +771,19 @@ thường trong app.js, danh sách vẫn là ô vuông thật trong form (không
 Mục đích: research.md R10 (thêm 17/12/2026). Thay các bước thử tay ở quickstart.md bằng test chạy trong
 `go test ./...`. Test bắt được lỗi thì sửa code theo cách thường (không sửa test cho qua).
 
-- [ ] T087 Khung test trình duyệt: internal/web/browser_test.go (tìm trình duyệt theo `TEST_BROWSER`, Brave,
+- [x] T087 Khung test trình duyệt: internal/web/browser_test.go (tìm trình duyệt theo `TEST_BROWSER`, Brave,
   Chrome, Edge; không có thì bỏ qua; máy chủ thử `httptest` với cơ sở dữ liệu test, đăng nhập sẵn).
   Test thanh lọc theo quickstart.md "Thanh lọc bên trái" bước 1–7 (ô bật ra, bấm ô vuông, tick nhóm lớn
   và địa chỉ gọn, (–), bỏ nhãn, Bỏ chọn, Tab/Esc/bấm ra ngoài, giữ ô mở khi danh sách nạp lại, nạp lại
   thanh lọc); bước 8 (điện thoại) chạy ở cửa sổ rộng 360px
-- [ ] T088 Test thanh menu theo spec.md "Giao diện chung" tiêu chí 3, 4, 5 và review T082: dồn mục vào
+- [x] T088 Test thanh menu theo spec.md "Giao diện chung" tiêu chí 3, 4, 5 và review T082: dồn mục vào
   "Thêm ▾" khi hẹp, trả lại khi rộng; ☰ ở 360px, Esc, bấm ra ngoài; Tab + Enter mở, Esc đóng; danh sách ☰
   ẩn khi rộng quá 600px. Xong thì `gofmt`, `go vet`, `go test ./...` xanh; review; quickstart.md ghi phần
   nào đã có test tự động
+  Làm 17/12/2026: 5 test `TestTrinhDuyet_…` (khoảng 20 giây). Kiểm test bắt được lỗi: tắt rút gọn địa chỉ
+  nhóm, tắt dồn mục, bỏ đóng menu bằng Esc, bỏ luật ẩn danh sách ☰ thì đúng test tương ứng đỏ. Chromedp
+  v0.24 (API mới): gửi form, chuyển trang phải chờ sự kiện tải trang; Poll không thấy biến của trang nên
+  tự hỏi lại bằng Evaluate. Test không tìm ra lỗi nào trong code.
 
 ---
 
