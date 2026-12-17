@@ -60,20 +60,57 @@ type column struct {
 // columnSet là mọi cột chọn được lúc này: cột cố định và một cột cho mỗi thuộc tính của danh mục.
 type columnSet map[string]colDef
 
-func productColumnSet(ctx context.Context, c db.Conn) (columnSet, error) {
-	set := columnSet{}
-	for _, d := range productCols {
-		set[d.Key] = d
-	}
+// productColumns trả mọi cột chọn được theo thứ tự trong "Cột ▾" (cột thuộc tính riêng ngay sau cột
+// "Thuộc tính" gộp) và tập cột để tra theo khóa.
+func productColumns(ctx context.Context, c db.Conn) ([]colDef, columnSet, error) {
 	attrs, err := catalog.ListItems(ctx, c, catalog.ListAttributes)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	for _, a := range attrs {
-		k := fmt.Sprintf("%s%d", attrPrefix, a.ID)
-		set[k] = colDef{Key: k, Label: a.Name, Group: "Thuộc tính"}
+	var list []colDef
+	for _, d := range productCols {
+		list = append(list, d)
+		if d.Key == "attrs" {
+			for _, a := range attrs {
+				k := fmt.Sprintf("%s%d", attrPrefix, a.ID)
+				list = append(list, colDef{Key: k, Label: a.Name, Group: "Thuộc tính"})
+			}
+		}
 	}
-	return set, nil
+	set := columnSet{}
+	for _, d := range list {
+		set[d.Key] = d
+	}
+	return list, set, nil
+}
+
+// colGroup, colItem: một nhóm, một ô tick của "Cột ▾" (giao-dien.md "Bảng danh sách" mục 4).
+type colGroup struct {
+	Name  string
+	Items []colItem
+}
+
+type colItem struct {
+	colDef
+	On, Lock bool
+}
+
+// columnMenu dựng "Cột ▾": Mã hàng đầu nhóm Cơ bản (luôn hiện), rồi mọi cột theo nhóm; ô tick theo các
+// cột đang hiện.
+func columnMenu(list []colDef, shown []column) []colGroup {
+	on := map[string]bool{}
+	for _, c := range shown {
+		on[c.Key] = true
+	}
+	out := []colGroup{{Name: "Cơ bản", Items: []colItem{{colDef: colDef{Key: "code", Label: "Mã hàng"}, On: true, Lock: true}}}}
+	for _, d := range list {
+		if out[len(out)-1].Name != d.Group {
+			out = append(out, colGroup{Name: d.Group})
+		}
+		g := &out[len(out)-1]
+		g.Items = append(g.Items, colItem{colDef: d, On: on[d.Key]})
+	}
+	return out
 }
 
 func (set columnSet) column(p prefs.Column) (column, bool) {
@@ -149,7 +186,7 @@ func (s *Server) savePrefs(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	uid := currentUser(r).ID
-	set, err := productColumnSet(ctx, s.DB)
+	_, set, err := productColumns(ctx, s.DB)
 	if err != nil {
 		s.serverError(w, "danh sách cột", err)
 		return
@@ -196,6 +233,7 @@ func (s *Server) savePrefs(w http.ResponseWriter, r *http.Request) {
 // tableView là phần dùng chung để dựng dòng hàng: cột đang hiện và dữ liệu thêm của các dòng.
 type tableView struct {
 	Cols   []column
+	Menu   []colGroup // "Cột ▾"; chỉ có khi dựng cả trang
 	Extras map[int64]*catalog.RowExtra
 }
 
@@ -238,19 +276,20 @@ func (s *Server) loadExtras(ctx context.Context, t *tableView, rows []catalog.Li
 	return err
 }
 
-// tableLayout đọc cách bày của người đang đăng nhập: các cột hiện, số dòng một trang đã lưu ("" = chưa).
-func (s *Server) tableLayout(r *http.Request) ([]column, string, error) {
+// tableLayout đọc cách bày của người đang đăng nhập: các cột hiện cùng "Cột ▾", số dòng một trang đã
+// lưu ("" = chưa).
+func (s *Server) tableLayout(r *http.Request) (tableView, string, error) {
 	u := currentUser(r)
 	if u == nil {
-		return nil, "", errors.New("chưa đăng nhập")
+		return tableView{}, "", errors.New("chưa đăng nhập")
 	}
 	l, err := prefs.Load(r.Context(), s.DB, u.ID, productsList)
 	if err != nil {
-		return nil, "", err
+		return tableView{}, "", err
 	}
-	set, err := productColumnSet(r.Context(), s.DB)
+	list, set, err := productColumns(r.Context(), s.DB)
 	if err != nil {
-		return nil, "", err
+		return tableView{}, "", err
 	}
 	size := ""
 	if l.PageSize != nil {
@@ -260,5 +299,6 @@ func (s *Server) tableLayout(r *http.Request) ([]column, string, error) {
 			}
 		}
 	}
-	return set.shown(l.Columns), size, nil
+	cols := set.shown(l.Columns)
+	return tableView{Cols: cols, Menu: columnMenu(list, cols)}, size, nil
 }

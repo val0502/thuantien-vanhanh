@@ -135,3 +135,73 @@ func TestBangDanhSach_CachBayDongNhom(t *testing.T) {
 		t.Fatalf("hàng con phải theo cách bày (có Thương hiệu, không Ảnh):\n%s", body)
 	}
 }
+
+// Nút "Cột ▾" (tiêu chí 4, T092; giao-dien.md "Bảng danh sách" mục 4): đủ cột theo nhóm, mỗi thuộc tính
+// một cột; ô tick theo cách bày của người đang đăng nhập; Mã hàng tick mờ, ghi "luôn hiện"; cột mặc định
+// có dấu data-default để "Về mặc định" tick lại đúng.
+func TestBangDanhSach_MenuCot(t *testing.T) {
+	s, _, staff := newTestServer(t)
+	loadSmall(t, s)
+	var doDay int64
+	if err := s.DB.QueryRow(context.Background(), `SELECT id FROM attributes WHERE name = 'ĐỘ DÀY'`).Scan(&doDay); err != nil {
+		t.Fatal(err)
+	}
+	box := func(body, key string) string {
+		m := regexp.MustCompile(`<input[^>]*value="` + regexp.QuoteMeta(key) + `"[^>]*>`).FindString(body)
+		if m == "" {
+			t.Fatalf("menu cột thiếu ô %q", key)
+		}
+		return m
+	}
+	_, body := get(staff, "/products", nil)
+	if !strings.Contains(body, "data-colmenu") || !strings.Contains(body, "Cột ▾") {
+		t.Fatal(`thiếu nút "Cột ▾"`)
+	}
+	menu := body[strings.Index(body, "data-colmenu"):]
+	for _, g := range []string{"<h4>Cơ bản</h4>", "<h4>Mã</h4>", "<h4>Thuộc tính</h4>", "<h4>Khác</h4>"} {
+		if !strings.Contains(menu, g) {
+			t.Errorf("menu cột thiếu nhóm %s", g)
+		}
+	}
+	if code := box(menu, "code"); !strings.Contains(code, "checked") || !strings.Contains(code, "disabled") || !strings.Contains(menu, "luôn hiện") {
+		t.Errorf("Mã hàng phải tick mờ, luôn hiện: %s", code)
+	}
+	for _, k := range []string{"image", "name", "category", "unit", "tags"} {
+		if b := box(menu, k); !strings.Contains(b, "checked") || !strings.Contains(b, "data-default") {
+			t.Errorf("cột mặc định %s: %s", k, b)
+		}
+	}
+	for _, k := range []string{"brand", "barcode", "old_code", "attrs", fmt.Sprintf("attr:%d", doDay), "weight", "created", "status"} {
+		if b := box(menu, k); strings.Contains(b, "checked") || strings.Contains(b, "data-default") {
+			t.Errorf("cột %s không mặc định: %s", k, b)
+		}
+	}
+	if !strings.Contains(menu, "data-cols-reset") || !strings.Contains(menu, "Về mặc định") {
+		t.Error(`thiếu "Về mặc định"`)
+	}
+	// Thứ tự trong menu: theo nhóm, thuộc tính riêng sau cột gộp.
+	keys := regexp.MustCompile(`<input[^>]*type="checkbox"[^>]*value="([^"]+)"`).FindAllStringSubmatch(menu, -1)
+	var order []string
+	for _, k := range keys {
+		order = append(order, k[1])
+	}
+	if got := strings.Join(order, " "); !strings.HasPrefix(got, "code image name category brand unit tags barcode old_code attrs attr:") ||
+		!strings.HasSuffix(got, "weight created status") {
+		t.Errorf("thứ tự cột trong menu: %s", got)
+	}
+
+	if code := postPrefs(staff, url.Values{"cols": {"1"}, "col": {"name", "brand:120"}}); code != http.StatusNoContent {
+		t.Fatalf("lưu cột: %d", code)
+	}
+	_, body = get(staff, "/products", nil)
+	menu = body[strings.Index(body, "data-colmenu"):]
+	if !strings.Contains(box(menu, "brand"), "checked") || strings.Contains(box(menu, "image"), "checked") {
+		t.Error("ô tick phải theo cách bày đã lưu")
+	}
+	if !regexp.MustCompile(`<th[^>]*data-col="brand"[^>]*data-w="120"`).MatchString(body) {
+		t.Error(`tên cột có độ rộng đã lưu phải ghi data-w (app.js gửi lại khi lưu)`)
+	}
+	if regexp.MustCompile(`<th[^>]*data-col="code"[^>]*>[^<]*<span class="rz"`).MatchString(body) || !strings.Contains(body, `<span class="rz"`) {
+		t.Error("mép kéo độ rộng ở mọi cột trừ Mã hàng")
+	}
+}

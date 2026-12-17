@@ -225,12 +225,12 @@ func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 		s.renderBlock(w, r, http.StatusOK, "product_list", "filters", "Hàng hóa", d)
 		return
 	}
-	cols, saved, err := s.tableLayout(r)
+	table, saved, err := s.tableLayout(r)
 	if err != nil {
 		s.serverError(w, "cách bày bảng", err)
 		return
 	}
-	d.Table.Cols = cols
+	d.Table = table
 	if d.Size == "" {
 		d.Size = saved
 	}
@@ -333,8 +333,8 @@ func (s *Server) familyRows(w http.ResponseWriter, r *http.Request) {
 	for i := range hits {
 		rows[i] = catalog.ListRow{Hit: &hits[i], MemberOf: id}
 	}
-	var t tableView
-	if t.Cols, _, err = s.tableLayout(r); err == nil {
+	t, _, err := s.tableLayout(r)
+	if err == nil {
 		err = s.loadExtras(r.Context(), &t, rows)
 	}
 	if err != nil {

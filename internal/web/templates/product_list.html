@@ -2,7 +2,7 @@
 {{with .Data}}{{$d := .}}
 {{/* Thanh lọc dọc bên trái (sửa 14/12/2026, tiêu chí 3.12–3.14): một form bọc cả thanh lọc và ô tìm;
      đổi lựa chọn (change) hoặc gõ tìm là lọc ngay, không có nút áp dụng. */}}
-<form class="catalog" method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="change, input changed delay:200ms from:input[name=q], catalog-changed from:body, images-changed from:body" hx-replace-url="true" hx-sync="this:replace">
+<form class="catalog" method="get" action="/products" hx-get="/products" hx-target="#rows" hx-trigger="change, input changed delay:200ms from:input[name=q], catalog-changed from:body, images-changed from:body, cols-changed from:body" hx-replace-url="true" hx-sync="this:replace">
 {{template "filters" $}}
 
 <section class="list-pane">
@@ -12,6 +12,7 @@
     {{if $.Can "edit_catalog"}}{{template "addmenu" (addmenu "/products/new?" "+ Thêm hàng")}}
     <a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false" hx-replace-url="false">Nhập file</a>{{end}}
     <a class="btn hide-phone" href="/catalog/export">Xuất Excel</a>
+    {{template "colmenu" .Table.Menu}}
   </div>
   <div id="rows">{{template "rows" $}}</div>
 </section>
@@ -114,15 +115,15 @@
 <div class="table-scroll">
 <table class="list">
 {{/* Cột theo cách bày của người đang đăng nhập (T091, columns.go); Mã hàng luôn hiện, đứng đầu. */}}
-<thead><tr><th data-col="code">Mã hàng</th>{{range .Table.Cols}}<th data-col="{{.Key}}"{{if .HidePhone}} class="hide-phone"{{end}}{{if .Width}} style="width: {{.Width}}px"{{end}}>{{if .Width}}<div class="cw" style="width: {{.Width}}px">{{.Label}}</div>{{else}}{{.Label}}{{end}}</th>{{end}}</tr></thead>
+<thead><tr><th data-col="code">Mã hàng</th>{{range .Table.Cols}}<th data-col="{{.Key}}"{{if .HidePhone}} class="hide-phone"{{end}}{{if .Width}} data-w="{{.Width}}" style="width: {{.Width}}px"{{end}}>{{if .Width}}<div class="cw" style="width: {{.Width}}px">{{.Label}}</div>{{else}}{{.Label}}{{end}}<span class="rz"></span></th>{{end}}</tr></thead>
 <tbody>
 {{range .Rows}}
 {{if .Group}}{{with .Group}}
 <tr class="group{{if .Open}} open{{end}}{{if and .Open (lt .Matched .Size)}} partial{{end}}" data-family="{{.ID}}" data-rows="/families/{{.ID}}/rows?status={{$d.Status}}">
-  <td colspan="{{add 1 (len $d.Table.Cols)}}">{{.Name}} <span class="attrs">· {{.Code}}</span>
+  <td colspan="{{add 1 (len $d.Table.Cols)}}"><div class="grp">{{.Name}} <span class="attrs">· {{.Code}}</span>
     {{if $d.Searching}}<span class="tag count">khớp {{.Matched}}/{{.Size}}</span>{{if lt .Matched .Size}} <span class="more-link">Xem cả {{.Size}}</span>{{end}}
     {{else}}<span class="tag count">{{.Size}} hàng</span>{{end}}
-  </td>
+  </div></td>
 </tr>
 {{end}}{{else}}{{template "item" (rowv . $d.Table)}}{{end}}
 {{end}}
@@ -188,3 +189,16 @@
 
 {{/* Các dòng hàng của một nhóm cùng loại (GET /families/{id}/rows). */}}
 {{define "members"}}{{$t := .Data.T}}{{range .Data.Rows}}{{template "item" (rowv . $t)}}{{end}}{{end}}
+
+{{/* Nút "Cột ▾" cuối thanh nút (giao-dien.md "Bảng danh sách" mục 4, T092): ô tick không có name nên
+     không đi vào bộ lọc; app.js gửi POST /prefs/products rồi nạp lại bảng. data-default: cột mặc định,
+     "Về mặc định" tick lại đúng các cột này. */}}
+{{define "colmenu"}}<details class="colmenu hide-phone" data-colmenu>
+  <summary class="btn">Cột ▾</summary>
+  <div class="colmenu-pop">
+    {{range .}}<h4>{{.Name}}</h4>
+    {{range .Items}}<label{{if .Lock}} class="lock"{{end}}><input type="checkbox" value="{{.Key}}"{{if .On}} checked{{end}}{{if .Lock}} disabled{{end}}{{if .Default}} data-default{{end}}> {{.Label}}{{if .Lock}} (luôn hiện){{end}}</label>
+    {{end}}{{end}}<p class="later">Sau này: Tồn kho, Giá bán, Giá vốn… (các đặc tả sau)</p>
+    <div class="colmenu-foot"><a href="/products" data-cols-reset>Về mặc định</a></div>
+  </div>
+</details>{{end}}

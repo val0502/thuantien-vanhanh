@@ -171,7 +171,7 @@ main:has(> .catalog) { padding: 0; flex: 1; min-height: 0; }
 .list-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
 .list-pane > .bar { flex: none; position: relative; z-index: 6; }
 .list-pane > #rows { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.table-scroll { flex: 1; min-height: 0; overflow: auto; }
+.table-scroll { flex: 1; min-height: 0; overflow: auto; position: relative; container-type: inline-size; }
 .pager { flex: none; }
 table.list { border-collapse: separate; border-spacing: 0; }
 table.list thead th { position: sticky; top: 0; z-index: 3; background: var(--c-bg-soft); }
@@ -187,6 +187,29 @@ table.list tr[data-row] > td:first-child { position: sticky; left: 0; z-index: 2
 /* Cột có độ rộng đã lưu (T091): khung đúng độ rộng, chữ dài cắt "…". */
 .cw { overflow: hidden; text-overflow: ellipsis; }
 .cw > * { overflow: hidden; text-overflow: ellipsis; }
+/* Kéo tên cột đổi chỗ, kéo mép đổi độ rộng (giao-dien.md "Bảng danh sách" mục 5, 6; T092). */
+table.list thead th[data-col]:not([data-col="code"]) { cursor: grab; user-select: none; }
+table.list thead th.lifted { opacity: .35; }
+th .rz { position: absolute; top: 0; right: 0; bottom: 0; width: 7px; cursor: col-resize; }
+th .rz:hover, th .rz.act { background: var(--c-tint-line); }
+.dropline { position: absolute; top: 0; width: 3px; margin-left: -1px; background: var(--c-primary); border-radius: 2px; z-index: 8; pointer-events: none; display: none; }
+.col-ghost { position: fixed; z-index: 60; pointer-events: none; background: var(--c-bg); border: 1px solid var(--c-primary); border-radius: 6px; box-shadow: var(--shadow-menu); padding: .4rem .75rem; font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; color: var(--c-primary); }
+body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
+body.resizing, body.resizing * { cursor: col-resize !important; user-select: none; }
+/* Bảng rộng hơn khung: phần chi tiết và chữ dòng nhóm đứng yên bên trái, rộng bằng khung đang thấy
+   (100cqw = bề ngang .table-scroll), không trôi theo khi kéo ngang (review T090). */
+tr.detail > td > .detail { position: sticky; left: 3.2rem; width: calc(100cqw - 4.4rem); box-sizing: border-box; }
+tr.group .grp { position: sticky; left: .6rem; display: inline-block; max-width: calc(100cqw - 1.2rem); }
+/* Nút "Cột ▾" (mục 4) */
+.colmenu { position: relative; display: inline-block; }
+.colmenu > summary { list-style: none; }
+.colmenu > summary::-webkit-details-marker { display: none; }
+.colmenu-pop { position: absolute; right: 0; z-index: 20; margin-top: .25rem; width: 18rem; max-height: 70vh; overflow: auto; background: var(--c-bg); border: 1px solid var(--c-input); border-radius: 8px; box-shadow: var(--shadow-menu); padding: .4rem .8rem .6rem; }
+.colmenu-pop h4 { margin: .5rem 0 .15rem; font-size: var(--fs-sm); color: var(--c-muted); text-transform: uppercase; font-weight: 600; }
+.colmenu-pop label { display: flex; gap: .45rem; align-items: center; padding: .2rem 0; cursor: pointer; }
+.colmenu-pop label.lock { color: var(--c-muted); cursor: default; }
+.colmenu-pop .later { color: var(--c-muted); font-size: var(--fs-sm); margin: .4rem 0; }
+.colmenu-foot { border-top: 1px solid var(--c-line-soft); padding-top: .5rem; }
 .filters-toggle { display: none; }
 
 /* Bảng */
@@ -261,6 +284,7 @@ dialog#popup::backdrop { background: var(--c-backdrop); }
   dialog#popup { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; }
   .dlg, #popup-body { max-height: 100vh; height: 100vh; }
   tr.detail > td { padding: .8rem; }
+  tr.detail > td > .detail, tr.group .grp { position: static; width: auto; max-width: none; }
 }
 .pad { margin: .8rem 1rem; }
 .more-link { color: var(--c-link); font-weight: 400; text-decoration: underline; cursor: pointer; }
@@ -269,8 +293,8 @@ dialog#popup::backdrop { background: var(--c-backdrop); }
 .namecell.top-align { align-items: flex-start; flex-wrap: wrap; gap: 1rem; }
 .grow { flex: 1; min-width: 220px; }
 .detail table th, .detail table td { padding: .35rem .5rem; }
-tr.group td:first-child::before { content: "▸ "; color: var(--c-muted); }
-tr.group.open td:first-child::before { content: "▾ "; }
+tr.group .grp::before { content: "▸ "; color: var(--c-muted); }
+tr.group.open .grp::before { content: "▾ "; }
 #toast { position: fixed; right: 1rem; bottom: 1rem; max-width: 90vw; background: var(--c-text); color: var(--c-bg); padding: .7rem 1rem; border-radius: 8px; box-shadow: var(--shadow-toast); z-index: 100; }
 .dlg-form { display: flex; flex-direction: column; min-height: 0; max-height: inherit; }
 .dlg-body h2 { font-size: var(--fs-lg); margin: 1rem 0 .4rem; }

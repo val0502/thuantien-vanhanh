@@ -814,10 +814,21 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
   từ danh mục; cột lạ trong cách bày đã lưu thì bỏ qua. `POST /prefs/products` lưu (kiểm khóa cột, độ rộng
   50–800, cỡ trang), bảng dựng theo cách bày của người đang đăng nhập. Test (tiêu chí 4, 6; tài khoản khác
   không đổi; giá trị sai bị từ chối)
-- [ ] T092 "Cột ▾", "Về mặc định"; app.js kéo đổi chỗ (theo chuột, vạch xanh, 5px, Esc, tự cuộn) và kéo đổi
+- [x] T092 "Cột ▾", "Về mặc định"; app.js kéo đổi chỗ (theo chuột, vạch xanh, 5px, Esc, tự cuộn) và kéo đổi
   độ rộng, xong thì lưu rồi nạp lại bảng. Test trình duyệt (tiêu chí 4, 5, 6)
   Bảng rộng hơn chỗ: phần chi tiết mở dưới dòng hàng và dòng nhóm (ô `colspan` rộng bằng bảng) phải vẫn
   thấy, không trôi theo khi kéo ngang (review T090, 17/12/2026)
+  Làm 17/12/2026: test Go TestBangDanhSach_MenuCot; 4 test `TestTrinhDuyet_…` (ChonCot, KeoDoiChoCot,
+  KeoDoRongCot, ChiTietKhiKeoNgang). Cột mới bật đứng cuối bảng; đổi cột giữ trang đang xem. Mã hàng
+  không có mép kéo độ rộng (cách bày không lưu cột này). "Cột ▾" ẩn trên điện thoại như "Xuất Excel".
+  Phần chi tiết, chữ dòng nhóm đứng yên bằng `position: sticky` và `100cqw` (khung bảng là container);
+  ô chi tiết lấy `colspan` theo số cột đang hiện (trước đây cố định 5). Kiểm test bắt lỗi: bỏ ngưỡng 5px,
+  bỏ chặn change của menu thì đúng test đỏ.
+  Review: không có lỗi nghiêm trọng. Đã sửa: tick, kéo liên tiếp khi bảng chưa nạp lại làm mất thay đổi
+  (giữ cách bày đang chờ ở trình duyệt, lưu lần lượt, gửi hết mới nạp bảng; thêm test tick nhanh); lưu
+  lỗi thì vẫn nạp lại bảng và ô tick theo máy chủ; chỉ kéo bằng chuột (chạm tay là cuộn bảng), có
+  `pointercancel`; `colspan` của ô chi tiết đặt ngay lúc chèn. Để đó: số lề cố định của phần chi tiết
+  đứng yên, chưa có cách đổi chỗ cột bằng bàn phím (đặc tả không yêu cầu).
 
 Đợt C
 

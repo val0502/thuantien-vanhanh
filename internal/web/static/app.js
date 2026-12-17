@@ -468,6 +468,13 @@
       tr.classList.remove("open");
     });
   }
+  // Phần chi tiết vừa chèn dưới dòng hàng trải hết các cột đang hiện (cách bày mỗi người một khác).
+  document.addEventListener("htmx:afterSwap", function (e) {
+    var tr = e.detail.target, d = tr && tr.nextElementSibling, table = tr && tr.closest && tr.closest("table");
+    if (tr && tr.matches && tr.matches("tr[data-row]") && d && d.classList.contains("detail") && table) {
+      d.cells[0].colSpan = table.querySelectorAll("thead th").length;
+    }
+  });
   document.addEventListener("htmx:responseError", function (e) {
     var tr = e.detail.target;
     if (tr && tr.dataset && tr.dataset.loading) {
@@ -553,10 +560,253 @@
     p.querySelector(".pick-list").innerHTML = "";
   });
 
-  // Menu "+ Thêm hàng ▾": chọn một loại hoặc bấm ra ngoài thì đóng menu.
+  // Menu "+ Thêm hàng ▾": chọn một loại hoặc bấm ra ngoài thì đóng menu. "Cột ▾": bấm ra ngoài đóng.
   document.addEventListener("click", function (e) {
     document.querySelectorAll("details.addmenu[open]").forEach(function (d) {
       if (!d.contains(e.target) || e.target.closest(".addmenu-items a")) { d.removeAttribute("open"); }
     });
+    document.querySelectorAll("details.colmenu[open]").forEach(function (d) {
+      if (!d.contains(e.target)) { d.removeAttribute("open"); }
+    });
   });
+
+  // ---- Bảng danh sách: "Cột ▾", kéo đổi chỗ, kéo đổi độ rộng (giao-dien.md "Bảng danh sách" mục 4–6) ----
+  // Cách bày lưu ở máy chủ theo tài khoản (POST /prefs/products); lưu xong báo cols-changed để form danh
+  // sách nạp lại bảng (giữ trang đang xem: không phải đổi lọc).
+  function headCols() {
+    return Array.prototype.slice.call(document.querySelectorAll("#rows thead th[data-col]")).filter(function (th) {
+      return th.dataset.col !== "code";
+    });
+  }
+  // Cách bày đang chờ lưu, nạp ([{k, w}]): các thao tác liền nhau tính tiếp trên đây chứ không trên bảng
+  // cũ chưa kịp nạp lại; các lượt lưu gửi lần lượt; gửi hết mới nạp lại bảng (review T092).
+  var colPending = null, colChain = Promise.resolve(), colSaves = 0;
+  function colList() {
+    if (colPending) { return colPending.map(function (c) { return { k: c.k, w: c.w }; }); }
+    return headCols().map(function (th) { return { k: th.dataset.col, w: th.dataset.w || "" }; });
+  }
+  function colParams(list) {
+    var p = new URLSearchParams();
+    p.append("cols", "1");
+    list.forEach(function (c) { p.append("col", c.k + (c.w ? ":" + c.w : "")); });
+    return p;
+  }
+  function saveCols(params, next) {
+    var root = document.documentElement;
+    colPending = next;
+    colSaves++;
+    root.setAttribute("data-cols-saving", "");
+    colChain = colChain.then(function () {
+      return fetch("/prefs/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: params.toString(),
+        credentials: "same-origin"
+      }).then(function (r) {
+        if (!r.ok) { return r.text().then(function (t) { throw new Error(t || r.statusText); }); }
+      }).catch(function (err) {
+        toast("Không lưu được cách bày bảng: " + err.message);
+      }).then(function () {
+        if (--colSaves > 0) { return; }
+        // Lỗi hay không cũng nạp lại: bảng và ô tick theo đúng cách bày máy chủ đang giữ.
+        colPending = null;
+        root.removeAttribute("data-cols-saving");
+        htmx.trigger(document.body, "cols-changed");
+      });
+    });
+  }
+  function saveColList(list) { saveCols(colParams(list), list); }
+
+  // Bảng nạp lại: ô tick của "Cột ▾" theo các cột đang hiện.
+  document.addEventListener("htmx:afterSettle", function (e) {
+    var t = e.detail && e.detail.target;
+    var menu = document.querySelector("[data-colmenu]");
+    if (!menu || !t || t.id !== "rows" || colPending) { return; }
+    var on = {};
+    headCols().forEach(function (th) { on[th.dataset.col] = true; });
+    menu.querySelectorAll("input[type=checkbox]:not([disabled])").forEach(function (b) { b.checked = !!on[b.value]; });
+  });
+
+  // "Cột ▾": tick, bỏ tick một cột. Cột mới bật đứng cuối bảng. Pha bắt: chặn trước khi form danh sách
+  // thấy change (ô tick không phải bộ lọc).
+  document.addEventListener("change", function (e) {
+    var box = e.target;
+    if (!box.closest || !box.closest("[data-colmenu]")) { return; }
+    e.stopPropagation();
+    var list = colList().filter(function (c) { return c.k !== box.value; });
+    if (box.checked) { list.push({ k: box.value, w: "" }); }
+    saveColList(list);
+  }, true);
+  document.addEventListener("click", function (e) {
+    var reset = e.target.closest && e.target.closest("[data-cols-reset]");
+    if (!reset) { return; }
+    e.preventDefault();
+    var def = [];
+    reset.closest("[data-colmenu]").querySelectorAll("input[type=checkbox]:not([disabled])").forEach(function (b) {
+      b.checked = b.hasAttribute("data-default");
+      if (b.checked) { def.push({ k: b.value, w: "" }); }
+    });
+    saveCols(new URLSearchParams("reset=1"), def);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") { return; }
+    var m = document.querySelector("details.colmenu[open]");
+    if (m) {
+      m.removeAttribute("open");
+      m.querySelector("summary").focus();
+    }
+  });
+
+  // Kéo bằng chuột (spec "Kéo tên cột", "Kéo mép phải"); chạm tay trên bảng là cuộn bảng như thường.
+  document.addEventListener("pointerdown", function (e) {
+    if (e.button !== 0 || e.pointerType === "touch" || !e.target.closest) { return; }
+    var rz = e.target.closest("#rows thead th .rz");
+    if (rz) {
+      resizeCol(e, rz.parentElement);
+      return;
+    }
+    var th = e.target.closest("#rows thead th[data-col]");
+    if (th && th.dataset.col !== "code") { moveCol(e, th); }
+  });
+
+  // moveCol: kéo tên cột đổi chỗ. Chỗ thả tính theo chuột, không cần thả trúng ô: trước cột đầu tiên có
+  // điểm giữa nằm bên phải chuột (qua nửa cột nào thì sang bên kia cột đó). Nhích dưới 5px không tính;
+  // Esc hủy; sát mép khung (60px) thì tự cuộn ngang.
+  function moveCol(e, th) {
+    var scroller = th.closest(".table-scroll");
+    if (!scroller) { return; }
+    var x0 = e.clientX, y0 = e.clientY, lastX = x0, started = false, ghost = null, slot = -1, raf = 0;
+    var line = scroller.querySelector(".dropline");
+    if (!line) {
+      line = document.createElement("div");
+      line.className = "dropline";
+      scroller.appendChild(line);
+    }
+    function heads() { return headCols().filter(function (h) { return h.offsetWidth > 0; }); }
+    function slotAt(x) {
+      var hs = heads();
+      for (var i = 0; i < hs.length; i++) {
+        var r = hs[i].getBoundingClientRect();
+        if (x < r.left + r.width / 2) { return i; }
+      }
+      return hs.length;
+    }
+    function showLine() {
+      var hs = heads(), sr = scroller.getBoundingClientRect();
+      var x = slot < hs.length ? hs[slot].getBoundingClientRect().left : hs[hs.length - 1].getBoundingClientRect().right;
+      line.style.left = (x - sr.left - scroller.clientLeft + scroller.scrollLeft) + "px";
+      line.style.top = scroller.scrollTop + "px";
+      line.style.height = scroller.clientHeight + "px";
+      line.style.display = "block";
+    }
+    function edge() {
+      var sr = scroller.getBoundingClientRect(), d = 0;
+      if (lastX < sr.left + 60) { d = -12; } else if (lastX > sr.right - 60) { d = 12; }
+      if (d) {
+        var before = scroller.scrollLeft;
+        scroller.scrollLeft += d;
+        if (scroller.scrollLeft !== before) { slot = slotAt(lastX); showLine(); }
+      }
+      raf = requestAnimationFrame(edge);
+    }
+    function move(ev) {
+      lastX = ev.clientX;
+      if (!started) {
+        if (Math.abs(ev.clientX - x0) < 5 && Math.abs(ev.clientY - y0) < 5) { return; }
+        started = true;
+        document.body.classList.add("dragging");
+        th.classList.add("lifted");
+        ghost = document.createElement("div");
+        ghost.className = "col-ghost";
+        ghost.textContent = th.textContent.trim();
+        document.body.appendChild(ghost);
+        raf = requestAnimationFrame(edge);
+      }
+      ghost.style.left = (ev.clientX + 12) + "px";
+      ghost.style.top = (ev.clientY + 10) + "px";
+      slot = slotAt(ev.clientX);
+      showLine();
+    }
+    function end(drop) {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", cancel);
+      document.removeEventListener("keydown", key, true);
+      cancelAnimationFrame(raf);
+      line.style.display = "none";
+      if (ghost) { ghost.remove(); }
+      document.body.classList.remove("dragging");
+      th.classList.remove("lifted");
+      if (!started || !drop) { return; }
+      var vis = heads(), from = vis.indexOf(th);
+      if (slot < 0 || slot === from || slot === from + 1) { return; } // thả về đúng chỗ cũ
+      var list = colList(), key = th.dataset.col;
+      var me = list.filter(function (c) { return c.k === key; })[0];
+      if (!me) { return; }
+      list = list.filter(function (c) { return c !== me; });
+      var keys = list.map(function (c) { return c.k; });
+      var at = slot < vis.length ? keys.indexOf(vis[slot].dataset.col) : keys.indexOf(vis[vis.length - 1].dataset.col) + 1;
+      list.splice(at < 0 ? list.length : at, 0, me);
+      saveColList(list);
+    }
+    function up() { end(true); }
+    function cancel() { end(false); }
+    function key(ev) {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        end(false);
+      }
+    }
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", cancel);
+    document.addEventListener("keydown", key, true);
+  }
+
+  // resizeCol: kéo mép phải tên cột đổi độ rộng (50–800px). Khi kéo, tên cột và mọi ô của cột nằm trong
+  // khung .cw như lúc bảng dựng lại theo độ rộng đã lưu, nên thấy trước đúng như sau khi thả.
+  function resizeCol(e, th) {
+    e.preventDefault();
+    e.stopPropagation();
+    var rz = e.target.closest(".rz");
+    var cs = getComputedStyle(th);
+    var w0 = th.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var x0 = e.clientX, w = null, idx = th.cellIndex;
+    function frame(cell, before) {
+      var b = cell.querySelector(":scope > .cw");
+      if (b) { return b; }
+      b = document.createElement("div");
+      b.className = "cw";
+      Array.prototype.slice.call(cell.childNodes).forEach(function (n) { if (n !== before) { b.appendChild(n); } });
+      cell.insertBefore(b, before || null);
+      return b;
+    }
+    var boxes = [frame(th, rz)];
+    th.closest("table").querySelectorAll("tr[data-row]").forEach(function (tr) {
+      if (tr.cells[idx]) { boxes.push(frame(tr.cells[idx], null)); }
+    });
+    rz.classList.add("act");
+    document.body.classList.add("resizing");
+    function move(ev) {
+      w = Math.max(50, Math.min(800, Math.round(w0 + ev.clientX - x0)));
+      th.style.width = w + "px";
+      boxes.forEach(function (b) { b.style.width = w + "px"; });
+    }
+    function up(ev) {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", up);
+      rz.classList.remove("act");
+      document.body.classList.remove("resizing");
+      if (w === null) { return; }
+      if (ev.type === "pointercancel") { htmx.trigger(document.body, "cols-changed"); return; } // bỏ xem trước
+      var list = colList();
+      list.forEach(function (c) { if (c.k === th.dataset.col) { c.w = String(w); } });
+      saveColList(list);
+    }
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", up);
+  }
 })();
