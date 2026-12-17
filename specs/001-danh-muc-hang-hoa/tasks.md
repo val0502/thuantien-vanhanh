@@ -849,8 +849,17 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
   `go test ./...` chạy các gói song song trên cùng cơ sở dữ liệu test: thỉnh thoảng giành khóa (deadlock ở
   internal/catalog, test trình duyệt chậm quá hạn chờ). Kiểm bằng `go test -p 1 ./...` thì xanh; cách sửa
   hẳn (testkit) hỏi anh Dũng.
-- [ ] T094 Xuất theo bộ lọc và theo hàng đã chọn: `GET /catalog/export` nhận tham số lọc như danh sách và
+- [x] T094 Xuất theo bộ lọc và theo hàng đã chọn: `GET /catalog/export` nhận tham số lọc như danh sách và
   `id` lặp lại; không có gì thì cả danh mục như cũ. Test (tiêu chí 7; giữ tiêu chí 2.3)
+  Làm 17/12/2026: catalog.ListProductsByID, catalogfile.ExportProducts; nút "Xuất các hàng đã chọn" ở
+  thanh "Đã chọn". Lọc mà không ghi trạng thái thì như danh sách (chỉ hàng đang kinh doanh); không lọc gì
+  thì cả danh mục như cũ (cả hàng đã ngừng). Test: TestXuatMotPhan_NhapLai0Sua (nhập lại file một phần 0
+  thêm 0 sửa, hàng ngoài file còn nguyên), TestXuatTheoLocVaHangDaChon (SẮT HỘP 135 hàng, nhập lại 0 sửa),
+  TestTrinhDuyet_XuatTheoChon. Kiểm test bắt lỗi: giữ `page` trong địa chỉ xuất, bỏ cập nhật link thì đỏ.
+  Review: không có lỗi nghiêm trọng. Đã sửa: link xuất luôn theo hàng đã chọn, bộ lọc lúc này (mở tab mới,
+  chuột giữa); chọn quá 200 hàng thì gửi `POST /catalog/export` (địa chỉ dài quá có thể bị chặn); thêm
+  test hàng đã ngừng khi lọc, siết điều kiện test. Để đó: danh sách tham số lọc ghi hai chỗ (exportFilters
+  và parseFilters); Quản trị lọc "Đã xóa" rồi xuất ra file rỗng (hàng đã xóa không bao giờ xuất).
 - [ ] T095 Ngừng, xóa nhiều: `POST /products/bulk/discontinue|delete` (quyền như từng hàng, kiểm ở máy
   chủ), bước hỏi lại liệt kê hàng làm được, hàng bị từ chối và lý do, hàng chế biến bị ảnh hưởng; làm
   trong một giao dịch theo từng hàng như làm từng hàng, nhật ký từng hàng. Test (tiêu chí 8, 9)

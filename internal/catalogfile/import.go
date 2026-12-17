@@ -217,6 +217,16 @@ func ExportImages(ctx context.Context, c db.Conn, w io.Writer, imageBase string)
 	return Write(w, FromProducts(ps, imageBase))
 }
 
+// ExportProducts như ExportImages nhưng chỉ các hàng có mã số trong ids (xuất theo bộ lọc, hàng đã chọn;
+// T094). File vẫn đúng mẫu nhập; ids rỗng thì file chỉ có tiêu đề.
+func ExportProducts(ctx context.Context, c db.Conn, w io.Writer, imageBase string, ids []int64) error {
+	ps, err := catalog.ListProductsByID(ctx, c, ids)
+	if err != nil {
+		return err
+	}
+	return Write(w, FromProducts(ps, imageBase))
+}
+
 // FromProducts đổi các hàng đã lưu sang nội dung file mẫu.
 func FromProducts(ps []*catalog.Product, imageBase string) *File {
 	f := &File{}

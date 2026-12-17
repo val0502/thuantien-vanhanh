@@ -37,6 +37,15 @@ func ListProducts(ctx context.Context, c db.Conn) ([]*Product, error) {
 	return loadProducts(ctx, c, `p.deleted_at IS NULL`)
 }
 
+// ListProductsByID đọc các hàng có mã số trong ids (trừ hàng đã xóa), theo mã hàng; mã không có thì bỏ qua
+// (xuất các hàng đã chọn, T094).
+func ListProductsByID(ctx context.Context, c db.Conn, ids []int64) ([]*Product, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return loadProducts(ctx, c, `p.deleted_at IS NULL AND p.id = ANY($1)`, ids)
+}
+
 // loadProducts đọc các hàng thỏa where (điều kiện trên bảng products p) cùng mọi bảng con, ít truy
 // vấn để đọc cả danh mục nhanh.
 func loadProducts(ctx context.Context, c db.Conn, where string, args ...any) ([]*Product, error) {

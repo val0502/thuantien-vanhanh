@@ -611,6 +611,7 @@
     var more = bar.querySelector("[data-sel-all]");
     more.textContent = "Chọn cả " + fmtNum(total) + " hàng đang lọc";
     more.hidden = selIds.size >= total;
+    drawExport();
   }
   document.addEventListener("change", function (e) {
     var b = e.target;
@@ -653,8 +654,53 @@
       toast("Không lấy được danh sách hàng đang lọc: " + err.message);
     }).then(function () { root.removeAttribute("data-sel-loading"); });
   });
-  // Bảng, hàng con của nhóm vừa nạp: tick lại theo hàng đã chọn.
+  // Xuất Excel (T094): có hàng đã chọn thì chỉ các hàng đó; không thì mọi hàng khớp bộ lọc và ô tìm đang
+  // dùng (bộ lọc lấy từ địa chỉ trang, bỏ trang và số dòng). Không lọc gì thì cả danh mục như cũ. Địa chỉ
+  // của link luôn theo lúc này (mở tab mới, bấm chuột giữa cũng đúng; review T094). Chọn nhiều quá thì
+  // địa chỉ quá dài: gửi bằng POST.
+  var exportPostOver = 200;
+  function exportQuery() {
+    var q = new URLSearchParams();
+    if (selIds.size) {
+      selIds.forEach(function (id) { q.append("id", id); });
+    } else {
+      new URLSearchParams(location.search).forEach(function (v, k) {
+        if (k !== "page" && k !== "size" && k !== "part") { q.append(k, v); }
+      });
+    }
+    return q;
+  }
+  function drawExport() {
+    var qs = selIds.size > exportPostOver ? "" : exportQuery().toString();
+    document.querySelectorAll("a[data-export]").forEach(function (a) {
+      a.setAttribute("href", "/catalog/export" + (qs ? "?" + qs : ""));
+    });
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[data-export]");
+    if (!a) { return; }
+    drawExport();
+    if (selIds.size <= exportPostOver) { return; }
+    e.preventDefault();
+    var f = document.createElement("form");
+    f.method = "post";
+    f.action = "/catalog/export";
+    f.hidden = true;
+    exportQuery().forEach(function (v, k) {
+      var i = document.createElement("input");
+      i.type = "hidden";
+      i.name = k;
+      i.value = v;
+      f.appendChild(i);
+    });
+    document.body.appendChild(f);
+    f.requestSubmit();
+    setTimeout(function () { f.remove(); }, 1000);
+  });
+
+  // Bảng, hàng con của nhóm vừa nạp: tick lại theo hàng đã chọn. Mở trang: link xuất theo bộ lọc.
   document.addEventListener("htmx:afterSettle", drawSel);
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", drawSel); } else { drawSel(); }
 
   // ---- Bảng danh sách: "Cột ▾", kéo đổi chỗ, kéo đổi độ rộng (giao-dien.md "Bảng danh sách" mục 4–6) ----
   // Cách bày lưu ở máy chủ theo tài khoản (POST /prefs/products); lưu xong báo cols-changed để form danh

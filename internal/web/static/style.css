@@ -206,6 +206,7 @@ tr.sel > td { background: var(--c-tint-soft); }
 .selbar { flex: none; display: flex; gap: 1rem; align-items: center; padding: .45rem 1rem; background: var(--c-tint); border-bottom: 1px solid var(--c-tint-line); }
 .selbar[hidden] { display: none; }
 .selbar [data-sel-count] { font-weight: 600; }
+.selbar-acts { margin-left: auto; display: flex; gap: .5rem; }
 /* Nút "Cột ▾" (mục 4) */
 .colmenu { position: relative; display: inline-block; }
 .colmenu > summary { list-style: none; }

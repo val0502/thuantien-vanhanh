@@ -26,6 +26,7 @@ func (s *Server) catalogRoutes() {
 	s.route("POST /catalog/import/{batch}/confirm", auth.PermEditCatalog, s.importConfirm)
 	s.route("POST /catalog/import/{batch}/cancel", auth.PermEditCatalog, s.importCancel)
 	s.route("GET /catalog/export", auth.PermView, s.exportCatalog)
+	s.route("POST /catalog/export", auth.PermView, s.exportCatalog)
 	s.route("GET /catalog/template", auth.PermEditCatalog, s.templateFile)
 }
 
@@ -166,8 +167,22 @@ func triggerEvent(w http.ResponseWriter, name, msg string) {
 var vietnam = time.FixedZone("ICT", 7*3600)
 
 func (s *Server) exportCatalog(w http.ResponseWriter, r *http.Request) {
+	ids, all, bad, err := s.exportIDs(r)
+	if bad != nil {
+		http.Error(w, bad.Error(), http.StatusBadRequest)
+		return
+	}
+	if err != nil {
+		s.serverError(w, "tìm hàng để xuất", err)
+		return
+	}
 	var buf bytes.Buffer
-	if err := catalogfile.ExportImages(r.Context(), s.DB, &buf, s.baseURL(r)); err != nil {
+	if all {
+		err = catalogfile.ExportImages(r.Context(), s.DB, &buf, s.baseURL(r))
+	} else {
+		err = catalogfile.ExportProducts(r.Context(), s.DB, &buf, s.baseURL(r), ids)
+	}
+	if err != nil {
 		s.Log.Error("xuất danh mục", "err", err)
 		http.Error(w, "lỗi xuất danh mục", http.StatusInternalServerError)
 		return
@@ -188,4 +203,52 @@ func (s *Server) templateFile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", `attachment; filename="MauNhapDanhMuc.xlsx"`)
 	_, _ = w.Write(b)
+}
+
+// exportFilters: tham số lọc của danh sách hàng; có một trong số này thì xuất theo bộ lọc (T094).
+var exportFilters = []string{"q", "category", "brand", "status", "kind", "attr", "added", "from", "to"}
+
+// exportIDs đọc hàng cần xuất (contracts/man-hinh.md GET /catalog/export): `id` lặp; không có thì theo
+// tham số lọc như danh sách; không có gì thì all (cả danh mục). bad: giá trị sai (400); err: lỗi máy chủ.
+func (s *Server) exportIDs(r *http.Request) (ids []int64, all bool, bad, err error) {
+	if r.Method == http.MethodPost { // POST: tham số trong thân, đọc như trên địa chỉ
+		if err := r.ParseForm(); err != nil {
+			return nil, false, err, nil
+		}
+		r = r.Clone(r.Context())
+		r.URL.RawQuery = r.PostForm.Encode()
+	}
+	q := r.URL.Query()
+	if vals := q["id"]; len(vals) > 0 {
+		for _, v := range vals {
+			id, err := strconv.ParseInt(v, 10, 64)
+			if err != nil || id <= 0 {
+				return nil, false, fmt.Errorf("mã số hàng không đúng: %q", v), nil
+			}
+			ids = append(ids, id)
+		}
+		return ids, false, nil, nil
+	}
+	filtered := false
+	for _, k := range exportFilters {
+		if q.Has(k) {
+			filtered = true
+		}
+	}
+	if !filtered {
+		return nil, true, nil, nil
+	}
+	d, bad := parseFilters(r, time.Now())
+	if bad != nil {
+		return nil, false, bad, nil
+	}
+	hits, err := catalog.Search(r.Context(), s.DB, d.query)
+	if err != nil {
+		return nil, false, nil, err
+	}
+	ids = make([]int64, 0, len(hits))
+	for _, h := range hits {
+		ids = append(ids, h.ID)
+	}
+	return ids, false, nil, nil
 }
