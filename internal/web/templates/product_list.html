@@ -32,7 +32,7 @@
     <div class="combo combo-tall" data-combo data-tree>
       <input class="combo-q" type="search" placeholder="Chọn nhóm hàng" aria-label="Chọn nhóm hàng" autocomplete="off">
       <div class="combo-pop">
-        {{range .Categories}}<label class="d{{.Depth}}{{if .HasKids}} g{{end}}" data-id="{{.ID}}" data-parent="{{.Parent}}" data-path="{{.Path}}"><input name="category" type="checkbox" value="{{.ID}}"{{if index $d.CatSel .ID}} checked{{end}}> <span>{{.Label}}</span></label>
+        {{range .Categories}}<label class="d{{.Depth}}{{if .HasKids}} g{{end}}" data-id="{{.ID}}" data-parent="{{.Parent}}" data-path="{{.Path}}"><input name="category" type="checkbox" value="{{.ID}}"{{if .Checked}} checked{{end}}> <span>{{.Label}}</span></label>
         {{end}}<p class="combo-none" hidden>Không có nhóm này</p>
       </div>
     </div>
@@ -105,7 +105,7 @@
 </div>{{end}}{{end}}
 
 {{/* Nhãn đã chọn dưới ô của một mục. */}}
-{{define "chips"}}<div class="chips">{{range .}}<span class="chip" title="{{.Title}}"><span>{{.Label}}</span><a href="{{.RemoveURL}}" aria-label="Bỏ {{.Title}}">×</a></span>{{end}}</div>{{end}}
+{{define "chips"}}<div class="chips">{{range .}}<span class="chip" title="{{.Title}}"><span>{{.Label}}</span><a href="{{.RemoveURL}}" data-chip="{{.Value}}" aria-label="Bỏ {{.Title}}">×</a></span>{{end}}</div>{{end}}
 
 {{define "rows"}}
 {{with .Data}}{{$d := .}}

@@ -24,6 +24,20 @@
       return;
     }
     var p = e.detail.parameters;
+    // Nhóm hàng: đã chọn nhóm trên thì không ghi nhóm con (máy chủ tự tick nhóm con), địa chỉ gọn.
+    var tree = el.closest("form.catalog").querySelector(".filters [data-tree]");
+    if (tree) {
+      var keep = labelsOf(tree).filter(function (l) {
+        var up = treeLabel(tree, l.dataset.parent);
+        return boxOf(l).checked && !(up && boxOf(up).checked);
+      }).map(function (l) { return boxOf(l).value; });
+      if (p instanceof FormData) {
+        p.delete("category");
+        keep.forEach(function (v) { p.append("category", v); });
+      } else {
+        p.category = keep;
+      }
+    }
     var keys = p instanceof FormData ? Array.from(new Set(p.keys())) : Object.keys(p);
     keys.forEach(function (k) {
       var all = p instanceof FormData ? p.getAll(k) : [].concat(p[k]);
@@ -155,6 +169,169 @@
       f.classList.toggle("open");
     }
   });
+
+  // ---- Thanh lọc bên trái (docs/tai-lieu-chot/giao-dien.md "Thanh lọc bên trái") ----
+  // Ô chọn (.combo): danh sách bật ra khi ô có focus (CSS :focus-within); gõ để lọc danh sách, gõ không
+  // dấu được; Esc đóng. Nhóm hàng (data-tree): tick nhóm lớn kéo nhóm con, nhóm con thiếu thì nhóm lớn
+  // thành (–). Nhãn × và "Bỏ chọn" bỏ tick rồi lọc lại tại chỗ (link chỉ dùng khi không có JS).
+  function fold(s) {
+    return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
+  }
+  function labelsOf(combo) { return Array.prototype.slice.call(combo.querySelectorAll(".combo-pop label")); }
+  function boxOf(l) { return l.querySelector("input"); }
+
+  // searchCombo lọc danh sách theo chữ gõ; khi tìm, nhóm hàng ghi cả đường dẫn.
+  function searchCombo(combo) {
+    var q = fold(combo.querySelector(".combo-q").value.trim()), any = false;
+    var pop = combo.querySelector(".combo-pop");
+    pop.classList.toggle("searching", q !== "");
+    labelsOf(combo).forEach(function (l) {
+      var span = l.querySelector("span");
+      if (!l.dataset.label) { l.dataset.label = span.textContent; }
+      var hit = !q || fold(l.dataset.path).indexOf(q) >= 0;
+      l.hidden = !hit;
+      any = any || hit;
+      span.textContent = q && combo.hasAttribute("data-tree") ? l.dataset.path : l.dataset.label;
+    });
+    pop.querySelector(".combo-none").hidden = any;
+  }
+
+  // Cây nhóm: con của một nhóm (mọi cấp), nhóm trên của một nhóm.
+  function kidsOf(combo, id) {
+    var out = [];
+    labelsOf(combo).forEach(function (l) {
+      if (l.dataset.parent === id) { out.push(l); out = out.concat(kidsOf(combo, l.dataset.id)); }
+    });
+    return out;
+  }
+  function treeLabel(combo, id) { return combo.querySelector('.combo-pop label[data-id="' + id + '"]'); }
+
+  // markTree đặt dấu (–) cho nhóm có con tick một phần, tick cho nhóm có đủ con tick (đi từ dưới lên).
+  function markTree(combo) {
+    labelsOf(combo).reverse().forEach(function (l) {
+      var kids = labelsOf(combo).filter(function (k) { return k.dataset.parent === l.dataset.id; });
+      if (!kids.length) { return; }
+      var on = kids.filter(function (k) { return boxOf(k).checked; }).length;
+      var part = kids.some(function (k) { return boxOf(k).indeterminate; });
+      boxOf(l).checked = on === kids.length;
+      boxOf(l).indeterminate = !boxOf(l).checked && (on > 0 || part);
+    });
+  }
+
+  // chipsOf dựng lại nhãn đã chọn của một dòng (mục hoặc thuộc tính) từ các ô đang tick.
+  function drawChips(holder) {
+    var combo = holder.querySelector(".combo");
+    var box = holder.querySelector(".chips");
+    if (!combo || !box) { return; }
+    box.textContent = "";
+    var tree = combo.hasAttribute("data-tree");
+    labelsOf(combo).forEach(function (l) {
+      if (!boxOf(l).checked) { return; }
+      if (tree) {
+        var p = treeLabel(combo, l.dataset.parent);
+        if (p && boxOf(p).checked) { return; } // gộp vào nhãn nhóm trên
+      }
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      chip.title = tree ? l.dataset.path : (holder.querySelector(".attr-name") ? holder.querySelector(".attr-name").textContent + ": " : "") + l.dataset.path;
+      var t = document.createElement("span");
+      t.textContent = l.dataset.label || l.querySelector("span").textContent;
+      var a = document.createElement("a");
+      a.href = location.pathname + location.search;
+      a.dataset.chip = boxOf(l).value;
+      a.setAttribute("aria-label", "Bỏ " + chip.title);
+      a.textContent = "×";
+      chip.appendChild(t);
+      chip.appendChild(a);
+      box.appendChild(chip);
+    });
+  }
+
+  // drawSection dựng lại nhãn và "Bỏ chọn" của một mục.
+  function drawSection(sec) {
+    var holders = sec.querySelectorAll(".attr-row");
+    if (holders.length) { holders.forEach(drawChips); } else { drawChips(sec); }
+    var on = sec.querySelector(".combo-pop input:checked");
+    var head = sec.querySelector(".fsec-head");
+    var reset = head.querySelector(".fsec-reset");
+    if (on && !reset) {
+      reset = document.createElement("a");
+      reset.className = "fsec-reset";
+      reset.href = location.pathname + location.search;
+      reset.textContent = "Bỏ chọn";
+      head.appendChild(reset);
+    } else if (!on && reset) {
+      reset.remove();
+    }
+  }
+
+  // Cập nhật trước khi htmx đọc form (pha bắt, chạy trước htmx ở form): kéo nhóm con, dấu (–), nhãn.
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains("combo-q")) {
+      e.stopPropagation(); // ô tìm trong ô chọn không lọc danh sách hàng
+      return;
+    }
+    var combo = t.closest && t.closest(".filters .combo");
+    if (!combo) { return; }
+    if (combo.hasAttribute("data-tree")) {
+      var l = t.closest("label");
+      kidsOf(combo, l.dataset.id).forEach(function (k) { boxOf(k).checked = t.checked; boxOf(k).indeterminate = false; });
+      t.indeterminate = false;
+      markTree(combo);
+    }
+    drawSection(combo.closest(".fsec"));
+  }, true);
+
+  document.addEventListener("input", function (e) {
+    var combo = e.target.classList && e.target.classList.contains("combo-q") && e.target.closest(".combo");
+    if (combo) { searchCombo(combo); }
+  });
+
+  // Bấm trong danh sách bật ra không lấy focus khỏi ô tìm: danh sách không đóng giữa chừng (Safari không
+  // cho ô tick nhận focus khi bấm), gõ tiếp được ngay.
+  document.addEventListener("mousedown", function (e) {
+    if (e.target.closest && e.target.closest(".combo-pop") && !e.target.matches("input")) { e.preventDefault(); }
+  });
+
+  // Rời ô chọn: xóa chữ đang tìm để lần sau mở ra đủ danh sách.
+  document.addEventListener("focusout", function (e) {
+    var combo = e.target.closest && e.target.closest(".filters .combo");
+    if (!combo || combo.contains(e.relatedTarget)) { return; }
+    var q = combo.querySelector(".combo-q");
+    if (q.value) { q.value = ""; searchCombo(combo); }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") { return; }
+    var combo = document.activeElement && document.activeElement.closest && document.activeElement.closest(".filters .combo");
+    if (combo) { document.activeElement.blur(); }
+  });
+
+  // uncheck bỏ tick các ô rồi báo change một lần (htmx lọc lại, nhãn vẽ lại).
+  function uncheck(boxes) {
+    if (!boxes.length) { return; }
+    boxes.forEach(function (b) { b.checked = false; b.indeterminate = false; });
+    boxes[0].dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest(".filters [data-chip], .filters .fsec-reset");
+    if (!a) { return; }
+    e.preventDefault();
+    var sec = a.closest(".fsec");
+    if (a.classList.contains("fsec-reset")) {
+      uncheck(Array.prototype.slice.call(sec.querySelectorAll(".combo-pop input:checked, .combo-pop input:indeterminate")));
+      return;
+    }
+    var holder = a.closest(".attr-row") || sec;
+    var box = Array.prototype.slice.call(holder.querySelectorAll(".combo-pop input")).filter(function (b) { return b.value === a.dataset.chip; })[0];
+    if (box) { uncheck([box]); } // nhóm lớn: sự kiện change kéo nhóm con bỏ theo
+  });
+
+  // Nạp trang hoặc nạp lại thanh lọc: dấu (–) của cây nhóm (HTML không ghi được trạng thái này).
+  function initFilters() { document.querySelectorAll(".filters [data-tree]").forEach(markTree); }
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", initFilters); } else { initFilters(); }
+  document.addEventListener("htmx:afterSettle", initFilters);
 
   // Mảnh vừa nạp vào popup (có nội dung) thì mở popup.
   document.addEventListener("htmx:afterSwap", function (e) {

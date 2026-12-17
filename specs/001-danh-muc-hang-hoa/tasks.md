@@ -754,7 +754,7 @@ thường trong app.js, danh sách vẫn là ô vuông thật trong form (không
   4 cái nhiều hàng nhất rồi "Thêm N thuộc tính ▾", cái đang chọn luôn hiện; trạng thái, loại hàng bày sẵn;
   ngày thêm hàng một ô chọn + 2 ô ngày. CSS theo giao-dien.md, chỉ dùng biến. Test HTML trong
   internal/web/products_test.go (tiêu chí 1, 2, 3, 5, 6, 7)
-- [ ] T085 app.js: mở, đóng ô chọn (bấm, Tab, Esc, bấm ra ngoài), gõ lọc danh sách không dấu, kèm đường
+- [x] T085 app.js: mở, đóng ô chọn (bấm, Tab, Esc, bấm ra ngoài), gõ lọc danh sách không dấu, kèm đường
   dẫn nhóm khi tìm; tick nhóm lớn kéo nhóm con, ô (–); bỏ nhãn, "Bỏ chọn" thì bỏ tick rồi lọc lại; giữ ô
   đang mở khi danh sách hàng nạp lại. Kiểm bằng ảnh chụp trình duyệt chạy ngầm ở 1280×900 và 360px, ghi
   vào quickstart.md (tiêu chí 1, 3, 4, 5, 8)

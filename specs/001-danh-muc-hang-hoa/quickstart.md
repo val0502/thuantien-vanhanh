@@ -136,3 +136,19 @@ Chạy với `UI_DEMO_MENU=1`, đăng nhập `chu`, trang `/products`; chụp b�
 | 360px (khung iframe) | Còn ô logo, ảnh đại diện, ☰; bấm ☰ ra danh sách theo nhóm, Danh mục hàng hóa đánh dấu. Sửa khi chụp: link đơn (Bán hàng, Khách hàng) trước đây trông như mục con của nhóm trên, nay thụt lề bằng tên nhóm |
 
 Chưa kiểm bằng máy: rê chuột mở danh sách (CSS `:hover`), Tab + Enter, Esc; anh Dũng thử tay.
+
+## Thanh lọc bên trái (T085, 17/12/2026)
+
+Danh mục thật trên máy phát triển, đăng nhập `chu`, trang `/products`; lấy trang từ máy chủ, chụp bằng
+Edge chạy ngầm, thao tác (bỏ tick, gõ tìm) bằng đoạn JS chạy sau khi trang tải.
+
+| Cỡ, thao tác | Kết quả |
+| --- | --- |
+| 1280×900, chưa chọn gì (tiêu chí 1) | Đủ 6 mục, không bày danh sách nào ra, thấy hết tới "Ngày thêm hàng" không phải cuộn. 4 thuộc tính nhiều hàng nhất là CHIỀU DÀI, ĐỘ DÀY, MÀU, SÓNG; còn lại sau "Thêm 19 thuộc tính" |
+| 1280×900, chọn SẮT THÉP, TÔN LẠNH, TÔN CÁCH NHIỆT, Hoa Sen, Đông Á, độ dày 0.40mm (tiêu chí 2, 3, 6) | Nhãn nằm dưới đúng ô: một nhãn SẮT THÉP (không tách nhóm con), TÔN CÁCH NHIỆT, TÔN LẠNH; Đông Á, Hoa Sen; 0.40mm dưới ĐỘ DÀY; mỗi mục có "Bỏ chọn". Danh sách 54 hàng |
+| Bỏ tick SẮT VẰN (tiêu chí 3) | SẮT THÉP thành (–), các nhóm sắt khác vẫn tick |
+| Gõ "noi that" trong ô Nhóm hàng (tiêu chí 4) | Còn 7 nhóm "SƠN - CHỐNG THẤM › SƠN … › SƠN NỘI THẤT" (gồm SƠN LÓT NỘI THẤT), ghi cả đường dẫn. Sửa khi chụp: ▾ đè nút xóa chữ của ô tìm, nay ẩn ▾ khi đang gõ |
+| 360px (khung iframe), bấm "Bộ lọc" (tiêu chí 8) | Thanh lọc mở trên danh sách, ô chọn, nhãn rộng vừa màn hình |
+
+Chưa kiểm bằng máy: bấm nhãn ×, "Bỏ chọn" (lọc lại tại chỗ), Tab vào ô chọn, Esc, bấm ra ngoài, giữ ô
+đang mở khi danh sách nạp lại; anh Dũng thử tay.

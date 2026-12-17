@@ -24,6 +24,7 @@ type categoryItem struct {
 	Path    string // "SẮT THÉP › SẮT HỘP": hiện khi gõ tìm, vì nhiều nhóm con trùng tên
 	Depth   int
 	HasKids bool
+	Checked bool // đã chọn, hoặc có nhóm trên đã chọn
 }
 
 // attrRowData: một thuộc tính ở thanh lọc kèm dữ liệu trang (để biết ô nào đã tick).
@@ -35,6 +36,7 @@ type attrRowData struct {
 // filterChip là một nhãn đã chọn: chữ, chữ đầy đủ khi rê chuột, link bỏ nhãn.
 type filterChip struct {
 	Label, Title, RemoveURL string
+	Value                   string // giá trị ô tick của nhãn (app.js bỏ tick đúng ô đó)
 }
 
 // filterURL dựng địa chỉ danh sách với các tham số v (bỏ tham số rỗng).
@@ -98,8 +100,10 @@ func (d *productListData) buildCategories(opts []catalog.Option) {
 		return false
 	}
 	d.CatChips = nil
-	for _, it := range d.Categories {
-		if !d.CatSel[it.ID] || selectedAbove(it) {
+	for i, it := range d.Categories {
+		above := selectedAbove(it)
+		d.Categories[i].Checked = d.CatSel[it.ID] || above
+		if !d.CatSel[it.ID] || above {
 			continue
 		}
 		prefix := opts[idx[it.ID]].Name + ">>"
@@ -109,7 +113,7 @@ func (d *productListData) buildCategories(opts []catalog.Option) {
 				drop[strconv.FormatInt(c.ID, 10)] = true
 			}
 		}
-		d.CatChips = append(d.CatChips, filterChip{Label: it.Label, Title: it.Path,
+		d.CatChips = append(d.CatChips, filterChip{Label: it.Label, Title: it.Path, Value: strconv.FormatInt(it.ID, 10),
 			RemoveURL: d.without("category", func(v string) bool { return drop[v] })})
 	}
 }
@@ -120,7 +124,7 @@ func (d *productListData) buildBrandChips() {
 	for _, b := range d.BrandList {
 		if d.Brands[b.ID] {
 			id := strconv.FormatInt(b.ID, 10)
-			d.BrandChips = append(d.BrandChips, filterChip{Label: b.Name, Title: b.Name,
+			d.BrandChips = append(d.BrandChips, filterChip{Label: b.Name, Title: b.Name, Value: id,
 				RemoveURL: d.without("brand", func(v string) bool { return v == id })})
 		}
 	}
@@ -132,7 +136,7 @@ func (d productListData) AttrChips(a catalog.AttributeOption) []filterChip {
 	for _, v := range a.Values {
 		key := strconv.FormatInt(a.ID, 10) + ":" + v
 		if d.AttrSel[key] {
-			out = append(out, filterChip{Label: v, Title: a.Name + ": " + v,
+			out = append(out, filterChip{Label: v, Title: a.Name + ": " + v, Value: key,
 				RemoveURL: d.without("attr", func(x string) bool { return x == key })})
 		}
 	}

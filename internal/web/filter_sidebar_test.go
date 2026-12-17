@@ -173,3 +173,19 @@ func TestThanhLoc_ThuocTinhGon(t *testing.T) {
 		t.Fatalf("hiện %s, thêm %s", name(shown), name(more))
 	}
 }
+
+// Địa chỉ chỉ ghi nhóm lớn (app.js bỏ nhóm con khi đã chọn nhóm trên, cho gọn): nhóm con vẫn tick sẵn;
+// nhãn ghi giá trị để app.js bỏ đúng ô.
+func TestThanhLoc_NhomConTickTheoNhomLon(t *testing.T) {
+	s, _, staff := newTestServer(t)
+	loadSmall(t, s)
+	sat, hop := catID(t, s, "", "SẮT THÉP"), catID(t, s, "SẮT THÉP", "SẮT HỘP")
+	_, body := get(staff, "/products", url.Values{"category": {fmt.Sprint(sat)}})
+	cat := fsec(t, body, "category")
+	if !strings.Contains(cat, fmt.Sprintf(`value="%d" checked`, hop)) {
+		t.Error("SẮT HỘP phải tick theo SẮT THÉP")
+	}
+	if !strings.Contains(cat, fmt.Sprintf(`data-chip="%d"`, sat)) {
+		t.Errorf("nhãn thiếu data-chip: %s", cat)
+	}
+}
