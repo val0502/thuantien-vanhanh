@@ -804,7 +804,7 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
   man-hinh.md); đổi lọc, tìm thì về trang 1. Thanh trang dưới bảng ghi "1–20 / D dòng · N hàng" (anh Dũng
   17/12/2026). Test catalog (SẮT THÉP 275 hàng = 26 dòng: 2 trang 20 dòng, dòng nhóm tính 1), test web
   (tiêu chí 3; đợt A số dòng một trang chỉ nằm trong địa chỉ trang, nhớ theo tài khoản làm ở T091)
-- [ ] T090 Đứng yên, kéo ngang: CSS thanh nút + dòng tên cột `position: sticky`, khung bảng cuộn ngang,
+- [x] T090 Đứng yên, kéo ngang: CSS thanh nút + dòng tên cột `position: sticky`, khung bảng cuộn ngang,
   cột ô chọn + Mã hàng đứng yên trái. Test trình duyệt (tiêu chí 1, 2)
 
 Đợt B
@@ -816,6 +816,8 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
   không đổi; giá trị sai bị từ chối)
 - [ ] T092 "Cột ▾", "Về mặc định"; app.js kéo đổi chỗ (theo chuột, vạch xanh, 5px, Esc, tự cuộn) và kéo đổi
   độ rộng, xong thì lưu rồi nạp lại bảng. Test trình duyệt (tiêu chí 4, 5, 6)
+  Bảng rộng hơn chỗ: phần chi tiết mở dưới dòng hàng và dòng nhóm (ô `colspan` rộng bằng bảng) phải vẫn
+  thấy, không trôi theo khi kéo ngang (review T090, 17/12/2026)
 
 Đợt C
 

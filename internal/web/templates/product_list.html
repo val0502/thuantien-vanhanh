@@ -110,6 +110,8 @@
 {{define "rows"}}
 {{with .Data}}{{$d := .}}
 {{if .Rows}}
+{{/* Khung cuộn của bảng (T090): kéo dọc, kéo ngang trong khung; thanh nút ở ngoài nên đứng yên. */}}
+<div class="table-scroll">
 <table class="list">
 <thead><tr><th>Mã hàng</th><th>Tên hàng</th><th class="hide-phone">Nhóm</th><th>Đơn vị</th><th class="hide-phone">Nhãn</th></tr></thead>
 <tbody>
@@ -125,6 +127,7 @@
 {{end}}
 </tbody>
 </table>
+</div>
 {{template "pager" $d}}
 {{else}}
 <p class="pad">Không có hàng nào khớp.</p>

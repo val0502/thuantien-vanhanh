@@ -166,7 +166,19 @@ main:has(> .catalog) { padding: 0; flex: 1; min-height: 0; }
 .chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip > a { padding: 0 .35rem; color: var(--c-muted); text-decoration: none; }
 .chip > a:hover { color: var(--c-danger); }
-.list-pane { flex: 1; min-width: 0; overflow-y: auto; }
+/* Bảng danh sách (giao-dien.md "Bảng danh sách" mục 1, T090): thanh nút đứng yên phía trên, bảng cuộn
+   dọc và ngang trong .table-scroll, dòng tên cột và cột mã đứng yên (sticky), thanh trang dưới cùng. */
+.list-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.list-pane > .bar { flex: none; position: relative; z-index: 6; }
+.list-pane > #rows { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.table-scroll { flex: 1; min-height: 0; overflow: auto; }
+.pager { flex: none; }
+table.list { border-collapse: separate; border-spacing: 0; }
+table.list thead th { position: sticky; top: 0; z-index: 3; background: var(--c-bg-soft); }
+table.list thead th:first-child { left: 0; z-index: 4; }
+table.list tr[data-row] > td:first-child { position: sticky; left: 0; z-index: 2; }
+/* Nền trắng cho ô mã đứng yên (che chữ cột khác trượt qua), độ ưu tiên thấp để màu dòng rê, mở thắng. */
+:where(table.list tr[data-row]) > td:first-child { background: var(--c-bg); }
 .filters-toggle { display: none; }
 
 /* Bảng */
@@ -231,7 +243,8 @@ dialog#popup::backdrop { background: var(--c-backdrop); }
   .catalog { display: block; height: auto; }
   .filters { display: none; width: auto; border-right: 0; border-bottom: 1px solid var(--c-line); max-height: 70vh; }
   .filters.open { display: block; }
-  .list-pane { overflow: visible; }
+  .list-pane { display: block; overflow: visible; }
+  .table-scroll { overflow: visible; }
   .filters-toggle { display: inline-block; }
   .hide-phone { display: none !important; }
   .nav-items, .nav-right [data-nav-settings], .nav-sep, .nav-uname, .nav-right .caret { display: none !important; }
