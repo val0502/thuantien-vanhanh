@@ -146,6 +146,9 @@ không làm ứng dụng một trang (SPA); 0.1.0 chạy trên máy phát triể
   (`:focus-within`), htmx. Đã cân nhắc: jsdom, vitest (cần Node.js, không có CSS, htmx thật);
   Playwright Python (kiểm được Safari, nhưng tải thêm khoảng 300MB trình duyệt, ngoài `go test`).
   Không kiểm được Safari: phần đó vẫn thử tay.
+  Máy chủ thử chạy mọi yêu cầu trên một giao dịch test dùng chung, nên không cho việc trình duyệt hủy yêu
+  cầu (htmx `hx-sync` replace) truyền vào truy vấn (`context.WithoutCancel`, thêm 17/12/2026): hủy giữa
+  chừng làm hỏng cả giao dịch, mất phiên đăng nhập. Máy thật mỗi yêu cầu một kết nối nên không bị.
 
 ## R11. Nhập file: xem trước rồi xác nhận
 
@@ -205,6 +208,31 @@ không làm ứng dụng một trang (SPA); 0.1.0 chạy trên máy phát triể
 - PostgreSQL chạy như dịch vụ Windows, khoảng 50–100 MB RAM khi rảnh. Muốn tiết kiệm thì đặt dịch vụ
   chạy "bật tay" (Manual), chỉ bật khi làm.
 - Test chạy thẳng trên máy (`go test ./...`) với PostgreSQL cài sẵn.
+
+## R15. Chia trang danh sách hàng (17/12/2026, anh Dũng chốt)
+
+- **Quyết định**: cắt trang trong Go, không dùng `LIMIT/OFFSET` của SQL. `catalog.List` lấy mọi hàng
+  khớp bộ lọc (`Search`), gom dòng nhóm cùng loại (`GroupRows`), rồi lấy một trang (`PageRows`). Chỉ
+  các dòng của trang đó được dựng HTML gửi về trình duyệt. Tham số `page`, `size` (contracts/
+  man-hinh.md); dưới bảng ghi "1–20 / 26 dòng · 275 hàng".
+- **Lý do**:
+  1. Dòng nhóm cùng loại (cùng các hàng con khi đang mở) tính là 1 dòng; cắt theo hàng bằng SQL sẽ chia
+     đôi nhóm qua hai trang và đếm sai số dòng một trang.
+  2. Thứ tự khi tìm (đúng mã, mã cũ, đầu mã, tên bắt đầu bằng từ gõ…: `textRank`) tính trong Go, nên
+     phải xếp hết mới biết hàng nào ở trang 1.
+  3. Số dòng và số hàng dưới bảng tính trên cả kết quả, đằng nào cũng phải đếm hết.
+- **Số đo**: danh mục mẫu 2.356 hàng, mỗi lần mở danh sách khoảng 60–90 ms (tìm, gom nhóm, dựng
+  trang). Ước tới khoảng 10.000 mã hàng vẫn dưới nửa giây.
+- **Đã cân nhắc**: cắt trang hẳn ở SQL (chuyển cách xếp khi tìm vào SQL, gom nhóm bằng window function):
+  câu truy vấn phức tạp hơn nhiều, dễ lệch thứ tự tìm đang có test, mà với cỡ danh mục này người dùng
+  không thấy nhanh hơn. Anh Dũng chọn giữ cách cắt trong Go, có nhược điểm thì tính sau.
+- **Khi nào làm lại**: danh sách chậm thấy rõ (vd quá nửa giây) khi danh mục lớn lên. Khi đó chỉ sửa
+  bên trong `catalog.List`; giao diện, địa chỉ trang, tham số không đổi.
+- **Về trang 1 khi đổi lọc**: ô ẩn `page` nằm trong bảng giữ trang đang xem, nên bảng nạp lại khi danh
+  mục đổi (`catalog-changed`, vd sửa hàng trong popup) vẫn ở trang đó. Đổi lọc, gõ tìm, đổi "Mỗi trang"
+  (sự kiện `change`, `input`) thì app.js bỏ `page` trước khi gửi. Link bỏ nhãn lọc không mang `page`.
+  Nút trang là link mang sẵn đủ bộ lọc trong địa chỉ. Bấm Enter trong ô tìm không gửi form (form có
+  nhiều ô nhập mà không có nút gửi, trình duyệt bỏ qua Enter), nên không cần xử lý riêng.
 
 ## Tóm tắt thư viện ngoài (constitution IX)
 
