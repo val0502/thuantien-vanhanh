@@ -758,7 +758,12 @@ thường trong app.js, danh sách vẫn là ô vuông thật trong form (không
   dẫn nhóm khi tìm; tick nhóm lớn kéo nhóm con, ô (–); bỏ nhãn, "Bỏ chọn" thì bỏ tick rồi lọc lại; giữ ô
   đang mở khi danh sách hàng nạp lại. Kiểm bằng ảnh chụp trình duyệt chạy ngầm ở 1280×900 và 360px, ghi
   vào quickstart.md (tiêu chí 1, 3, 4, 5, 8)
-- [ ] T086 `gofmt`, `go vet ./...`, `go test ./...` xanh; review theo superpowers:requesting-code-review
+- [x] T086 `gofmt`, `go vet ./...`, `go test ./...` xanh; review theo superpowers:requesting-code-review
+  Làm 17/12/2026: không có lỗi nghiêm trọng. Đã sửa: bấm thẳng ô vuông trong danh sách bật ra không còn
+  làm mất focus (Safari); nhóm không còn trong danh mục (link cũ) có nhãn để bỏ; danh sách bật ra không
+  cao quá màn hình (điện thoại); dấu (–) chỉ tính lại khi thanh lọc nạp lại. Ghi vào đặc tả: tick đủ nhóm
+  con thì như chọn nhóm lớn. Thêm danh sách thử tay vào quickstart.md. Để đó: Esc đóng ô chọn thì focus
+  rời ô (người dùng bàn phím Tab lại từ đầu thanh); JS chưa có test tự động.
 
 ---
 

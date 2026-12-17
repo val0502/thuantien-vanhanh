@@ -237,7 +237,7 @@
       var t = document.createElement("span");
       t.textContent = l.dataset.label || l.querySelector("span").textContent;
       var a = document.createElement("a");
-      a.href = location.pathname + location.search;
+      a.href = location.pathname + location.search; // chỉ để là link; bấm thì JS chặn ở dưới
       a.dataset.chip = boxOf(l).value;
       a.setAttribute("aria-label", "Bỏ " + chip.title);
       a.textContent = "×";
@@ -291,7 +291,8 @@
   // Bấm trong danh sách bật ra không lấy focus khỏi ô tìm: danh sách không đóng giữa chừng (Safari không
   // cho ô tick nhận focus khi bấm), gõ tiếp được ngay.
   document.addEventListener("mousedown", function (e) {
-    if (e.target.closest && e.target.closest(".combo-pop") && !e.target.matches("input")) { e.preventDefault(); }
+    // Cả khi bấm đúng ô vuông: chặn mousedown không làm mất tick, chỉ giữ focus ở ô tìm.
+    if (e.target.closest && e.target.closest(".combo-pop")) { e.preventDefault(); }
   });
 
   // Rời ô chọn: xóa chữ đang tìm để lần sau mở ra đủ danh sách.
@@ -325,13 +326,16 @@
     }
     var holder = a.closest(".attr-row") || sec;
     var box = Array.prototype.slice.call(holder.querySelectorAll(".combo-pop input")).filter(function (b) { return b.value === a.dataset.chip; })[0];
-    if (box) { uncheck([box]); } // nhóm lớn: sự kiện change kéo nhóm con bỏ theo
+    if (box) { uncheck([box]); } else { location.href = a.href; } // không có ô (nhóm không còn): theo link của máy chủ
   });
 
   // Nạp trang hoặc nạp lại thanh lọc: dấu (–) của cây nhóm (HTML không ghi được trạng thái này).
   function initFilters() { document.querySelectorAll(".filters [data-tree]").forEach(markTree); }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", initFilters); } else { initFilters(); }
-  document.addEventListener("htmx:afterSettle", initFilters);
+  document.addEventListener("htmx:afterSettle", function (e) {
+    var t = e.detail && e.detail.target;
+    if (t && t.querySelector && (t.matches(".filters") || t.querySelector(".filters"))) { initFilters(); }
+  });
 
   // Mảnh vừa nạp vào popup (có nội dung) thì mở popup.
   document.addEventListener("htmx:afterSwap", function (e) {

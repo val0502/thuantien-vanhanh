@@ -150,5 +150,18 @@ Edge chạy ngầm, thao tác (bỏ tick, gõ tìm) bằng đoạn JS chạy sau
 | Gõ "noi that" trong ô Nhóm hàng (tiêu chí 4) | Còn 7 nhóm "SƠN - CHỐNG THẤM › SƠN … › SƠN NỘI THẤT" (gồm SƠN LÓT NỘI THẤT), ghi cả đường dẫn. Sửa khi chụp: ▾ đè nút xóa chữ của ô tìm, nay ẩn ▾ khi đang gõ |
 | 360px (khung iframe), bấm "Bộ lọc" (tiêu chí 8) | Thanh lọc mở trên danh sách, ô chọn, nhãn rộng vừa màn hình |
 
-Chưa kiểm bằng máy: bấm nhãn ×, "Bỏ chọn" (lọc lại tại chỗ), Tab vào ô chọn, Esc, bấm ra ngoài, giữ ô
-đang mở khi danh sách nạp lại; anh Dũng thử tay.
+Chưa kiểm bằng máy (JS chưa có test tự động); thử tay trên Chrome hoặc Edge, và trên Safari, iPhone nếu có:
+
+1. Bấm vào ô Nhóm hàng: danh sách bật ra; bấm thẳng vào ô vuông (không bấm chữ) vẫn tick được và danh
+   sách không đóng (review T086: Safari không cho ô vuông nhận focus).
+2. Tick SẮT THÉP: mọi nhóm sắt tick, địa chỉ trang chỉ có một `category`; tải lại trang thì vẫn tick đủ.
+3. Bỏ tick SẮT VẰN: SẮT THÉP thành (–), địa chỉ có các nhóm sắt còn lại, không có SẮT THÉP. Tick lại SẮT
+   VẰN: SẮT THÉP tick lại, địa chỉ còn một `category`.
+4. Bấm × nhãn TÔN LẠNH: chỉ bỏ nhãn đó, danh sách lọc lại không tải lại cả trang. "Bỏ chọn" ở Nhóm hàng:
+   bỏ hết nhóm, thương hiệu giữ nguyên.
+5. Tab vào ô chọn: danh sách bật ra; gõ chữ; Esc thì đóng; bấm ra ngoài thì đóng, lần sau mở ra đủ danh
+   sách (chữ đã gõ được xóa).
+6. Đang mở ô Thương hiệu, tick hai hiệu liên tiếp: danh sách hàng nạp lại mà ô vẫn mở.
+7. Nhập một file danh mục rồi quay lại: thanh lọc nạp lại (`part=filters`), các lựa chọn và dấu (–) còn
+   đúng.
+8. Điện thoại: mở "Bộ lọc", bấm ô Nhóm hàng ở cuối màn hình: danh sách không bị cắt mất.

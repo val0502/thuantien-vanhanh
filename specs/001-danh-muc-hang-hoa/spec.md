@@ -206,6 +206,8 @@ tắc dùng chung ghi ở docs/tai-lieu-chot/giao-dien.md mục "Thanh lọc bê
   còn tick. Chọn đủ cả nhóm lớn thì nhãn chỉ ghi tên nhóm lớn. Anh Dũng đã cân nhắc cho nhóm mẹ, nhóm con
   độc lập (để lọc riêng hàng nằm thẳng ở nhóm mẹ) và quyết giữ cách này (17/12/2026): người dùng chọn
   SẮT THÉP thì mong thấy hết sắt thép. Hiện chưa có hàng nào nằm thẳng ở nhóm mẹ đã có nhóm con.
+  Tick lần lượt đủ các nhóm con thì nhóm lớn tự tick, tức là như chọn cả nhóm lớn (ra cả hàng nằm thẳng
+  ở nhóm lớn). Link cũ có nhóm không còn trong danh mục thì vẫn có nhãn "Nhóm không còn" để bỏ.
 - **Thuộc tính**: tên nằm trên ô; hiện 4 thuộc tính có nhiều hàng nhất, còn lại sau "Thêm N thuộc tính
   ▾"; thuộc tính đang chọn luôn hiện. (Chỉ hiện thuộc tính của nhóm đang chọn: để việc sau.)
 - **Trạng thái, Loại hàng**: bày sẵn, bấm một lần. **Ngày thêm hàng**: một ô chọn, chọn "Từ ngày… đến

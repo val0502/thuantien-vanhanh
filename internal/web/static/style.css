@@ -144,8 +144,8 @@ main:has(> .catalog) { padding: 0; flex: 1; min-height: 0; }
 .combo:focus-within::after { display: none; } /* đang gõ: chỗ đó cho nút xóa chữ của ô tìm */
 .filters .combo-q { width: 100%; padding: .35rem 1.4rem .35rem .55rem; }
 .combo:focus-within .combo-q, .combo.open .combo-q { border-color: var(--c-primary); box-shadow: 0 0 0 2px var(--c-tint); outline: 0; }
-.combo-pop { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 3px); z-index: 20; max-height: 300px; overflow-y: auto; padding: .25rem 0; background: var(--c-bg); border: 1px solid var(--c-input); border-radius: 8px; box-shadow: var(--shadow-menu); }
-.combo-tall .combo-pop { max-height: 460px; }
+.combo-pop { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 3px); z-index: 20; max-height: min(300px, 45vh); overflow-y: auto; padding: .25rem 0; background: var(--c-bg); border: 1px solid var(--c-input); border-radius: 8px; box-shadow: var(--shadow-menu); }
+.combo-tall .combo-pop { max-height: min(460px, 60vh); }
 .combo:focus-within .combo-pop, .combo.open .combo-pop { display: block; }
 .combo.shut .combo-pop { display: none; }
 .combo-pop label { padding: .28rem .6rem; }

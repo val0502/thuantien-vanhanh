@@ -118,6 +118,27 @@ func (d *productListData) buildCategories(opts []catalog.Option) {
 	}
 }
 
+// unknownCategoryChips: nhóm có trong địa chỉ mà không còn (link cũ, nhóm đã xóa) vẫn lọc, nên có nhãn
+// để bỏ (review T086). Xếp theo mã cho ổn định.
+func (d *productListData) unknownCategoryChips() {
+	known := map[int64]bool{}
+	for _, c := range d.Categories {
+		known[c.ID] = true
+	}
+	var ids []int64
+	for id := range d.CatSel {
+		if !known[id] {
+			ids = append(ids, id)
+		}
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	for _, id := range ids {
+		v := strconv.FormatInt(id, 10)
+		d.CatChips = append(d.CatChips, filterChip{Label: "Nhóm không còn", Title: "Nhóm " + v + " không còn trong danh mục",
+			Value: v, RemoveURL: d.without("category", func(x string) bool { return x == v })})
+	}
+}
+
 // buildBrandChips: nhãn các thương hiệu đã chọn, theo thứ tự tên.
 func (d *productListData) buildBrandChips() {
 	d.BrandChips = nil

@@ -189,3 +189,19 @@ func TestThanhLoc_NhomConTickTheoNhomLon(t *testing.T) {
 		t.Errorf("nhãn thiếu data-chip: %s", cat)
 	}
 }
+
+// Review T086: link cũ có nhóm không còn (đã xóa) vẫn lọc theo nhóm đó, nên phải có nhãn để bỏ, không
+// thì danh sách trống mà không biết vì sao.
+func TestThanhLoc_NhomKhongCon(t *testing.T) {
+	s, _, staff := newTestServer(t)
+	loadSmall(t, s)
+	_, body := get(staff, "/products", url.Values{"category": {"999999999"}, "q": {"sat"}})
+	c := chips(fsec(t, body, "category"))
+	u, ok := c["Nhóm không còn"]
+	if !ok {
+		t.Fatalf("thiếu nhãn nhóm không còn: %v", c)
+	}
+	if p, _ := url.Parse(u); p.Query().Has("category") || p.Query().Get("q") != "sat" {
+		t.Errorf("bỏ nhãn: %s", u)
+	}
+}

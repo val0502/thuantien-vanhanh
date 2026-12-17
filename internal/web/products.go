@@ -234,6 +234,7 @@ func (s *Server) fillFilters(r *http.Request, d *productListData) error {
 	}
 	d.AttrShown, d.AttrMore = splitAttrs(attrs, d.attrIDs())
 	d.buildCategories(cats)
+	d.unknownCategoryChips()
 	d.buildBrandChips()
 	d.IsAdmin = auth.Can(currentUser(r), auth.PermAdmin)
 	return nil
