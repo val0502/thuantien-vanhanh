@@ -795,6 +795,7 @@ Mục đích: research.md R10 (thêm 17/12/2026). Thay các bước thử tay �
 Mục đích: spec.md "Bảng danh sách hàng" (tiêu chí 1–9), giao-dien.md mục "Bảng danh sách", bản vẽ
 docs/tai-lieu-chot/giao-dien/ban-ve-4-bang-hang.html. Ba đợt, đợt sau làm khi đợt trước xong và review.
 Không thêm thư viện. Mỗi việc có test Go (máy chủ) và test trình duyệt `TestTrinhDuyet_…` (phần JS).
+Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
 
 Đợt A
 
