@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -44,6 +45,11 @@ func findBrowser() string {
 			return p
 		}
 	}
+	for _, name := range []string{"brave-browser", "google-chrome", "chromium", "chromium-browser", "msedge"} {
+		if p, err := exec.LookPath(name); err == nil {
+			return p
+		}
+	}
 	return ""
 }
 
@@ -63,7 +69,11 @@ func newBrowser(t *testing.T, w, h int, sample bool, demo bool) *browser {
 	s, _, _ := newTestServer(t) // nạp .env (TEST_BROWSER) trước khi tìm trình duyệt
 	exe := findBrowser()
 	if exe == "" {
-		t.Skip("không tìm thấy Brave, Chrome, Edge; đặt TEST_BROWSER trong .env để chạy test trình duyệt")
+		msg := "không tìm thấy Brave, Chrome, Edge; đặt TEST_BROWSER trong .env để chạy test trình duyệt"
+		if os.Getenv("REQUIRE_BROWSER") != "" {
+			t.Fatal(msg + " (REQUIRE_BROWSER bật: không được bỏ qua)")
+		}
+		t.Skip(msg)
 	}
 	if sample {
 		var owner int64
@@ -82,7 +92,7 @@ func newBrowser(t *testing.T, w, h int, sample bool, demo bool) *browser {
 		mu.Lock()
 		defer mu.Unlock()
 		s.ServeHTTP(w, r)
-		if os.Getenv("TEST_BROWSER_LOG") != "" {
+		if os.Getenv("TEST_BROWSER_LOG") != "" { // ghi từng yêu cầu khi cần dò test treo (.env.example)
 			t.Logf("%s %s %v", r.Method, r.URL, time.Since(start))
 		}
 	}))
@@ -177,7 +187,8 @@ window.T = {
   cats: function () { return new URLSearchParams(location.search).getAll('category').length; }
 };`
 
-// sel trả bộ chọn CSS của ô tick theo đường dẫn nhóm (đánh dấu tạm bằng data-t để bấm được).
+// mark đánh dấu tạm ô tick của dòng có đường dẫn path (data-t) và trả bộ chọn CSS để bấm. Thanh lọc nạp
+// lại thì mất dấu: gọi lại mark.
 func (b *browser) mark(path, name string) string {
 	b.t.Helper()
 	if !evalJS[bool](b, fmt.Sprintf(`(function(){ var l = T.label(%q); if (!l) return false; l.querySelector('input').setAttribute('data-t', %q); return true; })()`, path, name)) {
@@ -210,7 +221,8 @@ func TestTrinhDuyet_ThanhLoc(t *testing.T) {
 	if got := evalJS[string](b, `T.chips('category')`); got != "SẮT THÉP" {
 		t.Errorf("nhãn: %q", got)
 	}
-	b.waitJS("danh sách chỉ còn sắt thép", `[].slice.call(document.querySelectorAll('#rows td.attrs')).every(function (td) { return td.textContent.trim() === '' || td.textContent.indexOf('SẮT THÉP') === 0; })`)
+	// Có dòng hàng, và mọi ô nhóm của dòng hàng đều thuộc SẮT THÉP (dòng nhóm cùng loại không có ô nhóm).
+	b.waitJS("danh sách chỉ còn sắt thép", `(function () { var td = [].slice.call(document.querySelectorAll('#rows td.attrs')).filter(function (c) { return c.textContent.trim() !== ''; }); return td.length > 0 && td.every(function (c) { return c.textContent.trim().indexOf('SẮT THÉP') === 0; }); })()`)
 
 	// Bước 3: bỏ SẮT VẰN: SẮT THÉP thành (–), địa chỉ có các nhóm con còn lại; tick lại thì như cũ.
 	van := b.mark("SẮT THÉP › SẮT VẰN", "van")
@@ -289,7 +301,7 @@ func TestTrinhDuyet_ThanhLocDienThoai(t *testing.T) {
 	b.waitJS("danh sách bật ra", `T.open('category')`)
 	h := evalJS[float64](b, `T.sec('category').querySelector('.combo-pop').getBoundingClientRect().height`)
 	vh := evalJS[float64](b, `innerHeight`)
-	if h <= 0 || h > 0.6*vh+1 {
+	if h <= 0 || h > 0.6*vh+1 { // giao-dien.md "Thanh lọc bên trái" mục 3: tối đa 60% chiều cao màn hình
 		t.Errorf("danh sách cao %.0fpx, màn hình %.0fpx", h, vh)
 	}
 	w := evalJS[float64](b, `document.getElementById('filters').getBoundingClientRect().width`)

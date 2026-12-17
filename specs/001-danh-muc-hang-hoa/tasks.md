@@ -784,6 +784,10 @@ Mục đích: research.md R10 (thêm 17/12/2026). Thay các bước thử tay �
   nhóm, tắt dồn mục, bỏ đóng menu bằng Esc, bỏ luật ẩn danh sách ☰ thì đúng test tương ứng đỏ. Chromedp
   v0.24 (API mới): gửi form, chuyển trang phải chờ sự kiện tải trang; Poll không thấy biến của trang nên
   tự hỏi lại bằng Evaluate. Test không tìm ra lỗi nào trong code.
+  Review: không có lỗi nghiêm trọng. Đã sửa: `REQUIRE_BROWSER=1` để không có trình duyệt thì đỏ chứ không
+  bỏ qua (bật khi kiểm trước release); kiểm "chỉ còn sắt thép" phải có ít nhất một dòng; ghi mức 60% chiều
+  cao vào giao-dien.md; tìm trình duyệt qua PATH (Linux). Để đó: chạy trong Docker cần `--no-sandbox` (chưa
+  có CI); thử nghiệm dồn mục ở 820px phụ thuộc font của máy.
 
 ---
 

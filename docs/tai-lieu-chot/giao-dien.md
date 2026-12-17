@@ -103,7 +103,8 @@ bắt mở danh sách, không thấy đang lọc gì nếu không cuộn).
 2. **Mục:** tiêu đề đậm `--fs-md`, các mục cách nhau bằng đường kẻ `--c-line-soft`. Đang chọn gì thì bên
    phải tiêu đề có link "Bỏ chọn" (bỏ lựa chọn của riêng mục đó).
 3. **Mục nhiều lựa chọn (trên 5): ô chọn có tìm.** Ô ghi "Chọn …", có ▾. Bấm vào thì danh sách bật ra
-   dưới ô (cao tối đa 300px, nhóm hàng 460px), mỗi dòng một ô vuông, chọn được nhiều; gõ vào ô thì lọc
+   dưới ô (cao tối đa 300px, nhóm hàng 460px; trên màn hình thấp thì tối đa 45%, nhóm hàng 60% chiều
+   cao màn hình, sửa 17/12/2026 theo review), mỗi dòng một ô vuông, chọn được nhiều; gõ vào ô thì lọc
    danh sách, gõ không dấu được. Esc hoặc bấm ra ngoài thì đóng.
 4. **Đã chọn hiện thành nhãn ngay dưới ô của mục đó** (nền `--c-tint`, bo tròn, chữ `--fs-sm`, có ×
    để bỏ). Nhãn dài thì cắt "…", rê chuột thấy đủ.
