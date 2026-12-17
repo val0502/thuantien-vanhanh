@@ -192,6 +192,48 @@ Tiêu chí nghiệm thu:
    trang ảo trả 404.
 7. Không còn cỡ chữ, mã màu gõ thẳng trong style.css ngoài phần khai báo biến.
 
+## Thanh lọc bên trái (17/12/2026, anh Dũng duyệt)
+
+Thanh lọc cũ bày hết lựa chọn ra (121 nhóm, 29 thương hiệu, 23 thuộc tính) nên quá dài, rối mắt. Anh
+Dũng xem thanh lọc KiotViet, duyệt bản vẽ docs/tai-lieu-chot/giao-dien/ban-ve-3-thanh-loc.html; quy
+tắc dùng chung ghi ở docs/tai-lieu-chot/giao-dien.md mục "Thanh lọc bên trái".
+
+- **Nhóm hàng, thương hiệu, từng thuộc tính**: ô chọn có tìm (bấm thì bật danh sách ô vuông, gõ để lọc
+  danh sách, gõ không dấu được). Đã chọn gì thì hiện nhãn có × ngay dưới ô của mục đó (anh Dũng: không
+  gom vào một ô "Đang lọc" chung, để dễ tìm mà đổi).
+- **Nhóm hàng chọn được nhiều nhóm** (đổi từ chọn một nhóm). Tick nhóm lớn thì nhóm con tick theo, ra cả
+  hàng nằm thẳng ở nhóm lớn; bỏ bớt nhóm con thì nhóm lớn thành (–), lúc đó chỉ ra hàng của các nhóm con
+  còn tick. Chọn đủ cả nhóm lớn thì nhãn chỉ ghi tên nhóm lớn. Anh Dũng đã cân nhắc cho nhóm mẹ, nhóm con
+  độc lập (để lọc riêng hàng nằm thẳng ở nhóm mẹ) và quyết giữ cách này (17/12/2026): người dùng chọn
+  SẮT THÉP thì mong thấy hết sắt thép. Hiện chưa có hàng nào nằm thẳng ở nhóm mẹ đã có nhóm con.
+- **Thuộc tính**: tên nằm trên ô; hiện 4 thuộc tính có nhiều hàng nhất, còn lại sau "Thêm N thuộc tính
+  ▾"; thuộc tính đang chọn luôn hiện. (Chỉ hiện thuộc tính của nhóm đang chọn: để việc sau.)
+- **Trạng thái, Loại hàng**: bày sẵn, bấm một lần. **Ngày thêm hàng**: một ô chọn, chọn "Từ ngày… đến
+  ngày…" thì hiện 2 ô ngày.
+- Mỗi mục có "Bỏ chọn" khi đang chọn; "Bỏ lọc" ở đầu thanh bỏ tất cả. Bỏ các mục KiotViet có mà mình
+  không cần (vị trí, nhà cung cấp, dịch vụ, combo).
+
+Tiêu chí nghiệm thu:
+
+1. Mở danh sách, chưa chọn gì: thanh lọc có đủ các mục Nhóm hàng, Thương hiệu, Thuộc tính, Trạng thái,
+   Loại hàng, Ngày thêm hàng mà không bày ra danh sách nhóm, thương hiệu, giá trị thuộc tính nào; trên
+   cửa sổ cao 900px thấy hết các mục không phải cuộn.
+2. Tick SẮT HỘP và SẮT ỐNG: danh sách chỉ còn hàng của hai nhóm đó; dưới ô Nhóm hàng có 2 nhãn; địa chỉ
+   trang ghi cả hai; tải lại trang thì vẫn đúng như vậy.
+3. Tick SẮT THÉP: mọi nhóm con tick theo, ra hàng của mọi nhóm con (như tiêu chí 3.3), dưới ô chỉ có
+   1 nhãn "SẮT THÉP". Bỏ tick SẮT VẰN: ô SẮT THÉP thành (–), danh sách không còn sắt vằn, nhãn thành
+   các nhóm con còn tick.
+4. Gõ "noi that" trong ô Nhóm hàng: danh sách bật ra chỉ còn các nhóm có chữ "nội thất", mỗi dòng ghi
+   đường dẫn (vd "SƠN - CHỐNG THẤM › SƠN DULUX › SƠN NỘI THẤT").
+5. Bấm × trên một nhãn: bỏ đúng lựa chọn đó, danh sách lọc lại. "Bỏ chọn" của một mục bỏ mọi lựa chọn
+   của mục đó, các mục khác giữ nguyên. "Bỏ lọc" bỏ hết.
+6. Tick thương hiệu và độ dày như tiêu chí 3.13: kết quả như cũ; nhãn "DST Cường Phát Sài Gòn" nằm dưới
+   ô Thương hiệu, nhãn "1.2mm" nằm dưới ô ĐỘ DÀY, ô ĐỘ DÀY có tên ghi trên.
+7. Chọn một giá trị của thuộc tính không nằm trong 4 cái đầu, tải lại trang: thuộc tính đó vẫn hiện
+   (không bị giấu sau "Thêm…").
+8. Bàn phím: Tab vào ô chọn thì danh sách bật ra, gõ để lọc, Esc đóng. Điện thoại 360px: nút "Bộ lọc"
+   mở thanh lọc, ô chọn dùng được bằng ngón tay.
+
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
 ### Câu chuyện 1 - Chuyển danh mục từ KiotViet sang (Ưu tiên: P1)
@@ -329,8 +371,8 @@ vạch, tên và thuộc tính gõ không dấu; mở một hàng để xem đ�
     trang; bấm lại dòng đó thì đóng. ~~Nút "Mở trang riêng" mở `/products/{id}`.~~ Sửa 14/12/2026:
     không còn trang riêng; người có quyền sửa danh mục thấy nút "Sửa" mở popup sửa (tiêu chí 4.9),
     người khác không thấy nút này.
-12. **Khi** mở danh sách, **thì** bên trái có thanh lọc với các mục: Nhóm hàng (cây nhóm, chọn một
-    nhóm, gồm nhóm con), Thương hiệu (tick nhiều), Trạng thái (Đang kinh doanh, Đã ngừng, Tất cả; quản
+12. **Khi** mở danh sách, **thì** bên trái có thanh lọc với các mục: Nhóm hàng (cây nhóm, ~~chọn một
+    nhóm~~ sửa 17/12/2026: chọn nhiều nhóm, xem "Thanh lọc bên trái"; gồm nhóm con), Thương hiệu (tick nhiều), Trạng thái (Đang kinh doanh, Đã ngừng, Tất cả; quản
     trị viên có thêm Đã xóa), Loại hàng (hàng đặt, hàng chế biến), Thuộc tính (mỗi thuộc tính một mục,
     tick các giá trị), Ngày thêm hàng (Hôm nay, 7 ngày, 30 ngày, hoặc từ ngày đến ngày). Thanh lọc
     cuộn riêng, không cuộn theo danh sách.
@@ -509,7 +551,8 @@ phiên, nhật ký đăng nhập, tiêu đề trả về.
 - **FR-001**: Mỗi hàng MUST có mã (duy nhất, không phân biệt hoa thường, lưu và hiển thị in hoa),
   tên, nhóm, đơn vị cơ bản; MAY có mã vạch (duy nhất nếu có), thương hiệu, hình ảnh (một hoặc nhiều,
   giữ thứ tự, FR-038), mô tả, trọng lượng.
-- **FR-002**: Nhóm hàng MUST là cây nhiều cấp (ít nhất 3 cấp). Lọc theo một nhóm thì gồm nhóm con.
+- **FR-002**: Nhóm hàng MUST là cây nhiều cấp (ít nhất 3 cấp). Lọc theo một nhóm thì gồm nhóm con. Sửa 17/12/2026: lọc chọn được nhiều nhóm,
+  ra hàng thuộc bất kỳ nhóm nào đã chọn (kể cả nhóm con của chúng).
 - **FR-003**: Thương hiệu MUST là danh sách chọn, thêm mới được.
 - **FR-004**: Danh mục MUST tìm được theo mã, mã cũ, mã vạch, tên và giá trị thuộc tính, gõ có dấu
   hay không dấu đều ra; lọc theo nhóm, thương hiệu, trạng thái (đang kinh doanh, đã ngừng, hàng

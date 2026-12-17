@@ -1,10 +1,12 @@
 # Giao diện chung: chữ, màu, menu, thanh lọc, bảng
 
-**Trạng thái:** ĐANG CHỐT (chữ, màu, thanh menu chốt 16/12/2026; thanh lọc trái, bảng danh sách chưa chốt)
+**Trạng thái:** ĐANG CHỐT (chữ, màu, thanh menu chốt 16/12/2026; thanh lọc trái chốt 17/12/2026; bảng
+danh sách chưa chốt)
 **Áp cho:** mọi trang của hệ thống, từ đặc tả #1 trở đi. Trang mới dùng đúng thông số ở đây; cần cỡ
 chữ, màu ngoài bảng này thì sửa file này trước (anh Dũng duyệt), không đặt thông số riêng trong trang.
 **Bản vẽ đã duyệt:** [giao-dien/ban-ve-1-co-chu.html](giao-dien/ban-ve-1-co-chu.html) (kiểu A),
-[giao-dien/ban-ve-2-menu.html](giao-dien/ban-ve-2-menu.html) (thanh menu màu 2). Mở bằng trình duyệt.
+[giao-dien/ban-ve-2-menu.html](giao-dien/ban-ve-2-menu.html) (thanh menu màu 2),
+[giao-dien/ban-ve-3-thanh-loc.html](giao-dien/ban-ve-3-thanh-loc.html) (thanh lọc trái). Mở bằng trình duyệt.
 **Trong code:** biến CSS ở đầu `internal/web/static/style.css` (`--fs-*`, `--c-*`); mọi chỗ khác dùng
 biến, không gõ cỡ chữ, mã màu trực tiếp.
 
@@ -89,7 +91,36 @@ Nhìn vào là biết thanh điều hướng: nền màu `--c-nav`, cao 48px, ch
    trước khi các trang thật có. Không bật thì không có mục ảo nào và địa chỉ trang ảo trả 404. Bản chạy
    thật không bật (constitution: không làm trước giao diện của tính năng chưa tới).
 
-## Chưa chốt (làm tiếp sau thanh menu)
+## Thanh lọc bên trái (chốt 17/12/2026)
 
-- Thanh lọc bên trái: bố cục, cỡ, cách gập mở từng phần, trên điện thoại.
+Áp cho mọi trang danh sách có lọc (hàng hóa, sau này khách hàng, đơn hàng…). Thanh cũ bày hết lựa chọn
+(121 nhóm, 29 thương hiệu, 23 thuộc tính) nên dài, rối. Anh Dũng xem thanh lọc KiotViet: giữ ý mỗi mục
+là một ô chọn có tìm; sửa các chỗ chưa ổn của nó (ô thuộc tính mất tên khi đã gõ, mục ít lựa chọn cũng
+bắt mở danh sách, không thấy đang lọc gì nếu không cuộn).
+
+1. **Đầu thanh:** "Bộ lọc" (đậm, `--fs-base`) và link "Bỏ lọc" bên phải (bỏ mọi lựa chọn, về mặc định).
+   Không có ô "Đang lọc" chung (anh Dũng: đã chọn gì thì nằm ở đúng mục đó, dễ tìm để đổi).
+2. **Mục:** tiêu đề đậm `--fs-md`, các mục cách nhau bằng đường kẻ `--c-line-soft`. Đang chọn gì thì bên
+   phải tiêu đề có link "Bỏ chọn" (bỏ lựa chọn của riêng mục đó).
+3. **Mục nhiều lựa chọn (trên 5): ô chọn có tìm.** Ô ghi "Chọn …", có ▾. Bấm vào thì danh sách bật ra
+   dưới ô (cao tối đa 300px, nhóm hàng 460px), mỗi dòng một ô vuông, chọn được nhiều; gõ vào ô thì lọc
+   danh sách, gõ không dấu được. Esc hoặc bấm ra ngoài thì đóng.
+4. **Đã chọn hiện thành nhãn ngay dưới ô của mục đó** (nền `--c-tint`, bo tròn, chữ `--fs-sm`, có ×
+   để bỏ). Nhãn dài thì cắt "…", rê chuột thấy đủ.
+5. **Mục ít lựa chọn (5 trở xuống): bày sẵn**, bấm một lần: chọn một thì nút tròn, chọn nhiều thì ô
+   vuông; 2–3 lựa chọn ngắn xếp cùng dòng. Khoảng ngày: một ô chọn; chọn "Từ ngày… đến ngày…" thì hiện
+   thêm 2 ô ngày.
+6. **Cây nhiều cấp (nhóm hàng):** trong danh sách, nhóm con thụt vào, nhóm có con in đậm. Tick nhóm lớn
+   thì mọi nhóm con tick theo; bỏ bớt nhóm con thì ô nhóm lớn thành dấu (–). Nhãn gộp: chọn đủ cả nhóm
+   lớn thì một nhãn tên nhóm lớn, không hiện từng nhóm con. Gõ tìm thì dòng ghi cả đường dẫn
+   ("SƠN - CHỐNG THẤM › SƠN DULUX › SƠN NỘI THẤT") vì nhiều nhóm con trùng tên.
+7. **Nhiều mục cùng loại (thuộc tính):** mỗi cái một ô chọn có tên nằm trên ô (`--fs-sm`, `--c-muted`),
+   không để tên làm chữ mờ trong ô. Hiện 4 cái dùng nhiều nhất, còn lại sau link "Thêm N thuộc tính ▾";
+   cái đang chọn luôn hiện.
+8. **Rộng 260px** trên máy tính, cuộn riêng, nền `--c-bg-subtle`. Điện thoại: ẩn, mở bằng nút "Bộ lọc"
+   như trước.
+9. Chọn, bỏ chọn là lọc lại ngay, không có nút áp dụng; địa chỉ trang ghi lại lựa chọn.
+
+## Chưa chốt
+
 - Bảng danh sách hàng: cột, độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng.

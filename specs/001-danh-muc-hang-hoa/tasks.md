@@ -737,6 +737,29 @@ bảng hàng là phase sau, khi anh Dũng duyệt bản vẽ.
   vẫn mở tới khi bấm ra ngoài); dựng menu ở cả mảnh htmx (rẻ, chưa cần tối ưu); JS chưa có test tự
   động, kiểm bằng ảnh chụp và anh Dũng thử tay (quickstart.md "Thanh menu").
 
+
+## Phase 10: Thanh lọc bên trái (17/12/2026, anh Dũng duyệt bản vẽ)
+
+Mục đích: spec.md "Thanh lọc bên trái" (tiêu chí 1–8), giao-dien.md mục "Thanh lọc bên trái", bản vẽ
+docs/tai-lieu-chot/giao-dien/ban-ve-3-thanh-loc.html. Không thêm thư viện: ô chọn có tìm viết bằng JS
+thường trong app.js, danh sách vẫn là ô vuông thật trong form (không có JS vẫn lọc được).
+
+- [ ] T083 Lọc nhiều nhóm: `catalog.SearchQuery` đổi `CategoryID int64` thành `CategoryIDs []int64`, mỗi
+  nhóm gồm nhóm con, các nhóm là "hoặc"; web đọc `category` lặp lại (bỏ mã sai như các tham số khác).
+  Test trong internal/catalog/search_test.go: SẮT HỘP + SẮT ỐNG chỉ ra hàng hai nhóm; SẮT THÉP + SẮT HỘP
+  bằng SẮT THÉP. acceptance_us3_test.go đổi `CategoryID: cat` thành `CategoryIDs: []int64{cat}`, giữ
+  nguyên kết quả mong đợi (tiêu chí 3.3) (thanh lọc tiêu chí 2, 3)
+- [ ] T084 Thanh lọc dựng ở máy chủ theo bản vẽ: mỗi mục một ô chọn (danh sách ô vuông ẩn trong ô), nhãn
+  đã chọn dưới ô (nhóm: gộp nhãn khi đã chọn cả nhóm lớn), "Bỏ chọn" từng mục; thuộc tính có tên trên ô,
+  4 cái nhiều hàng nhất rồi "Thêm N thuộc tính ▾", cái đang chọn luôn hiện; trạng thái, loại hàng bày sẵn;
+  ngày thêm hàng một ô chọn + 2 ô ngày. CSS theo giao-dien.md, chỉ dùng biến. Test HTML trong
+  internal/web/products_test.go (tiêu chí 1, 2, 3, 5, 6, 7)
+- [ ] T085 app.js: mở, đóng ô chọn (bấm, Tab, Esc, bấm ra ngoài), gõ lọc danh sách không dấu, kèm đường
+  dẫn nhóm khi tìm; tick nhóm lớn kéo nhóm con, ô (–); bỏ nhãn, "Bỏ chọn" thì bỏ tick rồi lọc lại; giữ ô
+  đang mở khi danh sách hàng nạp lại. Kiểm bằng ảnh chụp trình duyệt chạy ngầm ở 1280×900 và 360px, ghi
+  vào quickstart.md (tiêu chí 1, 3, 4, 5, 8)
+- [ ] T086 `gofmt`, `go vet ./...`, `go test ./...` xanh; review theo superpowers:requesting-code-review
+
 ---
 
 ## Phụ thuộc và thứ tự
