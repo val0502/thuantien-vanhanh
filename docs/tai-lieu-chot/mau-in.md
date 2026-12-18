@@ -17,7 +17,11 @@ KiotViet. Hệ thống sẽ có sẵn mẫu mặc định; file này ghi những
 | Phiếu cắt | TODO | TODO | Chưa |
 | Nhãn thùng sơn | TODO | Tên khách, mã màu (SP-04) | Chưa |
 
+## Đã trả lời (18/12/2026, khi bắt đầu đặc tả bán hàng)
+
+- Máy in ở quầy hiện là **A4**. Có thể đổi về sau, nên **khổ giấy là thiết lập**, mặc định A4.
+
 ## Câu hỏi
 
-- Máy in ở quầy khổ gì (K80, A5, A4)?
+- ~~Máy in ở quầy khổ gì (K80, A5, A4)?~~ Đã trả lời ở trên.
 - Có cần mã QR chuyển khoản trên hóa đơn (TC-02)? Đề xuất: có.

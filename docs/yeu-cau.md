@@ -338,7 +338,9 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Xe lôi: cửa hàng trả hay khách trả? Mức trả cố định hay thỏa thuận từng chuyến?
 - [ ] Hoa hồng thầu/thợ: tỷ lệ bao nhiêu, tính trên nhóm hàng nào, trả khi nào? Thầu không dẫn khách có được không (nhật ký ghi: không trả)?
 - [x] Công nợ công trình giao nhiều đợt: tính theo hóa đơn hay theo đợt đã giao? Đã chốt 12/12/2026 cho GĐ1: theo đơn, đơn sơ trước; khách chọn trả đơn nào cũng được, mặc định trừ đơn cũ nhất trước (TC-03).
-- [ ] Mức giảm giá tối đa thu ngân được tự cho, theo nhóm hàng?
+- [x] Mức giảm giá tối đa thu ngân được tự cho, theo nhóm hàng? Trả lời 18/12/2026: là thiết lập; có
+  thiết lập cho phép thu ngân bán dưới giá sàn hay không, cho mọi tài khoản hoặc cho từng mặt hàng (bán
+  tháo). Giá sàn thuộc bảng giá. Xem docs/tai-lieu-chot/quy-tac-gia.md.
 
 **Kỹ thuật và nguồn lực**
 
@@ -352,7 +354,8 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Đã chốt 12/12/2026: quyền = việc được làm; chức vụ = chức vụ hành chính, mang bộ quyền; tài khoản có thêm quyền riêng khi cần.
 - [x] Đã chốt 12/12/2026: một tài khoản một chức vụ; quyền riêng = bộ quyền sao từ chức vụ, id mới, sửa tự do; quản trị viên = người có quyền sửa thiết lập và sửa phân quyền; quyền có thời hạn để sau (MR-06).
 
-- [ ] Tài xế, công nhân có điện thoại thông minh không? Máy in ở quầy khổ gì?
+- [ ] Tài xế, công nhân có điện thoại thông minh không? Máy in ở quầy khổ gì? (Máy in: trả lời 18/12/2026,
+  hiện A4, khổ giấy là thiết lập; xem docs/tai-lieu-chot/mau-in.md. Điện thoại: chưa trả lời.)
 
 **Phân quyền** (chi tiết: docs/tai-lieu-chot/phan-quyen.md; trả lời khi viết đặc tả QT-01, QT-08)
 
@@ -380,6 +383,8 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
     ngừng kinh doanh khi hết tồn? Có hạ giá phần dư không?
   - Khách không lấy hoặc lấy ít hơn số đã đặt: hàng thành tồn kho, tiền cọc xử lý thế nào?
 - [ ] Đối soát chuyển khoản: cú pháp nội dung anh muốn (vd chỉ mã đơn, hay mã đơn + tên)? Khách trả gộp nhiều đơn thì xử lý thế nào?
+- [x] Trả lời 18/12/2026: chưa cần lo mất mạng, cửa hàng đang lắp hệ thống mạng mới ổn định hơn; đặc tả
+  bán hàng (#4) không làm phần này. Câu gốc giữ dưới đây để xét lại khi cần.
 - [ ] PN-03 mất mạng vẫn bán (anh Dũng muốn đánh giá, 14/12/2026; chốt khi viết đặc tả #4): cửa hàng mất
   mạng bao lâu một lần, mỗi lần bao lâu? Chọn: (a) phiếu tay nhập lại; (b) màn hình bán hàng chạy trên
   máy khi mất mạng rồi đồng bộ (kiểu Odoo POS); (c) máy chủ đặt tại cửa hàng, mạng nội bộ vẫn chạy khi
