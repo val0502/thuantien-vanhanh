@@ -70,6 +70,20 @@ Anh Dũng đồng ý cả ba đề xuất trong plan.md:
 3. Ở 0.2.0 **nhân viên bán nợ không cần duyệt** (lệch constitution X có chủ đích, anh chấp nhận). Trước
    khi cho nhân viên dùng thật (sau đặc tả #5) phải có đặc tả luật duyệt cho nợ.
 
+## Quy trình bán, đơn nháp (anh Dũng duyệt 18/12/2026)
+
+Nhân viên lập **đơn nháp** (tìm hàng, thêm, sửa số lượng, giá, chiết khấu, ghi chú đơn), **in phiếu tạm
+tính** cho khách xem, khách đồng ý thì **thanh toán**: lúc đó nháp mới thành hóa đơn có mã `BH`, khóa
+không sửa, in hóa đơn. Ba điểm anh chốt:
+
+1. Phiếu tạm tính **không có mã QR** (chưa có mã đơn); QR chỉ trên hóa đơn.
+2. Giá trên nháp **giữ như lúc thêm** (như đã in cho khách); chủ đổi giá giữa chừng thì nháp không đổi
+   theo. Lúc thanh toán chỉ kiểm lại giá sàn (theo giá sàn hiện tại).
+3. Nháp **không tự xóa**; danh sách nháp ghi ai lập, lập lúc nào; xóa tay.
+
+Phiếu tạm tính dùng được như báo giá đơn giản khi khách hỏi giá rồi về. Báo giá chính thức (BH-05, có
+mã, hạn giữ giá) là GĐ2, sẽ dựng trên đơn nháp. Thông tin khách, giao hàng trên đơn vẫn là đặc tả #5.
+
 ## Còn để mở
 
 - **Giá lẻ hay giá thầu, cách chọn trên đơn**: anh Dũng đang suy nghĩ. Đặc tả này dùng **giá lẻ** cho
@@ -111,6 +125,9 @@ giá đã lưu, nhật ký.
 
 Thu ngân tìm hàng, chọn đơn vị, nhập số lượng; giá lẻ tự điền; giảm giá dòng hoặc đơn; thêm thu khác
 (phí giao); hệ thống tính tổng và làm tròn; lưu thành đơn có mã.
+
+Từ 18/12/2026 các bước trên làm trên **đơn nháp** (câu chuyện 10); "lưu đơn" trong các tiêu chí dưới
+đây nghĩa là **thanh toán** nháp thành hóa đơn. Các luật tính tiền, chép giá trị lúc lập áp như nhau.
 
 **Vì sao ưu tiên này**: đây là việc chính thu ngân làm cả ngày.
 
@@ -297,6 +314,39 @@ Tìm lại đơn đã bán để in lại, thu nợ, trả hàng.
 
 ---
 
+### Câu chuyện 10 - Đơn nháp, phiếu tạm tính, thanh toán (Ưu tiên: P1)
+
+Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồng ý thì thanh toán thành hóa đơn.
+
+**Vì sao ưu tiên này**: đúng cách bán tại quầy: khách xem giá, đổi ý, chọn thêm rồi mới trả tiền; hóa
+đơn có mã thì không sửa được nên phải có chỗ soạn trước.
+
+**Kiểm độc lập**: lập nháp, sửa, in tạm tính, thanh toán; mở nhiều nháp; xóa nháp.
+
+**Tiêu chí nghiệm thu**:
+
+1. **Khi** thu ngân thêm `SH-3X6-12` 22 cây vào nháp, **thì** nháp được lưu ở máy chủ (tải lại trang,
+   mở ở máy khác vẫn còn), chưa có mã `BH`, tổng tính như câu chuyện 2.
+2. **Khi** sửa số lượng, giá, giảm, thu khác, ghi chú, xóa dòng trên nháp, **thì** nháp đổi theo, tính
+   lại tổng; không ghi nhật ký từng lần sửa nháp.
+3. **Khi** in tạm tính, **thì** phiếu có chữ "PHIẾU TẠM TÍNH - CHƯA THANH TOÁN", đủ dòng hàng và các
+   tổng như hóa đơn (câu chuyện 5), không có mã đơn, không có QR, không có phần đã trả, còn nợ; in nhiều
+   lần được, nháp vẫn sửa được.
+4. **Khi** một thu ngân đang có nháp cho khách A, **thì** vẫn tạo được nháp khác cho khách B; danh sách
+   nháp ghi người lập, lúc lập, lúc sửa gần nhất, tổng tiền.
+5. **Khi** chủ đổi giá lẻ `SH-3X6-12` sau khi nháp đã thêm hàng đó, **thì** giá trên nháp không đổi.
+6. **Khi** thanh toán nháp (nhập tiền như câu chuyện 4), **thì** tạo hóa đơn mã `BH…` với đúng dòng,
+   giá, giảm của nháp; nháp không còn trong danh sách nháp; nháp đã thanh toán không thanh toán lại được
+   (bấm hai lần chỉ ra một hóa đơn).
+7. **Khi** thanh toán nháp có dòng dưới giá sàn hiện tại mà người thanh toán không được phép (câu chuyện
+   3), **thì** không thanh toán được, nháp giữ nguyên để sửa.
+8. **Khi** thanh toán nháp có hàng đã ngừng kinh doanh hoặc đã xóa sau khi thêm, **thì** không thanh toán
+   được, lời báo nêu dòng đó.
+9. **Khi** xóa nháp, **thì** nháp không còn; nhân viên xóa được nháp của mình, chủ xóa được mọi nháp.
+   Nháp không giữ hàng, không ảnh hưởng tồn.
+
+---
+
 ### Trường hợp biên
 
 - Số lượng 0 hoặc âm, giá bán âm, giảm nhiều hơn giá: không lưu được.
@@ -350,6 +400,22 @@ Tìm lại đơn đã bán để in lại, thu nợ, trả hàng.
 - **FR-018**: Đơn MUST ghi người bán (tài khoản lập), thời gian, khách = "Khách lẻ". Thiết kế MUST cho
   phép gắn khách, công trình, thông tin giao ở đặc tả #5 mà không đổi đơn cũ (constitution VI).
 - **FR-019**: Không kiểm tồn khi bán (chưa có tồn; đặc tả #7).
+
+**Đơn nháp** (câu chuyện 10)
+
+- **FR-070**: Đơn nháp MUST lưu ở máy chủ, gồm đủ dữ liệu soạn đơn ở FR-011, FR-013 (dòng, giảm, thu
+  khác, ghi chú); sửa được tới khi thanh toán hoặc xóa; không có mã chứng từ, không ghi nhật ký từng
+  lần sửa (nháp không phải chứng từ).
+- **FR-071**: Giá lẻ điền vào dòng nháp lúc thêm hàng; đổi giá lẻ sau đó không đổi nháp; hóa đơn ghi giá
+  lẻ của nháp. Giá sàn không giữ trên nháp: lúc thanh toán đọc giá sàn hiện tại để kiểm và chép vào
+  hóa đơn.
+- **FR-072**: Phiếu tạm tính MUST in được từ nháp theo FR-050 (khổ theo thiết lập), ghi "PHIẾU TẠM TÍNH -
+  CHƯA THANH TOÁN", không mã đơn, không QR, không phần thanh toán.
+- **FR-073**: Thanh toán nháp MUST tạo hóa đơn theo FR-010 đến FR-029 trong một giao dịch, kiểm lại hàng
+  còn kinh doanh và giá sàn hiện tại, rồi đánh dấu nháp đã thanh toán (gắn mã đơn); một nháp chỉ ra
+  tối đa một hóa đơn.
+- **FR-074**: Danh sách nháp chưa thanh toán: người lập, lúc lập, lúc sửa, tổng; không tự xóa. Người lập
+  sửa, xóa nháp của mình; chủ sửa, xóa mọi nháp.
 
 **Giá sàn**
 
@@ -433,6 +499,9 @@ Tìm lại đơn đã bán để in lại, thu nợ, trả hàng.
   vào đơn mới), lý do, người lập, thời gian.
 - **Hủy đơn**: đơn, lý do, số tiền phải hoàn, người hủy, thời gian.
 - **Thiết lập**: tên, giá trị, giá trị mặc định; nhật ký đổi.
+- **Đơn nháp**: người lập, lúc lập, lúc sửa, dòng (như dòng đơn), giảm đơn, thu khác, ghi chú, trạng
+  thái (đang soạn, đã thanh toán kèm đơn bán, đã xóa). Báo giá (GĐ2) dựng trên đơn nháp: thêm mã, hạn
+  giữ giá.
 
 Chừa đường mở rộng (constitution VI): khách, công trình, người liên quan, thông tin giao (đặc tả #5)
 gắn vào **Đơn bán**; giá thầu và bảng giá khác gắn vào **Giá của đơn vị** và **Đơn bán**; tồn kho
