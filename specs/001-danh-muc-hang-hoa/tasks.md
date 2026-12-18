@@ -860,7 +860,7 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
   chuột giữa); chọn quá 200 hàng thì gửi `POST /catalog/export` (địa chỉ dài quá có thể bị chặn); thêm
   test hàng đã ngừng khi lọc, siết điều kiện test. Để đó: danh sách tham số lọc ghi hai chỗ (exportFilters
   và parseFilters); Quản trị lọc "Đã xóa" rồi xuất ra file rỗng (hàng đã xóa không bao giờ xuất).
-- [ ] T095 Ngừng, xóa nhiều: `POST /products/bulk/discontinue|delete` (quyền như từng hàng, kiểm ở máy
+- [x] T095 Ngừng, xóa nhiều: `POST /products/bulk/discontinue|delete` (quyền như từng hàng, kiểm ở máy
   chủ), bước hỏi lại liệt kê hàng làm được, hàng bị từ chối và lý do, hàng chế biến bị ảnh hưởng; làm
   trong một giao dịch theo từng hàng như làm từng hàng, nhật ký từng hàng. Test (tiêu chí 8, 9)
   Làm 17/12/2026: products_bulk.go, bulk_confirm.html; catalog.DeleteBlockers (tách từ DeleteProduct),
