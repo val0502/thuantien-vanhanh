@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"math/big"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -52,12 +53,12 @@ func Read(r io.Reader) (*File, error) {
 			first[code] = row
 			f.readProduct(row)
 			if hasUnit(row) {
-				f.readUnit(row)
+				f.readUnit(row, false) // giá ở dòng hàng là giá đơn vị cơ bản
 			}
 		case hasUnit(row) || extraMaterial(row, head):
 			f.checkSameAsHead(row, head, code)
 			if hasUnit(row) {
-				f.readUnit(row)
+				f.readUnit(row, true)
 			}
 			if extraMaterial(row, head) {
 				f.readMaterial(row)
@@ -115,6 +116,22 @@ func (f *File) checkSameAsHead(row, head cells, code string) {
 				Reason: fmt.Sprintf("%s khác dòng %d cùng mã %s (dòng đơn vị để trống hoặc ghi y hệt dòng hàng)", col, head.n, code)})
 		}
 	}
+	if v := row.get(ColAllowBelow); v != "" && allowKey(v) != allowKey(head.get(ColAllowBelow)) {
+		f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: row.n, Code: code,
+			Reason: fmt.Sprintf("%s khác dòng %d cùng mã %s (dấu của cả hàng, ghi ở dòng hàng)", ColAllowBelow, head.n, code)})
+	}
+}
+
+// allowKey chuẩn hóa ô Cho bán dưới giá sàn để so: "1" có, "0" không, chữ khác giữ nguyên (sẽ báo lỗi).
+func allowKey(v string) string {
+	b, err := ParseAllow(v)
+	if err != nil {
+		return v
+	}
+	if b {
+		return "1"
+	}
+	return "0"
 }
 
 // cellKey là giá trị đã chuẩn hóa của một ô thông tin hàng để so dòng đơn vị với dòng hàng: cùng giá
@@ -175,6 +192,14 @@ func sheetRows(x *excelize.File, sheet string, f *File) ([]cells, error) {
 			continue
 		}
 		col[h] = i
+		switch h {
+		case ColPrice:
+			f.PriceColumns.Price = true
+		case ColFloor:
+			f.PriceColumns.Floor = true
+		case ColAllowBelow:
+			f.PriceColumns.Allow = true
+		}
 	}
 	var missing []string
 	for _, r := range requiredColumns {
@@ -246,13 +271,21 @@ func (f *File) readProduct(c cells) {
 	p.MadeToOrder = rr.flag(c.get(ColMadeToOrder), ColMadeToOrder, false)
 	p.Active = rr.flag(c.get(ColActive), ColActive, true)
 	p.Attributes = rr.attributes(c.get(ColAttributes))
+	p.Price = rr.price(c.get(ColPrice), ColPrice)
+	p.Floor = rr.price(c.get(ColFloor), ColFloor)
+	if b, err := ParseAllow(c.get(ColAllowBelow)); err != nil {
+		rr.fail("cột %s: %v", ColAllowBelow, err)
+	} else {
+		p.AllowBelowFloor = b
+	}
 	f.Products = append(f.Products, p)
 	for _, e := range rr.errs {
 		f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: c.n, Code: p.Code, Reason: e})
 	}
 }
 
-func (f *File) readUnit(c cells) {
+// readUnit đọc đơn vị quy đổi của dòng c; withPrice: dòng chỉ có đơn vị nên cột giá là giá đơn vị này.
+func (f *File) readUnit(c cells, withPrice bool) {
 	rr := &rowReader{}
 	u := UnitRow{
 		Row:         c.n,
@@ -263,6 +296,10 @@ func (f *File) readUnit(c cells) {
 		OldCodes:    codeList(c.get(ColUnitOldCodes)),
 	}
 	u.N = rr.number(c.get(ColN), ColN)
+	if withPrice {
+		u.Price = rr.price(c.get(ColPrice), ColPrice)
+		u.Floor = rr.price(c.get(ColFloor), ColFloor)
+	}
 	f.Units = append(f.Units, u)
 	for _, e := range rr.errs {
 		f.Errors = append(f.Errors, RowError{Sheet: SheetProducts, Row: c.n, Code: u.ProductCode, Reason: e})
@@ -318,6 +355,52 @@ func significantDigits(s string) int {
 	s = strings.TrimLeft(strings.TrimPrefix(s, "-"), "0.")
 	s = strings.ReplaceAll(s, ".", "")
 	return len(strings.TrimRight(s, "0"))
+}
+
+// groupedRe: số viết có dấu ngăn nghìn (chấm hoặc phẩy), vd 209.000, 1,250,000.
+var groupedRe = regexp.MustCompile(`^[0-9]{1,3}([.,][0-9]{3})+$`)
+
+// ParsePrice đọc một ô giá (đồng): 209000, 209.000, 209,000 như nhau; ô số Excel 209000.0 cũng được.
+// Số có phần lẻ đồng, số âm, chữ: lỗi. Ô trống: nil, nil. Giá 0 là giá 0 (không phải chưa có giá).
+func ParsePrice(s string) (*int64, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return nil, nil
+	}
+	if groupedRe.MatchString(s) {
+		s = strings.NewReplacer(".", "", ",", "").Replace(s)
+	}
+	r, err := ParseNumber(s)
+	if err != nil || r == nil {
+		return nil, fmt.Errorf("%q không phải số tiền (vd 209000 hoặc 209.000)", s)
+	}
+	if r.Sign() < 0 {
+		return nil, fmt.Errorf("%s không được âm", s)
+	}
+	if !r.IsInt() || !r.Num().IsInt64() {
+		return nil, fmt.Errorf("%s có phần lẻ đồng; giá là số nguyên đồng", s)
+	}
+	v := r.Num().Int64()
+	return &v, nil
+}
+
+// ParseAllow đọc ô Cho bán dưới giá sàn: "Có" (hoặc 1) là có; trống, "Không", 0 là không.
+func ParseAllow(s string) (bool, error) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "có", "1":
+		return true, nil
+	case "", "không", "0":
+		return false, nil
+	}
+	return false, fmt.Errorf("%q phải là Có hoặc để trống", s)
+}
+
+func (rr *rowReader) price(s, col string) *int64 {
+	v, err := ParsePrice(s)
+	if err != nil {
+		rr.fail("cột %s: %v", col, err)
+	}
+	return v
 }
 
 func (rr *rowReader) flag(s, col string, empty bool) bool {

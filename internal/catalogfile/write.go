@@ -52,14 +52,29 @@ func Write(w io.Writer, f *File) error {
 	for _, c := range requiredColumns {
 		required[c] = true
 	}
-	head := make([]string, len(allColumns))
-	for i, c := range allColumns {
+	cols := append(append(append([]string(nil), productColumns...), unitColumns...), f.PriceColumns.columns()...)
+	head := make([]string, len(cols))
+	for i, c := range cols {
 		head[i] = c
 		if required[c] {
 			head[i] += "*"
 		}
 	}
 	sw.header(head)
+	priceCol := len(productColumns) + len(unitColumns)
+	prices := func(price, floor *int64, allow *bool) {
+		sw.col = priceCol
+		pc := f.PriceColumns
+		if pc.Price {
+			sw.money(price)
+		}
+		if pc.Floor {
+			sw.money(floor)
+		}
+		if pc.Allow && allow != nil && *allow {
+			sw.text("Có")
+		}
+	}
 	for _, p := range prods {
 		sw.next()
 		sw.text(p.Code)
@@ -78,6 +93,8 @@ func Write(w io.Writer, f *File) error {
 		sw.text(strings.Join(p.ImageURLs, ","))
 		sw.text(p.Description)
 		sw.text(strings.Join(p.OldCodes, ","))
+		allow := p.AllowBelowFloor
+		prices(p.Price, p.Floor, &allow)
 		for _, u := range unitsOf[p.Code] {
 			sw.next()
 			sw.text(u.ProductCode)
@@ -87,6 +104,7 @@ func Write(w io.Writer, f *File) error {
 			sw.number(u.N)
 			sw.text(u.Barcode)
 			sw.text(strings.Join(u.OldCodes, ","))
+			prices(u.Price, u.Floor, nil)
 		}
 		for _, m := range matsOf[p.Code] {
 			sw.next()
@@ -152,6 +170,15 @@ func (sw *sheetWriter) text(s string) {
 		return
 	}
 	sw.err = sw.x.SetCellStr(sw.sheet, c, s)
+}
+
+// money ghi ô số tiền (số nguyên đồng).
+func (sw *sheetWriter) money(v *int64) {
+	c := sw.cell()
+	if v == nil || sw.err != nil {
+		return
+	}
+	sw.err = sw.x.SetCellInt(sw.sheet, c, *v)
 }
 
 // number ghi ô số đúng chữ số thập phân đã lưu.

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"thuantien/internal/catalog"
+	"thuantien/internal/pricing"
 )
 
 // Result là kết quả kiểm file: dòng lỗi và tập mã hàng lỗi (bỏ qua cả hàng, kể cả các dòng đơn vị
@@ -89,6 +90,9 @@ func Validate(f *File) *Result {
 		if p.BaseUnit == "" {
 			r.add(SheetProducts, row, p.Code, "thiếu đơn vị cơ bản")
 		}
+		if err := pricing.Validate(p.BaseUnit, p.Price, p.Floor); err != nil {
+			r.add(SheetProducts, row, p.Code, "%s", err)
+		}
 		for _, oc := range p.OldCodes {
 			claim(SheetProducts, row, oc, p.Code)
 		}
@@ -166,6 +170,9 @@ func Validate(f *File) *Result {
 			r.add(SheetProducts, row, u.ProductCode, "đơn vị %s ghi hai lần cho hàng %s", u.Unit, u.ProductCode)
 		}
 		seenUnit[k] = true
+		if err := pricing.Validate(u.Unit, u.Price, u.Floor); err != nil {
+			r.add(SheetProducts, row, u.ProductCode, "%s", err)
+		}
 		if u.BigUnit != p.BaseUnit && u.BigUnit != u.Unit {
 			r.add(SheetProducts, row, u.ProductCode, "Đơn vị lớn %q phải là đơn vị cơ bản (%s) hoặc chính đơn vị %s", u.BigUnit, p.BaseUnit, u.Unit)
 		}

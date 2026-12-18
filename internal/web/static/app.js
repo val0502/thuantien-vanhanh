@@ -978,3 +978,13 @@
     document.addEventListener("pointercancel", up);
   }
 })();
+
+// Tab Giá (product_row.html): ô giá nằm trong form danh sách; Enter bấm "Lưu giá" thay vì gửi form danh sách.
+document.addEventListener("keydown", function (e) {
+  if (e.key !== "Enter" || !e.target.closest) return;
+  var box = e.target.closest(".price-edit");
+  if (!box || e.target.tagName !== "INPUT") return;
+  e.preventDefault();
+  var btn = box.querySelector("button[hx-post]");
+  if (btn) btn.click();
+});

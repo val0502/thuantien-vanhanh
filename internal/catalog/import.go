@@ -10,7 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"thuantien/internal/audit"
+	"thuantien/internal/auth"
 	"thuantien/internal/db"
+	"thuantien/internal/pricing"
 )
 
 // Kind là việc sẽ làm với một hàng khi nhập.
@@ -114,6 +116,9 @@ func PlanImport(ctx context.Context, c db.Conn, inputs []ProductInput) (*ImportP
 		for _, u := range in.Units {
 			check(barcodeOwner, "mã vạch", u.Barcode)
 		}
+		for _, e := range priceErrors(in, it.Existing) {
+			fail("%s", e)
+		}
 	}
 
 	// Trạng thái sau khi nhập: hàng trong file (không lỗi) thay bản đang có. Lặp tới khi không còn lỗi
@@ -177,6 +182,65 @@ func PlanImport(ctx context.Context, c db.Conn, inputs []ProductInput) (*ImportP
 	}
 	plan.NewNames = newNames(plan, names)
 	return plan, nil
+}
+
+// priceErrors kiểm giá sau khi gộp với giá đang có (file chỉ có cột Giá lẻ vẫn phải ≥ giá sàn đang có).
+func priceErrors(in ProductInput, existing *Product) []string {
+	if in.Prices == nil {
+		return nil
+	}
+	var cur Prices
+	if existing != nil {
+		cur = existing.Prices.current(existing.BaseUnit, in.BaseUnit)
+	}
+	var out []string
+	check := func(unit string, o, n PriceCell) {
+		m := in.Prices.merge(o, n)
+		if err := pricing.Validate(unit, m.Price, m.Floor); err != nil {
+			out = append(out, err.Error())
+		}
+	}
+	check(in.BaseUnit, cur.Base, in.Prices.Base)
+	for _, u := range in.Units {
+		check(u.Unit, cur.Units[u.Unit], in.Prices.Units[u.Unit])
+	}
+	return out
+}
+
+// ChangesPrice: ghi mục này sẽ đổi giá (cần quyền edit_price; contracts/mau-nhap-gia.md).
+func (it *ImportItem) ChangesPrice() bool {
+	switch it.Kind {
+	case KindAdd:
+		p := it.Input.Prices
+		if p == nil {
+			return false
+		}
+		if p.AllowBelowFloor || p.Base.Price != nil || p.Base.Floor != nil {
+			return true
+		}
+		for _, c := range p.Units {
+			if c.Price != nil || c.Floor != nil {
+				return true
+			}
+		}
+	case KindUpdate:
+		for _, ch := range it.Changes {
+			if IsPriceField(ch.Field) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// PriceChanges: lần nhập có đổi giá.
+func (p *ImportPlan) PriceChanges() bool {
+	for _, it := range p.Items {
+		if it.ChangesPrice() {
+			return true
+		}
+	}
+	return false
 }
 
 func liveCodes(ctx context.Context, c db.Conn, sql string) (map[string]string, error) {
@@ -365,6 +429,15 @@ func ApplyImport(ctx context.Context, c db.Conn, op Op, batchID int64, inputs []
 		errs := plan.Count(KindError)
 		if (errs > 0 || fileErrors > 0) && !opts.SkipErrors {
 			return ErrHasErrors
+		}
+		if plan.PriceChanges() {
+			u, err := auth.UserByID(ctx, tx, op.ActorID)
+			if err != nil {
+				return err
+			}
+			if err := auth.Require(u, auth.PermEditPrice, "sửa giá (file có đổi giá)"); err != nil {
+				return err
+			}
 		}
 		res = &ImportResult{Unchanged: plan.Count(KindUnchanged), Skipped: errs + fileErrors}
 		// Hàng không chế biến trước, để nguyên liệu có trước công thức.

@@ -47,6 +47,18 @@ func CreateUser(ctx context.Context, c db.Conn, username, password string, role 
 	return u, nil
 }
 
+// UserByID đọc tài khoản theo mã số (để kiểm quyền người ghi khi chỉ có mã, vd lần nhập file).
+func UserByID(ctx context.Context, c db.Conn, id int64) (*User, error) {
+	u := &User{ID: id}
+	var role string
+	err := c.QueryRow(ctx, `SELECT username, role, active FROM users WHERE id = $1`, id).Scan(&u.Username, &role, &u.Active)
+	if err != nil {
+		return nil, fmt.Errorf("tài khoản %d: %w", id, err)
+	}
+	u.Role = Role(role)
+	return u, nil
+}
+
 // Authenticate kiểm tên đăng nhập (không phân biệt hoa thường) và mật khẩu.
 func Authenticate(ctx context.Context, c db.Conn, username, password string) (*User, error) {
 	var u User

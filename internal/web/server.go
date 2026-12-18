@@ -79,6 +79,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.statusRoutes()
 	s.bulkRoutes()
 	s.settingsRoutes()
+	s.priceRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
@@ -225,7 +226,9 @@ var funcs = template.FuncMap{
 		return cellView{H: h, E: t.Extras[h.ID], C: c}
 	},
 	"add": func(a, b int) int { return a + b },
-	"sub": func(a, b int) int { return a - b },
+	// priceTab: dữ liệu tab Giá trong dòng mở chi tiết (prices.go).
+	"priceTab": priceTab,
+	"sub":      func(a, b int) int { return a - b },
 	// pageSizeOpts: các lựa chọn "Mỗi trang" theo thứ tự.
 	"pageSizeOpts": func() []string { return []string{"20", "50", "100", "all"} },
 	// dec viết số thập phân (big.Rat) để hiển thị.

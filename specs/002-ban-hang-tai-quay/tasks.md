@@ -131,38 +131,50 @@ giao diện cùng giao-dien.md. Áp cho mọi trang tạm của đặc tả này
 
 ### Test
 
-- [ ] T016 [P] [US1] Test `internal/pricing/acceptance_test.go`: `TestUS1_AC3` chủ sửa giá lẻ
+- [x] T016 [P] [US1] Test `internal/pricing/acceptance_test.go`: `TestUS1_AC3` chủ sửa giá lẻ
   `SH-3X6-12` cây 209.000 → 215.000 thì `Get` ra 215.000, nhật ký ghi người, cũ, mới; `TestUS1_AC4`
   nhân viên sửa thì bị từ chối, không đổi gì; `TestUS1_AC5` giá sàn 210.000 > giá lẻ 209.000 bị từ
   chối với lời báo nêu hai số; `TestUS1_AC6` bật dấu cho bán dưới giá sàn thì có nhật ký, áp mọi đơn
   vị; ô trống = xóa giá. (Phần "đơn đã lập giữ giá cũ" của 1.3 kiểm ở T027)
-- [ ] T017 [P] [US1] Test `internal/kiotviet/price_test.go`: `TestUS1_AC1_Gia` chuyển file sản phẩm
+- [x] T017 [P] [US1] Test `internal/kiotviet/price_test.go`: `TestUS1_AC1_Gia` chuyển file sản phẩm
   mẫu: `SH-3X6-12` dòng hàng Giá lẻ 209.000, đơn vị m 41.000; `TON-DASV-SLP-3D` Giá lẻ trống (Giá bán
   0, research R2); báo cáo có "Đơn vị chưa có giá lẻ: 1035"
-- [ ] T018 [P] [US1] Test `internal/catalogfile/price_test.go`: đọc, ghi ba cột giá
+- [x] T018 [P] [US1] Test `internal/catalogfile/price_test.go`: đọc, ghi ba cột giá
   (contracts/mau-nhap-gia.md): `209.000`, `209,000`, `209000` đọc như nhau; số lẻ đồng, giá âm, giá
   sàn > giá lẻ là lỗi dòng; file không có cột giá thì không đổi giá đang có; `TestUS1_AC2` xuất rồi
   nhập lại báo 0 thêm, 0 sửa; xem trước liệt kê thay đổi giá; nhân viên (không `edit_price`) xác nhận
   file có đổi giá thì bị từ chối cả file
-- [ ] T019 [P] [US1] Test `internal/catalog/units_price_test.go`: sửa hàng bỏ một đơn vị quy đổi thì
+- [x] T019 [P] [US1] Test `internal/catalog/units_price_test.go`: sửa hàng bỏ một đơn vị quy đổi thì
   dòng giá của đơn vị đó bị xóa trong cùng giao dịch, nhật ký ghi giá cũ (data-model.md
   `price_list_items`)
 
 ### Code
 
-- [ ] T020 [US1] Gói `internal/pricing/pricing.go`: `UnitPrice`, `Get`, `Set` theo
+- [x] T020 [US1] Gói `internal/pricing/pricing.go`: `UnitPrice`, `Get`, `Set` theo
   contracts/man-hinh.md; kiểm `edit_price`; data-model.md `price_list_items.price`,
   `price_list_items.floor_price`, `products.allow_below_floor`; nhật ký `product_unit_price`
-- [ ] T021 [US1] `internal/catalog/save.go`: bỏ đơn vị quy đổi thì xóa giá của nó + nhật ký (T019)
-- [ ] T022 [US1] `internal/catalogfile` (model.go, read.go, write.go, validate.go, import.go,
+- [x] T021 [US1] `internal/catalog/save.go`: bỏ đơn vị quy đổi thì xóa giá của nó + nhật ký (T019)
+- [x] T022 [US1] `internal/catalogfile` (model.go, read.go, write.go, validate.go, import.go,
   template.go): ba cột giá, so khác, xem trước, kiểm quyền `edit_price` khi có đổi giá; ghi giá qua
   `pricing.Set` trong giao dịch nhập
-- [ ] T023 [US1] `internal/kiotviet` (read.go, convert.go, report.go): đọc cột "Giá bán", 0 → trống,
+- [x] T023 [US1] `internal/kiotviet` (read.go, convert.go, report.go): đọc cột "Giá bán", 0 → trống,
   báo cáo đơn vị chưa có giá
-- [ ] T024 [US1] Tab "Giá" trong dòng mở chi tiết (`internal/web/products.go`,
+- [x] T024 [US1] Tab "Giá" trong dòng mở chi tiết (`internal/web/products.go`,
   `internal/web/templates/product_row.html`) và `POST /products/{id}/prices`
   (`internal/web/prices.go`); test `internal/web/prices_test.go` viết trước: chủ sửa được, nhân viên
   gửi thẳng thì `403`, mọi người xem được tab
+
+Ghi chú T016–T024 (18/12/2026):
+- Giá nhập file đi cùng `catalog.ProductInput.Prices` (nil = file không có cột giá, giữ giá đang có), nên
+  so khác, xem trước, đếm "sửa", nhật ký dùng luồng nhập sẵn có; `catalog.SaveProduct` ghi giá qua
+  `pricing.Apply` (như `pricing.Set` nhưng quyền đã kiểm ở `catalog.ApplyImport`: file có đổi giá cần
+  `edit_price`, thiếu thì từ chối cả file). Kiểm giá sàn ≤ giá lẻ sau khi gộp với giá đang có (file chỉ có
+  cột Giá lẻ, như file `kvconvert`, không xóa giá sàn).
+- Ba cột giá ghi cuối file (sau "Mã cũ đơn vị"); file `kvconvert` chỉ có cột Giá lẻ.
+- Báo cáo `kvconvert`: số và danh sách đơn vị chưa có giá lẻ ở trang TongHop (giữ 7 trang như cũ).
+- Đơn vị mét của `SH-3X6-12` sau khi chuyển tên là "mét" (KiotViet ghi "m").
+- Tiêu chí 1.7, 1.8 (thêm sau review, anh Dũng duyệt): test trong `internal/catalog/units_price_test.go`.
+- Tab Giá: không dùng `<form>` lồng (dòng chi tiết nằm trong form danh sách); nút gửi đúng các ô giá.
 
 ---
 

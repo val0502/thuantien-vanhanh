@@ -9,6 +9,7 @@
     <span data-tab="units" role="tab">Đơn vị quy đổi{{if $d.Units}} ({{len $d.Units}}){{end}}</span>
     <span data-tab="family" role="tab">Hàng cùng loại{{if $d.Family}} ({{len $d.Family}}){{end}}</span>
     <span data-tab="recipe" role="tab">Chế biến</span>
+    <span data-tab="prices" role="tab">Giá</span>
     <span data-tab="history" role="tab" hx-get="/products/{{.ID}}/history" hx-target="#hist-{{.ID}}" hx-trigger="click once" hx-replace-url="false" hx-push-url="false">Lịch sử thay đổi</span>
   </div>
 
@@ -63,6 +64,8 @@
     {{if not (or .Recipes $d.UsedBy)}}<p class="note">Không phải hàng chế biến, không là nguyên liệu của hàng nào.</p>{{end}}
   </div>
 
+  <div data-panel="prices" hidden>{{template "prices" (priceTab . (and ($.Can "edit_price") (not .DeletedAt)))}}</div>
+
   <div data-panel="history" id="hist-{{.ID}}" hidden><p class="note">Đang tải…</p></div>
 
   {{if and ($.Can "edit_catalog") (not .DeletedAt)}}<div class="detail-actions">
@@ -74,3 +77,33 @@
 </div>
 </td></tr>
 {{end}}{{end}}{{end}}
+
+{{/* Tab Giá (specs/002-ban-hang-tai-quay câu chuyện 1). Không dùng <form>: dòng chi tiết nằm trong form danh
+     sách; nút gửi đúng các ô giá (hx-params), lỗi 422 thay tại chỗ (data-swap-errors, app.js). */}}
+{{define "prices_block"}}{{template "prices" .Data}}{{end}}
+{{define "prices"}}
+<div class="price-edit" id="prices-{{.ProductID}}" data-swap-errors>
+  {{with .Error}}<div class="error">{{.}}</div>{{end}}
+  {{if .Saved}}<p class="note">Đã lưu giá.</p>{{end}}
+  <table>
+    <thead><tr><th>Đơn vị</th><th>Giá lẻ</th><th>Giá sàn</th></tr></thead>
+    {{range .Rows}}<tr>
+      <td>{{.Unit}}</td>
+      {{if $.CanEdit}}
+      <td><input type="hidden" name="unit" value="{{.UnitID}}"><input name="price" value="{{.Price}}" inputmode="numeric" placeholder="chưa có giá"></td>
+      <td><input name="floor_price" value="{{.Floor}}" inputmode="numeric" placeholder="không giới hạn"></td>
+      {{else}}
+      <td>{{if .Price}}{{.Price}}{{else}}<span class="note">chưa có giá</span>{{end}}</td>
+      <td>{{if .Floor}}{{.Floor}}{{else}}<span class="note">không giới hạn</span>{{end}}</td>
+      {{end}}
+    </tr>{{end}}
+  </table>
+  {{if .CanEdit}}
+  <p><input type="hidden" name="allow_below_floor" value="0"><label><input type="checkbox" name="allow_below_floor" value="1"{{if .Allow}} checked{{end}}> Cho bán dưới giá sàn (bán tháo)</label></p>
+  <button type="button" class="primary" hx-post="{{.Path}}" hx-include="#prices-{{.ProductID}}" hx-params="unit,price,floor_price,allow_below_floor"
+    hx-target="#prices-{{.ProductID}}" hx-swap="outerHTML" hx-replace-url="false" hx-push-url="false">Lưu giá</button>
+  {{else}}
+  <p>Cho bán dưới giá sàn: {{if .Allow}}có{{else}}không{{end}}</p>
+  {{end}}
+</div>
+{{end}}

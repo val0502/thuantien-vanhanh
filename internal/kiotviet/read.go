@@ -27,6 +27,8 @@ const (
 	ColWeight     = "Trọng lượng"
 	ColActive     = "Đang kinh doanh"
 	ColComponents = "Hàng thành phần"
+	// ColPrice: giá bán của dòng (đơn vị của dòng). Không bắt buộc; 0 = chưa có giá (specs/002 research R2).
+	ColPrice = "Giá bán"
 )
 
 var requiredColumns = []string{ColType, ColCategory, ColCode, ColBarcode, ColName, ColBrand, ColUnit, ColBaseCode,
@@ -53,6 +55,7 @@ type Row struct {
 	Weight     string
 	Active     string
 	Components string
+	Price      string
 }
 
 // Read đọc trang đầu của file KiotViet. Thiếu cột thì báo đủ tên từng cột thiếu (tiêu chí 1.8).
@@ -98,6 +101,9 @@ func Read(r io.Reader) ([]Row, error) {
 			Name: get(ColName), Brand: get(ColBrand), Unit: get(ColUnit), BaseCode: get(ColBaseCode),
 			Conversion: get(ColConversion), Attributes: get(ColAttributes), Related: get(ColRelated), Images: get(ColImages),
 			Weight: get(ColWeight), Active: get(ColActive), Components: get(ColComponents)}
+		if _, ok := col[ColPrice]; ok {
+			r.Price = get(ColPrice)
+		}
 		if r == (Row{Line: r.Line}) {
 			continue // dòng trống
 		}

@@ -30,6 +30,12 @@ const (
 type Summary struct {
 	Lines, Products, Processed, ProductsWithUnits, UnitRows int
 	Categories, TopCategories, Brands, Barcodes, Families   int
+	Unpriced                                                int // đơn vị (cơ bản và quy đổi) chưa có giá lẻ
+}
+
+// UnpricedLine là một đơn vị chưa có giá lẻ (Giá bán 0 hoặc trống).
+type UnpricedLine struct {
+	Code, Unit string
 }
 
 // ConversionLine là một dòng trang QuyDoi.
@@ -77,6 +83,7 @@ type Report struct {
 	MadeToOrder []string // mã hàng có "theo đơn" trong tên (FR-014)
 	Fixes       []FixResult
 	Errors      []ErrorLine
+	Unpriced    []UnpricedLine // theo mã hàng, đơn vị cơ bản trước
 }
 
 // unitRow là một đơn vị quy đổi đang dựng, nhớ dòng KiotViet gốc.
@@ -207,6 +214,7 @@ func (cv *converter) product(r Row, families map[string]bool) {
 		cv.rejected[code] = true
 		return
 	}
+	p.Price = cv.price(r)
 	cv.upper(CodeKindProduct, r.Code)
 	if strings.Contains(textnorm.Fold(p.Name), "theo don") {
 		cv.rep.MadeToOrder = append(cv.rep.MadeToOrder, code)
@@ -243,8 +251,8 @@ func (cv *converter) unit(r Row) {
 		return
 	}
 	kvText, _ := units.FormatDecimal(q)
-	u := &unitRow{UnitRow: catalogfile.UnitRow{ProductCode: base, Unit: cv.unitName(r.Unit), Barcode: r.Barcode, OldCodes: []string{kv}},
-		kvCode: kv, kvFactor: kvText, how: HowKeep}
+	u := &unitRow{UnitRow: catalogfile.UnitRow{ProductCode: base, Unit: cv.unitName(r.Unit), Barcode: r.Barcode, OldCodes: []string{kv},
+		Price: cv.price(r)}, kvCode: kv, kvFactor: kvText, how: HowKeep}
 	cv.origUnit[&u.Unit] = r.Unit
 	u.BigUnit, u.N = u.Unit, q
 	// Luật 3: KiotViet làm tròn 1/6 thành 0.167 cho mét của hàng dài 6000 mm.
@@ -253,6 +261,20 @@ func (cv *converter) unit(r Row) {
 	}
 	cv.units = append(cv.units, u)
 	cv.byKVCode[kv] = u
+}
+
+// price đọc Giá bán của dòng r: 0 hoặc trống là chưa có giá (research R2); sai dạng thì báo lỗi, để trống
+// giá, vẫn chuyển dòng.
+func (cv *converter) price(r Row) *int64 {
+	v, err := catalogfile.ParsePrice(r.Price)
+	if err != nil {
+		cv.fail(r, "%s: %v; để trống giá", ColPrice, err)
+		return nil
+	}
+	if v != nil && *v == 0 {
+		return nil
+	}
+	return v
 }
 
 // reject loại hẳn một mã hàng đã nhận: mã trùng sau khi in hoa thì không biết dòng nào đúng.
@@ -414,7 +436,7 @@ func (cv *converter) renameUnit(u *unitRow, name string) {
 
 func (cv *converter) finish() (*catalogfile.File, *Report) {
 	rep := cv.rep
-	f := &catalogfile.File{}
+	f := &catalogfile.File{PriceColumns: catalogfile.PriceColumns{Price: true}} // KiotViet không có giá sàn
 	sort.Slice(cv.products, func(i, j int) bool { return cv.products[i].Code < cv.products[j].Code })
 	sort.SliceStable(cv.units, func(i, j int) bool {
 		if cv.units[i].ProductCode != cv.units[j].ProductCode {
@@ -460,6 +482,9 @@ func (cv *converter) finish() (*catalogfile.File, *Report) {
 			fams[p.FamilyCode] = true
 		}
 		useUnit(p.BaseUnit, cv.origUnit[&p.BaseUnit], p.Code)
+		if p.Price == nil {
+			rep.Unpriced = append(rep.Unpriced, UnpricedLine{Code: p.Code, Unit: p.BaseUnit})
+		}
 	}
 	withUnits := map[string]bool{}
 	for _, u := range cv.units {
@@ -470,6 +495,9 @@ func (cv *converter) finish() (*catalogfile.File, *Report) {
 			s.Barcodes++
 		}
 		useUnit(u.Unit, cv.origUnit[&u.Unit], u.ProductCode)
+		if u.Price == nil {
+			rep.Unpriced = append(rep.Unpriced, UnpricedLine{Code: u.ProductCode, Unit: u.Unit})
+		}
 		base := cv.byCode[u.ProductCode].BaseUnit
 		c := units.Conversion{Unit: u.Unit, BigSide: units.BigBase, Factor: u.N}
 		if u.BigUnit == u.Unit {
@@ -479,6 +507,8 @@ func (cv *converter) finish() (*catalogfile.File, *Report) {
 			KiotViet: u.kvFactor, Sentence: c.Sentence(base), How: u.how})
 	}
 	s.ProductsWithUnits, s.Categories, s.TopCategories, s.Brands, s.Families = len(withUnits), len(cats), len(tops), len(brands), len(fams)
+	s.Unpriced = len(rep.Unpriced)
+	sort.SliceStable(rep.Unpriced, func(i, j int) bool { return rep.Unpriced[i].Code < rep.Unpriced[j].Code })
 	for name, uu := range unitUse {
 		ul := UnitLine{Name: name, Products: len(uu.products)}
 		for sp := range uu.spellings {
