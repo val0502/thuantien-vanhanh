@@ -607,7 +607,23 @@
     }
     var bar = document.querySelector("[data-selbar]");
     if (!bar) { return; }
-    bar.hidden = selIds.size === 0;
+    // Cụm "Đã chọn" hiện thay chỗ các nút Thêm hàng, Nhập file, Xuất Excel (cùng một ô, CSS .bar-swap;
+    // giao-dien.md mục 8). Cụm nào ẩn đi mà đang giữ con trỏ bàn phím thì chuyển con trỏ đi; menu đang mở
+    // trong cụm nút thì đóng.
+    var acts = document.querySelector("[data-bar-acts]");
+    var picking = selIds.size > 0;
+    if (acts && acts.hidden !== picking) {
+      var moveFocus = (picking ? acts : bar).contains(document.activeElement);
+      acts.hidden = picking;
+      if (picking) { acts.querySelectorAll("details[open]").forEach(function (d) { d.open = false; }); }
+      bar.hidden = !picking;
+      // Màn cảm ứng: không đưa con trỏ vào ô tìm (bật bàn phím ảo).
+      if (moveFocus && (picking || !window.matchMedia("(pointer: coarse)").matches)) {
+        var to = picking ? bar.querySelector("[data-sel-none]") : document.querySelector(".list-pane input[name=q]");
+        if (to) { to.focus(); }
+      }
+    }
+    bar.hidden = !picking;
     bar.querySelector("[data-sel-count]").textContent = "Đã chọn " + fmtNum(selIds.size) + " hàng";
     var pager = document.querySelector("#rows [data-total]");
     var total = pager ? parseInt(pager.dataset.total, 10) : 0;

@@ -881,6 +881,13 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
   ngừng/xóa nhiều; danh sách bộ lọc viết hai chỗ (exportFilters, parseFilters); bấm Lùi/Tới của trình
   duyệt đổi bộ lọc mà không bỏ chọn; sau ngừng/xóa nhiều bỏ chọn cả hàng bị từ chối; lỗi máy chủ giữa
   chừng vẫn báo như lưu xong; yêu cầu ngừng/xóa nhiều đầu tiên lỗi thì popup không mở, không báo.
+  18/12/2026, anh Dũng thử thấy thanh "Đã chọn" đẩy bảng xuống: đổi theo hướng 1 (spec a3d4105). Cụm
+  "Đã chọn" chồng cùng ô với các nút Thêm hàng, Nhập file, Xuất Excel (CSS .bar-swap); giữ Bộ lọc, ô tìm,
+  Cột ▾. Giá phải trả: thanh nút ở 1280px luôn hai dòng (ô ghép rộng bằng cụm "Đã chọn"). Test:
+  TestTrinhDuyet_ThanhChonKhongDayBang (máy tính, điện thoại; 1 hàng, cả trang, cả hàng đang lọc; con trỏ
+  bàn phím), TestTrinhDuyet_ThanhChonKhiDoiCo. Review: đã sửa link "Chọn cả" giữ chỗ khi ẩn, không bật
+  bàn phím ảo khi bỏ chọn trên màn cảm ứng. Để đó: browser_export_test.go bấm link "Xuất Excel" (nay ẩn khi
+  đang chọn) bằng script, vẫn kiểm đúng việc xuất theo hàng đã chọn.
 
 ---
 

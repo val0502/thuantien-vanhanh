@@ -204,7 +204,15 @@ tr.group .grp { position: sticky; left: .6rem; display: inline-block; max-width:
 .sel-box { margin: 0 .5rem 0 0; vertical-align: middle; cursor: pointer; }
 tr.sel > td { background: var(--c-tint-soft); }
 .selbar { flex: none; display: flex; gap: 1rem; align-items: center; padding: .45rem 1rem; background: var(--c-tint); border-bottom: 1px solid var(--c-tint-line); }
-.selbar[hidden] { display: none; }
+/* Cụm nút và cụm "Đã chọn" chồng trong một ô; cụm đang ẩn vẫn giữ chỗ nhưng không thấy, không bấm, không
+   tab tới (giao-dien.md "Bảng danh sách" mục 8). */
+.bar-swap { display: grid; align-items: center; justify-items: end; }
+.bar-swap > * { grid-area: 1 / 1; }
+.bar-swap > [hidden] { display: flex !important; visibility: hidden; }
+/* "Chọn cả M hàng đang lọc" đã chọn đủ thì ẩn nhưng giữ chỗ, cụm không co lại. */
+.selbar [data-sel-all][hidden] { display: inline !important; visibility: hidden; }
+.bar-acts { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.bar-swap > .selbar { flex-wrap: wrap; gap: .4rem .8rem; padding: .3rem .6rem; border: 1px solid var(--c-tint-line); border-radius: 6px; }
 .selbar [data-sel-count] { font-weight: 600; }
 .selbar-acts { margin-left: auto; display: flex; gap: .5rem; }
 /* Nút "Cột ▾" (mục 4) */

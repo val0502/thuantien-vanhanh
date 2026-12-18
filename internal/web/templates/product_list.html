@@ -9,16 +9,19 @@
   <div class="bar">
     <button type="button" class="filters-toggle" data-toggle-filters aria-controls="filters">Bộ lọc</button>
     <input class="search" type="search" name="q" value="{{.Q}}" placeholder="Tìm mã, tên, mã vạch… (gõ không dấu được)" aria-label="Tìm hàng" autofocus>
-    {{if $.Can "edit_catalog"}}{{template "addmenu" (addmenu "/products/new?" "+ Thêm hàng")}}
+    {{/* Các nút và cụm "Đã chọn" chồng trong một ô (giao-dien.md "Bảng danh sách" mục 8, hướng 1): ô rộng,
+         cao bằng cụm lớn hơn nên thanh nút không đổi cỡ, bảng không nhích; app.js đổi cụm nào hiện. */}}
+    <div class="bar-swap">
+    <div class="bar-acts" data-bar-acts>{{if $.Can "edit_catalog"}}{{template "addmenu" (addmenu "/products/new?" "+ Thêm hàng")}}
     <a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false" hx-replace-url="false">Nhập file</a>{{end}}
-    <a class="btn hide-phone" href="/catalog/export" data-export>Xuất Excel</a>
+    <a class="btn hide-phone" href="/catalog/export" data-export>Xuất Excel</a></div>
+    <div class="selbar" data-selbar hidden><span data-sel-count></span> <a href="#" data-sel-all></a> <a href="#" data-sel-none>Bỏ chọn</a>
+      <span class="selbar-acts">{{if $.Can "edit_catalog"}}<button type="button" data-bulk="discontinue">Ngừng kinh doanh</button>
+        <button type="button" class="danger" data-bulk="delete">Xóa</button>{{end}}
+        <a class="btn" href="/catalog/export" data-export>Xuất các hàng đã chọn</a></span></div>
+    </div>
     {{template "colmenu" .Table.Menu}}
   </div>
-  {{/* Thanh "Đã chọn" (giao-dien.md "Bảng danh sách" mục 8, T093): app.js hiện khi có hàng được chọn. */}}
-  <div class="selbar" data-selbar hidden><span data-sel-count></span> <a href="#" data-sel-all></a> <a href="#" data-sel-none>Bỏ chọn</a>
-    <span class="selbar-acts">{{if $.Can "edit_catalog"}}<button type="button" data-bulk="discontinue">Ngừng kinh doanh</button>
-      <button type="button" class="danger" data-bulk="delete">Xóa</button>{{end}}
-      <a class="btn" href="/catalog/export" data-export>Xuất các hàng đã chọn</a></span></div>
   <div id="rows">{{template "rows" $}}</div>
 </section>
 </form>
