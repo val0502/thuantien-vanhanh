@@ -5,4 +5,10 @@
   <li><a href="/catalog/export">Xuất danh mục ra Excel</a></li>
   {{if .Can "edit_catalog"}}<li><a href="/catalog/import">Nhập danh mục từ file</a></li>{{end}}
 </ul>
+{{if .Can "sell"}}
+<h2>Bán hàng (trang tạm để kiểm)</h2>
+<ul>
+  <li><a href="/settings/sales">Thiết lập bán hàng</a></li>
+</ul>
+{{end}}
 {{end}}

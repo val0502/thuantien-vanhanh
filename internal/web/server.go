@@ -78,6 +78,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.editRoutes()
 	s.statusRoutes()
 	s.bulkRoutes()
+	s.settingsRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
@@ -181,9 +182,14 @@ func (s *Server) route(pattern string, perm auth.Perm, h http.HandlerFunc) {
 }
 
 var permNames = map[auth.Perm]string{
-	auth.PermView:        "xem danh mục",
-	auth.PermEditCatalog: "sửa danh mục hàng hóa",
-	auth.PermAdmin:       "sửa thiết lập",
+	auth.PermView:           "xem danh mục",
+	auth.PermEditCatalog:    "sửa danh mục hàng hóa",
+	auth.PermAdmin:          "sửa thiết lập",
+	auth.PermSell:           "bán hàng",
+	auth.PermEditPrice:      "sửa giá",
+	auth.PermSellBelowFloor: "bán dưới giá sàn",
+	auth.PermReturnAny:      "trả hàng",
+	auth.PermCancelSale:     "hủy đơn",
 }
 
 func (s *Server) forbidden(w http.ResponseWriter, r *http.Request, perm auth.Perm) {

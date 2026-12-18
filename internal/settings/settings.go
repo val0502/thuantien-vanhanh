@@ -125,6 +125,19 @@ type Item struct {
 	Value      string // dạng chuẩn, để điền vào ô
 	Text       string // dạng hiển thị
 	Default    string
+	Options    []Option // thiết lập chọn một trong vài giá trị; rỗng = ô chữ
+}
+
+// Option là một lựa chọn của thiết lập (giá trị chuẩn, chữ hiển thị).
+type Option struct{ Value, Text string }
+
+// options là các lựa chọn của thiết lập có danh sách giá trị cố định.
+var options = map[string][]string{
+	KeyRoundingStep:  {"1", "100", "500", "1000"},
+	KeyRoundingMode:  {string(money.Down), string(money.Up), string(money.Nearest)},
+	KeyStaffBelowFlr: {"false", "true"},
+	KeyReturnWho:     {ReturnOwner, ReturnSellers},
+	KeyPaper:         {PaperA4, PaperA5},
 }
 
 // Keys trả mọi khóa theo thứ tự hiển thị.
@@ -149,6 +162,14 @@ func Items(ctx context.Context, c db.Conn) ([]Item, error) {
 			v = s
 		}
 		out[i] = Item{Key: d.key, Label: d.label, Value: v, Text: d.text(v), Default: d.value}
+		known := false
+		for _, o := range options[d.key] {
+			out[i].Options = append(out[i].Options, Option{Value: o, Text: d.text(o)})
+			known = known || o == v
+		}
+		if len(out[i].Options) > 0 && !known { // giá trị lạ (sửa tay trong bảng): vẫn hiện, không tự đổi khi lưu
+			out[i].Options = append([]Option{{Value: v, Text: d.text(v)}}, out[i].Options...)
+		}
 	}
 	return out, nil
 }
@@ -206,7 +227,7 @@ func Set(ctx context.Context, c db.Conn, actor *auth.User, key, value string) er
 	}
 	v, err := d.parse(value)
 	if err != nil {
-		return fmt.Errorf("%s: %w", d.label, err)
+		return &ValidationError{Key: key, Msg: d.label + ": " + err.Error()}
 	}
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		// Khóa theo khóa thiết lập: dòng chưa có thì FOR UPDATE không khóa được gì, hai người đổi lần đầu
@@ -240,6 +261,13 @@ func Set(ctx context.Context, c db.Conn, actor *auth.User, key, value string) er
 			Old: &audit.Value{Value: old, Text: d.text(old)}, New: &audit.Value{Value: v, Text: d.text(v)}})
 	})
 }
+
+// ValidationError: giá trị người nhập sai (trang thiết lập báo ở ô đó). Lỗi khác là lỗi máy chủ.
+type ValidationError struct {
+	Key, Msg string
+}
+
+func (e *ValidationError) Error() string { return e.Msg }
 
 // --- đọc giá trị người nhập ---
 

@@ -107,13 +107,19 @@ chung, web đổi thành 403) và `money.Format` (viết tiền 1.284.500). Stru
 **Kiểm độc lập**: đổi từng thiết lập qua trang, đọc lại, xem nhật ký; đăng nhập nhân viên gửi thẳng
 yêu cầu thì bị từ chối.
 
-- [ ] T014 [P] [US8] Test `internal/web/settings_test.go`: `TestUS8_AC1` trang `/settings/sales` hiện
+- [x] T014 [P] [US8] Test `internal/web/settings_test.go`: `TestUS8_AC1` trang `/settings/sales` hiện
   giá trị mặc định; `TestUS8_AC2` chủ gửi `POST /settings/sales` đổi bước làm tròn 1.000 thì đọc ra
   1.000 và có nhật ký; `TestUS8_AC3` nhân viên gửi thẳng `POST` thì `403`, không đổi gì. (Tiêu chí 8.2
   phần "đơn cũ không đổi" kiểm ở T031)
-- [ ] T015 [US8] Trang `internal/web/settings.go` + `internal/web/templates/settings_sales.html`: biểu
+- [x] T015 [US8] Trang `internal/web/settings.go` + `internal/web/templates/settings_sales.html`: biểu
   mẫu trơn các khóa ở data-model.md `settings`; route theo contracts/man-hinh.md (xem `sell`, sửa
   `admin`); lỗi `422` báo từng ô; thêm mục "Thiết lập bán hàng" vào menu cho chủ
+
+---
+
+Ghi chú T014–T015 (18/12/2026): trang tạm mở từ **trang chính** (mục "Bán hàng (trang tạm để kiểm)"),
+chưa thêm vào thanh menu: test menu đang ghim menu theo docs/tai-lieu-chot/giao-dien.md; menu đổi ở đợt
+giao diện cùng giao-dien.md. Áp cho mọi trang tạm của đặc tả này (T034, T045…).
 
 ---
 
