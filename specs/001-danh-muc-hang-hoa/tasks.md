@@ -873,8 +873,14 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
   TestNgungXoaNhieuHang_NguyenLieuVaDanhSachDai, TestTrinhDuyet_XoaNhieu,
   TestTrinhDuyet_NhanVienKhongThayNgungXoa; kiểm test bắt lỗi: bỏ phần bớt cảnh báo thì đỏ.
   Review: không có lỗi nghiêm trọng; đã sửa các điểm trên. Để đó: xét từng hàng chạy nhiều truy vấn (cả
-  danh mục vài giây), hàng bị người khác ngừng giữa lúc hỏi và lúc đồng ý vẫn được đếm là đã ngừng.
-- [ ] T096 `gofmt`, `go vet`, `go test ./...` xanh; review theo superpowers:requesting-code-review
+  danh mục vài giây), hàng bị người khác ngừng giữa lúc hỏi và lúc đồng ý vẫn được đếm là đã ngừng. Cả bộ (`go test -p 1 ./...`, có
+  trình duyệt) xanh 18/12/2026.
+- [x] T096 `gofmt`, `go vet`, `go test ./...` xanh; review theo superpowers:requesting-code-review
+  18/12/2026: gofmt sạch, go vet ổn, `go test -p 1 ./...` (có trình duyệt) xanh. Review cả đợt C: không có
+  lỗi nghiêm trọng, quan trọng. Để đó (nhỏ): đọc `id` ở xuất Excel không bỏ trùng, không giới hạn như
+  ngừng/xóa nhiều; danh sách bộ lọc viết hai chỗ (exportFilters, parseFilters); bấm Lùi/Tới của trình
+  duyệt đổi bộ lọc mà không bỏ chọn; sau ngừng/xóa nhiều bỏ chọn cả hàng bị từ chối; lỗi máy chủ giữa
+  chừng vẫn báo như lưu xong; yêu cầu ngừng/xóa nhiều đầu tiên lỗi thì popup không mở, không báo.
 
 ---
 
