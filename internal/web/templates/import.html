@@ -1,0 +1,94 @@
+{{define "content"}}{{template "body" .}}{{end}}
+
+{{/* Nội dung trang nhập. .Data.Popup: vẽ trong popup trên trang danh sách (tiêu chí 2.13): form gửi bằng
+     htmx vào #popup-body; đóng popup ở bước xem trước là hủy lần nhập (data-cancel-url). */}}
+{{define "body"}}{{with .Data}}{{$pop := .Popup}}
+{{if .Result}}
+<div class="dlg-head">Đã nhập</div>
+<div class="dlg-body">
+<p class="ok">Thêm {{.Result.Added}}, sửa {{.Result.Updated}}, không đổi {{.Result.Unchanged}}, bỏ qua {{.Result.Skipped}}.</p>
+<p><a href="/products">Xem danh mục</a> · <a href="/catalog/import">Nhập file khác</a></p>
+</div>
+
+{{else if .Preview}}{{$err := .Error}}
+{{with .Preview}}
+<form method="post"{{if $pop}} hx-post="/catalog/import/{{.BatchID}}/confirm" hx-target="#popup-body" data-cancel-url="/catalog/import/{{.BatchID}}/cancel"{{end}} class="dlg-form">
+<div class="dlg-head">Xem trước: {{.FileName}}</div>
+<div class="dlg-body">
+{{if $err}}<p class="error">{{$err}}</p>{{end}}
+<p>Thêm mới: {{len .Added}} · Sửa: {{len .Updated}} · Không đổi: {{.Unchanged}}{{if .BadProducts}} · <span class="error">Hàng lỗi: {{.BadProducts}}</span>{{end}}{{if .ImageWarnings}} · Ảnh không tải được: {{len .ImageWarnings}}{{end}}</p>
+{{if .ExtraColumns}}<p class="note">Cột không thuộc mẫu, bỏ qua: {{join .ExtraColumns ", "}}</p>{{end}}
+{{if .Errors}}
+<p><label><input type="checkbox" name="skip_errors" value="1"> Bỏ qua các dòng lỗi, nhập phần còn lại</label></p>
+<h2>Dòng lỗi ({{len .Errors}})</h2>
+<table>
+<tr><th class="num">Dòng</th><th>Mã hàng</th><th>Lý do</th></tr>
+{{range .Errors}}<tr><td class="num">{{.Row}}</td><td>{{.Code}}</td><td class="error">{{.Reason}}</td></tr>{{end}}
+</table>
+{{end}}
+
+{{if .ImageWarnings}}
+<h2>Ảnh không tải được ({{len .ImageWarnings}})</h2>
+<p class="note">Hàng vẫn nhập, chỉ thiếu ảnh đó. Sửa link trong file rồi nhập lại để chép ảnh.</p>
+<table>
+<tr><th class="num">Dòng</th><th>Mã hàng</th><th>Lý do</th></tr>
+{{range .ImageWarnings}}<tr><td class="num">{{.Row}}</td><td>{{.Code}}</td><td>{{.Reason}}</td></tr>{{end}}
+</table>
+{{end}}
+
+{{with .NewNames}}{{if or .Categories .Brands .Units .Attributes}}
+<h2>Sẽ tạo mới</h2>
+<p class="note">Tên chưa có trong hệ thống, sẽ tự tạo khi xác nhận. Xem kỹ để bắt tên gõ sai; tạo nhầm thì sửa sau ở màn hình Danh sách.</p>
+<table>
+<tr><th>Loại</th><th>Tên</th><th class="num">Số hàng dùng</th></tr>
+{{range .Categories}}<tr><td>Nhóm hàng</td><td>{{.Name}}</td><td class="num">{{.Count}}</td></tr>{{end}}
+{{range .Brands}}<tr><td>Thương hiệu</td><td>{{.Name}}</td><td class="num">{{.Count}}</td></tr>{{end}}
+{{range .Units}}<tr><td>Đơn vị</td><td>{{.Name}}</td><td class="num">{{.Count}}</td></tr>{{end}}
+{{range .Attributes}}<tr><td>Thuộc tính</td><td>{{.Name}}</td><td class="num">{{.Count}}</td></tr>{{end}}
+</table>
+{{end}}{{end}}
+
+{{if .Updated}}
+<h2>Sửa ({{len .Updated}})</h2>
+<table>
+<tr><th>Mã hàng</th><th>Trường</th><th>Cũ</th><th>Mới</th></tr>
+{{range .Updated}}{{$code := .Code}}{{range .Changes}}<tr><td>{{$code}}</td><td>{{.Label}}</td><td>{{.Old}}</td><td>{{.New}}</td></tr>{{end}}{{end}}
+</table>
+{{end}}
+
+{{if .Added}}
+<h2>Thêm mới ({{len .Added}})</h2>
+<table>
+<tr><th>Mã hàng</th><th>Tên hàng</th></tr>
+{{range .Added}}<tr><td>{{.Code}}</td><td>{{.Name}}</td></tr>{{end}}
+</table>
+{{end}}
+</div>
+<div class="dlg-foot">
+  {{if $pop}}<span class="busy">Đang ghi…</span>
+  <button type="button" data-close>Hủy</button>
+  <button class="primary" type="submit">Xác nhận nhập</button>
+  {{else}}
+  <button type="submit" formaction="/catalog/import/{{.BatchID}}/cancel">Hủy</button>
+  <button class="primary" type="submit" formaction="/catalog/import/{{.BatchID}}/confirm">Xác nhận nhập</button>
+  {{end}}
+</div>
+</form>
+{{end}}
+
+{{else}}
+<form method="post" action="/catalog/import" enctype="multipart/form-data"{{if $pop}} hx-post="/catalog/import" hx-encoding="multipart/form-data" hx-target="#popup-body"{{end}} class="dlg-form">
+<div class="dlg-head">Nhập danh mục từ file</div>
+<div class="dlg-body">
+{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
+<p>File Excel theo mẫu của hệ thống: 1 trang, cột có dấu * là bắt buộc, mỗi đơn vị quy đổi là một dòng cùng mã hàng ngay dưới dòng hàng. Sửa hàng loạt: <a href="/catalog/export">xuất danh mục</a>, sửa, rồi nhập lại.</p>
+<p><a href="/catalog/template">Tải file mẫu</a>: có sẵn ví dụ từng trường hợp (mã bắt đầu <code>VD-</code>); xóa các dòng ví dụ rồi điền hàng của mình.</p>
+<p><input type="file" name="file" accept=".xlsx" required></p>
+</div>
+<div class="dlg-foot">
+  {{if $pop}}<span class="busy">Đang đọc file…</span><button type="button" data-close>Đóng</button>{{end}}
+  <button class="primary" type="submit">Xem trước</button>
+</div>
+</form>
+{{end}}
+{{end}}{{end}}

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bản vẽ 3 · Thanh lọc: đang chọn nằm ở từng mục</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ecf1; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #1d2433; font-size: 14.5px; }
+  .page { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .intro p, .intro li { font-size: 15px; color: #444; line-height: 1.5; }
+  .opt { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); margin-top: 16px; }
+  .frame { display: flex; height: 820px; }
+  .fake-list { flex: 1; padding: 12px; color: #9aa3b2; font-size: 13.6px; background: repeating-linear-gradient(#fff 0 38px, #f3f5f8 38px 39px); }
+
+  .f { width: 270px; flex: none; overflow-y: auto; border-right: 1px solid #d5dbe4; background: #f7f9fa; font-size: 13.6px; padding: 10px 12px 30px; }
+  .f-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .f-head strong { font-size: 14.5px; }
+  .f a { color: #1d6b67; text-decoration: none; }
+  .sec { padding: 9px 0 10px; border-top: 1px solid #e3e8ea; }
+  .sec h3 { margin: 0 0 6px; font-size: 13.6px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+  .sec h3 button { border: 0; background: none; color: #1d6b67; font-size: 12px; cursor: pointer; padding: 0; font-weight: 400; }
+  .opts label { display: flex; gap: 6px; align-items: center; padding: 2px 0; cursor: pointer; }
+  .opts.inline { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .chips:empty { display: none; }
+  .chip { display: inline-flex; align-items: center; gap: 2px; background: #e6f2f1; border: 1px solid #b9d6d3; border-radius: 12px; padding: 1px 3px 1px 8px; font-size: 12.8px; max-width: 100%; }
+  .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip button { border: 0; background: none; cursor: pointer; color: #5d6b7a; font-size: 13px; padding: 0 4px; line-height: 1; }
+  .chip button:hover { color: #b42318; }
+
+  .combo { position: relative; }
+  .combo .box { display: flex; align-items: center; min-height: 32px; background: #fff; border: 1px solid #c9d1dc; border-radius: 6px; padding: 3px 8px; cursor: text; }
+  .combo.open .box { border-color: #22605e; box-shadow: 0 0 0 2px #cfe6e3; }
+  .combo .box input { border: 0; outline: 0; flex: 1; min-width: 0; font: inherit; padding: 2px 0; background: none; }
+  .combo .box::after { content: "▾"; color: #6b7686; font-size: 11px; }
+  .combo .pop { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 3px); background: #fff; border: 1px solid #d5dbe4; border-radius: 8px; box-shadow: 0 8px 24px rgba(20,30,50,.18); z-index: 20; max-height: 300px; overflow-y: auto; padding: 4px 0; }
+  .combo.tall .pop { max-height: 460px; }
+  .combo.open .pop { display: block; }
+  .pop label { display: flex; gap: 7px; align-items: center; padding: 4px 10px; cursor: pointer; }
+  .pop label:hover { background: #eef5f4; }
+  .pop .d1 { padding-left: 28px; } .pop .d2 { padding-left: 46px; }
+  .pop .g { font-weight: 600; }
+  .pop .none { padding: 6px 10px; color: #8a94a3; }
+  .attr-row { margin-bottom: 8px; }
+  .attr-row .lb { font-size: 12.8px; color: #4a5566; margin: 0 0 2px; }
+  .more { font-size: 12.8px; background: none; border: 0; color: #1d6b67; cursor: pointer; padding: 2px 0; }
+  .dates { display: flex; gap: 4px; margin-top: 4px; }
+  .dates input { width: 50%; font: inherit; font-size: 12.8px; padding: 3px; border: 1px solid #c9d1dc; border-radius: 5px; }
+  select.small { font: inherit; padding: 5px 6px; border: 1px solid #c9d1dc; border-radius: 6px; width: 100%; background: #fff; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="intro">
+  <h1>Bản vẽ 3 · Đang chọn nằm ở từng mục, nhóm hàng chọn nhiều</h1>
+  <ul>
+    <li>Không còn ô “Đang lọc” chung. Đã chọn gì thì hiện nhãn ngay dưới ô của mục đó, bấm × để bỏ.</li>
+    <li>Nhóm hàng dùng ô vuông, chọn được nhiều nhóm. Tick nhóm lớn thì nhóm con tự tick theo. Bỏ bớt một nhóm con thì ô nhóm lớn thành dấu gạch (–). Chọn đủ cả nhóm lớn thì nhãn chỉ hiện một cái là tên nhóm lớn.</li>
+    <li>Mỗi mục có chữ “Bỏ chọn” bên phải tiêu đề khi đang chọn gì đó. “Bỏ lọc” ở trên cùng thì bỏ tất cả.</li>
+  </ul>
+</div>
+
+<div class="opt">
+  <div class="frame">
+    <aside class="f">
+      <div class="f-head"><strong>Bộ lọc</strong><a href="#" id="clear">Bỏ lọc</a></div>
+
+      <div class="sec"><h3>Nhóm hàng <button type="button" data-reset="cat" hidden>Bỏ chọn</button></h3>
+        <div class="combo tall" id="cat"><div class="box"><input placeholder="Chọn nhóm hàng"></div><div class="pop"></div></div>
+        <div class="chips" data-chips="cat"></div>
+      </div>
+      <div class="sec"><h3>Thương hiệu <button type="button" data-reset="brand" hidden>Bỏ chọn</button></h3>
+        <div class="combo" id="brand"><div class="box"><input placeholder="Chọn thương hiệu"></div><div class="pop"></div></div>
+        <div class="chips" data-chips="brand"></div>
+      </div>
+      <div class="sec"><h3>Thuộc tính <button type="button" data-reset="attr" hidden>Bỏ chọn</button></h3>
+        <div id="attrs"></div>
+        <button type="button" class="more" id="more">Thêm 19 thuộc tính ▾</button>
+      </div>
+      <div class="sec"><h3>Trạng thái</h3>
+        <div class="opts">
+          <label><input type="radio" name="s" checked> Đang kinh doanh</label>
+          <label><input type="radio" name="s"> Đã ngừng</label>
+          <label><input type="radio" name="s"> Tất cả</label>
+          <label><input type="radio" name="s"> Đã xóa</label>
+        </div>
+      </div>
+      <div class="sec"><h3>Loại hàng</h3>
+        <div class="opts inline"><label><input type="checkbox"> Hàng đặt</label><label><input type="checkbox"> Chế biến</label></div>
+      </div>
+      <div class="sec"><h3>Ngày thêm hàng</h3>
+        <select class="small" id="date"><option>Mọi ngày</option><option>Hôm nay</option><option>7 ngày qua</option><option>30 ngày qua</option><option value="r">Từ ngày… đến ngày…</option></select>
+        <div class="dates" id="dates" hidden><input type="date"><input type="date"></div>
+      </div>
+    </aside>
+    <div class="fake-list">(bảng hàng)</div>
+  </div>
+</div>
+</div>
+
+<script>
+// Cây nhóm hàng: [tên, cấp]; cha của một dòng là dòng gần nhất phía trên có cấp nhỏ hơn.
+var RAW = [
+ ["BÊ TÔNG - ĐÁ",0],["LỤC BÌNH",1],["TRỤ - NÓNG",1],
+ ["BỒN NƯỚC - NLMT",0],["BỒN INOX",1],["BỒN NHỰA",1],["NƯỚC NÓNG NĂNG LƯỢNG MẶT TRỜI",1],
+ ["CÁT - ĐÁ",0],["CỬA",0],["CỬA KÉO",1],["CỬA PHÒNG",1],["CỬA SỔ",1],["PHỤ KIỆN CỬA",1],
+ ["GẠCH ỐP LÁT",0],["GẠCH LÓT",1],["GẠCH ỐP TƯỜNG",1],["GẠCH SÂN VƯỜN",1],["GẠCH VỈA HÈ",1],
+ ["GẠCH XÂY",0],["GẠCH ĐẤT NUNG",1],["KEO - HÓA CHẤT",0],["KEO DÁN GẠCH - CHÀ RON",1],["KEO SILICON",1],
+ ["ỐNG NƯỚC",0],["ỐNG NƯỚC LẠNH",1],["ỐNG NƯỚC NÓNG",1],["PHỤ KIỆN NƯỚC LẠNH",1],["PHỤ KIỆN NƯỚC NÓNG",1],
+ ["SẮT THÉP",0],["LƯỚI THÉP",1],["PHỤ KIỆN SẮT",1],["SẮT HÌNH",1],["SẮT HỘP",1],["SẮT LA",1],["SẮT ỐNG",1],["SẮT VẰN",1],
+ ["SƠN - CHỐNG THẤM",0],["CHỐNG THẤM",1],["SƠN DULUX",1],["SƠN LÓT NỘI THẤT",2],["SƠN NỘI THẤT",2],["SƠN NGOẠI THẤT",2],["SƠN JOTUN",1],["SƠN NỘI THẤT",2],["SƠN NGOẠI THẤT",2],
+ ["TẤM ỐP - TRẦN - VÁCH",0],["LAM SÓNG",1],["TẤM TRẦN",1],["TẤM ALU",1],
+ ["THIẾT BỊ VỆ SINH",0],["BỒN CẦU",1],["LAVABO - BỒN RỬA",1],["VÒI - SEN - PHỤ KIỆN",1],
+ ["TÔN - MÁI",0],["PANEL",1],["TÔN CÁCH NHIỆT",1],["TÔN LẠNH",1],["TÔN LẤY SÁNG",1],["TÔN LẺ",1],
+ ["VẬT TƯ PHỤ",0],["BÁT - DÂY BUỘC",1],["ĐINH",1],["VÍT - TẮC KÊ",1],["XI MĂNG",0]];
+var CATS = RAW.map(function(r,i){ return {i:i, t:r[0], d:r[1], kids:[], parent:null}; });
+CATS.forEach(function(c,i){ for (var j=i-1;j>=0;j--) if (CATS[j].d < c.d) { c.parent = CATS[j]; CATS[j].kids.push(c); break; } });
+function path(c){ return c.parent ? path(c.parent)+" › "+c.t : c.t; }
+var BRANDS = ["Bình Minh","D.I.S.O","Đại Thành","Davis","Đông Á","DST Cường Phát Sài Gòn","Dulux","Ensenko","Hòa Phát","Hoa Sen","Hồng Giao","Jotun","Kim Tín","Kova","Liên doanh nhập khẩu","Maxilite","Nam Kim","Nam Việt Úc","Nippon","POMINA","Sky/Santex","Tân Phước Khanh","Thép miền nam","Thép Tây Đô","TOA","Toàn Mỹ","Unikolor","VAS","ZACS"];
+var ATTRS = [["Màu",["Xanh ngọc","Đỏ đậm","Xám ghi","Trắng sữa","Vàng kem","Ghi sáng","Nâu đất"]],["Độ dày",["0.30","0.35","0.40","0.45","0.50","1.0","1.2","1.4","2.0"]],["Kích thước",["20x40","30x60","40x80","50x100","60x60","80x80"]],["Đường kính",["21","27","34","42","49","60","90"]],
+  ["Mẫu vân",["Vân gỗ","Vân đá"]],["Chiều dài",["4m","6m"]],["Loại",["A","B"]],["Khổ",["1.07m","1.2m"]]];
+function fold(s){ return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/đ/g,"d"); }
+
+var catOn = {};          // chỉ số nhóm -> true (chỉ lá và nhóm không con mới quyết định)
+var brandOn = [];
+var attrOn = {};         // "Màu" -> [giá trị]
+
+function leaves(c){ return c.kids.length ? c.kids.reduce(function(a,k){return a.concat(leaves(k));},[]) : [c]; }
+function state(c){ var l = leaves(c), n = l.filter(function(x){return catOn[x.i];}).length; return n===0?0:(n===l.length?2:1); }
+function setCat(c, on){ leaves(c).forEach(function(x){ if (on) catOn[x.i]=true; else delete catOn[x.i]; }); }
+// Nhãn gộp: nhóm chọn đủ thì một nhãn, không đi xuống con.
+function catChips(list, out){ list.forEach(function(c){ var s = state(c); if (s===2) out.push(c); else if (s===1) catChips(c.kids, out); }); return out; }
+
+function chip(text, title, rm){ var s = document.createElement("span"); s.className="chip"; s.title = title||text; s.innerHTML = "<span></span><button type=button title='Bỏ'>×</button>"; s.firstChild.textContent = text; s.lastChild.onclick = rm; return s; }
+
+function render(){
+  // Nhóm hàng
+  var cc = document.querySelector("[data-chips=cat]"); cc.innerHTML = "";
+  catChips(CATS.filter(function(c){return !c.parent;}), []).forEach(function(c){ cc.appendChild(chip(c.t, path(c), function(){ setCat(c,false); render(); })); });
+  document.querySelector("[data-reset=cat]").hidden = !cc.children.length;
+  drawCat();
+  // Thương hiệu
+  var bc = document.querySelector("[data-chips=brand]"); bc.innerHTML = "";
+  brandOn.forEach(function(b){ bc.appendChild(chip(b, b, function(){ brandOn = brandOn.filter(function(x){return x!==b;}); render(); })); });
+  document.querySelector("[data-reset=brand]").hidden = !brandOn.length;
+  drawBrand();
+  // Thuộc tính
+  var any = false;
+  document.querySelectorAll(".attr-row").forEach(function(row){
+    var a = row.dataset.a, ch = row.querySelector(".chips"); ch.innerHTML = "";
+    (attrOn[a]||[]).forEach(function(v){ any = true; ch.appendChild(chip(v, a+": "+v, function(){ attrOn[a] = attrOn[a].filter(function(x){return x!==v;}); render(); })); });
+    if ((attrOn[a]||[]).length) row.hidden = false;
+    row.redraw && row.redraw();
+  });
+  document.querySelector("[data-reset=attr]").hidden = !any;
+}
+
+function drawCat(){
+  var cb = document.getElementById("cat"), inp = cb.querySelector("input"), pop = cb.querySelector(".pop"), q = fold(inp.value);
+  pop.innerHTML = "";
+  CATS.forEach(function(c){
+    if (q && fold(path(c)).indexOf(q) < 0) return;
+    var l = document.createElement("label"); l.className = "d"+(q?0:c.d)+(c.kids.length?" g":"");
+    var box = document.createElement("input"); box.type = "checkbox";
+    var s = state(c); box.checked = s===2; box.indeterminate = s===1;
+    box.onchange = function(){ setCat(c, box.checked); render(); };
+    l.appendChild(box); l.appendChild(document.createTextNode(" "+(q && c.parent ? path(c) : c.t)));
+    pop.appendChild(l);
+  });
+  if (!pop.children.length) pop.innerHTML = '<div class="none">Không có nhóm “'+inp.value+'”</div>';
+}
+function drawBrand(){
+  var cb = document.getElementById("brand"), inp = cb.querySelector("input"), pop = cb.querySelector(".pop"), q = fold(inp.value);
+  pop.innerHTML = BRANDS.filter(function(b){return !q||fold(b).indexOf(q)>=0;}).map(function(b){ return '<label><input type="checkbox" value="'+b+'"'+(brandOn.indexOf(b)>=0?" checked":"")+'> '+b+'</label>'; }).join("") || '<div class="none">Không có</div>';
+  pop.querySelectorAll("input").forEach(function(c){ c.onchange = function(){ brandOn = c.checked ? brandOn.concat(c.value) : brandOn.filter(function(x){return x!==c.value;}); render(); }; });
+}
+
+function wire(cb, draw){
+  var inp = cb.querySelector("input");
+  inp.onfocus = function(){ closeAll(); cb.classList.add("open"); draw(); };
+  inp.oninput = function(){ cb.classList.add("open"); draw(); };
+}
+function closeAll(){ document.querySelectorAll(".combo.open").forEach(function(c){ c.classList.remove("open"); c.querySelector("input").value=""; }); }
+document.addEventListener("mousedown", function(e){ if (!e.target.closest(".combo")) closeAll(); });
+document.addEventListener("keydown", function(e){ if (e.key==="Escape") { closeAll(); document.activeElement.blur(); } });
+
+wire(document.getElementById("cat"), drawCat);
+wire(document.getElementById("brand"), drawBrand);
+
+var box = document.getElementById("attrs");
+ATTRS.forEach(function(a, i){
+  var row = document.createElement("div"); row.className = "attr-row"; row.dataset.a = a[0];
+  if (i >= 4) { row.hidden = true; row.dataset.extra = 1; }
+  row.innerHTML = '<div class="lb">'+a[0]+'</div><div class="combo"><div class="box"><input placeholder="Chọn '+a[0].toLowerCase()+'"></div><div class="pop"></div></div><div class="chips"></div>';
+  var cb = row.querySelector(".combo"), inp = cb.querySelector("input"), pop = cb.querySelector(".pop");
+  row.redraw = function(){ var q = fold(inp.value), sel = attrOn[a[0]]||[];
+    pop.innerHTML = a[1].filter(function(v){return !q||fold(v).indexOf(q)>=0;}).map(function(v){ return '<label><input type="checkbox" value="'+v+'"'+(sel.indexOf(v)>=0?" checked":"")+'> '+v+'</label>'; }).join("") || '<div class="none">Không có</div>';
+    pop.querySelectorAll("input").forEach(function(c){ c.onchange = function(){ var s = attrOn[a[0]]||[]; attrOn[a[0]] = c.checked ? s.concat(c.value) : s.filter(function(x){return x!==c.value;}); render(); }; }); };
+  wire(cb, row.redraw);
+  box.appendChild(row);
+});
+document.getElementById("more").onclick = function(){ var ex = box.querySelectorAll("[data-extra]"), show = this.textContent.indexOf("Thêm")===0; ex.forEach(function(e){ if (!(attrOn[e.dataset.a]||[]).length) e.hidden = !show; }); this.textContent = show ? "Thu gọn ▴" : "Thêm 19 thuộc tính ▾"; };
+
+document.querySelectorAll("[data-reset]").forEach(function(b){ b.onclick = function(){ var k = b.dataset.reset; if (k==="cat") catOn = {}; if (k==="brand") brandOn = []; if (k==="attr") attrOn = {}; render(); }; });
+document.getElementById("clear").onclick = function(e){ e.preventDefault(); catOn = {}; brandOn = []; attrOn = {}; render(); };
+document.getElementById("date").onchange = function(){ document.getElementById("dates").hidden = this.value !== "r"; };
+
+// Trạng thái mẫu: cả nhóm Sắt thép + một phần Tôn - mái, 2 hiệu, độ dày 0.40
+CATS.forEach(function(c){ if (c.t==="SẮT THÉP") setCat(c,true); if (c.t==="TÔN LẠNH"||c.t==="TÔN CÁCH NHIỆT") setCat(c,true); });
+brandOn = ["Hoa Sen","Đông Á"]; attrOn["Độ dày"] = ["0.40"];
+render();
+if(location.hash==="#mo"){document.querySelector("#cat input").focus();}
+</script>
+</body>
+</html>

@@ -1,6 +1,10 @@
 # Hệ thống vận hành Thuận Tiến – Vấn đề, nhu cầu, yêu cầu
 
-Dec 12, 2026 · @Dung · Bản nháp v0.3
+Dec 12, 2026 · @Dung · Bản nháp v0.5
+
+> v0.5 (16/12/2026): thêm HD-06 (giá vốn theo đơn nhập cho hàng đặt chưa biết trước mẫu, giá; chưa xếp giai đoạn) và câu hỏi mở kèm theo.
+
+> v0.4 (12/12/2026, khi viết đặc tả #1): HH-04 bỏ combo, chỉ còn hàng chế biến một bước; HH-08 thêm xóa mềm cho hàng nhập sai chưa có chứng từ; HH-09 nhập qua công cụ chuyển file KiotViet sang mẫu nhập của hệ thống; thêm KH-07 (hàng nguyên / lẻ, GĐ2).
 
 > v0.3 (12/12/2026, chốt phạm vi bước 4, xem docs/pham-vi.md): dời KH-01, 02, 03 (lô, giá vốn theo lô), SX-01, 02, 03 (phiếu cắt, phần dư), HH-12 (bảng giá theo công thức), phần sửa mẫu của BH-12 sang GĐ2; thêm KHG-01 (danh mục khách); TC-03 GĐ1 tính nợ theo đơn; KiotViet tắt hẳn sau GĐ2 (còn dùng chấm công tới lúc đó). HH-05 GĐ1 nhập giá tay; QT-04 lên GĐ1 (nhập hóa đơn cũ thay số dư đầu kỳ); 1.0.0 = ngày tắt hẳn KiotViet.
 > v0.2 (12/12/2026): thêm HH-12, HH-13 (bảng giá theo công thức, làm tròn là thiết lập), BH-12 (mẫu in tùy chỉnh), QT-07, QT-08 (thiết lập hệ thống, quyền chi tiết); mở rộng QT-01 (chức vụ); chốt PN-09 = 250.000 đ/tháng; thêm mục "Tài liệu và dữ liệu cần bổ sung".
@@ -124,12 +128,12 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | HH-01 | Hàng hóa: mã, mã vạch, tên, nhóm nhiều cấp, thương hiệu, hình ảnh, mô tả | 1 |
 | HH-02 | Đơn vị tính cơ bản + đơn vị quy đổi (cây/m, hộp/que, thùng/viên/m²), mỗi đơn vị một giá | 1 |
 | HH-03 | Hàng cùng loại: sản phẩm cha + thuộc tính (độ dày, màu, sóng, khổ, mô đun, loại…) | 1 |
-| HH-04 | Combo và hàng chế biến một bước (tôn sóng = cuộn phẳng × 1, cát Loại 2 = Loại 1 × 1) | 1 |
+| HH-04 | Hàng chế biến ~~một bước~~ (tôn sóng = cuộn phẳng × 1, cát Loại 2 = Loại 1 × 1). Không dùng combo: combo trên KiotViet chỉ là cách lách (chốt 12/12/2026). Sửa 15/12/2026: một hoặc nhiều nguyên liệu; nguyên liệu được là hàng chế biến (tôn chẻ trữ lại, sau làm máng xối, hộp chụp đầu), không thành vòng; hàng chế biến có tồn | 1 |
 | HH-05 | Bảng giá: giá lẻ, giá thầu; giá theo công thức (sắt hộp = barem × đơn giá/kg; giá mét = giá cây ÷ 6 × 1,15). GĐ1 nhập giá tay (chốt 12/12/2026) | 1 (giá tay) · 2 (công thức) |
 | HH-06 | Trọng lượng / barem theo mã để quy đổi kg ↔ cây ↔ m | 1 |
-| HH-07 | Mã hàng đặt: có trong danh mục nhưng không giữ tồn | 1 |
-| HH-08 | Ngừng kinh doanh thay vì xóa; đổi mã, đổi tên không làm sai đơn cũ | 1 |
-| HH-09 | Nhập danh mục từ file xuất KiotViet (nhóm, thuộc tính, đơn vị, combo, giá) | 1 |
+| HH-07 | Mã hàng đặt: có trong danh mục, không trữ sẵn; vẫn có tồn (hàng khách không lấy, đặt dư), hết tồn vẫn bán được để đặt (sửa 15/12/2026) | 1 |
+| HH-08 | Ngừng kinh doanh thay vì xóa; đổi mã, đổi tên không làm sai đơn cũ. Hàng nhập sai, chưa có chứng từ thì xóa được: chỉ đánh dấu xóa, người dùng không thấy, quản trị viên xem ~~và khôi phục~~ được (chốt 12/12/2026). Sửa 16/12/2026: bản 0.1.0 không khôi phục được hàng đã xóa, chỉ xem lại; khôi phục tính ở bản sau | 1 |
+| HH-09 | Nhập danh mục từ file xuất KiotViet (nhóm, thuộc tính, đơn vị, hàng chế biến, giá). Chốt 12/12/2026: công cụ chuyển file KiotViet sang mẫu nhập của hệ thống (dùng lúc chuyển sang); hệ thống nhập, xuất danh mục theo mẫu của mình | 1 |
 | HH-10 | Vị trí trong kho, tồn tối thiểu, cảnh báo sắp hết | 2 |
 | HH-11 | Dự báo tồn kho theo tốc độ bán, gợi ý số lượng và thời điểm đặt hàng | 3 |
 | HH-12 | Bảng giá do quản trị viên thiết lập: nhiều bảng giá (lẻ, thầu…); giá từng hàng nhập tay hoặc tính bằng công thức; công thức dùng được biến thông tin hàng (giá vốn, barem/trọng lượng, thuộc tính như độ dày, khổ, dài, giá ở bảng giá khác…); xem trước kết quả trước khi lưu; đổi bảng giá có nhật ký và không làm đổi đơn cũ | 2 |
@@ -145,6 +149,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | KH-04 | Kiểm kho, điều chỉnh tồn có lý do và người duyệt | 1 |
 | KH-05 | Nhập tồn đầu kỳ khi chuyển từ KiotViet (sau kiểm kê) | 1 |
 | KH-06 | Hàng hỏng, bỏ đi gắn với biên bản bồi thường theo nội quy | 2 |
+| KH-07 | Hàng nguyên / lẻ (que hàn hộp / que, bát nano bịch / cái, sơn xịt thùng / chai…): tồn nguyên và lẻ riêng; phiếu xé lẻ (1 hộp → số lẻ đếm thực); cảnh báo xé hộp mới khi còn hàng lẻ; nhắc xé khi bán thiếu hàng lẻ | 2 |
 
 ### C. Sản xuất và cắt hàng
 
@@ -157,6 +162,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | SX-05 | Giá vốn phân bổ theo chiều dài, diện tích; hao hụt ghi riêng để biết tỷ lệ hao thật | 2 |
 | SX-06 | Ghi người cắt, máy (máy cán tôn) trên phiếu cắt, làm dữ liệu công cán tôn | 2 |
 | SX-07 | Thanh lý phần dư quá nhỏ hoặc tồn quá lâu (phế liệu, bán ký) | 3 |
+| SX-08 | Dập tôn hình (ý tưởng 15/12/2026, anh Dũng): nhân viên vẽ, nhập hình chấn/dập tôn (máng xối, hộp chụp đầu, diềm…) trên máy, có kích thước từng cạnh, in kèm phiếu; khỏi vẽ tay. Chi tiết tính sau | 2 |
 
 ### D. Bán hàng
 
@@ -185,6 +191,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | HD-03 | Đơn mua NCC gắn với đơn khách; hàng về thành lô giữ riêng cho khách đó, người khác không bán nhầm; giá vốn theo lô mới | 2 |
 | HD-04 | Tôn cùng cuộn (vd cuộn còn 20 m, khách cần 50 m): chọn cắt từ cuộn mới, ghi số cuộn trên đơn; đoạn cũ ở lại kho | 2 |
 | HD-05 | Nhắc khi hàng đặt quá hẹn chưa về hoặc khách chưa lấy | 2 |
+| HD-06 | Giá vốn theo đơn nhập cho hàng đặt chưa biết trước mẫu, giá (vd gạch theo mẫu: đặt về mới biết mẫu nào, giá bao nhiêu). Cần cơ chế: tạo hoặc gắn mẫu vào danh mục khi hàng về; áp giá vốn của đơn nhập vào đơn bán đã lập trước; một đơn nhập nhiều mẫu; phần đặt về không bán hết thành tồn kho với giá vốn nào. Cách làm chưa chốt, xem câu hỏi mở (thêm 16/12/2026) | chưa xếp |
 
 ### F. Sơn pha và sơn đặt
 
@@ -339,6 +346,9 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Nhà cung cấp hóa đơn điện tử đang dùng là ai, có API không? (hỏi cô Hường; không gấp, cho GĐ2)
 - [ ] Ai xây và ai bảo trì: anh tự làm cùng Claude, hay thuê lập trình viên?
 - [x] Đã chốt 12/12/2026: ngân sách chạy tối đa 250.000 đồng/tháng (PN-09).
+- [x] Đã chốt 12/12/2026 (bước 6, khi lập kế hoạch đặc tả #1): Go + PostgreSQL, trang dựng ở máy
+  chủ + htmx, không làm ứng dụng một trang (SPA); giao diện đơn giản. 0.1.0 chạy trên máy phát triển,
+  nơi chạy chốt khi lên staging (dự kiến Cloud Run + Neon). Lý do và phương án đã cân nhắc: specs/001-danh-muc-hang-hoa/research.md.
 - [x] Đã chốt 12/12/2026: quyền = việc được làm; chức vụ = chức vụ hành chính, mang bộ quyền; tài khoản có thêm quyền riêng khi cần.
 - [x] Đã chốt 12/12/2026: một tài khoản một chức vụ; quyền riêng = bộ quyền sao từ chức vụ, id mới, sửa tự do; quản trị viên = người có quyền sửa thiết lập và sửa phân quyền; quyền có thời hạn để sau (MR-06).
 
@@ -356,9 +366,25 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Tôn: khổ cuộn đang nhập là bao nhiêu, khách hay chẻ khổ nào? Phần dư nhỏ hơn bao nhiêu thì bỏ, không đưa vào kho?
 - [ ] Giá phần dư tính theo công thức nào cho sắt đoạn, tấm nano, poly (tôn lẻ đã có quy tắc theo tấc)?
 - [ ] Ngoài gạch, tôn cuộn, sơn pha, hàng nào cần quản lý theo lô? Lô cần ghi gì (số lô in trên thùng, tông màu, số cuộn)?
+- [ ] Hệ số hao của hàng chế biến (vd tôn phẳng cán sóng): ghi theo phần trăm (hao 5%) hay số cụ thể? Bán 1 m tôn sóng thì trừ nguyên liệu = tỷ lệ × (1 + hao)? Hao tính lúc bán hay lúc làm phiếu cán? (Phải chốt trước bản cho nhân viên dùng, 15/12/2026.)
 - [ ] Hàng đặt lô mới đắt hoặc rẻ hơn lô cũ: khách trả giá bán hiện hành, hay giá theo lô mới?
 - [ ] Phần lô cũ còn lại (vd 10 m² gạch, 20 m tôn): bán lẻ bình thường hay hạ giá?
+- [ ] HD-06 hàng đặt chưa biết trước mẫu, giá (gạch theo mẫu; thêm 16/12/2026, tính sau):
+  - Mỗi mẫu là một mã hàng riêng (tạo lúc hàng về), hay một mã chung "gạch đặt theo mẫu" và ghi mẫu ở
+    dòng nhập, dòng bán?
+  - Đơn bán lập trước khi biết giá: báo khách giá tạm rồi chốt khi hàng về, hay chốt giá bán ngay?
+  - Giá vốn dòng bán lấy lúc nào: cập nhật theo phiếu nhập khi hàng về (đích danh theo đơn nhập), hay
+    bình quân như hàng thường?
+  - Một đơn nhập nhiều mẫu, chung tiền xe, bốc dỡ: phân bổ theo giá trị, số lượng hay m²?
+  - Đặt về không bán hết: phần dư vào tồn bán lẻ với giá vốn của đơn nhập đó? Mẫu không nhập lại nữa thì
+    ngừng kinh doanh khi hết tồn? Có hạ giá phần dư không?
+  - Khách không lấy hoặc lấy ít hơn số đã đặt: hàng thành tồn kho, tiền cọc xử lý thế nào?
 - [ ] Đối soát chuyển khoản: cú pháp nội dung anh muốn (vd chỉ mã đơn, hay mã đơn + tên)? Khách trả gộp nhiều đơn thì xử lý thế nào?
+- [ ] PN-03 mất mạng vẫn bán (anh Dũng muốn đánh giá, 14/12/2026; chốt khi viết đặc tả #4): cửa hàng mất
+  mạng bao lâu một lần, mỗi lần bao lâu? Chọn: (a) phiếu tay nhập lại; (b) màn hình bán hàng chạy trên
+  máy khi mất mạng rồi đồng bộ (kiểu Odoo POS); (c) máy chủ đặt tại cửa hàng, mạng nội bộ vẫn chạy khi
+  rớt Internet, đồng bộ lên mây. Cần chốt kèm: bán khi mất mạng có kiểm tồn không, số phiếu đặt thế nào,
+  giá đổi trong lúc mất mạng, hạn mức nợ của khách.
 
 ## Tài liệu và dữ liệu cần bổ sung
 

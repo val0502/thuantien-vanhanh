@@ -1,0 +1,9 @@
+{{define "content"}}
+<h1>Đăng nhập</h1>
+{{with .Data.Error}}<p class="error">{{.}}</p>{{end}}
+<form method="post" action="/login">
+  <p><label>Tên đăng nhập<br><input name="username" value="{{.Data.Username}}" autofocus required autocomplete="username"></label></p>
+  <p><label>Mật khẩu<br><input name="password" type="password" required autocomplete="current-password"></label></p>
+  <p><button type="submit">Đăng nhập</button></p>
+</form>
+{{end}}

@@ -1,0 +1,124 @@
+package web
+
+import (
+	"testing"
+
+	"thuantien/internal/auth"
+)
+
+var (
+	ownerUser = &auth.User{ID: 1, Username: "chu", Role: auth.RoleOwner, Active: true}
+	staffUser = &auth.User{ID: 2, Username: "thungan", Role: auth.RoleStaff, Active: true}
+)
+
+func groupByLabel(t *testing.T, n nav, label string) navItem {
+	t.Helper()
+	for _, it := range n.Items {
+		if it.Label == label {
+			return it
+		}
+	}
+	t.Fatalf("menu không có nhóm %q: %+v", label, n.Items)
+	return navItem{}
+}
+
+func paths(ps []navPage) []string {
+	var out []string
+	for _, p := range ps {
+		out = append(out, p.Path)
+	}
+	return out
+}
+
+func sameList(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// Giao diện chung tiêu chí 1: chủ thấy "Hàng hóa" xổ 3 trang, ⚙ có Nhật ký đăng nhập.
+func TestMenu_Chu(t *testing.T) {
+	n := buildNav(siteMenu(false), ownerUser, "/products")
+	g := groupByLabel(t, n, "Hàng hóa")
+	if want := []string{"/products", "/lists/categories", "/products/deleted"}; !sameList(paths(g.Pages), want) {
+		t.Fatalf("Hàng hóa: %v, muốn %v", paths(g.Pages), want)
+	}
+	if g.Path != "" {
+		t.Fatalf("nhóm nhiều trang không phải link thẳng: %q", g.Path)
+	}
+	if want := []string{"/admin/login-log"}; !sameList(paths(n.Settings), want) {
+		t.Fatalf("Thiết lập: %v", paths(n.Settings))
+	}
+	if n.Role != "Chủ cửa hàng" {
+		t.Fatalf("chức vụ: %q", n.Role)
+	}
+}
+
+// Tiêu chí 2: nhân viên không thấy Hàng đã xóa, không có ⚙.
+func TestMenu_NhanVien(t *testing.T) {
+	n := buildNav(siteMenu(false), staffUser, "/products")
+	g := groupByLabel(t, n, "Hàng hóa")
+	if want := []string{"/products", "/lists/categories"}; !sameList(paths(g.Pages), want) {
+		t.Fatalf("Hàng hóa: %v, muốn %v", paths(g.Pages), want)
+	}
+	if len(n.Settings) != 0 {
+		t.Fatalf("nhân viên không có trang thiết lập nào: %v", paths(n.Settings))
+	}
+	if n.Role != "Nhân viên" {
+		t.Fatalf("chức vụ: %q", n.Role)
+	}
+}
+
+// Tiêu chí 2: nhóm chỉ còn một trang tài khoản vào được thì là link thẳng; nhóm không còn trang nào
+// thì không hiện.
+func TestMenu_NhomMotTrang(t *testing.T) {
+	m := menuDef{Groups: []menuGroup{
+		{Label: "Kho", Pages: []menuPage{{Label: "Nhập hàng", Path: "/kho/nhap", Perm: auth.PermView}, {Label: "Kiểm kho", Path: "/kho/kiem", Perm: auth.PermAdmin}}},
+		{Label: "Quản trị", Pages: []menuPage{{Label: "Sao lưu", Path: "/qt/sao-luu", Perm: auth.PermAdmin}}},
+	}}
+	n := buildNav(m, staffUser, "/")
+	if len(n.Items) != 1 {
+		t.Fatalf("muốn 1 nhóm (Quản trị rỗng phải ẩn): %+v", n.Items)
+	}
+	if it := n.Items[0]; it.Label != "Kho" || it.Path != "/kho/nhap" || len(it.Pages) != 0 {
+		t.Fatalf("nhóm một trang phải là link thẳng: %+v", it)
+	}
+	n = buildNav(m, ownerUser, "/")
+	if it := n.Items[0]; it.Path != "" || len(it.Pages) != 2 {
+		t.Fatalf("chủ: Kho có 2 trang: %+v", it)
+	}
+}
+
+// Tiêu chí 1: trang đang mở được đánh dấu ở nhóm và trong danh sách (cả trang con như /lists/brands).
+func TestMenu_TrangDangMo(t *testing.T) {
+	for _, tc := range []struct{ current, want string }{
+		{"/products", "/products"},
+		{"/products/deleted", "/products/deleted"},
+		{"/lists/brands", "/lists/categories"},
+	} {
+		n := buildNav(siteMenu(false), ownerUser, tc.current)
+		g := groupByLabel(t, n, "Hàng hóa")
+		if !g.On {
+			t.Errorf("%s: nhóm Hàng hóa phải được đánh dấu", tc.current)
+		}
+		var on []string
+		for _, p := range g.Pages {
+			if p.On {
+				on = append(on, p.Path)
+			}
+		}
+		if !sameList(on, []string{tc.want}) {
+			t.Errorf("%s: trang đánh dấu %v, muốn %s", tc.current, on, tc.want)
+		}
+	}
+	n := buildNav(siteMenu(false), ownerUser, "/admin/login-log")
+	if groupByLabel(t, n, "Hàng hóa").On || !n.SettingsOn || !n.Settings[0].On {
+		t.Fatalf("Nhật ký đăng nhập phải đánh dấu ở ⚙: %+v", n)
+	}
+}

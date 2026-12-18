@@ -1,0 +1,25 @@
+{{define "content"}}<div class="page-form">{{template "body" .}}</div>{{end}}
+
+{{/* Hỏi lại khi ngừng, xóa nhiều hàng đã chọn (T095, tiêu chí 8): số hàng sẽ làm, hàng chế biến bị ảnh
+     hưởng (ngừng nguyên liệu), hàng bị từ chối kèm lý do. Đồng ý thì gửi lại đủ hàng kèm confirm=1.
+     .Data là bulkView. */}}
+{{define "body"}}{{with .Data}}
+<div class="dlg-form">
+<div class="dlg-head">{{$.Title}}</div>
+<div class="dlg-body">
+{{if .Do}}<p><b>{{len .Do}} hàng</b> sẽ {{.Verb}}.</p>{{else}}<p>Không có hàng nào {{.Verb}} được.</p>{{end}}
+{{if .Warn}}<p>Các hàng sau là nguyên liệu của hàng chế biến còn kinh doanh. Ngừng nguyên liệu thì các hàng chế biến vẫn kinh doanh; ngừng chúng riêng nếu cần:</p>
+<ul>{{range .ShowWarn}}<li><b>{{.Code}}</b> {{.Name}}: {{range $i, $u := .Users}}{{if $i}}, {{end}}<b>{{$u.Code}}</b> {{$u.Name}}{{end}}</li>{{end}}{{if .MoreWarn}}<li class="note">và {{.MoreWarn}} hàng khác</li>{{end}}</ul>{{end}}
+{{if .Refused}}<p><b>{{len .Refused}} hàng</b> không {{.Verb}} được:</p>
+<ul>{{range .ShowRefused}}<li><b>{{.Code}}</b> {{.Name}}: {{.Reason}}</li>{{end}}{{if .MoreRefused}}<li class="note">và {{.MoreRefused}} hàng khác</li>{{end}}</ul>{{end}}
+{{if .Do}}<form id="bulkform" method="post" action="{{.Path}}" hx-post="{{.Path}}" hx-target="#popup-body">
+  {{range .IDs}}<input type="hidden" name="id" value="{{.}}">{{end}}
+  <input type="hidden" name="confirm" value="1">
+</form>{{end}}
+</div>
+<div class="dlg-foot">
+  <button type="button" data-close>{{if .Do}}Hủy{{else}}Đóng{{end}}</button>
+  {{if .Do}}<button class="{{if eq .Kind "delete"}}danger{{else}}primary{{end}}" type="submit" form="bulkform">{{if eq .Kind "delete"}}Xóa{{else}}Ngừng kinh doanh{{end}} {{len .Do}} hàng</button>{{end}}
+</div>
+</div>
+{{end}}{{end}}

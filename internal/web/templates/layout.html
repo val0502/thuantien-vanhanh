@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · Thuận Tiến</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+{{/* Thanh menu (docs/tai-lieu-chot/giao-dien.md): vẽ từ .Nav (menu.go, đã lọc theo quyền). Mở, đóng danh
+     sách, dồn mục vào "Thêm ▾", nút ☰: app.js. */}}
+<header class="nav">
+  <a class="nav-logo" href="/"><span class="nav-mark" aria-hidden="true">TT</span><span>Thuận Tiến</span></a>
+  {{if .User}}
+  <nav class="nav-items" aria-label="Menu chính" data-nav-items>
+    {{range .Nav.Items}}{{if .Path}}
+    <div class="nav-item{{if .On}} on{{end}}"><a href="{{.Path}}"{{if .On}} aria-current="page"{{end}}>{{.Label}}</a></div>
+    {{else}}
+    <div class="nav-item has-menu{{if .On}} on{{end}}">
+      <button type="button" aria-haspopup="true" aria-expanded="false">{{.Label}} <span class="caret">▾</span></button>
+      <div class="nav-menu">{{range .Pages}}{{template "navlink" .}}{{end}}</div>
+    </div>
+    {{end}}{{end}}
+  </nav>
+  <div class="nav-right">
+    {{if .Nav.Settings}}
+    <div class="nav-item has-menu{{if .Nav.SettingsOn}} on{{end}}" data-nav-settings>
+      <button type="button" class="nav-icon" aria-haspopup="true" aria-expanded="false" aria-label="Thiết lập" title="Thiết lập cửa hàng, hệ thống"><span class="gear" aria-hidden="true">⚙</span></button>
+      <div class="nav-menu"><div class="nav-grp">Cửa hàng, hệ thống</div>{{range .Nav.Settings}}{{template "navlink" .}}{{end}}</div>
+    </div>
+    <span class="nav-sep"></span>
+    {{end}}
+    <div class="nav-item has-menu" data-nav-account>
+      <button type="button" class="nav-icon" aria-haspopup="true" aria-expanded="false" aria-label="Tài khoản {{.User.Username}}"><span class="avatar"></span><span class="nav-uname">{{.User.Username}}</span><span class="caret">▾</span></button>
+      <div class="nav-menu">
+        <div class="nav-who"><b>{{.User.Username}}</b><small>{{.Nav.Role}}</small></div>
+        {{range .Nav.Account}}{{template "navlink" .}}{{end}}
+        <form method="post" action="/logout"><button type="submit" class="nav-menu-btn">Đăng xuất</button></form>
+      </div>
+    </div>
+    <button type="button" class="nav-ham" data-nav-drawer-toggle aria-controls="nav-drawer" aria-expanded="false" aria-label="Mở menu">☰</button>
+  </div>
+  {{end}}
+</header>
+{{if .User}}
+{{/* Điện thoại: bấm ☰ thì hiện danh sách đầy đủ theo nhóm. */}}
+<div class="nav-drawer" id="nav-drawer" hidden>
+  {{range .Nav.Items}}{{if .Path}}<a class="nav-drawer-top{{if .On}} on{{end}}" href="{{.Path}}"{{if .On}} aria-current="page"{{end}}>{{.Label}}</a>
+  {{else}}<div class="nav-drawer-grp">{{.Label}}</div>{{range .Pages}}{{template "navlink" .}}{{end}}
+  {{end}}{{end}}
+  {{if .Nav.Settings}}<div class="nav-drawer-grp">Thiết lập</div>{{range .Nav.Settings}}{{template "navlink" .}}{{end}}{{end}}
+  <div class="nav-drawer-grp">{{.User.Username}} · {{.Nav.Role}}</div>
+  {{range .Nav.Account}}{{template "navlink" .}}{{end}}
+  <form method="post" action="/logout"><button type="submit" class="nav-menu-btn">Đăng xuất</button></form>
+</div>
+{{end}}
+<main>
+{{template "content" .}}
+</main>
+{{/* Popup dùng chung (quyết định giao diện 14/12/2026): nút có hx-target="#popup-body" nạp mảnh vào đây,
+     app.js mở. Bấm ra ngoài không đóng; ✕, Hủy, Esc đóng. */}}
+<dialog id="popup" aria-modal="true">
+  <div class="dlg">
+    <button class="dlg-x" type="button" data-close aria-label="Đóng">✕</button>
+    <div id="popup-body"></div>
+  </div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>
+{{/* Một trang trong danh sách của thanh menu (navPage). */}}
+{{define "navlink"}}<a href="{{.Path}}"{{if .On}} class="on" aria-current="page"{{end}}>{{.Label}}</a>{{end}}
+{{/* Menu "+ Thêm hàng ▾" chọn loại hàng (spec.md "Form theo loại hàng"): .Base là địa chỉ form thêm có "?"
+     hoặc "&" ở cuối; chọn loại thì mở form của loại đó trong popup. */}}
+{{define "addmenu"}}<details class="addmenu"><summary class="btn primary">{{.Label}} ▾</summary>
+<div class="addmenu-items">{{$b := .Base}}{{range .Kinds}}<a href="{{$b}}kind={{.Value}}" hx-get="{{$b}}kind={{.Value}}" hx-target="#popup-body" hx-push-url="false" hx-replace-url="false">{{.Label}}</a>{{end}}</div>
+</details>{{end}}

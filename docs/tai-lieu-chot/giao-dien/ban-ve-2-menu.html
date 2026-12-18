@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản vẽ 3 · Thanh menu, màu 2</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ecf1; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #1d2433; font-size: 14.5px; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 24px; }
+  .intro h1 { font-size: 24px; margin: 0 0 6px; }
+  .intro p, .intro li { font-size: 15px; color: #444; line-height: 1.5; max-width: 900px; }
+  .opt { background: #fff; border-radius: 10px; margin: 26px 0; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .opt-head { padding: 12px 18px; font-size: 15px; border-bottom: 1px solid #e3e6ec; }
+  .opt-head b { font-size: 19px; margin-right: 12px; }
+
+  /* ---- Thanh menu (dùng biến màu theo phương án) ---- */
+  .nav { --h: 48px; display: flex; align-items: stretch; height: var(--h); background: var(--bg); color: var(--fg); border-bottom: var(--border, 0); position: relative; }
+  .nav a, .nav button { color: inherit; text-decoration: none; font: inherit; background: none; border: 0; cursor: pointer; }
+  .nav .logo { display: flex; align-items: center; gap: 9px; padding: 0 18px 0 14px; font-weight: 700; font-size: 16px; color: var(--logo, var(--fg)); flex: none; }
+  .nav .logo .mark { width: 30px; height: 30px; border-radius: 7px; background: var(--mark-bg); color: var(--mark-fg); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .nav .items { display: flex; align-items: stretch; flex: 1; min-width: 0; overflow: visible; }
+  .nav .item { position: relative; display: flex; flex: none; }
+  .nav .item[hidden] { display: none; }
+  .nav .item > a, .nav .item > button { display: flex; align-items: center; gap: 5px; padding: 0 14px; white-space: nowrap; color: var(--fg-dim); border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
+  .nav .item > a:hover, .nav .item > button:hover, .nav .item.open > button { background: var(--hover); color: var(--fg); }
+  .nav .item.on > a, .nav .item.on > button { color: var(--fg); font-weight: 600; border-bottom-color: var(--on-line); background: var(--on-bg, transparent); }
+  .nav .caret { font-size: 10px; opacity: .8; }
+  .nav .right { display: flex; align-items: stretch; margin-left: auto; flex: none; }
+  .nav .icon-btn { display: flex; align-items: center; gap: 6px; padding: 0 12px; color: var(--fg-dim); }
+  .nav .icon-btn:hover, .nav .item.open > .icon-btn { background: var(--hover); color: var(--fg); }
+  .nav .gear { font-size: 18px; }
+  .nav .avatar { width: 28px; height: 28px; border-radius: 50%; background: #dfe4ec url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='9' r='4' fill='%239aa5b5'/%3E%3Cpath d='M4 21c1-4.5 4.5-6.5 8-6.5s7 2 8 6.5' fill='%239aa5b5'/%3E%3C/svg%3E") center/80% no-repeat; flex: none; }
+  .nav .sep { width: 1px; background: var(--sep); margin: 10px 4px; }
+
+  /* Danh sách thả xuống */
+  .menu { display: none; position: absolute; top: 100%; left: 0; min-width: 230px; background: #fff; color: #1d2433; border: 1px solid #d5dbe4; border-radius: 0 0 8px 8px; box-shadow: 0 8px 24px rgba(20,30,50,.18); padding: 6px 0; z-index: 30; }
+  .right .menu { left: auto; right: 0; }
+  .item.open > .menu { display: block; }
+  @media (hover: hover) { .item.has-menu:hover > .menu { display: block; } }
+  .menu a { display: block; padding: 8px 16px; color: #1d2433; white-space: nowrap; }
+  .menu a:hover { background: #eef3fb; }
+  .menu a.on { font-weight: 600; color: #1f5fbf; }
+  .menu .later { color: #9aa3b2; font-style: italic; }
+  .menu .grp { padding: 8px 16px 3px; font-size: 12px; color: #8a93a3; }
+  .menu hr { border: 0; border-top: 1px solid #eceff3; margin: 6px 0; }
+  .menu .who { padding: 8px 16px 10px; border-bottom: 1px solid #eceff3; margin-bottom: 4px; }
+  .menu .who small { display: block; color: #778; }
+
+  /* Phần trang bên dưới để thấy thanh trong bối cảnh */
+  .below .bar { display: flex; gap: 8px; padding: 10px 14px; background: #f7f8fa; border-bottom: 1px solid #e3e6ec; }
+  .below .bar input { flex: 1; font: inherit; padding: 6px 10px; border: 1px solid #cfd5df; border-radius: 6px; }
+  .below .btn { padding: 6px 13px; border: 1px solid #cfd5df; border-radius: 6px; background: #fff; white-space: nowrap; }
+  .below .btn.primary { background: #1f5fbf; color: #fff; border-color: #1f5fbf; }
+  .below .rows { padding: 10px 14px 16px; color: #667; font-size: 13.5px; }
+
+  /* Phương án màu */
+  .v1 { --bg: #2f4a68; --fg: #ffffff; --fg-dim: #d6e1ee; --hover: rgba(255,255,255,.10); --on-line: #8cc4ff; --on-bg: rgba(255,255,255,.08); --sep: rgba(255,255,255,.18); --mark-bg: #e8eef6; --mark-fg: #2f4a68; }
+  .v2 { --bg: #22605e; --fg: #ffffff; --fg-dim: #d5ebe8; --hover: rgba(255,255,255,.10); --on-line: #8fdccf; --on-bg: rgba(255,255,255,.08); --sep: rgba(255,255,255,.2); --mark-bg: #e4f3f1; --mark-fg: #22605e; }
+  .v3 { --bg: #edf2f8; --fg: #1d2433; --fg-dim: #3d4a60; --hover: #dfe8f3; --on-line: #2f6fb5; --on-bg: #fff; --sep: #cfd8e4; --border: 1px solid #cfd8e4; --logo: #2f4a68; --mark-bg: #2f4a68; --mark-fg: #fff; }
+
+  /* Điện thoại */
+  .phone { width: 360px; border: 10px solid #1d2433; border-radius: 22px; overflow: hidden; background: #fff; margin: 0 auto 6px; }
+  .phone .nav .items, .phone .nav .gear-wrap, .phone .nav .uname { display: none; }
+  .phone .nav .logo { padding-right: 8px; }
+  .phone .ham { display: flex; align-items: center; padding: 0 14px; font-size: 22px; color: var(--fg); }
+  .nav .ham { display: none; }
+  .phone .nav .ham { display: flex; }
+  .drawer { background: #fff; border-bottom: 1px solid #e3e6ec; }
+  .drawer a, .drawer .g { display: block; padding: 11px 18px; border-bottom: 1px solid #f0f1f4; color: #1d2433; text-decoration: none; font-size: 16px; }
+  .drawer .g { font-weight: 600; background: #f7f8fa; font-size: 14px; color: #556; padding: 8px 18px; }
+  .drawer a.sub { padding-left: 32px; }
+  .drawer a.on { color: #1f5fbf; font-weight: 600; }
+  .note { font-size: 14px; color: #555; padding: 10px 18px 16px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="intro">
+  <h1>Bản vẽ 3: thanh menu, màu 2 (xanh rêu ngọc)</h1>
+  <p>Khi các mục dài tới nút ⚙ thì mục cuối dồn vào nút <b>Thêm ▾</b> nằm sát nút ⚙. Bấm hoặc rê chuột vào <b>Thêm ▾</b> để thấy các mục bị dồn (mục có trang con hiện thành nhóm). Kéo hẹp, kéo rộng cửa sổ: số mục dồn vào thay đổi theo.</p>
+  <p>Khung 1 là menu hôm nay. Khung 2 là đủ các phần của giai đoạn 1 (mục ảo), cửa sổ rộng. Khung 3 cũng các mục đó nhưng khung hẹp cố định 820px, luôn thấy nút <b>Thêm ▾</b>. Khung 4 có thêm nhiều mục ảo hơn nữa.</p>
+  <p><b>Anh trả lời ở cửa sổ trò chuyện.</b></p>
+</div>
+
+<template id="navtpl">
+  <nav class="nav">
+    <a class="logo" href="#"><span class="mark">TT</span>Thuận Tiến</a>
+    <div class="items"></div>
+    <div class="right">
+      <div class="item has-menu gear-wrap">
+        <button class="icon-btn" title="Thiết lập cửa hàng, hệ thống"><span class="gear">⚙</span></button>
+        <div class="menu">
+          <div class="grp">Cửa hàng, hệ thống</div>
+          <a class="later">Thông tin cửa hàng</a>
+          <a class="later">Tài khoản nhân viên, phân quyền</a>
+          <a class="later">Mẫu in, làm tròn giá</a>
+          <hr>
+          <a>Nhật ký đăng nhập</a>
+        </div>
+      </div>
+      <span class="sep"></span>
+      <div class="item has-menu">
+        <button class="icon-btn"><span class="avatar"></span><span class="uname">chu</span><span class="caret">▾</span></button>
+        <div class="menu">
+          <div class="who"><b>chu</b><small>Chủ cửa hàng</small></div>
+          <a class="later">Thông tin của tôi, ảnh đại diện</a>
+          <a class="later">Đổi mật khẩu</a>
+          <a class="later">Máy đã tin cậy</a>
+          <hr>
+          <a>Đăng xuất</a>
+        </div>
+      </div>
+      <button class="ham" aria-label="Mở menu">☰</button>
+    </div>
+  </nav>
+</template>
+
+<template id="items-now">
+  <div class="item has-menu on"><button>Hàng hóa <span class="caret">▾</span></button>
+    <div class="menu">
+      <a class="on">Danh mục hàng hóa</a>
+      <a>Nhóm, thương hiệu, đơn vị</a>
+      <a>Hàng đã xóa</a>
+      <hr>
+      <a class="later">Nhập hàng (đặc tả 7)</a>
+      <a class="later">Bảng giá (đặc tả 3)</a>
+    </div>
+  </div>
+</template>
+
+<template id="items-later">
+  <div class="item"><a>Bán hàng</a></div>
+  <div class="item has-menu"><button>Đơn hàng <span class="caret">▾</span></button><div class="menu"><a>Đơn bán</a><a>Đơn đặt, giao nhiều đợt</a><a>Đơn sơn pha</a></div></div>
+  <div class="item has-menu on"><button>Hàng hóa <span class="caret">▾</span></button><div class="menu"><a class="on">Danh mục hàng hóa</a><a>Bảng giá</a><a>Nhóm, thương hiệu, đơn vị</a><a>Hàng đã xóa</a></div></div>
+  <div class="item has-menu"><button>Kho <span class="caret">▾</span></button><div class="menu"><a>Nhập hàng</a><a>Kiểm kho</a><a>Nhà cung cấp</a></div></div>
+  <div class="item"><a>Khách hàng</a></div>
+  <div class="item has-menu"><button>Sổ quỹ, công nợ <span class="caret">▾</span></button><div class="menu"><a>Sổ quỹ</a><a>Công nợ khách</a><a>Công nợ nhà cung cấp</a></div></div>
+  <div class="item"><a>Giao hàng</a></div>
+  <div class="item"><a>Báo cáo</a></div>
+</template>
+
+<template id="items-many">
+  <div class="item"><a>Bán hàng</a></div>
+  <div class="item has-menu"><button>Đơn hàng <span class="caret">▾</span></button><div class="menu"><a>Đơn bán</a><a>Đơn đặt, giao nhiều đợt</a><a>Đơn sơn pha</a></div></div>
+  <div class="item has-menu on"><button>Hàng hóa <span class="caret">▾</span></button><div class="menu"><a class="on">Danh mục hàng hóa</a><a>Bảng giá</a><a>Nhóm, thương hiệu, đơn vị</a><a>Hàng đã xóa</a></div></div>
+  <div class="item has-menu"><button>Kho <span class="caret">▾</span></button><div class="menu"><a>Nhập hàng</a><a>Kiểm kho</a><a>Nhà cung cấp</a></div></div>
+  <div class="item"><a>Khách hàng</a></div>
+  <div class="item has-menu"><button>Sổ quỹ, công nợ <span class="caret">▾</span></button><div class="menu"><a>Sổ quỹ</a><a>Công nợ khách</a><a>Công nợ nhà cung cấp</a></div></div>
+  <div class="item"><a>Giao hàng</a></div>
+  <div class="item"><a>Báo cáo</a></div>
+  <div class="item has-menu"><button>Nhân sự <span class="caret">▾</span></button><div class="menu"><a>Chấm công</a><a>Bảng lương</a></div></div>
+  <div class="item"><a>Hóa đơn điện tử</a></div>
+  <div class="item"><a>Sản xuất, cắt hàng</a></div>
+  <div class="item"><a>Hoa hồng</a></div>
+</template>
+
+<template id="below">
+  <div class="below"><div class="bar"><input placeholder="Tìm mã, tên, mã vạch… (gõ không dấu được)"><span class="btn primary">+ Thêm hàng ▾</span><span class="btn">Nhập file</span><span class="btn">Xuất Excel</span></div>
+  <div class="rows">… bảng hàng như bản vẽ 1, kiểu A …</div></div>
+</template>
+
+<div class="opt"><div class="opt-head"><b>1 · Hôm nay</b>trang đã có</div><div data-nav="now" class="v2"></div></div>
+<div class="opt"><div class="opt-head"><b>2 · Giai đoạn 1, cửa sổ rộng</b>mục ảo</div><div data-nav="later" class="v2"></div></div>
+<div class="opt"><div class="opt-head"><b>3 · Giai đoạn 1, khung hẹp 820px</b>luôn thấy "Thêm ▾"</div><div style="width:820px; max-width:100%"><div data-nav="later" class="v2"></div></div></div>
+<div class="opt"><div class="opt-head"><b>4 · Rất nhiều mục</b>mục ảo, dài hơn cả thanh</div><div data-nav="many" class="v2"></div></div>
+
+<div class="opt"><div class="opt-head"><b>Trên điện thoại</b>menu thu vào nút ☰; bấm thì xổ ra danh sách (ảnh bên phải đang mở)</div>
+  <div style="display:flex; gap:30px; justify-content:center; padding:20px; flex-wrap:wrap">
+    <div class="phone v2" data-nav="phone"></div>
+    <div class="phone v2"><div data-nav="phone"></div>
+      <div class="drawer">
+        <div class="g">Hàng hóa</div>
+        <a class="sub on">Danh mục hàng hóa</a><a class="sub">Nhóm, thương hiệu, đơn vị</a><a class="sub">Hàng đã xóa</a>
+        <div class="g">Thiết lập</div><a class="sub">Nhật ký đăng nhập</a>
+        <div class="g">chu</div><a class="sub">Đăng xuất</a>
+      </div>
+    </div>
+  </div>
+  <p class="note">Trên điện thoại không có hover, nên mọi danh sách mở bằng bấm. Trên máy tính, rê chuột là mở, bấm cũng mở (cho người quen bấm).</p>
+</div>
+</div>
+
+<script>
+  // Dựng thanh menu từ mẫu.
+  for (const host of document.querySelectorAll('[data-nav]')) {
+    host.append(document.getElementById('navtpl').content.cloneNode(true));
+    const kind = {later: 'items-later', many: 'items-many'}[host.dataset.nav] || 'items-now';
+    host.querySelector('.items').append(document.getElementById(kind).content.cloneNode(true));
+    if (host.dataset.nav !== 'phone' && !host.classList.contains('phone')) host.append(document.getElementById('below').content.cloneNode(true));
+  }
+  // Bấm để mở/đóng danh sách; bấm ra ngoài thì đóng.
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.item.has-menu > button');
+    document.querySelectorAll('.item.open').forEach(i => { if (!btn || i !== btn.parentElement) i.classList.remove('open'); });
+    if (btn) btn.parentElement.classList.toggle('open');
+  });
+  // Mục không đủ chỗ dồn vào "Thêm ▾" nằm cuối dãy, sát nút ⚙; không lấn qua phần bên phải.
+  const originals = new Map();
+  document.querySelectorAll('.nav .items').forEach(it => originals.set(it, it.innerHTML));
+  function labelOf(k) { return k.querySelector(':scope > a, :scope > button').textContent.replace('▾', '').trim(); }
+  function fit(items) {
+    items.innerHTML = originals.get(items);
+    const kids = [...items.children];
+    const over = () => kids.reduce((w, k) => w + (k.hidden ? 0 : k.offsetWidth), 0) + (more ? more.offsetWidth : 0) > items.clientWidth;
+    let more = null;
+    if (!over()) return;
+    more = document.createElement('div');
+    more.className = 'item has-menu more';
+    more.innerHTML = '<button title="Các mục khác">Thêm <span class="caret">▾</span></button><div class="menu"></div>';
+    items.append(more);
+    const moved = [];
+    for (let i = kids.length - 1; i >= 0 && over(); i--) { kids[i].hidden = true; moved.unshift(kids[i]); }
+    more.querySelector('.menu').innerHTML = moved.map(k => {
+      const sub = [...k.querySelectorAll('.menu a')];
+      return sub.length ? `<div class="grp">${labelOf(k)}</div>` + sub.map(a => `<a style="padding-left:26px">${a.textContent}</a>`).join('') : `<a>${labelOf(k)}</a>`;
+    }).join('<hr>');
+    if (moved.some(k => k.classList.contains('on'))) more.classList.add('on');
+  }
+  function refit() { document.querySelectorAll('.nav .items').forEach(fit); }
+  window.addEventListener('resize', refit); refit();
+</script>
+</body>
+</html>

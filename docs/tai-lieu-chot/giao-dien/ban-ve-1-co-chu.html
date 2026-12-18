@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản vẽ 1 · Cỡ chữ</title>
+<style>
+  body { margin: 0; background: #e9ecf1; font-family: "Segoe UI", system-ui, sans-serif; color: #1d2433; }
+  .page { max-width: 1180px; margin: 0 auto; padding: 24px; }
+  .intro h1 { font-size: 24px; margin: 0 0 6px; }
+  .intro p { font-size: 15px; margin: 4px 0; color: #444; max-width: 860px; line-height: 1.5; }
+  .opt { background: #fff; border-radius: 10px; margin: 28px 0; box-shadow: 0 2px 10px rgba(0,0,0,.08); overflow: hidden; }
+  .opt-head { display: flex; gap: 16px; align-items: baseline; padding: 14px 18px; background: #1d2433; color: #fff; }
+  .opt-head b { font-size: 22px; }
+  .opt-head span { font-size: 15px; opacity: .85; }
+  .scale { display: flex; flex-wrap: wrap; gap: 6px 22px; padding: 10px 18px; background: #f4f6f9; border-bottom: 1px solid #dde2ea; font-size: 13px; color: #445; }
+  .scale i { font-style: normal; font-weight: 600; color: #1d2433; }
+
+  /* Lát cắt màn hình: mỗi phương án đặt biến riêng */
+  .shot { font-family: var(--font); font-size: var(--body); color: #1d2433; }
+  .shot .top { display: flex; align-items: center; gap: 22px; padding: var(--nav-pad) 16px; border-bottom: 1px solid #e3e6ec; font-size: var(--nav); }
+  .shot .top .logo { font-weight: 700; color: #1f5fbf; }
+  .shot .top a { color: #444; text-decoration: none; }
+  .shot .top .user { margin-left: auto; color: #666; }
+  .shot .wrap { display: flex; height: var(--h); }
+  .shot .filters { width: 240px; flex: none; border-right: 1px solid #e3e6ec; background: #fbfbfc; padding: 10px 12px; font-size: var(--filter); overflow: hidden; }
+  .shot .filters .fh { display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .shot .filters .fh a { color: #1f5fbf; }
+  .shot .filters .sec { font-weight: 600; margin: 10px 0 4px; font-size: var(--filter-head); }
+  .shot .filters label { display: flex; gap: 6px; align-items: center; padding: var(--filter-gap) 0; }
+  .shot .filters label.d1 { padding-left: 16px; }
+  .shot .pane { flex: 1; min-width: 0; overflow: hidden; }
+  .shot .bar { display: flex; gap: 8px; padding: 10px 14px; background: #f7f8fa; border-bottom: 1px solid #e3e6ec; }
+  .shot .bar input { flex: 1; font: inherit; padding: var(--btn-pad); border: 1px solid #cfd5df; border-radius: 6px; }
+  .shot .btn { font: inherit; padding: var(--btn-pad); border: 1px solid #cfd5df; border-radius: 6px; background: #fff; white-space: nowrap; }
+  .shot .btn.primary { background: #1f5fbf; color: #fff; border-color: #1f5fbf; }
+  .shot table { width: 100%; border-collapse: collapse; }
+  .shot th { text-align: left; font-size: var(--th); font-weight: 600; color: #667; padding: 8px 10px; border-bottom: 1px solid #e3e6ec; text-transform: var(--th-case); letter-spacing: var(--th-ls); }
+  .shot td { padding: var(--row-pad) 10px; border-bottom: 1px solid #f0f1f4; vertical-align: middle; }
+  .shot .code { font-family: var(--code-font); font-size: var(--code); }
+  .shot .nm { display: flex; gap: 10px; align-items: center; }
+  .shot .img { width: var(--img); height: var(--img); border-radius: 6px; background: #f1f3f6; flex: none; }
+  .shot .attrs { color: #667; font-size: var(--small); }
+  .shot .cat { color: #667; font-size: var(--small); }
+  .shot .tag { font-size: var(--tag); padding: 1px 7px; border-radius: 999px; background: #fff1d6; color: #8a5a00; }
+  .shot tr.grp td { background: #fafbfc; font-weight: 600; }
+  .shot .cnt { font-weight: 400; font-size: var(--tag); background: #eef0f4; padding: 1px 7px; border-radius: 999px; }
+
+  .A { --font: system-ui, "Segoe UI", Roboto, sans-serif; --body: 14.5px; --nav: 14.5px; --nav-pad: 9px; --filter: 13.5px; --filter-head: 13.5px; --filter-gap: 2px;
+       --th: 11.6px; --th-case: uppercase; --th-ls: .02em; --row-pad: 7px; --code-font: ui-monospace, Consolas, monospace; --code: 12.3px;
+       --small: 12.3px; --tag: 10.9px; --img: 40px; --btn-pad: 6px 13px; --h: 430px; }
+  .B { --font: "Segoe UI", Roboto, system-ui, sans-serif; --body: 14px; --nav: 14px; --nav-pad: 10px; --filter: 13px; --filter-head: 13px; --filter-gap: 3px;
+       --th: 13px; --th-case: none; --th-ls: 0; --row-pad: 6px; --code-font: inherit; --code: 13px;
+       --small: 12px; --tag: 12px; --img: 36px; --btn-pad: 6px 12px; --h: 430px; }
+  .C { --font: "Segoe UI", Roboto, system-ui, sans-serif; --body: 16px; --nav: 16px; --nav-pad: 13px; --filter: 15px; --filter-head: 15px; --filter-gap: 6px;
+       --th: 14px; --th-case: none; --th-ls: 0; --row-pad: 10px; --code-font: inherit; --code: 14px;
+       --small: 14px; --tag: 13px; --img: 44px; --btn-pad: 9px 16px; --h: 500px; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="intro">
+  <h1>Bản vẽ 1: cỡ chữ và độ dày dòng</h1>
+  <p>Ba phương án, cùng nội dung thật (hàng tôn, gạch trong danh mục). Mỗi khung là một lát cắt màn hình hàng hóa đúng cỡ thật trên máy tính quầy: menu trên, thanh lọc trái, bảng hàng.</p>
+  <p>Font hiện là font có sẵn của máy (Segoe UI trên Windows, Roboto trên Android), không phải tải thêm. Chọn font riêng là câu hỏi sau.</p>
+  <p><b>Anh xem và trả lời ở cửa sổ trò chuyện:</b> phương án nào gần ý anh nhất, cần to hơn hay nhỏ hơn ở chỗ nào.</p>
+</div>
+
+<!-- Dòng mẫu dùng chung -->
+<template id="rows">
+<tr class="grp"><td colspan="4">Tôn lạnh màu Đông Á WinColor AZ50 <span class="cnt">12 hàng</span></td></tr>
+<tr><td><span class="code">TON-DAWC-XLC-PHANG-3D</span></td><td><div class="nm"><span class="img"></span><div>Tôn lạnh màu Đông Á WinColor AZ50<div class="attrs">0.30mm · Xám lông chuột · Phẳng</div></div></div></td><td class="cat">TÔN - MÁI › TÔN LẠNH</td><td>mét</td></tr>
+<tr><td><span class="code">TON-DAWC-DD-SV-35D</span></td><td><div class="nm"><span class="img"></span><div>Tôn lạnh màu Đông Á WinColor AZ50<div class="attrs">0.35mm · Đỏ đậm · 9 sóng vuông</div></div></div></td><td class="cat">TÔN - MÁI › TÔN LẠNH</td><td>mét</td></tr>
+<tr><td><span class="code">TON-HS-SV-45D</span></td><td><div class="nm"><span class="img"></span><div>Tôn lạnh Hoa Sen AZ100<div class="attrs">0.45mm · 9 sóng vuông</div></div></div></td><td class="cat">TÔN - MÁI › TÔN LẠNH</td><td>mét</td></tr>
+<tr><td><span class="code">TON-XN-LE10T-4D</span></td><td><div class="nm"><span class="img"></span><div>Tôn Lạnh Xanh Ngọc 0.4mm (Lẻ 10 Tấc)</div></div></td><td class="cat">TÔN - MÁI › TÔN LẺ</td><td>mét</td></tr>
+<tr><td><span class="code">GACH-3030-3018</span></td><td><div class="nm"><span class="img"></span><div>Gạch 30x30 mẫu 3018 <span class="tag">hàng đặt</span></div></div></td><td class="cat">GẠCH ỐP LÁT › GẠCH LÓT</td><td>m2</td></tr>
+<tr><td><span class="code">TON-DASC-DO-SN-3D</span></td><td><div class="nm"><span class="img"></span><div>Tôn lạnh màu Đông Á S-Vietcolor AZ30<div class="attrs">0.30mm · Đỏ tươi · Sóng ngói</div></div></div></td><td class="cat">TÔN - MÁI › TÔN LẠNH</td><td>mét</td></tr>
+</template>
+<template id="filters">
+  <div class="fh"><b>Bộ lọc</b><a>Bỏ lọc</a></div>
+  <div class="sec">Nhóm hàng</div>
+  <label><input type="radio"> Mọi nhóm</label>
+  <label><input type="radio"> CÁT - ĐÁ</label>
+  <label><input type="radio"> GẠCH ỐP LÁT</label>
+  <label><input type="radio"> SẮT THÉP</label>
+  <label><input type="radio" checked> TÔN - MÁI</label>
+  <label class="d1"><input type="radio"> TÔN LẠNH</label>
+  <label class="d1"><input type="radio"> TÔN LẺ</label>
+  <div class="sec">Trạng thái</div>
+  <label><input type="radio" checked> Đang kinh doanh</label>
+  <label><input type="radio"> Đã ngừng</label>
+</template>
+<template id="frame">
+  <div class="top"><span class="logo">Thuận Tiến</span><a>Hàng hóa</a><a>Nhóm, thương hiệu, đơn vị</a><a>Hàng đã xóa</a><span class="user">chu · Đăng xuất</span></div>
+  <div class="wrap">
+    <aside class="filters"></aside>
+    <section class="pane">
+      <div class="bar"><input placeholder="Tìm mã, tên, mã vạch… (gõ không dấu được)"><span class="btn primary">+ Thêm hàng ▾</span><span class="btn">Nhập file</span><span class="btn">Xuất Excel</span></div>
+      <table><thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>Nhóm</th><th>Đơn vị</th></tr></thead><tbody></tbody></table>
+    </section>
+  </div>
+</template>
+
+<div class="opt">
+  <div class="opt-head"><b>A · Như hiện tại</b><span>để so sánh</span></div>
+  <div class="scale">Chữ chính <i>14,5</i> · Bộ lọc <i>13,5</i> · Tiêu đề cột <i>11,6 IN HOA</i> · Mã hàng <i>12,3 font máy chữ</i> · Chữ phụ <i>12,3</i> · Nhãn <i>10,9</i> · Dòng cao ~54px</div>
+  <div class="shot A"></div>
+</div>
+
+<div class="opt">
+  <div class="opt-head"><b>B · Gọn</b><span>nhiều dòng trên một màn hình, hợp máy tính quầy</span></div>
+  <div class="scale">Thang 5 cỡ: <i>12</i> chữ phụ, nhãn · <i>13</i> bộ lọc, tiêu đề cột, mã hàng · <i>14</i> chữ chính, menu · <i>16</i> tiêu đề phần · <i>20</i> tiêu đề trang · Mã hàng cùng font với chữ · Dòng cao ~48px</div>
+  <div class="shot B"></div>
+</div>
+
+<div class="opt">
+  <div class="opt-head"><b>C · Dễ đọc</b><span>chữ to, nút to, dễ bấm cả trên điện thoại</span></div>
+  <div class="scale">Thang 5 cỡ: <i>13</i> nhãn · <i>14</i> chữ phụ, tiêu đề cột · <i>16</i> chữ chính, menu · <i>18</i> tiêu đề phần · <i>22</i> tiêu đề trang · Nút cao 40px · Dòng cao ~64px</div>
+  <div class="shot C"></div>
+</div>
+</div>
+<script>
+  for (const shot of document.querySelectorAll('.shot')) {
+    shot.append(document.getElementById('frame').content.cloneNode(true));
+    shot.querySelector('.filters').append(document.getElementById('filters').content.cloneNode(true));
+    shot.querySelector('tbody').append(document.getElementById('rows').content.cloneNode(true));
+  }
+</script>
+</body>
+</html>

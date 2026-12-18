@@ -1,0 +1,76 @@
+{{/* Phần chi tiết mở ngay dưới dòng hàng (tiêu chí 3.11). Tab đổi bằng app.js, không gọi lại máy chủ.
+     Tab "Lịch sử thay đổi" nạp /products/{id}/history lần bấm đầu. Nút mở popup ghi hx-replace-url="false":
+     dòng chi tiết nằm trong form danh sách (hx-replace-url="true" kế thừa xuống). */}}
+{{define "detail"}}{{with .Data}}{{$d := .}}{{with .Product}}
+<tr class="detail"><td colspan="5">
+<div class="detail">
+  <div class="tabs" role="tablist">
+    <span data-tab="info" class="on" role="tab">Thông tin</span>
+    <span data-tab="units" role="tab">Đơn vị quy đổi{{if $d.Units}} ({{len $d.Units}}){{end}}</span>
+    <span data-tab="family" role="tab">Hàng cùng loại{{if $d.Family}} ({{len $d.Family}}){{end}}</span>
+    <span data-tab="recipe" role="tab">Chế biến</span>
+    <span data-tab="history" role="tab" hx-get="/products/{{.ID}}/history" hx-target="#hist-{{.ID}}" hx-trigger="click once" hx-replace-url="false" hx-push-url="false">Lịch sử thay đổi</span>
+  </div>
+
+  <div data-panel="info">
+    <div class="namecell top-align">
+      <span class="img-box big">{{with .Images}}<img src="/images/{{(index . 0).Key}}/l.jpg" alt="" loading="lazy">{{end}}</span>
+      <div class="grow">
+        <div class="title">{{.Name}}
+          {{if .MadeToOrder}}<span class="tag tag-mto">hàng đặt</span>{{end}}
+          {{if .Recipes}}<span class="tag tag-proc">chế biến</span>{{end}}
+          {{if eq .Status "discontinued"}}<span class="tag tag-off">đã ngừng</span>{{end}}
+          {{if .DeletedAt}}<span class="tag tag-off">đã xóa {{vntime .DeletedAt}}</span>{{end}}
+        </div>
+        <div class="attrs">Nhóm: {{.CategoryPath}}{{if .Brand}} · Thương hiệu: {{.Brand}}{{end}}</div>
+        <div class="kv">
+          <div><small>Mã hàng</small>{{.Code}}</div>
+          {{if .Barcode}}<div><small>Mã vạch</small>{{.Barcode}}</div>{{end}}
+          <div><small>Đơn vị cơ bản</small>{{.BaseUnit}}</div>
+          <div><small>Trọng lượng</small>{{if $d.Weight}}{{$d.Weight}} kg / {{.BaseUnit}}{{else}}<span class="note">chưa có</span>{{end}}</div>
+          {{range .Attributes}}<div><small>{{.Name}}</small>{{.Value}}</div>{{end}}
+          {{if .OldCodes}}<div><small>Mã cũ</small>{{join .OldCodes ", "}}</div>{{end}}
+          {{if .FamilyCode}}<div><small>Mã nhóm cùng loại</small>{{.FamilyCode}}</div>{{end}}
+          {{if .Description}}<div><small>Mô tả</small>{{.Description}}</div>{{end}}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div data-panel="units" hidden>
+    {{if $d.Units}}
+    <table>
+      <thead><tr><th>Đơn vị</th><th>Quy đổi</th><th>Trọng lượng</th><th>Mã vạch</th><th>Mã cũ</th></tr></thead>
+      {{range $d.Units}}<tr><td>{{.Unit}}</td><td>{{.Sentence}}</td><td>{{if .Weight}}{{.Weight}} kg{{end}}</td><td>{{.Barcode}}</td><td>{{join .OldCodes ", "}}</td></tr>{{end}}
+    </table>
+    {{else}}<p class="note">Chỉ có đơn vị cơ bản ({{.BaseUnit}}).</p>{{end}}
+  </div>
+
+  <div data-panel="family" hidden>
+    {{if $d.Family}}
+    <table>
+      <thead><tr><th>Mã hàng</th><th>Thuộc tính</th></tr></thead>
+      {{range $d.Family}}<tr><td>{{if eq .ID $d.Product.ID}}<strong class="code">{{.Code}}</strong>{{else}}<a class="code" href="/products?q={{.Code}}&status=all">{{.Code}}</a>{{end}}{{if eq .Status "discontinued"}} <span class="tag tag-off">đã ngừng</span>{{end}}</td><td>{{.Attrs}}</td></tr>{{end}}
+    </table>
+    {{if .FamilyID}}<p><a href="/families/{{.FamilyID}}" hx-get="/families/{{.FamilyID}}" hx-target="#popup-body" hx-replace-url="false" hx-push-url="false">Mở nhóm cùng loại {{.FamilyCode}}</a></p>{{end}}
+    {{else}}<p class="note">Không thuộc nhóm hàng cùng loại nào.</p>{{end}}
+  </div>
+
+  <div data-panel="recipe" hidden>
+    {{range .Recipes}}<p>Nguyên liệu: <a href="/products?q={{.MaterialCode}}&status=all">{{.MaterialCode}}</a> {{.MaterialName}}: {{dec .Qty}} cho 1 {{$d.Product.BaseUnit}}</p>{{end}}
+    {{if $d.UsedBy}}<p>Hàng chế biến dùng hàng này ({{len $d.UsedBy}}):</p>
+    <ul>{{range $d.UsedBy}}<li><a href="/products?q={{.Code}}&status=all">{{.Code}}</a> {{.Name}}</li>{{end}}</ul>{{end}}
+    {{if not (or .Recipes $d.UsedBy)}}<p class="note">Không phải hàng chế biến, không là nguyên liệu của hàng nào.</p>{{end}}
+  </div>
+
+  <div data-panel="history" id="hist-{{.ID}}" hidden><p class="note">Đang tải…</p></div>
+
+  {{if and ($.Can "edit_catalog") (not .DeletedAt)}}<div class="detail-actions">
+    <button type="button" class="primary" hx-get="/products/{{.ID}}/edit" hx-target="#popup-body" hx-replace-url="false" hx-push-url="false">Sửa</button>
+  </div>{{end}}
+  {{if and ($.Can "admin") .DeletedAt}}<div class="detail-actions">
+    <span class="note">Xóa lúc {{vntime .DeletedAt}}{{with .DeletedBy}} bởi {{.}}{{end}}</span>
+  </div>{{end}}
+</div>
+</td></tr>
+{{end}}{{end}}{{end}}
