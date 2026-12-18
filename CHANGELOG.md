@@ -17,8 +17,8 @@ Bản đầu tiên: danh mục hàng hóa (đặc tả specs/001-danh-muc-hang-h
 - Nhập, xuất danh mục bằng Excel theo mẫu của hệ thống: xem trước trước khi lưu, báo lỗi từng
   dòng, nhập lại file vừa xuất thì không đổi gì; file mẫu có hướng dẫn [HH-09]
 - Hàng hóa: mã, mã vạch, tên, nhóm nhiều cấp, thương hiệu, ảnh, mô tả, trọng lượng [HH-01]
-- Đơn vị tính cơ bản và đơn vị quy đổi, mỗi đơn vị một giá; giá lẻ, giá thầu nhập tay
-  [HH-02, HH-05]
+- Đơn vị tính cơ bản và đơn vị quy đổi [HH-02]. (Sửa 18/12/2026: bản này chưa có giá; dòng cũ ghi
+  nhầm "mỗi đơn vị một giá; giá lẻ, giá thầu nhập tay".)
 - Hàng cùng loại: hàng cha và các thuộc tính (độ dày, màu, sóng, khổ…), gộp thành nhóm trong
   bảng [HH-03]
 - Hàng chế biến từ một hoặc nhiều nguyên liệu (nguyên liệu được là hàng chế biến, không thành
