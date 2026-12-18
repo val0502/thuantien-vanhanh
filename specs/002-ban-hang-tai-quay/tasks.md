@@ -210,7 +210,7 @@ Ghi chú T016–T024 (18/12/2026):
 ### Code
 
 - [ ] T030 [US2] `internal/sales/order.go`: `OrderInput`, `Create` (một giao dịch: đọc hàng, đơn vị,
-  giá; hệ số qua `internal/units`; tính tiền qua `internal/money`; chia giảm đơn; bản chụp thiết lập
+  giá; chép câu quy đổi (migration `00017_sale_line_conversion.sql`, data-model.md `sale_lines`); tính tiền qua `internal/money`; chia giảm đơn; bản chụp thiết lập
   làm tròn; mã `BH`; ghi data-model.md `sale_orders`, `sale_lines`, `sale_charges`; nhật ký
   `create`/`sale_order`); kiểm quyền `sell`
 - [ ] T031 [US2] Test + code `internal/sales/settings_effect_test.go`: `TestUS8_AC2_DonCu` đổi bước làm

@@ -11,6 +11,8 @@ Tiếp theo specs/001-danh-muc-hang-hoa/data-model.md. Thêm bằng migration m�
 - `00015_audit_sales.sql`: nới ràng buộc `audit_log.action`, `audit_log.entity_type` (dưới cùng).
 - `00016_sales_guards.sql` (thêm sau review): nháp `paid`, `deleted` không sửa được (cả dòng, thu khác);
   không lập phiếu thu, phiếu trả cho đơn đã hủy; view `sale_order_balances` trả `bigint`.
+- `00017_sale_line_conversion.sql` (anh Dũng chọn 18/12/2026): `sale_lines` bỏ `base_qty_per_unit`, thay
+  bằng `unit_big_side`, `unit_factor` (chép câu quy đổi, xem `sale_lines`).
 
 Quy ước như 001: tiền `BIGINT` đồng (constitution V); số lượng, hệ số `NUMERIC` (Go `big.Rat`);
 thời gian `TIMESTAMPTZ`; người làm `BIGINT REFERENCES users`. Chứng từ không có cột `updated_*`: lưu
@@ -140,7 +142,7 @@ SC-004); chặn `DELETE` mọi chứng từ bán hàng (constitution IV).
 | `product_id` | BIGINT → `products` | |
 | `product_unit_id` | BIGINT NULL → `product_units` | NULL = đơn vị cơ bản |
 | `product_code`, `product_name`, `unit_name` | TEXT | Chép lúc lập (FR-017) |
-| `base_qty_per_unit` | NUMERIC > 0 | Số đơn vị cơ bản trong 1 đơn vị bán (từ `units`), cho tồn ở đặc tả #7 |
+| `unit_big_side`, `unit_factor` | TEXT NULL, NUMERIC NULL > 0 | Câu quy đổi của đơn vị bán lúc lập, chép đúng như `product_units.big_side`, `factor` (vd `base`, 6 = "1 cây = 6 m"); cả hai NULL = đơn vị cơ bản. Đặc tả #7 tính số đơn vị cơ bản qua `internal/units` |
 | `qty` | NUMERIC > 0, ≤ 3 chữ số lẻ | R4 |
 | `list_price` | BIGINT NULL | Giá lẻ lúc bán (NULL: hàng chưa có giá) |
 | `floor_price` | BIGINT NULL | Giá sàn lúc bán |
@@ -151,6 +153,10 @@ SC-004); chặn `DELETE` mọi chứng từ bán hàng (constitution IV).
 | `order_discount_share` | BIGINT ≥ 0 | Phần giảm đơn chia cho dòng (R5) |
 | `below_floor` | BOOLEAN | "Bán dưới giá sàn" (FR-021) |
 | `note` | TEXT | Ghi chú dòng |
+
+Vì sao chép câu quy đổi, không lưu một số "đơn vị cơ bản trong 1 đơn vị bán": "1 cây = 6 m" cho 1 m =
+1/6 cây, không viết hết được dạng thập phân; làm tròn thì tồn lệch (constitution V). Câu quy đổi luôn
+chính xác, giống cách danh mục lưu (anh Dũng chọn 18/12/2026).
 
 Cùng hàng, cùng đơn vị hai lần: hai dòng (trường hợp biên). Giá vốn (đặc tả #7), lô (GĐ2) sau này là
 cột hoặc bảng mới gắn `sale_lines.id`.
@@ -257,7 +263,7 @@ không vượt `credit_amount`.
 | `qty` | NUMERIC > 0 | Σ đã trả của dòng ≤ `sale_lines.qty` (kiểm sau khi khóa đơn) |
 | `amount` | BIGINT | Tiền trả dòng (R5) |
 
-Tồn (đặc tả #7) cộng lại theo `return_lines.qty × sale_lines.base_qty_per_unit`.
+Tồn (đặc tả #7) cộng lại theo `return_lines.qty` quy về đơn vị cơ bản bằng câu quy đổi của dòng đơn gốc.
 
 ## View `sale_order_balances`
 
@@ -296,7 +302,7 @@ debt)`.
 | Báo giá (BH-05, GĐ2) | Cột mã `BG`, hạn giữ giá trên `sale_drafts` (hoặc bảng báo giá trỏ tới nháp) | Không |
 | Công trình, người liên quan, thông tin giao (đặc tả #5, #6) | Cột/bảng mới gắn `sale_orders.id` | Không |
 | Giá thầu, bảng giá khác | Dòng mới `price_lists` + `price_list_items` | Không (đơn cũ ghi `price_list_id`) |
-| Tồn kho (đặc tả #7) | Tính từ `sale_lines.qty × base_qty_per_unit` trừ `return_lines` | Không |
+| Tồn kho (đặc tả #7) | Tính từ `sale_lines.qty` quy về đơn vị cơ bản bằng `unit_big_side`, `unit_factor` (`internal/units`), trừ `return_lines` | Không |
 | Giá vốn, lãi (đặc tả #7) | Cột mới trên `sale_lines` hoặc bảng giá vốn theo dòng | Không |
 | Lô hàng, phần dư sau cắt (GĐ2) | Bảng gắn `sale_lines.id` (dòng bán lấy từ lô nào, phần dư nào) | Không |
 | Chuyến giao (đặc tả #6) | Bảng chuyến, dòng giao gắn `sale_lines.id` | Không |

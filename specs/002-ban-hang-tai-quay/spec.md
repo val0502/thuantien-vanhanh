@@ -94,6 +94,12 @@ Anh Dũng chọn theo đề xuất:
 2. Bỏ hoặc đổi tên đơn vị quy đổi đã có giá: giá xóa theo, có nhật ký; **chỉ cần quyền sửa danh mục**.
    Xét lại khi phân quyền chi tiết (đặc tả #2).
 
+## Quyết định khi lập đơn (18/12/2026)
+
+- Hệ số quy đổi trên dòng đơn (FR-017, tiêu chí 2.7) lưu dạng **câu quy đổi chép từ danh mục** (vd
+  "1 cây = 6 m"), không lưu một số "đơn vị cơ bản trong 1 đơn vị bán": 1 m = 1/6 cây không viết hết
+  được dạng thập phân. Anh Dũng chọn; data-model.md `sale_lines` sửa theo.
+
 ## Còn để mở
 
 - **Giá lẻ hay giá thầu, cách chọn trên đơn**: anh Dũng đang suy nghĩ. Đặc tả này dùng **giá lẻ** cho

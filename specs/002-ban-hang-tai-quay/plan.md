@@ -61,7 +61,7 @@ Dũng đã chấp nhận** (bảng "Theo dõi độ phức tạp").
 | II | TDD | Mỗi tiêu chí nghiệm thu (câu chuyện 1–9) và SC-001, 002, 004, 005 có test `TestUSx_ACy_…`, `TestSCxxx_…`; tasks xếp test trước code |
 | III | Số liệu thật | Ví dụ trong test lấy từ đặc tả (`SH-3X6-12`, `TON-DASV-SLP-3D`…); SC-001 lập lại cả file hóa đơn KiotViet. Khách chỉ là "Khách lẻ", không có dữ liệu khách |
 | IV | Toàn vẹn dữ liệu | Mỗi chứng từ (đơn, phiếu thu, phiếu trả, hủy) một giao dịch cùng nhật ký; trigger chặn sửa, xóa chứng từ; còn nợ tính từ chứng từ (view, R7); hủy giữ đơn, ghi tiền phải hoàn; dòng đơn chép mã, tên, đơn vị, hệ số, giá lúc lập |
-| V | Tiền, số lượng, đơn vị | Tiền `int64`/`BIGINT`; số lượng `NUMERIC` + `big.Rat`; làm tròn, chia giảm đơn chỉ ở `internal/money`; quy đổi vẫn chỉ ở `internal/units` (`base_qty_per_unit` lấy từ đó); quy tắc làm tròn là thiết lập, có test cho từng kiểu |
+| V | Tiền, số lượng, đơn vị | Tiền `int64`/`BIGINT`; số lượng `NUMERIC` + `big.Rat`; làm tròn, chia giảm đơn chỉ ở `internal/money`; quy đổi vẫn chỉ ở `internal/units` (dòng đơn chép câu quy đổi, tồn tính qua `units`); quy tắc làm tròn là thiết lập, có test cho từng kiểu |
 | VI | Mở rộng | data-model.md "Chừa đường mở rộng": khách, công trình, người liên quan, chuyến giao, lô, phần dư, giá thầu, tồn, giá vốn, sổ quỹ đều nối bằng bảng/cột mới. Không làm trước màn hình của tính năng sau |
 | VII | Thu ngân trước | Đo lưu đơn 28 dòng (SC-002). Chưa có màn hình bán nên chưa đo thời gian bán; đo ở đợt giao diện |
 | VIII | Mất mạng không mất đơn | **Lệch có chủ đích**: anh Dũng chốt 18/12/2026 chưa làm PN-03 (xem bảng dưới) |
