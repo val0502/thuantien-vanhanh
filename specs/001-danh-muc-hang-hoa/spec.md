@@ -269,9 +269,10 @@ docs/tai-lieu-chot/giao-dien.md mục "Bảng danh sách". Làm 3 đợt, mỗi 
 
 - Ô vuông đầu mỗi dòng hàng; ô ở dòng tên cột chọn, bỏ cả trang. Đã chọn thì hiện thanh: "Đã chọn N
   hàng", "Chọn cả M hàng đang lọc", "Bỏ chọn", và các nút theo quyền: Ngừng kinh doanh, Xóa (như nút
-  từng hàng: ai không có quyền thì không thấy), Xuất các hàng đã chọn. Thanh này thay chỗ thanh nút trên
-  cùng, cùng chiều cao, nên bảng không bị đẩy xuống (anh Dũng chốt 18/12/2026); bỏ chọn hết thì thanh nút
-  hiện lại. Chuyển trang vẫn giữ hàng đã chọn; đổi bộ lọc, ô tìm thì bỏ chọn.
+  từng hàng: ai không có quyền thì không thấy), Xuất các hàng đã chọn. Thanh này nằm trong thanh nút trên
+  cùng, thay chỗ các nút + Thêm hàng, Nhập file, Xuất Excel; nút Bộ lọc, ô tìm, Cột ▾ vẫn giữ (để đang chọn
+  vẫn gõ tìm, đổi cột được). Thanh nút không đổi chiều cao nên bảng không bị đẩy xuống (anh Dũng chốt
+  18/12/2026, hướng 1); bỏ chọn hết thì các nút hiện lại. Chuyển trang vẫn giữ hàng đã chọn; đổi bộ lọc, ô tìm thì bỏ chọn.
 - Ngừng, xóa nhiều theo đúng luật từng hàng (câu chuyện 5): trước khi làm hỏi lại, ghi số hàng sẽ làm
   và hàng nào bị từ chối kèm lý do (vd xóa hàng đang là nguyên liệu); ngừng hàng đang là nguyên liệu thì
   liệt kê hàng chế biến còn kinh doanh như cảnh báo khi ngừng từng hàng. Đồng ý thì làm các hàng làm được,

@@ -142,9 +142,10 @@ bắt mở danh sách, không thấy đang lọc gì nếu không cuộn).
 6. **Kéo đổi độ rộng:** vùng 7px ở mép phải tên cột, con trỏ ↔, sáng màu khi rê; tối thiểu 50px.
 7. **Nhớ theo tài khoản:** cột hiện, thứ tự, độ rộng, số dòng một trang.
 8. **Chọn nhiều dòng:** ô vuông đầu dòng; ô ở dòng tên cột chọn cả trang (có dấu (–) khi chọn một phần).
-   Đã chọn thì thanh nền `--c-tint` thay chỗ thanh nút (cùng chỗ, cùng chiều cao, bảng không nhích; anh
-   Dũng chốt 18/12/2026): "Đã chọn N", "Chọn cả M đang lọc", "Bỏ chọn", rồi các nút việc bên phải (nút
-   xóa viền đỏ). Bỏ chọn hết thì thanh nút hiện lại. Dòng đã chọn nền `--c-tint-soft`. Việc làm nhiều dòng luôn
+   Đã chọn thì cụm nền `--c-tint` hiện trong thanh nút, thay chỗ các nút + Thêm hàng, Nhập file, Xuất
+   Excel; Bộ lọc, ô tìm, Cột ▾ giữ nguyên. Thanh nút không đổi chiều cao, bảng không nhích (anh Dũng chốt
+   18/12/2026, hướng 1). Cụm có "Đã chọn N", "Chọn cả M đang lọc", "Bỏ chọn", rồi các nút việc (nút xóa
+   viền đỏ). Bỏ chọn hết thì các nút hiện lại. Dòng đã chọn nền `--c-tint-soft`. Việc làm nhiều dòng luôn
    hỏi lại, ghi số dòng sẽ làm và dòng bị từ chối kèm lý do.
 
 ## Chưa chốt
