@@ -13,6 +13,9 @@ Tiếp theo specs/001-danh-muc-hang-hoa/data-model.md. Thêm bằng migration m�
   không lập phiếu thu, phiếu trả cho đơn đã hủy; view `sale_order_balances` trả `bigint`.
 - `00017_sale_line_conversion.sql` (anh Dũng chọn 18/12/2026): `sale_lines` bỏ `base_qty_per_unit`, thay
   bằng `unit_big_side`, `unit_factor` (chép câu quy đổi, xem `sale_lines`).
+- `00018_sale_unit_no_fk.sql` (anh Dũng chọn 18/12/2026): bỏ khóa ngoại `sale_lines.product_unit_id`,
+  `sale_draft_lines.product_unit_id` tới `product_units`, để bỏ đơn vị quy đổi đã bán vẫn được (tiêu chí
+  1.8; spec.md "Quyết định khi lập đơn"). Cột giữ mã số đơn vị lúc bán, có thể trỏ tới đơn vị đã bỏ.
 
 Quy ước như 001: tiền `BIGINT` đồng (constitution V); số lượng, hệ số `NUMERIC` (Go `big.Rat`);
 thời gian `TIMESTAMPTZ`; người làm `BIGINT REFERENCES users`. Chứng từ không có cột `updated_*`: lưu
@@ -140,7 +143,7 @@ SC-004); chặn `DELETE` mọi chứng từ bán hàng (constitution IV).
 | `order_id` | BIGINT → `sale_orders` | |
 | `position` | INT | Thứ tự dòng |
 | `product_id` | BIGINT → `products` | |
-| `product_unit_id` | BIGINT NULL → `product_units` | NULL = đơn vị cơ bản |
+| `product_unit_id` | BIGINT NULL | Mã số `product_units` lúc bán, không khóa ngoại (đơn vị có thể đã bỏ, 00018); NULL = đơn vị cơ bản |
 | `product_code`, `product_name`, `unit_name` | TEXT | Chép lúc lập (FR-017) |
 | `unit_big_side`, `unit_factor` | TEXT NULL, NUMERIC NULL > 0 | Câu quy đổi của đơn vị bán lúc lập, chép đúng như `product_units.big_side`, `factor` (vd `base`, 6 = "1 cây = 6 m"); cả hai NULL = đơn vị cơ bản. Đặc tả #7 tính số đơn vị cơ bản qua `internal/units` |
 | `qty` | NUMERIC > 0, ≤ 3 chữ số lẻ | R4 |

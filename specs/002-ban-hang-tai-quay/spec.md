@@ -99,12 +99,18 @@ Anh Dũng chọn theo đề xuất:
 - Hệ số quy đổi trên dòng đơn (FR-017, tiêu chí 2.7) lưu dạng **câu quy đổi chép từ danh mục** (vd
   "1 cây = 6 m"), không lưu một số "đơn vị cơ bản trong 1 đơn vị bán": 1 m = 1/6 cây không viết hết
   được dạng thập phân. Anh Dũng chọn; data-model.md `sale_lines` sửa theo.
+- Bỏ hoặc đổi tên một đơn vị quy đổi **đã có trên đơn bán hoặc nháp** (vd bán `SH-3X6-12` theo mét rồi
+  bỏ đơn vị mét): **tạm thời vẫn cho bỏ** (tiêu chí 1.8). Đơn đã lập giữ tên đơn vị, câu quy đổi đã chép
+  nên vẫn xem, in đúng; dòng nháp có đơn vị đã bỏ thì lúc thanh toán báo "đơn vị không thuộc hàng" để
+  sửa dòng. Anh Dũng có cách xử lý riêng, làm khi tới phần đơn hàng (xem "Còn để mở").
 
 ## Còn để mở
 
 - **Giá lẻ hay giá thầu, cách chọn trên đơn**: anh Dũng đang suy nghĩ. Đặc tả này dùng **giá lẻ** cho
   mọi đơn. Mỗi đơn ghi bảng giá đã dùng (hiện chỉ có "Giá lẻ"), để khi thêm giá thầu không phải đổi
   dữ liệu cũ. File KiotViet cũng chỉ có một cột giá bán.
+- **Bỏ đơn vị quy đổi đã bán** (ghi 18/12/2026): đợt này tạm cho bỏ (mục "Quyết định khi lập đơn"). Anh
+  Dũng có ý tưởng xử lý, làm khi tới phần đơn hàng; khi đó sửa lại đặc tả này.
 
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
