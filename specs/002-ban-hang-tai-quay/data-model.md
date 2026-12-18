@@ -1,0 +1,302 @@
+# Mô hình dữ liệu: Bán hàng tại quầy
+
+**Đặc tả**: [spec.md](spec.md) | **Nghiên cứu**: [research.md](research.md)
+
+Tiếp theo specs/001-danh-muc-hang-hoa/data-model.md. Thêm bằng migration mới (không sửa 00001–00011):
+
+- `00012_prices.sql`: `price_lists`, `price_list_items`, `products.allow_below_floor`.
+- `00013_settings.sql`: `settings`, `doc_counters`.
+- `00014_sales.sql`: `sale_orders`, `sale_lines`, `sale_charges`, `receipts`, `sale_returns`,
+  `return_lines`, view `sale_order_balances`, `sale_drafts`, `sale_draft_lines`, `sale_draft_charges`.
+- `00015_audit_sales.sql`: nới ràng buộc `audit_log.action`, `audit_log.entity_type` (dưới cùng).
+
+Quy ước như 001: tiền `BIGINT` đồng (constitution V); số lượng, hệ số `NUMERIC` (Go `big.Rat`);
+thời gian `TIMESTAMPTZ`; người làm `BIGINT REFERENCES users`. Chứng từ không có cột `updated_*`: lưu
+xong không sửa (FR-016); chỉ phần hủy được ghi thêm một lần.
+
+## Giá
+
+### `price_lists`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | |
+| `code` | TEXT UNIQUE | `retail` (Giá lẻ). Giá thầu thêm sau: `contractor` |
+| `name` | TEXT | "Giá lẻ" |
+
+Migration thêm sẵn dòng `retail`.
+
+### `price_list_items`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | |
+| `price_list_id` | BIGINT → `price_lists` | |
+| `product_id` | BIGINT → `products` | |
+| `product_unit_id` | BIGINT NULL → `product_units` | NULL = đơn vị cơ bản |
+| `price` | BIGINT NULL, ≥ 0 | NULL = chưa có giá (R2) |
+| `floor_price` | BIGINT NULL, ≥ 0 | NULL = không giới hạn (FR-001) |
+
+- Duy nhất: (`price_list_id`, `product_id`, `COALESCE(product_unit_id, 0)`).
+- `CHECK (floor_price IS NULL OR price IS NULL OR floor_price <= price)` (tiêu chí 1.5); hàm Go báo lời
+  tiếng Việt trước khi tới ràng buộc.
+- Không có dòng = chưa có giá, không giá sàn.
+- Xóa đơn vị quy đổi khỏi hàng (sửa hàng): xóa luôn dòng giá của đơn vị đó trong cùng giao dịch, nhật
+  ký ghi giá cũ. Đơn đã lập không bị ảnh hưởng (dòng đơn chép giá).
+
+### `products` (thêm cột)
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `allow_below_floor` | BOOLEAN NOT NULL DEFAULT false | "Cho bán dưới giá sàn" (FR-002), áp mọi đơn vị |
+
+Nhật ký sửa giá: `audit_log` `entity_type = 'product_unit_price'`, `entity_id` = `products.id`,
+`field` = `price:<tên đơn vị>` hoặc `floor_price:<tên đơn vị>`, cũ/mới `{"value": 209000, "text":
+"209.000"}`. Dấu bán dưới giá sàn: `entity_type = 'product'`, `field = 'allow_below_floor'`.
+
+## Thiết lập, đánh số
+
+### `settings`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `key` | TEXT PK | Tên thiết lập, bảng dưới |
+| `value` | JSONB | |
+| `updated_at` | TIMESTAMPTZ | |
+| `updated_by` | BIGINT → `users` | |
+
+Khóa và mặc định (FR-030; mặc định viết trong code `internal/settings`, chưa có dòng thì dùng mặc định):
+
+| Khóa | Giá trị | Mặc định |
+| --- | --- | --- |
+| `sales.rounding_step` | số đồng: 1, 100, 500, 1000 | 100 |
+| `sales.rounding_mode` | `down`, `up`, `nearest` | `down` |
+| `sales.staff_below_floor` | true/false | false |
+| `sales.return_days` | số ngày ≥ 0 | 7 |
+| `sales.return_fee_pct` | 0–100, tối đa 2 chữ số lẻ | 0 |
+| `sales.return_who` | `owner` (chỉ chủ), `sellers` (mọi tài khoản bán hàng) | `owner` |
+| `print.paper` | `A4`, `A5` | `A4` |
+| `store.name`, `store.address`, `store.phone` | chữ | "Cửa hàng VLXD Thuận Tiến", "", "" |
+| `bank.name`, `bank.account`, `bank.holder` | chữ | "Sacombank", "0000000000" (TC-04), "" |
+
+Nhật ký: `entity_type = 'setting'`, `entity_id` = 1 (cố định), `field` = khóa.
+
+### `doc_counters`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `prefix` | TEXT PK | `BH`, `TN`, `TR` |
+| `last` | BIGINT NOT NULL DEFAULT 0 | Số đã dùng gần nhất (R6) |
+
+Mã = tiền tố + `last` 6 chữ số (`BH000001`); quá 999.999 thì in đủ số (`BH1000000`).
+
+## Đơn bán
+
+### `sale_orders`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | |
+| `code` | TEXT UNIQUE | `BH000001` (FR-015) |
+| `created_at` | TIMESTAMPTZ | Thời gian bán |
+| `seller_id` | BIGINT → `users` | Người lập (FR-018) |
+| `customer_id` | BIGINT NULL | Đợt này luôn NULL = "Khách lẻ"; khóa ngoại tới bảng khách thêm ở đặc tả #5 |
+| `price_list_id` | BIGINT → `price_lists` | Bảng giá đã dùng (FR-005) |
+| `note` | TEXT | Ghi chú đơn |
+| `goods_total` | BIGINT | Σ thành tiền dòng |
+| `discount_pct` | NUMERIC NULL | Giảm đơn theo %, nếu nhập theo % |
+| `discount_amount` | BIGINT ≥ 0, ≤ `goods_total` | Giảm đơn ra đồng |
+| `charges_total` | BIGINT ≥ 0 | Σ thu khác |
+| `rounding_step`, `rounding_mode` | INT, TEXT | Thiết lập lúc lưu (FR-031) |
+| `rounding_adj` | BIGINT | Khách cần trả − (tiền hàng − giảm + thu khác); vd −67 |
+| `amount_due` | BIGINT ≥ 0 | Khách cần trả |
+| `paid_cash` | BIGINT ≥ 0 | Tiền mặt tính vào đơn (đã trừ tiền thối) |
+| `paid_transfer` | BIGINT ≥ 0 | Chuyển khoản |
+| `paid_return_credit` | BIGINT ≥ 0 | Trừ tiền trả hàng (đổi hàng, FR-042) |
+| `return_credit_id` | BIGINT NULL → `sale_returns` | Phiếu trả dùng để trừ (đổi hàng) |
+| `cash_given` | BIGINT ≥ 0 | Tiền mặt khách đưa |
+| `change_given` | BIGINT ≥ 0 | Tiền thối = `cash_given − paid_cash` |
+| `status` | TEXT | `completed`, `cancelled` |
+| `cancelled_at`, `cancelled_by`, `cancel_reason` | NULL | Hủy (FR-044) |
+| `cancel_refund`, `cancel_refund_method` | BIGINT NULL, TEXT NULL | Tiền phải hoàn khi hủy; `cash`, `transfer` |
+
+Ràng buộc: `paid_cash + paid_transfer + paid_return_credit <= amount_due`; `paid_transfer <=
+amount_due` (tiêu chí 4.3); hủy thì đủ các cột hủy và `cancel_reason <> ''`.
+
+Trigger chặn `UPDATE` đơn trừ khi chỉ đổi các cột hủy, từ `completed` sang `cancelled` (FR-016,
+SC-004); chặn `DELETE` mọi chứng từ bán hàng (constitution IV).
+
+### `sale_lines`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | |
+| `order_id` | BIGINT → `sale_orders` | |
+| `position` | INT | Thứ tự dòng |
+| `product_id` | BIGINT → `products` | |
+| `product_unit_id` | BIGINT NULL → `product_units` | NULL = đơn vị cơ bản |
+| `product_code`, `product_name`, `unit_name` | TEXT | Chép lúc lập (FR-017) |
+| `base_qty_per_unit` | NUMERIC > 0 | Số đơn vị cơ bản trong 1 đơn vị bán (từ `units`), cho tồn ở đặc tả #7 |
+| `qty` | NUMERIC > 0, ≤ 3 chữ số lẻ | R4 |
+| `list_price` | BIGINT NULL | Giá lẻ lúc bán (NULL: hàng chưa có giá) |
+| `floor_price` | BIGINT NULL | Giá sàn lúc bán |
+| `unit_price` | BIGINT ≥ 0 | Giá bán (sau giảm dòng) |
+| `discount_pct` | NUMERIC NULL | Giảm dòng theo % nếu nhập theo % |
+| `discount_per_unit` | BIGINT ≥ 0 | Giảm trên đơn giá, = `list_price − unit_price` khi có giá lẻ |
+| `amount` | BIGINT | `money.Round(qty × unit_price)` (FR-012) |
+| `order_discount_share` | BIGINT ≥ 0 | Phần giảm đơn chia cho dòng (R5) |
+| `below_floor` | BOOLEAN | "Bán dưới giá sàn" (FR-021) |
+| `note` | TEXT | Ghi chú dòng |
+
+Cùng hàng, cùng đơn vị hai lần: hai dòng (trường hợp biên). Giá vốn (đặc tả #7), lô (GĐ2) sau này là
+cột hoặc bảng mới gắn `sale_lines.id`.
+
+### `sale_charges`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | |
+| `order_id` | BIGINT → `sale_orders` | |
+| `name` | TEXT ≠ '' | Vd "Phí giao" |
+| `amount` | BIGINT > 0 | |
+
+## Đơn nháp (câu chuyện 10)
+
+Nháp không phải chứng từ: sửa, xóa dòng thoải mái, không ghi nhật ký từng lần sửa (FR-070). Chỉ ghi
+nhật ký khi xóa nháp và khi thanh toán (đơn bán có nhật ký `create`).
+
+### `sale_drafts`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | Hiện là "Nháp #12" |
+| `created_by` | BIGINT → `users` | Người lập; người lập và chủ được sửa, xóa (FR-074) |
+| `created_at`, `updated_at` | TIMESTAMPTZ | |
+| `note` | TEXT | Ghi chú đơn |
+| `discount_pct` | NUMERIC NULL | Giảm đơn % |
+| `discount_amount` | BIGINT NULL | Giảm đơn đồng (một trong hai) |
+| `status` | TEXT | `open`, `paid`, `deleted` |
+| `order_id` | BIGINT NULL UNIQUE → `sale_orders` | Hóa đơn tạo ra khi thanh toán (FR-073); UNIQUE nên một nháp tối đa một hóa đơn |
+| `deleted_at`, `deleted_by` | NULL | Xóa nháp (giữ dòng, không xóa cứng) |
+
+`CHECK ((status = 'paid') = (order_id IS NOT NULL))`. Nháp `paid`, `deleted` không sửa được (hàm Go
+khóa nháp `FOR UPDATE` và kiểm `status = 'open'`).
+
+### `sale_draft_lines`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | |
+| `draft_id` | BIGINT → `sale_drafts` | |
+| `position` | INT | |
+| `product_id`, `product_unit_id` | như `sale_lines` | |
+| `qty` | NUMERIC | Như data-model.md `sale_lines.qty` |
+| `list_price` | BIGINT NULL | Giá lẻ lúc thêm (FR-071), không đổi theo giá mới |
+| `unit_price` | BIGINT NULL | Giá bán nhập tay; NULL = giá lẻ trừ giảm |
+| `discount_pct`, `discount_per_unit` | như `sale_lines` | |
+| `note` | TEXT | |
+
+Dòng nháp được xóa cứng khi người lập bỏ dòng (nháp chưa là chứng từ). Không chép mã, tên hàng: lúc
+thanh toán đọc từ danh mục rồi chép vào `sale_lines` (FR-017).
+
+### `sale_draft_charges`
+
+Như `sale_charges`, gắn `draft_id`; xóa cứng được khi sửa nháp.
+
+## Thu tiền
+
+### `receipts` (phiếu thu nợ)
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | |
+| `code` | TEXT UNIQUE | `TN000001` |
+| `order_id` | BIGINT → `sale_orders` | Đúng một đơn (FR-027) |
+| `method` | TEXT | `cash`, `transfer` |
+| `amount` | BIGINT > 0 | ≤ còn nợ lúc lập (kiểm sau khi khóa đơn, R7) |
+| `created_at`, `created_by` | | Người thu |
+
+Khoản trả lúc bán nằm ngay trên `sale_orders` (mỗi đơn một lần trả lúc bán), không tạo phiếu thu.
+
+## Trả hàng
+
+### `sale_returns`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | |
+| `code` | TEXT UNIQUE | `TR000001` |
+| `order_id` | BIGINT → `sale_orders` | Đơn gốc (FR-040) |
+| `created_at`, `created_by` | | |
+| `goods_amount` | BIGINT | Σ tiền trả các dòng (R5) |
+| `rounding_adj` | BIGINT | Làm tròn theo thiết lập lúc lập |
+| `fee_pct` | NUMERIC | Phí trả hàng % lúc lập |
+| `fee_amount` | BIGINT ≥ 0 | |
+| `refund_total` | BIGINT ≥ 0 | = `goods_amount + rounding_adj − fee_amount` |
+| `applied_to_debt` | BIGINT ≥ 0 | Trừ vào nợ đơn gốc (trước tiên, FR-042) |
+| `refund_cash`, `refund_transfer` | BIGINT ≥ 0 | Hoàn khách |
+| `credit_amount` | BIGINT ≥ 0 | Để trừ vào đơn mới (đổi hàng) |
+| `late` | BOOLEAN | Quá số ngày được trả |
+| `reason` | TEXT | Bắt buộc khi `late` (FR-043) |
+
+`applied_to_debt + refund_cash + refund_transfer + credit_amount = refund_total`. Một phiếu trả có
+`credit_amount > 0` được dùng cho **một** đơn mới (`sale_orders.return_credit_id` duy nhất), số trừ
+không vượt `credit_amount`.
+
+### `return_lines`
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | |
+| `return_id` | BIGINT → `sale_returns` | |
+| `sale_line_id` | BIGINT → `sale_lines` | Dòng của đơn gốc |
+| `qty` | NUMERIC > 0 | Σ đã trả của dòng ≤ `sale_lines.qty` (kiểm sau khi khóa đơn) |
+| `amount` | BIGINT | Tiền trả dòng (R5) |
+
+Tồn (đặc tả #7) cộng lại theo `return_lines.qty × sale_lines.base_qty_per_unit`.
+
+## View `sale_order_balances`
+
+Cho mỗi đơn: `order_id`, `amount_due`, `paid_at_sale` (= tiền mặt + chuyển khoản + trừ tiền trả hàng),
+`receipts_total`, `returns_to_debt` (Σ `sale_returns.applied_to_debt`), `debt` = `amount_due −
+paid_at_sale − receipts_total − returns_to_debt`. Đơn hủy: `debt = 0`. Danh sách đơn còn nợ là
+`debt > 0` (FR-028, SC-005).
+
+Tiền trả hàng không trừ nợ quá số còn nợ: hàm lập phiếu trả tính `applied_to_debt = min(refund_total,
+debt)`.
+
+## Nhật ký
+
+`00015_audit_sales.sql` thay hai ràng buộc `CHECK` (thêm giá trị, không bỏ giá trị cũ):
+
+- `action`: thêm `cancel`.
+- `entity_type`: thêm `product_unit_price`, `setting`, `sale_order`, `receipt`, `sale_return`,
+  `sale_draft`.
+
+| Việc | `action` | `entity_type` | Giá trị mới |
+| --- | --- | --- | --- |
+| Thanh toán nháp (lưu đơn) | `create` | `sale_order` | Bản chụp đơn: mã, nháp gốc, tổng, khoản trả, số dòng |
+| Xóa nháp | `delete` | `sale_draft` | Tổng, số dòng |
+| Phiếu thu | `create` | `receipt` | Mã, đơn, hình thức, số tiền |
+| Phiếu trả | `create` | `sale_return` | Mã, đơn gốc, dòng, tiền, cách hoàn, lý do |
+| Hủy đơn | `cancel` | `sale_order` | Lý do, tiền phải hoàn, hình thức |
+| Sửa giá, giá sàn | `update` | `product_unit_price` | Giá cũ, mới |
+| Dấu bán dưới giá sàn | `update` | `product` | true/false |
+| Đổi thiết lập | `update` | `setting` | Giá trị cũ, mới |
+
+## Chừa đường mở rộng (constitution VI)
+
+| Khái niệm | Nối vào đâu khi thêm | Đổi dữ liệu cũ? |
+| --- | --- | --- |
+| Khách, khách còn nợ (đặc tả #5) | Bảng khách; khóa ngoại `sale_orders.customer_id` (đã có cột, NULL = khách lẻ); cột `customer_id` mới trên `sale_drafts` | Không |
+| Báo giá (BH-05, GĐ2) | Cột mã `BG`, hạn giữ giá trên `sale_drafts` (hoặc bảng báo giá trỏ tới nháp) | Không |
+| Công trình, người liên quan, thông tin giao (đặc tả #5, #6) | Cột/bảng mới gắn `sale_orders.id` | Không |
+| Giá thầu, bảng giá khác | Dòng mới `price_lists` + `price_list_items` | Không (đơn cũ ghi `price_list_id`) |
+| Tồn kho (đặc tả #7) | Tính từ `sale_lines.qty × base_qty_per_unit` trừ `return_lines` | Không |
+| Giá vốn, lãi (đặc tả #7) | Cột mới trên `sale_lines` hoặc bảng giá vốn theo dòng | Không |
+| Lô hàng, phần dư sau cắt (GĐ2) | Bảng gắn `sale_lines.id` (dòng bán lấy từ lô nào, phần dư nào) | Không |
+| Chuyến giao (đặc tả #6) | Bảng chuyến, dòng giao gắn `sale_lines.id` | Không |
+| Đơn đặt, cọc, giao nhiều đợt (đặc tả #6) | Dựa trên `sale_orders`, `receipts` | Không |
+| Sổ quỹ (đặc tả #9) | Tổng hợp tiền mặt, chuyển khoản của `sale_orders`, `receipts`, `sale_returns`, hủy đơn | Không |
+| Nhập hóa đơn KiotViet cũ (đặc tả #11) | Đơn có mã `HD…` giữ mã gốc; `doc_counters` không dùng `HD` | Không |
+| Phân quyền theo chức vụ (đặc tả #2) | Thay phần trong `auth.Can`; tên quyền giữ nguyên | Không |

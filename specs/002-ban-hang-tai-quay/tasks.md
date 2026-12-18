@@ -1,0 +1,403 @@
+---
+description: "Danh sách việc: Bán hàng tại quầy, phần tính năng và máy chủ (đặc tả #4, bản 0.2.0)"
+---
+
+# Việc: Bán hàng tại quầy (phần tính năng, máy chủ)
+
+**Đầu vào**: `specs/002-ban-hang-tai-quay/` (spec.md, plan.md, research.md, data-model.md,
+contracts/, quickstart.md)
+
+**Mã yêu cầu**: BH-01, BH-02, BH-07, BH-09, BH-12 (mẫu mặc định), TC-02, HH-05 (giá tay), HH-13
+
+**Trạng thái**: Đã duyệt (anh Dũng, 18/12/2026, cùng plan.md); có câu chuyện 10 (đơn nháp)
+
+**Test**: bắt buộc (constitution II). Mỗi tiêu chí nghiệm thu có test tên `TestUS<x>_AC<y>_…`; mỗi SC
+đo được có `TestSC00x_…`. Việc test đứng **trước** việc code của cùng phần; chạy thấy đỏ rồi mới làm
+việc code.
+
+## Cách đọc
+
+- `[P]`: làm song song được (khác file, không chờ việc chưa xong).
+- `[USx]`: thuộc câu chuyện x trong spec.md.
+- Ràng buộc của cột ghi một chỗ ở data-model.md; việc trích dạng `data-model.md sale_lines.qty`, không
+  chép lại.
+- Hàm và tham số theo contracts/man-hinh.md; trường in theo contracts/phieu-in.md; cột giá trong file
+  theo contracts/mau-nhap-gia.md.
+- Test có cơ sở dữ liệu dùng `testkit.Tx`; test trình duyệt tên `TestTrinhDuyet_…` (cần
+  `REQUIRE_BROWSER=1`).
+- Cả bộ test chạy tuần tự: `REQUIRE_BROWSER=1 go test -p 1 ./... -count=1 -timeout 30m`.
+- Mỗi việc xong (test xanh + review theo superpowers:requesting-code-review) thì commit và push.
+- Trang tạm (biểu mẫu trơn) chỉ đủ để kiểm; không trau chuốt (giao diện làm ở đợt riêng).
+
+## Thứ tự câu chuyện
+
+Câu chuyện 8 (thiết lập) có ưu tiên P2 nhưng làm **ngay sau nền tảng**: đơn (làm tròn), giá sàn, in,
+trả hàng đều đọc thiết lập (plan.md "Thứ tự làm"). Sau đó 1 → 2 → 3 → 4 (P1), 9, 5, 7, 6.
+
+---
+
+## Phase 1: Chuẩn bị
+
+- [ ] T001 Thêm thư viện `github.com/skip2/go-qrcode` (research R9, đã ghi lý do ở bảng thư viện)
+  vào go.mod, go.sum
+
+---
+
+## Phase 2: Nền tảng (chặn mọi câu chuyện)
+
+**Mục đích**: tiền và làm tròn, dữ liệu, quyền, nhật ký, đọc thiết lập.
+
+### Test nền tảng
+
+- [ ] T002 [P] Test `internal/money/money_test.go`: `Round` nửa lên (10,3 × 85.000 = 875.500;
+  x,5 đồng lên); `RoundTo` bước 1/100/500/1000 với `down`, `up`, `nearest` (1.284.567 → 1.284.500
+  xuống, 1.284.600 lên, 1.284.600 gần nhất; số đã tròn không đổi; 0 → 0); `Percent` (5% của 209.000
+  = 10.450); `Allocate` chia giảm đơn theo tỷ lệ, tổng đúng bằng số giảm, dư lớn nhất nhận phần lẻ,
+  dòng 0 đồng nhận 0 (research R3, R5)
+- [ ] T003 [P] Test `internal/db/migrations_test.go` (bổ sung): migrate lên tới 00015 rồi xuống về
+  00011 và lên lại không lỗi; dòng `price_lists` `retail` có sẵn; dòng `doc_counters` `BH`, `TN`,
+  `TR` có sẵn
+- [ ] T004 [P] Test `internal/auth/auth_test.go` (bổ sung): bảng quyền research R11 (nhân viên có
+  `sell`, không có `edit_price`, `sell_below_floor`, `return_any`, `cancel_sale`, `admin`; chủ có
+  tất cả; tài khoản khóa không có gì)
+- [ ] T005 [P] Test `internal/settings/settings_test.go`: chưa có dòng nào thì `Sales()` trả đủ mặc
+  định FR-030 (data-model.md `settings`); `Set` giá trị sai (bước 7, kiểu `abc`, phí 101, khổ `A3`,
+  số ngày âm) bị từ chối với lời báo tiếng Việt; `Set` đúng thì `Sales()` đọc ra giá trị mới và
+  `audit_log` có dòng `update`/`setting` với cũ, mới; người làm không có `admin` bị từ chối
+
+### Code nền tảng
+
+- [ ] T006 Gói `internal/money/money.go`: `Round`, `RoundTo`, `Mode`, `Percent`, `Allocate`; chỗ duy
+  nhất làm tròn tiền (constitution V)
+- [ ] T007 Migration `internal/db/migrations/00012_prices.sql`: data-model.md `price_lists` (kèm dòng
+  `retail`), `price_list_items` (`price`, `floor_price`, chỉ mục duy nhất với `COALESCE`),
+  `products.allow_below_floor`
+- [ ] T008 Migration `internal/db/migrations/00013_settings.sql`: data-model.md `settings`,
+  `doc_counters` (kèm `BH`, `TN`, `TR`)
+- [ ] T009 Migration `internal/db/migrations/00014_sales.sql`: data-model.md `sale_orders` (ràng buộc
+  khoản trả, cột hủy), `sale_lines` (`qty` > 0 và tối đa 3 chữ số lẻ bằng `CHECK (qty = round(qty,
+  3))`), `sale_charges`, `receipts`, `sale_returns` (ràng buộc tổng cách hoàn), `return_lines`, view
+  `sale_order_balances`; trigger chặn `UPDATE` chứng từ (trừ chuyển `sale_orders` sang `cancelled`
+  một lần) và chặn `DELETE`
+- [ ] T010 Migration `internal/db/migrations/00015_audit_sales.sql`: thay ràng buộc
+  `audit_log.action`, `audit_log.entity_type` theo data-model.md "Nhật ký" (chỉ thêm giá trị)
+- [ ] T011 [P] Thêm quyền `sell`, `edit_price`, `sell_below_floor`, `return_any`, `cancel_sale` vào
+  `internal/auth/can.go` (research R11); thêm hằng action `cancel` và các entity type mới vào
+  `internal/audit/audit.go`
+- [ ] T012 Gói `internal/settings/settings.go`: struct `Sales` có kiểu, mặc định FR-030, `Sales(ctx,
+  c)`, `Set(ctx, c, op, actor, key, value)` kiểm giá trị, kiểm quyền `admin`, ghi nhật ký cùng giao
+  dịch (research R8)
+- [ ] T013 Hàm lấy mã chứng từ `internal/sales/codes.go`: `nextCode(ctx, tx, prefix)` theo research R6
+  (`UPDATE … RETURNING`, 6 chữ số); test `internal/sales/codes_test.go` viết trước: hai giao dịch
+  song song lấy `BH` không trùng, giao dịch hỏng không làm nhảy số
+
+**Mốc**: nền tảng xong, bắt đầu các câu chuyện.
+
+---
+
+## Phase 3: Câu chuyện 8 - Thiết lập bán hàng (P2, làm trước)
+
+**Mục tiêu**: chủ đổi được 13 thiết lập, có nhật ký; nhân viên không đổi được.
+
+**Kiểm độc lập**: đổi từng thiết lập qua trang, đọc lại, xem nhật ký; đăng nhập nhân viên gửi thẳng
+yêu cầu thì bị từ chối.
+
+- [ ] T014 [P] [US8] Test `internal/web/settings_test.go`: `TestUS8_AC1` trang `/settings/sales` hiện
+  giá trị mặc định; `TestUS8_AC2` chủ gửi `POST /settings/sales` đổi bước làm tròn 1.000 thì đọc ra
+  1.000 và có nhật ký; `TestUS8_AC3` nhân viên gửi thẳng `POST` thì `403`, không đổi gì. (Tiêu chí 8.2
+  phần "đơn cũ không đổi" kiểm ở T031)
+- [ ] T015 [US8] Trang `internal/web/settings.go` + `internal/web/templates/settings_sales.html`: biểu
+  mẫu trơn các khóa ở data-model.md `settings`; route theo contracts/man-hinh.md (xem `sell`, sửa
+  `admin`); lỗi `422` báo từng ô; thêm mục "Thiết lập bán hàng" vào menu cho chủ
+
+---
+
+## Phase 4: Câu chuyện 1 - Giá lẻ và giá sàn (P1)
+
+**Mục tiêu**: mỗi đơn vị có giá lẻ, giá sàn; nhập từ KiotViet và file mẫu; chỉ chủ sửa; có nhật ký.
+
+**Kiểm độc lập**: chuyển file KiotViet mẫu, nhập; xuất rồi nhập lại; sửa giá bằng chủ và nhân viên.
+
+### Test
+
+- [ ] T016 [P] [US1] Test `internal/pricing/acceptance_test.go`: `TestUS1_AC3` chủ sửa giá lẻ
+  `SH-3X6-12` cây 209.000 → 215.000 thì `Get` ra 215.000, nhật ký ghi người, cũ, mới; `TestUS1_AC4`
+  nhân viên sửa thì bị từ chối, không đổi gì; `TestUS1_AC5` giá sàn 210.000 > giá lẻ 209.000 bị từ
+  chối với lời báo nêu hai số; `TestUS1_AC6` bật dấu cho bán dưới giá sàn thì có nhật ký, áp mọi đơn
+  vị; ô trống = xóa giá. (Phần "đơn đã lập giữ giá cũ" của 1.3 kiểm ở T027)
+- [ ] T017 [P] [US1] Test `internal/kiotviet/price_test.go`: `TestUS1_AC1_Gia` chuyển file sản phẩm
+  mẫu: `SH-3X6-12` dòng hàng Giá lẻ 209.000, đơn vị m 41.000; `TON-DASV-SLP-3D` Giá lẻ trống (Giá bán
+  0, research R2); báo cáo có "Đơn vị chưa có giá lẻ: 1035"
+- [ ] T018 [P] [US1] Test `internal/catalogfile/price_test.go`: đọc, ghi ba cột giá
+  (contracts/mau-nhap-gia.md): `209.000`, `209,000`, `209000` đọc như nhau; số lẻ đồng, giá âm, giá
+  sàn > giá lẻ là lỗi dòng; file không có cột giá thì không đổi giá đang có; `TestUS1_AC2` xuất rồi
+  nhập lại báo 0 thêm, 0 sửa; xem trước liệt kê thay đổi giá; nhân viên (không `edit_price`) xác nhận
+  file có đổi giá thì bị từ chối cả file
+- [ ] T019 [P] [US1] Test `internal/catalog/units_price_test.go`: sửa hàng bỏ một đơn vị quy đổi thì
+  dòng giá của đơn vị đó bị xóa trong cùng giao dịch, nhật ký ghi giá cũ (data-model.md
+  `price_list_items`)
+
+### Code
+
+- [ ] T020 [US1] Gói `internal/pricing/pricing.go`: `UnitPrice`, `Get`, `Set` theo
+  contracts/man-hinh.md; kiểm `edit_price`; data-model.md `price_list_items.price`,
+  `price_list_items.floor_price`, `products.allow_below_floor`; nhật ký `product_unit_price`
+- [ ] T021 [US1] `internal/catalog/save.go`: bỏ đơn vị quy đổi thì xóa giá của nó + nhật ký (T019)
+- [ ] T022 [US1] `internal/catalogfile` (model.go, read.go, write.go, validate.go, import.go,
+  template.go): ba cột giá, so khác, xem trước, kiểm quyền `edit_price` khi có đổi giá; ghi giá qua
+  `pricing.Set` trong giao dịch nhập
+- [ ] T023 [US1] `internal/kiotviet` (read.go, convert.go, report.go): đọc cột "Giá bán", 0 → trống,
+  báo cáo đơn vị chưa có giá
+- [ ] T024 [US1] Tab "Giá" trong dòng mở chi tiết (`internal/web/products.go`,
+  `internal/web/templates/product_row.html`) và `POST /products/{id}/prices`
+  (`internal/web/prices.go`); test `internal/web/prices_test.go` viết trước: chủ sửa được, nhân viên
+  gửi thẳng thì `403`, mọi người xem được tab
+
+---
+
+## Phase 5: Câu chuyện 2 - Lập đơn bán tại quầy (P1)
+
+**Mục tiêu**: lưu đơn có mã, tổng, làm tròn, chép giá trị lúc lập.
+
+**Kiểm độc lập**: lập đơn nhiều đơn vị, số lượng lẻ, giảm dòng, giảm đơn, thu khác; kiểm dữ liệu đã lưu.
+
+### Test
+
+- [ ] T025 [P] [US2] Test `internal/sales/acceptance_us2_test.go` (dữ liệu: nhập danh mục mẫu, đặt giá
+  theo đặc tả): `TestUS2_AC2` 10,3 m × 85.000 = 875.500; `TestUS2_AC3` 22 cây, giảm 9.000 → giá bán
+  200.000, thành tiền 4.400.000, lưu giá lẻ 209.000; `TestUS2_AC4` giảm 5% trên dòng và trên đơn lưu
+  cả % và số tiền; `TestUS2_AC5` tiền hàng 1.234.567 + phí giao 50.000 → khách cần trả 1.284.500, làm
+  tròn −67; `TestUS2_AC6` mã `BH000001`, `BH000002`; `TestUS2_AC7` đơn ghi người bán, thời gian, khách
+  lẻ, bảng giá `retail`, ghi chú, mỗi dòng đủ trường data-model.md `sale_lines`; `TestUS2_AC9` hàng
+  chưa có giá lẻ không có `price` thì từ chối, có `price` thì lưu; `TestUS2_AC10` lưu được dù chưa có
+  tồn
+- [ ] T026 [P] [US2] Test `internal/sales/edge_test.go`: trường hợp biên của đặc tả: không dòng; số
+  lượng 0, âm, 4 chữ số lẻ; giá âm; giảm lớn hơn giá; hàng ngừng kinh doanh, đã xóa; đơn vị không thuộc
+  hàng; cùng hàng cùng đơn vị hai dòng giữ hai dòng; tổng 0 đồng chủ lưu được; mỗi lỗi không ghi gì
+  (không có đơn, không tăng `doc_counters`)
+- [ ] T027 [P] [US2] Test `internal/sales/snapshot_test.go`: `TestUS2_AC8` + `TestUS1_AC3_DonCu` đổi
+  tên, mã, giá hàng sau khi lập thì `sales.Get` vẫn trả giá trị lúc lập; `TestUS2_AC1` tìm "sat hop
+  30x60", "tôn lạnh đông á" qua `sales.SearchProducts` ra như tìm danh mục, kèm đơn vị và giá, không có
+  hàng ngừng kinh doanh
+- [ ] T028 [P] [US2] Test `internal/catalog` + `internal/sales/usage_test.go`: hàng đã có trên đơn bán
+  không xóa được, lý do "đã có trên đơn bán BH000001" (FR-063)
+- [ ] T029 [P] [US2] Test `internal/sales/sc002_test.go`: `TestSC002_Don28Dong` và `TestUS2_AC11`
+  lưu đơn 28 dòng dưới 1 giây
+
+### Code
+
+- [ ] T030 [US2] `internal/sales/order.go`: `OrderInput`, `Create` (một giao dịch: đọc hàng, đơn vị,
+  giá; hệ số qua `internal/units`; tính tiền qua `internal/money`; chia giảm đơn; bản chụp thiết lập
+  làm tròn; mã `BH`; ghi data-model.md `sale_orders`, `sale_lines`, `sale_charges`; nhật ký
+  `create`/`sale_order`); kiểm quyền `sell`
+- [ ] T031 [US2] Test + code `internal/sales/settings_effect_test.go`: `TestUS8_AC2_DonCu` đổi bước làm
+  tròn sau khi lập thì đơn cũ giữ số cũ, đơn mới dùng số mới (trường hợp biên "đổi thiết lập giữa lúc
+  lập")
+- [ ] T032 [US2] `internal/sales/search.go`: `SearchProducts` gọi `catalog.Search` (chỉ hàng đang kinh
+  doanh) rồi gắn đơn vị, giá
+- [ ] T033 [US2] `internal/sales/usage.go`: đăng ký `catalog.RegisterUsageChecker` (FR-063)
+- [ ] T034 [US2] `internal/web/sales.go`: `GET /sales/products` (tìm hàng để bán, mảnh HTML và JSON)
+  theo contracts/man-hinh.md; hàm đọc số kiểu Việt Nam (`10,3`, `1.284.500`) dùng chung cho các trang
+  tạm; test `internal/web/sales_test.go` viết trước
+
+---
+
+## Phase 6: Câu chuyện 3 - Giá sàn khi bán (P1)
+
+**Mục tiêu**: thu ngân không bán dưới giá sàn khi không được phép; chủ luôn được.
+
+**Kiểm độc lập**: đặt giá sàn, bật tắt thiết lập và dấu bán tháo, lập đơn bằng nhân viên và chủ.
+
+- [ ] T035 [P] [US3] Test `internal/sales/acceptance_us3_test.go`: `TestUS3_AC1` nhân viên bán
+  `SH-3X6-12` 199.000 (giá sàn 200.000) bị từ chối, lời báo nêu hàng, 199.000, 200.000, không ghi gì;
+  `TestUS3_AC2` chủ lưu được, dòng `below_floor`; `TestUS3_AC3` bật `sales.staff_below_floor` hoặc dấu
+  hàng thì nhân viên lưu được, dòng `below_floor`; `TestUS3_AC4` giảm đơn đẩy giá bán thực dưới giá sàn
+  thì xử lý như dưới giá sàn; `TestUS3_AC5` hàng không giá sàn không kiểm
+- [ ] T036 [US3] `internal/sales/floor.go`: kiểm giá bán thực theo research R5 (so `big.Rat`), quyền
+  `sell_below_floor`, thiết lập, dấu hàng; gọi trong `Create` trước khi ghi; lời báo liệt kê mọi dòng
+
+---
+
+## Phase 7: Câu chuyện 4 - Thu tiền và bán nợ (P1)
+
+**Mục tiêu**: tiền mặt, chuyển khoản, hỗn hợp, tiền thối; bán nợ; phiếu thu; danh sách đơn còn nợ.
+
+**Kiểm độc lập**: lưu đơn với các cách trả; thu thêm; xem danh sách nợ.
+
+- [ ] T037 [P] [US4] Test `internal/sales/acceptance_us4_test.go`: `TestUS4_AC1` đưa 1.300.000 tiền
+  mặt cho 1.284.500 → đã trả 1.284.500, thối 15.500, nợ 0; `TestUS4_AC2` 1.000.000 tiền mặt +
+  284.500 chuyển khoản → hỗn hợp, nợ 0; `TestUS4_AC3` chuyển khoản vượt số cần trả bị từ chối;
+  `TestUS4_AC4` trả 0 và 500.000 → nợ 1.284.500, 784.500, có trong danh sách nợ; `TestUS4_AC5` danh
+  sách nợ có đủ cột, tổng, lọc ngày; `TestUS4_AC6` thu 300.000 → `TN000001`, nợ 484.500; thu quá nợ bị
+  từ chối; `TestUS4_AC7` trả đủ thì ra khỏi danh sách; `TestUS4_AC8` phiếu ghi người thu, hình thức,
+  thời gian
+- [ ] T038 [P] [US4] Test `internal/sales/concurrency_test.go`: hai giao dịch cùng thu hết nợ một đơn
+  thì một cái bị từ chối, tổng thu không vượt nợ (research R7)
+- [ ] T039 [US4] `internal/sales/payment.go`: khoản trả lúc bán trong `Create` (data-model.md
+  `sale_orders.paid_cash`, `sale_orders.paid_transfer`, `sale_orders.cash_given`,
+  `sale_orders.change_given`); `AddReceipt` (khóa đơn `FOR UPDATE`, data-model.md `receipts.amount`,
+  mã `TN`, nhật ký); `Debts(from, to)` đọc view `sale_order_balances`
+- [ ] T040 [US4] `internal/web/sales_debts.go` + templates: `GET /sales/debts`, `POST
+  /sales/{id}/receipts`; test `internal/web/sales_debts_test.go` viết trước (gửi thẳng, `422` khi thu
+  quá nợ)
+
+---
+
+## Phase 7b: Câu chuyện 10 - Đơn nháp, phiếu tạm tính, thanh toán (P1)
+
+**Mục tiêu**: soạn nháp ở máy chủ, in tạm tính, thanh toán thành hóa đơn đúng một lần.
+
+**Kiểm độc lập**: lập nháp, sửa, in tạm tính, thanh toán; nhiều nháp; xóa nháp; bấm thanh toán hai lần.
+
+- [ ] T041 [P] [US10] Test `internal/sales/acceptance_us10_test.go`: `TestUS10_AC1` thêm 22 cây vào nháp,
+  đọc lại bằng kết nối khác vẫn còn, chưa có mã, tổng đúng; `TestUS10_AC2` sửa số lượng, giá, giảm,
+  thu khác, ghi chú, bỏ dòng thì tổng tính lại, không có dòng nhật ký; `TestUS10_AC4` hai nháp cùng
+  người, danh sách có người lập, lúc lập, lúc sửa, tổng; `TestUS10_AC5` đổi giá lẻ sau khi thêm thì
+  nháp giữ giá cũ, hóa đơn ghi giá của nháp; `TestUS10_AC6` thanh toán ra `BH…` đúng dòng, nháp ra
+  khỏi danh sách, thanh toán lần hai trả lại đúng hóa đơn đó (không tạo thêm); `TestUS10_AC7` dòng
+  dưới giá sàn hiện tại, nhân viên thanh toán bị từ chối, nháp giữ nguyên; `TestUS10_AC8` hàng ngừng
+  kinh doanh, đã xóa sau khi thêm thì không thanh toán được, lời báo nêu dòng; `TestUS10_AC9` nhân viên
+  xóa nháp mình được, nháp người khác bị từ chối, chủ xóa mọi nháp; nhân viên sửa nháp người khác bị
+  từ chối
+- [ ] T042 [P] [US10] Test `internal/sales/pay_concurrency_test.go`: hai giao dịch cùng thanh toán một
+  nháp thì chỉ một hóa đơn (data-model.md `sale_drafts.order_id`)
+- [ ] T043 [US10] `internal/sales/drafts.go`: `New`, `Get`, `List`, `AddLine` (điền data-model.md
+  `sale_draft_lines.list_price` lúc thêm), `UpdateLine`, `RemoveLine`, `UpdateOrder`, `Delete` (data-model.md
+  `sale_drafts.status`, nhật ký `delete`/`sale_draft`); kiểm người lập hoặc chủ; tính tổng nháp bằng
+  cùng hàm tính tiền với `Create`
+- [ ] T044 [US10] `internal/sales/pay.go`: `Pay` theo contracts/man-hinh.md (khóa nháp, dựng
+  `OrderInput` với giá lẻ của nháp, đọc giá sàn hiện tại, gọi `Create`, gắn data-model.md
+  `sale_drafts.order_id`)
+- [ ] T045 [US10] Trang tạm `internal/web/drafts.go` + `templates/draft_list.html`, `draft_edit.html`,
+  `print_draft.html`: các địa chỉ `/drafts…` ở contracts/man-hinh.md; phiếu tạm tính theo
+  contracts/phieu-in.md (`TestUS10_AC3`: có "PHIẾU TẠM TÍNH - CHƯA THANH TOÁN", không mã đơn, không
+  QR, không phần đã trả); test `internal/web/drafts_test.go` viết trước (thanh toán chuyển tới
+  `/sales/{id}`, lỗi `422`, nhân viên gửi thẳng sửa nháp người khác bị `403`); thêm "Bán hàng" vào menu
+  (mở `/drafts`)
+
+---
+
+## Phase 8: Câu chuyện 9 - Xem đơn (P3, làm trước in vì trang in, thu nợ, trả hàng mở từ đây)
+
+**Mục tiêu**: tìm, xem lại đơn.
+
+- [ ] T046 [P] [US9] Test `internal/sales/acceptance_us9_test.go`: `TestUS9_AC1` tìm theo mã, khoảng
+  ngày, người bán, trạng thái (`completed`, `cancelled`, `debt`), mã hàng; mới nhất trước;
+  `TestUS9_AC2` `Get` trả đủ dòng, khoản trả, phiếu thu, phiếu trả, trạng thái, nhật ký
+- [ ] T047 [US9] `internal/sales/query.go`: `List(ListQuery)`, `Get(id)`
+- [ ] T048 [US9] `internal/web/sales_view.go` + `templates/sale_list.html`, `sale_view.html`: `GET
+  /sales`, `GET /sales/{id}` (có nút in, thu nợ, trả hàng, hủy theo quyền); test
+  `internal/web/sales_view_test.go` viết trước
+
+---
+
+## Phase 9: Câu chuyện 5 - In hóa đơn (P2)
+
+**Mục tiêu**: hóa đơn mẫu mặc định, A4/A5, QR VietQR khi còn nợ.
+
+**Kiểm độc lập**: in A4, A5 ra PDF; so chuỗi QR; quét tay bằng ứng dụng ngân hàng (SC-003).
+
+- [ ] T049 [P] [US5] Test `internal/vietqr/vietqr_test.go`: `Payload(bin, account, amount, content)`
+  đúng từng tag theo research R9, CRC-16 CCITT đúng với ví dụ có sẵn trong tài liệu VietQR (ghi nguồn
+  trong test); BIN theo tên ngân hàng (Sacombank 970403); `SVG(payload)` ra SVG có `data-payload`
+- [ ] T050 [P] [US5] Test `internal/web/print_test.go`: `TestUS5_AC1` trang in có đủ trường
+  contracts/phieu-in.md; `TestUS5_AC2` đơn còn nợ có SVG QR với `data-payload` bằng
+  `vietqr.Payload(…)` (số tiền = còn nợ, nội dung = mã đơn); đơn trả đủ không có QR; thiếu tên tài
+  khoản thì có dòng "Chưa có thông tin tài khoản…"; `TestUS5_AC4` `reprint=1` có "In lại", nợ theo lúc
+  in
+- [ ] T051 [P] [US5] Test trình duyệt `internal/web/browser_print_test.go`: `TestTrinhDuyet_In`
+  `TestUS5_AC3` in đơn 28 dòng ra PDF ở A4 và A5 (`page.PrintToPDF`): khổ trang đúng, đủ 28 mã hàng
+  trong chữ PDF, các trường cuối phiếu có mặt
+- [ ] T052 [US5] Gói `internal/vietqr/vietqr.go`: `Payload`, CRC, bảng BIN nhỏ, `SVG` dùng go-qrcode
+- [ ] T053 [US5] `internal/web/print.go` + `templates/print_sale.html`, `static/print.js`, CSS in khổ
+  theo `print.paper`: `GET /sales/{id}/print`
+
+---
+
+## Phase 10: Câu chuyện 7 - Hủy đơn (P2)
+
+**Mục tiêu**: chủ hủy đơn có lý do; đơn không sửa được.
+
+- [ ] T054 [P] [US7] Test `internal/sales/acceptance_us7_test.go`: `TestUS7_AC1` chủ hủy có lý do →
+  "Đã hủy", mã giữ, ra khỏi danh sách nợ; `TestUS7_AC2` nhân viên bị từ chối; `TestUS7_AC3` đơn có
+  phiếu trả bị từ chối; `TestUS7_AC4` đơn đã thu (lúc bán + phiếu thu) ghi tiền phải hoàn, hình thức;
+  `TestUS7_AC5` + `TestSC004_SuaDon` `UPDATE`, `DELETE` thẳng vào `sale_orders`, `sale_lines`,
+  `receipts` bị cơ sở dữ liệu từ chối; không có route sửa đơn
+- [ ] T055 [US7] `internal/sales/cancel.go`: `Cancel` (khóa đơn, kiểm `cancel_sale`, lý do, data-model.md
+  `sale_orders.cancel_refund`, `sale_orders.cancel_refund_method`, nhật ký `cancel`)
+- [ ] T056 [US7] `POST /sales/{id}/cancel` trong `internal/web/sales_view.go`; trang in đơn hủy có "ĐÃ
+  HỦY"; test trong `internal/web/sales_view_test.go` viết trước (nhân viên gửi thẳng `403`)
+
+---
+
+## Phase 11: Câu chuyện 6 - Trả hàng, đổi hàng (P2)
+
+**Mục tiêu**: phiếu trả theo đơn gốc, theo thiết lập; đổi hàng = phiếu trả + đơn mới.
+
+- [ ] T057 [P] [US6] Test `internal/sales/acceptance_us6_test.go`: `TestUS6_AC1` chủ trả 5/22 cây →
+  `TR000001`, 1.000.000, còn trả được 17; `TestUS6_AC2` trả quá số còn lại bị từ chối; `TestUS6_AC3`
+  đơn còn nợ: trừ nợ trước, dư mới hoàn; `TestUS6_AC4` quá 7 ngày chỉ chủ, bắt lý do; `TestUS6_AC5`
+  thiết lập `owner` nhân viên bị từ chối, `sellers` thì trả được trong hạn; `TestUS6_AC6` phí 10% →
+  900.000, phí 100.000; `TestUS6_AC7` thu khác không hoàn; giảm đơn chia theo tỷ lệ được trừ; trả hết
+  dòng qua nhiều lần không vượt số đã thu (research R5)
+- [ ] T058 [P] [US6] Test `internal/sales/exchange_test.go`: `TestUS6_AC8` đổi hàng: phiếu trả giữ
+  `credit_amount`, đơn mới `return_code` trừ đúng số; dùng lại phiếu đã dùng, trừ quá số còn lại bị từ
+  chối
+- [ ] T059 [US6] `internal/sales/returns.go`: `CreateReturn` (khóa đơn, luật thiết lập, data-model.md
+  `return_lines.qty`, `sale_returns.applied_to_debt`, `sale_returns.credit_amount`,
+  `sale_returns.reason`, mã `TR`, nhật ký); `Create` nhận `ReturnCode` (data-model.md
+  `sale_orders.paid_return_credit`, `sale_orders.return_credit_id`)
+- [ ] T060 [US6] Trang tạm `GET /sales/{id}/return`, `POST /sales/{id}/returns`, `GET
+  /returns/{id}/print` (`internal/web/returns.go`, `templates/sale_return.html`,
+  `print_return.html`); test `internal/web/returns_test.go` viết trước (`TestUS6_AC9` phiếu in đủ
+  trường contracts/phieu-in.md)
+
+---
+
+## Phase 12: Nghiệm thu và hoàn thiện
+
+- [ ] T061 Test `internal/sales/sc001_test.go`: `TestSC001_LapLaiHoaDonKiotViet` theo research R12: tổng
+  tiền hàng, thu khác, còn nợ khớp 100%; khách cần trả chênh < 100 đ chỉ ở đơn không tròn trăm; in số
+  đơn thiếu mã hàng. Lệch thì báo anh Dũng, không sửa test cho qua
+- [ ] T062 [P] Test `internal/web/permission_sales_test.go`: `TestSC004_GuiThang` nhân viên gửi thẳng
+  mọi route ghi cần quyền chủ (giá, thiết lập, hủy, trả hàng khi `owner`, đơn dưới giá sàn) → `403`
+  hoặc `422`, không ghi gì
+- [ ] T063 [P] Test `internal/sales/sc005_test.go`: `TestSC005_TongNo` sau một chuỗi đơn, phiếu thu,
+  phiếu trả, hủy: tổng `Debts` = Σ (khách cần trả − đã trả − phiếu thu − trả hàng trừ nợ) của đơn chưa
+  hủy, tính độc lập trong test
+- [ ] T064 [P] Cập nhật tài liệu: docs/tai-lieu-chot (quy-tac-gia.md, mau-in.md trỏ tới thiết lập),
+  specs/001-danh-muc-hang-hoa/contracts/mau-nhap-danh-muc.md trỏ tới contracts/mau-nhap-gia.md,
+  docs/yeu-cau.md đánh dấu phần đã làm
+- [ ] T065 Chạy cả bộ test tuần tự, `gofmt`, `go vet`; review cả đợt theo
+  superpowers:requesting-code-review; kiểm tay theo quickstart.md mục 2 cùng anh Dũng (SC-003 quét QR)
+
+---
+
+## Phụ thuộc
+
+- Phase 1 → Phase 2 → mọi câu chuyện.
+- US8 (Phase 3) trước US2 (làm tròn đọc thiết lập), US3, US5, US6.
+- US1 (giá) trước US2 (giá lẻ tự điền).
+- US2 trước US3, US4, US10, US9, US5, US7, US6 (đều cần đơn đã lưu).
+- US4 trước US10 (thanh toán nhập tiền). Phiếu tạm tính (T045) làm trước trang in hóa đơn (T053);
+  khi làm T053 thì hai trang dùng chung phần dòng hàng, phần tổng.
+- US4 trước US6 (trả hàng trừ nợ), US7 (tiền phải hoàn), US5 (còn nợ, QR).
+- US9 trước US5 (trang in mở từ trang xem đơn; hàm `Get` dùng chung).
+- US7 và US6 độc lập với nhau, trừ tiêu chí 7.3 (cần phiếu trả): test 7.3 tạo phiếu trả bằng SQL
+  trong test nếu US6 chưa xong, đổi sang `CreateReturn` khi xong.
+- Phase 12 sau tất cả.
+
+## Làm song song
+
+- Phase 2: T002, T003, T004, T005 (test) cùng lúc; T007–T010 tuần tự (số migration); T011 song song.
+- Trong mỗi câu chuyện: các việc test có `[P]` viết cùng lúc; việc code theo thứ tự ghi.
+- US1: T017 (kiotviet), T018 (catalogfile), T019 (catalog) độc lập với T016 (pricing).
+- US5: T049 (vietqr) làm được ngay sau Phase 2, không cần đơn.
+
+## Cách làm từng phần
+
+1. **MVP** (đủ để anh Dũng thử bán trên trang tạm): Phase 1–7b (nền, thiết lập, giá, lập đơn, giá sàn,
+   thu tiền, bán nợ, đơn nháp, tạm tính, thanh toán). Dừng kiểm: lập lại vài hóa đơn thật qua `/drafts`.
+2. Thêm US9, US5: xem lại đơn, in có QR. Dừng kiểm: in thử trên máy in A4 của cửa hàng, quét QR.
+3. Thêm US7, US6: hủy, trả, đổi hàng.
+4. Phase 12: nghiệm thu bằng file hóa đơn KiotViet, rồi anh Dũng nói "release" thì ra 0.2.0.

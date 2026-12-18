@@ -1,0 +1,56 @@
+# Hợp đồng: Phiếu in (mẫu mặc định)
+
+BH-12 phần mẫu mặc định; sửa mẫu là GĐ2. Khổ theo thiết lập `print.paper` (A4 mặc định, A5). Trang in
+không có menu, tự mở hộp thoại in (research R10). Tiền viết kiểu Việt Nam (`1.284.500`), số lượng dấu
+phẩy thập phân (`10,3`), ngày giờ `18/12/2026 14:05` giờ Việt Nam.
+
+## Hóa đơn bán (`/sales/{id}/print`)
+
+Đầu phiếu:
+
+- `store.name`, `store.address`, `store.phone` (thiết lập lúc in).
+- "HÓA ĐƠN BÁN HÀNG", mã đơn, ngày giờ bán, người bán, "Khách lẻ".
+- `reprint=1`: chữ "In lại" cạnh tiêu đề. Đơn hủy: chữ "ĐÃ HỦY" to, kèm lý do.
+
+Bảng dòng (đầu bảng lặp lại mỗi trang, dòng không bị cắt đôi):
+
+| STT | Mã hàng | Tên hàng | ĐVT | SL | Đơn giá | Giảm | Thành tiền |
+
+- Tên, mã, đơn vị: bản chụp lúc lập (FR-017).
+- Đơn giá: giá lẻ lúc bán nếu có, không thì giá bán. Giảm: số giảm trên đơn giá (trống nếu 0).
+- Ghi chú dòng: dòng chữ nhỏ ngay dưới tên hàng.
+
+Cuối phiếu (dòng nào bằng 0 thì không in, trừ "Khách cần trả"):
+
+- Tổng tiền hàng; Giảm giá đơn; từng khoản thu khác (tên, số tiền); Làm tròn.
+- **Khách cần trả**.
+- Đã trả: Tiền mặt, Chuyển khoản, Trừ tiền trả hàng (kèm mã phiếu trả); Tiền thối.
+- Phiếu thu đã có (mã, ngày, số tiền); phiếu trả trừ nợ (mã, số tiền).
+- **Còn nợ** (tính lúc in, R7).
+- Ghi chú đơn.
+- Còn nợ > 0: mã QR VietQR (research R9), cạnh đó: ngân hàng, số tài khoản, tên tài khoản, số tiền,
+  "Nội dung: BH000001". Thiếu tên tài khoản trong thiết lập: không QR, in "Chưa có thông tin tài khoản
+  để tạo mã QR".
+
+## Phiếu tạm tính (`/drafts/{id}/print`)
+
+Như hóa đơn bán, khác:
+
+- Tiêu đề "PHIẾU TẠM TÍNH - CHƯA THANH TOÁN"; "Nháp #12", ngày giờ in, người lập; không mã đơn.
+- Đủ bảng dòng và phần tổng tới "Khách cần trả".
+- Không có phần đã trả, tiền thối, phiếu thu, còn nợ; **không QR** (FR-072).
+
+## Phiếu trả (`/returns/{id}/print`)
+
+- Thông tin cửa hàng; "PHIẾU TRẢ HÀNG", mã phiếu, ngày giờ, người lập, đơn gốc (mã, ngày bán).
+- Bảng: STT, Mã hàng, Tên hàng, ĐVT, SL trả, Giá bán thực, Tiền trả.
+- Tổng tiền hàng trả; Làm tròn; Phí trả hàng (% và số tiền); **Tiền trả**.
+- Cách hoàn: Trừ nợ đơn gốc; Tiền mặt; Chuyển khoản; Để trừ vào đơn mới.
+- Lý do (nếu có).
+
+## Kiểm (test trình duyệt)
+
+- In ra PDF khổ A4 và A5: đơn 28 dòng đủ 28 mã hàng trong chữ của PDF, mọi trường ở trên có mặt, không
+  chữ nào tràn ra ngoài lề (tiêu chí 5.3).
+- QR: test đọc chuỗi VietQR gắn trong trang (thuộc tính `data-payload` của SVG) và so với
+  `vietqr.Payload(...)`; quét bằng điện thoại là kiểm tay (SC-003).
