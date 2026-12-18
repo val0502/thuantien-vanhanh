@@ -9,6 +9,8 @@ Tiếp theo specs/001-danh-muc-hang-hoa/data-model.md. Thêm bằng migration m�
 - `00014_sales.sql`: `sale_orders`, `sale_lines`, `sale_charges`, `receipts`, `sale_returns`,
   `return_lines`, view `sale_order_balances`, `sale_drafts`, `sale_draft_lines`, `sale_draft_charges`.
 - `00015_audit_sales.sql`: nới ràng buộc `audit_log.action`, `audit_log.entity_type` (dưới cùng).
+- `00016_sales_guards.sql` (thêm sau review): nháp `paid`, `deleted` không sửa được (cả dòng, thu khác);
+  không lập phiếu thu, phiếu trả cho đơn đã hủy; view `sale_order_balances` trả `bigint`.
 
 Quy ước như 001: tiền `BIGINT` đồng (constitution V); số lượng, hệ số `NUMERIC` (Go `big.Rat`);
 thời gian `TIMESTAMPTZ`; người làm `BIGINT REFERENCES users`. Chứng từ không có cột `updated_*`: lưu
@@ -120,8 +122,10 @@ Mã = tiền tố + `last` 6 chữ số (`BH000001`); quá 999.999 thì in đủ
 | `cancelled_at`, `cancelled_by`, `cancel_reason` | NULL | Hủy (FR-044) |
 | `cancel_refund`, `cancel_refund_method` | BIGINT NULL, TEXT NULL | Tiền phải hoàn khi hủy; `cash`, `transfer` |
 
-Ràng buộc: `paid_cash + paid_transfer + paid_return_credit <= amount_due`; `paid_transfer <=
-amount_due` (tiêu chí 4.3); hủy thì đủ các cột hủy và `cancel_reason <> ''`.
+Ràng buộc: `amount_due = goods_total − discount_amount + charges_total + rounding_adj`; `paid_cash +
+paid_transfer + paid_return_credit <= amount_due` (nên chuyển khoản không vượt khách cần trả, tiêu chí
+4.3); `cash_given >= paid_cash`, `change_given = cash_given − paid_cash`; `paid_return_credit > 0` khi và
+chỉ khi có `return_credit_id`; hủy thì đủ các cột hủy, `cancel_reason` không trống.
 
 Trigger chặn `UPDATE` đơn trừ khi chỉ đổi các cột hủy, từ `completed` sang `cancelled` (FR-016,
 SC-004); chặn `DELETE` mọi chứng từ bán hàng (constitution IV).

@@ -35,6 +35,51 @@ func TestCan(t *testing.T) {
 	}
 }
 
+// Quyền bán hàng (specs/002-ban-hang-tai-quay/research.md R11): nhân viên lập đơn, thu tiền; còn lại
+// chỉ chủ.
+func TestCan_BanHang(t *testing.T) {
+	owner := &auth.User{ID: 1, Username: "chu", Role: auth.RoleOwner, Active: true}
+	staff := &auth.User{ID: 2, Username: "thungan", Role: auth.RoleStaff, Active: true}
+	off := &auth.User{ID: 3, Username: "nghi", Role: auth.RoleStaff, Active: false}
+	ownerOnly := []auth.Perm{auth.PermEditPrice, auth.PermSellBelowFloor, auth.PermReturnAny, auth.PermCancelSale, auth.PermAdmin}
+	for _, p := range append([]auth.Perm{auth.PermSell}, ownerOnly...) {
+		if !auth.Can(owner, p) {
+			t.Errorf("chủ phải có quyền %s", p)
+		}
+		if auth.Can(off, p) || auth.Can(nil, p) {
+			t.Errorf("tài khoản khóa hoặc chưa đăng nhập không được có quyền %s", p)
+		}
+	}
+	if !auth.Can(staff, auth.PermSell) {
+		t.Error("nhân viên phải lập đơn, thu tiền được")
+	}
+	for _, p := range ownerOnly {
+		if auth.Can(staff, p) {
+			t.Errorf("nhân viên không được có quyền %s", p)
+		}
+	}
+}
+
+// Require: lỗi không có quyền dùng chung cho các gói ghi dữ liệu (web đổi thành 403).
+func TestRequire(t *testing.T) {
+	owner := &auth.User{ID: 1, Username: "chu", Role: auth.RoleOwner, Active: true}
+	staff := &auth.User{ID: 2, Username: "thungan", Role: auth.RoleStaff, Active: true}
+	if err := auth.Require(owner, auth.PermCancelSale, "hủy đơn"); err != nil {
+		t.Errorf("chủ hủy đơn: %v", err)
+	}
+	err := auth.Require(staff, auth.PermCancelSale, "hủy đơn")
+	var fe *auth.ForbiddenError
+	if !errors.As(err, &fe) || fe.Perm != auth.PermCancelSale {
+		t.Fatalf("nhân viên hủy đơn: lỗi %v, muốn *ForbiddenError", err)
+	}
+	if err.Error() != "Anh/chị không có quyền hủy đơn" {
+		t.Errorf("lời báo = %q", err)
+	}
+	if err := auth.Require(nil, auth.PermSell, "bán hàng"); !errors.As(err, &fe) {
+		t.Errorf("chưa đăng nhập: lỗi %v, muốn *ForbiddenError", err)
+	}
+}
+
 func TestCreateUserVaDangNhap(t *testing.T) {
 	tx := testkit.Tx(t)
 	ctx := context.Background()

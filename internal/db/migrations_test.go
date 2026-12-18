@@ -2,9 +2,12 @@ package db_test
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
 
 	"thuantien/internal/testkit"
 )
@@ -221,5 +224,233 @@ func TestMigrations_AnhHang(t *testing.T) {
 	if err := tx.QueryRow(context.Background(), `SELECT count(*) FROM information_schema.columns
 		WHERE table_name = 'products' AND column_name = 'image_urls' AND table_schema = current_schema()`).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("products.image_urls phải bỏ: %d %v", n, err)
+	}
+}
+
+// Migration 00012–00016 (specs/002-ban-hang-tai-quay/data-model.md) xuống về 00011 rồi lên lại không
+// lỗi; dòng có sẵn (bảng giá retail, bộ đếm BH, TN, TR) có mặt sau khi lên lại.
+func TestMigrations_BanHangXuongLen(t *testing.T) {
+	ctx := context.Background()
+	pool := testkit.IsolatedPool(t)
+	sqlDB := stdlib.OpenDBFromPool(pool)
+	defer sqlDB.Close()
+	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, os.DirFS("migrations"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	latest, err := p.GetDBVersion(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if latest < 16 {
+		t.Fatalf("migration mới nhất là %d, muốn ít nhất 16", latest)
+	}
+	if _, err := p.DownTo(ctx, 11); err != nil {
+		t.Fatalf("xuống về 00011: %v", err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("lên lại: %v", err)
+	}
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM price_lists WHERE code = 'retail' AND name = 'Giá lẻ'`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("bảng giá retail: %d dòng, %v", n, err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM doc_counters WHERE prefix IN ('BH', 'TN', 'TR') AND last = 0`).Scan(&n); err != nil || n != 3 {
+		t.Errorf("bộ đếm BH, TN, TR: %d dòng, %v", n, err)
+	}
+}
+
+// saleFixture: hàng SH-3X6-12 có đơn vị cơ bản cây, một đơn bán BH000001 đã trả đủ 4.400.000.
+type saleFixture struct {
+	fixture
+	product, order, line int64
+}
+
+func saleSetup(t *testing.T, tx pgx.Tx) saleFixture {
+	f := setup(t, tx)
+	s := saleFixture{fixture: f, product: product(t, tx, f, "SH-3X6-12")}
+	s.order = mustID(t, tx, `INSERT INTO sale_orders (code, seller_id, price_list_id, goods_total, discount_amount,
+		charges_total, rounding_step, rounding_mode, rounding_adj, amount_due, paid_cash, cash_given)
+		VALUES ('BH000001', $1, (SELECT id FROM price_lists WHERE code = 'retail'), 4400000, 0, 0, 100, 'down', 0,
+		4400000, 4400000, 4400000) RETURNING id`, f.user)
+	s.line = mustID(t, tx, `INSERT INTO sale_lines (order_id, position, product_id, product_code, product_name,
+		unit_name, base_qty_per_unit, qty, list_price, unit_price, discount_per_unit, amount)
+		VALUES ($1, 1, $2, 'SH-3X6-12', 'Sắt hộp', 'cây', 1, 22, 209000, 200000, 9000, 4400000) RETURNING id`, s.order, s.product)
+	return s
+}
+
+// data-model.md price_list_items: giá, giá sàn ≥ 0, giá sàn ≤ giá lẻ, một dòng cho mỗi hàng + đơn vị +
+// bảng giá (đơn vị cơ bản là NULL); products.allow_below_floor mặc định tắt.
+func TestMigrations_Gia(t *testing.T) {
+	tx := testkit.Tx(t)
+	f := setup(t, tx)
+	p := product(t, tx, f, "SH-3X6-12")
+	retail := mustID(t, tx, `SELECT id FROM price_lists WHERE code = 'retail'`)
+	mustExec(t, tx, `INSERT INTO price_list_items (price_list_id, product_id, price, floor_price) VALUES ($1, $2, 209000, 200000)`, retail, p)
+	expectFail(t, tx, "hai giá cho đơn vị cơ bản", `INSERT INTO price_list_items (price_list_id, product_id, price) VALUES ($1, $2, 1)`, retail, p)
+	expectFail(t, tx, "giá sàn lớn hơn giá lẻ", `UPDATE price_list_items SET floor_price = 210000 WHERE product_id = $1`, p)
+	expectFail(t, tx, "giá âm", `UPDATE price_list_items SET price = -1, floor_price = NULL WHERE product_id = $1`, p)
+	mustExec(t, tx, `UPDATE price_list_items SET price = NULL WHERE product_id = $1`, p) // chưa có giá, vẫn có giá sàn
+	var allow bool
+	if err := tx.QueryRow(context.Background(), `SELECT allow_below_floor FROM products WHERE id = $1`, p).Scan(&allow); err != nil || allow {
+		t.Errorf("allow_below_floor mặc định phải false: %v, %v", allow, err)
+	}
+}
+
+// data-model.md settings, doc_counters.
+func TestMigrations_ThietLap(t *testing.T) {
+	tx := testkit.Tx(t)
+	f := setup(t, tx)
+	mustExec(t, tx, `INSERT INTO settings (key, value, updated_by) VALUES ('sales.rounding_step', '100', $1)`, f.user)
+	expectFail(t, tx, "thiết lập trùng khóa", `INSERT INTO settings (key, value, updated_by) VALUES ('sales.rounding_step', '500', $1)`, f.user)
+	var last int64
+	if err := tx.QueryRow(context.Background(), `UPDATE doc_counters SET last = last + 1 WHERE prefix = 'BH' RETURNING last`).Scan(&last); err != nil || last != 1 {
+		t.Errorf("lấy số BH đầu tiên: %d, %v", last, err)
+	}
+}
+
+// data-model.md sale_orders, sale_lines: khoản trả không vượt khách cần trả; số lượng > 0, tối đa 3 chữ
+// số lẻ; mã đơn duy nhất.
+func TestMigrations_DonBanRangBuoc(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	ins := `INSERT INTO sale_orders (code, seller_id, price_list_id, goods_total, discount_amount, charges_total,
+		rounding_step, rounding_mode, rounding_adj, amount_due, paid_cash, paid_transfer, cash_given)
+		VALUES ($1, $2, (SELECT id FROM price_lists WHERE code = 'retail'), 1000, 0, 0, 100, 'down', 0, 1000, $3, $4, $3)`
+	expectFail(t, tx, "mã đơn trùng", ins, "BH000001", s.user, 0, 0)
+	expectFail(t, tx, "trả vượt khách cần trả", ins, "BH000002", s.user, 600, 500)
+	expectFail(t, tx, "chuyển khoản vượt khách cần trả", ins, "BH000003", s.user, 0, 1100)
+	mustExec(t, tx, ins, "BH000004", s.user, 0, 0) // bán nợ toàn bộ
+	line := `INSERT INTO sale_lines (order_id, position, product_id, product_code, product_name, unit_name,
+		base_qty_per_unit, qty, unit_price, discount_per_unit, amount) VALUES ($1, 2, $2, 'SH-3X6-12', 'Sắt hộp', 'cây', 1, $3, 1000, 0, 1000)`
+	expectFail(t, tx, "số lượng 0", line, s.order, s.product, "0")
+	expectFail(t, tx, "số lượng 4 chữ số lẻ", line, s.order, s.product, "1.0005")
+	mustExec(t, tx, line, s.order, s.product, "1.824")
+}
+
+// Chứng từ bán hàng không sửa, không xóa (FR-016, SC-004, constitution IV); đơn chỉ được chuyển sang
+// "đã hủy" một lần, đủ lý do.
+func TestMigrations_ChungTuKhongSuaXoa(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	r := mustID(t, tx, `INSERT INTO receipts (code, order_id, method, amount, created_by) VALUES ('TN000001', $1, 'cash', 1000, $2) RETURNING id`, s.order, s.user)
+	expectFail(t, tx, "sửa phiếu thu", `UPDATE receipts SET amount = 1 WHERE id = $1`, r)
+	expectFail(t, tx, "xóa phiếu thu", `DELETE FROM receipts WHERE id = $1`, r)
+	expectFail(t, tx, "phiếu thu 0 đồng", `INSERT INTO receipts (code, order_id, method, amount, created_by) VALUES ('TN000002', $1, 'cash', 0, $2)`, s.order, s.user)
+	expectFail(t, tx, "hình thức lạ", `INSERT INTO receipts (code, order_id, method, amount, created_by) VALUES ('TN000003', $1, 'card', 10, $2)`, s.order, s.user)
+	expectFail(t, tx, "sửa tổng đơn", `UPDATE sale_orders SET amount_due = 1 WHERE id = $1`, s.order)
+	expectFail(t, tx, "sửa dòng đơn", `UPDATE sale_lines SET qty = 1 WHERE id = $1`, s.line)
+	expectFail(t, tx, "xóa dòng đơn", `DELETE FROM sale_lines WHERE id = $1`, s.line)
+	expectFail(t, tx, "xóa đơn", `DELETE FROM sale_orders WHERE id = $1`, s.order)
+	expectFail(t, tx, "truncate đơn", `TRUNCATE sale_orders CASCADE`)
+	expectFail(t, tx, "hủy không lý do", `UPDATE sale_orders SET status = 'cancelled', cancelled_at = now(), cancelled_by = $2, cancel_reason = '' WHERE id = $1`, s.order, s.user)
+	expectFail(t, tx, "hủy kèm sửa tiền", `UPDATE sale_orders SET status = 'cancelled', cancelled_at = now(), cancelled_by = $2, cancel_reason = 'sai', amount_due = 0 WHERE id = $1`, s.order, s.user)
+	mustExec(t, tx, `UPDATE sale_orders SET status = 'cancelled', cancelled_at = now(), cancelled_by = $2, cancel_reason = 'lập sai hàng',
+		cancel_refund = 4400000, cancel_refund_method = 'cash' WHERE id = $1`, s.order, s.user)
+	expectFail(t, tx, "hủy lần hai", `UPDATE sale_orders SET cancel_reason = 'khác' WHERE id = $1`, s.order)
+}
+
+// data-model.md sale_returns: tổng cách hoàn bằng tiền trả; return_lines không sửa, không xóa.
+func TestMigrations_PhieuTra(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	ins := `INSERT INTO sale_returns (code, order_id, created_by, goods_amount, rounding_adj, fee_pct, fee_amount, refund_total,
+		applied_to_debt, refund_cash, refund_transfer, credit_amount, late, reason)
+		VALUES ($1, $2, $3, 1000000, 0, 0, 0, 1000000, 0, $4, 0, 0, false, '') RETURNING id`
+	expectFail(t, tx, "cách hoàn không đủ tiền trả", ins, "TR000001", s.order, s.user, 900000)
+	ret := mustID(t, tx, ins, "TR000002", s.order, s.user, 1000000)
+	rl := mustID(t, tx, `INSERT INTO return_lines (return_id, sale_line_id, qty, amount) VALUES ($1, $2, 5, 1000000) RETURNING id`, ret, s.line)
+	expectFail(t, tx, "sửa dòng trả", `UPDATE return_lines SET qty = 1 WHERE id = $1`, rl)
+	expectFail(t, tx, "xóa phiếu trả", `DELETE FROM sale_returns WHERE id = $1`, ret)
+	expectFail(t, tx, "trả quá hạn không lý do", `INSERT INTO sale_returns (code, order_id, created_by, goods_amount, rounding_adj, fee_pct,
+		fee_amount, refund_total, applied_to_debt, refund_cash, refund_transfer, credit_amount, late, reason)
+		VALUES ('TR000003', $1, $2, 0, 0, 0, 0, 0, 0, 0, 0, 0, true, '')`, s.order, s.user)
+}
+
+// data-model.md sale_drafts: trạng thái paid khi và chỉ khi có order_id; một đơn chỉ từ một nháp.
+func TestMigrations_DonNhap(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	d := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
+	mustExec(t, tx, `INSERT INTO sale_draft_lines (draft_id, position, product_id, qty, list_price) VALUES ($1, 1, $2, 22, 209000)`, d, s.product)
+	mustExec(t, tx, `INSERT INTO sale_draft_charges (draft_id, name, amount) VALUES ($1, 'Phí giao', 50000)`, d)
+	mustExec(t, tx, `UPDATE sale_draft_lines SET qty = 10 WHERE draft_id = $1`, d) // nháp sửa tự do
+	expectFail(t, tx, "paid không có đơn", `UPDATE sale_drafts SET status = 'paid' WHERE id = $1`, d)
+	expectFail(t, tx, "dòng nháp 4 chữ số lẻ", `INSERT INTO sale_draft_lines (draft_id, position, product_id, qty) VALUES ($1, 2, $2, 1.0001)`, d, s.product)
+	mustExec(t, tx, `UPDATE sale_drafts SET status = 'paid', order_id = $2 WHERE id = $1`, d, s.order)
+	d2 := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
+	expectFail(t, tx, "hai nháp cùng một đơn", `UPDATE sale_drafts SET status = 'paid', order_id = $2 WHERE id = $1`, d2, s.order)
+	mustExec(t, tx, `DELETE FROM sale_draft_lines WHERE draft_id = $1`, d2)
+}
+
+// data-model.md "Nhật ký": các loại mới của bán hàng ghi được.
+func TestMigrations_NhatKyBanHang(t *testing.T) {
+	tx := testkit.Tx(t)
+	f := setup(t, tx)
+	for _, et := range []string{"product_unit_price", "setting", "sale_order", "receipt", "sale_return", "sale_draft"} {
+		mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'create', $2, 1)`, f.user, et)
+	}
+	mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'cancel', 'sale_order', 1)`, f.user)
+}
+
+// View sale_order_balances (data-model.md, FR-026): còn nợ = khách cần trả − đã trả lúc bán − phiếu thu −
+// trả hàng trừ nợ; đơn hủy không còn nợ.
+func TestMigrations_ConNo(t *testing.T) {
+	tx := testkit.Tx(t)
+	f := setup(t, tx)
+	o := mustID(t, tx, `INSERT INTO sale_orders (code, seller_id, price_list_id, goods_total, discount_amount, charges_total,
+		rounding_step, rounding_mode, rounding_adj, amount_due, paid_cash, cash_given)
+		VALUES ('BH000009', $1, (SELECT id FROM price_lists WHERE code = 'retail'), 1284567, 0, 0, 100, 'down', -67, 1284500, 500000, 500000) RETURNING id`, f.user)
+	mustExec(t, tx, `INSERT INTO receipts (code, order_id, method, amount, created_by) VALUES ('TN000009', $1, 'transfer', 300000, $2)`, o, f.user)
+	mustExec(t, tx, `INSERT INTO sale_returns (code, order_id, created_by, goods_amount, rounding_adj, fee_pct, fee_amount, refund_total,
+		applied_to_debt, refund_cash, refund_transfer, credit_amount, late, reason)
+		VALUES ('TR000009', $1, $2, 100000, 0, 0, 0, 100000, 100000, 0, 0, 0, false, '')`, o, f.user)
+	var debt int64
+	if err := tx.QueryRow(context.Background(), `SELECT debt FROM sale_order_balances WHERE order_id = $1`, o).Scan(&debt); err != nil || debt != 384500 {
+		t.Fatalf("còn nợ = %d, %v; muốn 384.500", debt, err)
+	}
+	mustExec(t, tx, `UPDATE sale_orders SET status = 'cancelled', cancelled_at = now(), cancelled_by = $2, cancel_reason = 'sai',
+		cancel_refund = 800000, cancel_refund_method = 'cash' WHERE id = $1`, o, f.user)
+	if err := tx.QueryRow(context.Background(), `SELECT debt FROM sale_order_balances WHERE order_id = $1`, o).Scan(&debt); err != nil || debt != 0 {
+		t.Fatalf("đơn hủy còn nợ = %d, %v; muốn 0", debt, err)
+	}
+}
+
+// Review Phase 2: nháp đã thanh toán hoặc đã xóa không sửa được (cả dòng, thu khác, trạng thái).
+func TestMigrations_NhapDaXongKhongSua(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	d := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
+	l := mustID(t, tx, `INSERT INTO sale_draft_lines (draft_id, position, product_id, qty) VALUES ($1, 1, $2, 22) RETURNING id`, d, s.product)
+	mustExec(t, tx, `UPDATE sale_drafts SET status = 'paid', order_id = $2 WHERE id = $1`, d, s.order)
+	expectFail(t, tx, "sửa dòng nháp đã thanh toán", `UPDATE sale_draft_lines SET qty = 1 WHERE id = $1`, l)
+	expectFail(t, tx, "thêm dòng nháp đã thanh toán", `INSERT INTO sale_draft_lines (draft_id, position, product_id, qty) VALUES ($1, 2, $2, 1)`, d, s.product)
+	expectFail(t, tx, "xóa dòng nháp đã thanh toán", `DELETE FROM sale_draft_lines WHERE id = $1`, l)
+	expectFail(t, tx, "thêm thu khác nháp đã thanh toán", `INSERT INTO sale_draft_charges (draft_id, name, amount) VALUES ($1, 'Phí giao', 1)`, d)
+	expectFail(t, tx, "mở lại nháp đã thanh toán", `UPDATE sale_drafts SET status = 'open', order_id = NULL WHERE id = $1`, d)
+	expectFail(t, tx, "sửa ghi chú nháp đã thanh toán", `UPDATE sale_drafts SET note = 'x' WHERE id = $1`, d)
+	d2 := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
+	mustExec(t, tx, `UPDATE sale_drafts SET status = 'deleted', deleted_at = now(), deleted_by = $2 WHERE id = $1`, d2, s.user)
+	expectFail(t, tx, "mở lại nháp đã xóa", `UPDATE sale_drafts SET status = 'open', deleted_at = NULL, deleted_by = NULL WHERE id = $1`, d2)
+	expectFail(t, tx, "thêm dòng nháp đã xóa", `INSERT INTO sale_draft_lines (draft_id, position, product_id, qty) VALUES ($1, 1, $2, 1)`, d2, s.product)
+}
+
+// Review Phase 2: không thu tiền, không trả hàng trên đơn đã hủy; view tính nợ trả số nguyên.
+func TestMigrations_DonHuyKhongThuKhongTra(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	mustExec(t, tx, `UPDATE sale_orders SET status = 'cancelled', cancelled_at = now(), cancelled_by = $2, cancel_reason = 'sai',
+		cancel_refund = 4400000, cancel_refund_method = 'cash' WHERE id = $1`, s.order, s.user)
+	expectFail(t, tx, "phiếu thu đơn hủy", `INSERT INTO receipts (code, order_id, method, amount, created_by) VALUES ('TN000001', $1, 'cash', 1, $2)`, s.order, s.user)
+	expectFail(t, tx, "phiếu trả đơn hủy", `INSERT INTO sale_returns (code, order_id, created_by, goods_amount, rounding_adj, fee_pct, fee_amount,
+		refund_total, applied_to_debt, refund_cash, refund_transfer, credit_amount, late, reason)
+		VALUES ('TR000001', $1, $2, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, '')`, s.order, s.user)
+	var typ string
+	if err := tx.QueryRow(context.Background(), `SELECT pg_typeof(debt)::text || ',' || pg_typeof(receipts_total)::text || ',' ||
+		pg_typeof(returns_to_debt)::text || ',' || pg_typeof(paid_at_sale)::text FROM sale_order_balances LIMIT 1`).Scan(&typ); err != nil {
+		t.Fatal(err)
+	}
+	if typ != "bigint,bigint,bigint,bigint" {
+		t.Errorf("kiểu cột view nợ = %s, muốn bigint", typ)
 	}
 }

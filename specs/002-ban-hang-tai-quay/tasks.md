@@ -38,7 +38,7 @@ trả hàng đều đọc thiết lập (plan.md "Thứ tự làm"). Sau đó 1 
 
 ## Phase 1: Chuẩn bị
 
-- [ ] T001 Thêm thư viện `github.com/skip2/go-qrcode` (research R9, đã ghi lý do ở bảng thư viện)
+- [x] T001 Thêm thư viện `github.com/skip2/go-qrcode` (research R9, đã ghi lý do ở bảng thư viện)
   vào go.mod, go.sum
 
 ---
@@ -49,49 +49,54 @@ trả hàng đều đọc thiết lập (plan.md "Thứ tự làm"). Sau đó 1 
 
 ### Test nền tảng
 
-- [ ] T002 [P] Test `internal/money/money_test.go`: `Round` nửa lên (10,3 × 85.000 = 875.500;
+- [x] T002 [P] Test `internal/money/money_test.go`: `Round` nửa lên (10,3 × 85.000 = 875.500;
   x,5 đồng lên); `RoundTo` bước 1/100/500/1000 với `down`, `up`, `nearest` (1.284.567 → 1.284.500
   xuống, 1.284.600 lên, 1.284.600 gần nhất; số đã tròn không đổi; 0 → 0); `Percent` (5% của 209.000
   = 10.450); `Allocate` chia giảm đơn theo tỷ lệ, tổng đúng bằng số giảm, dư lớn nhất nhận phần lẻ,
   dòng 0 đồng nhận 0 (research R3, R5)
-- [ ] T003 [P] Test `internal/db/migrations_test.go` (bổ sung): migrate lên tới 00015 rồi xuống về
+- [x] T003 [P] Test `internal/db/migrations_test.go` (bổ sung): migrate lên tới 00015 rồi xuống về
   00011 và lên lại không lỗi; dòng `price_lists` `retail` có sẵn; dòng `doc_counters` `BH`, `TN`,
   `TR` có sẵn
-- [ ] T004 [P] Test `internal/auth/auth_test.go` (bổ sung): bảng quyền research R11 (nhân viên có
+- [x] T004 [P] Test `internal/auth/auth_test.go` (bổ sung): bảng quyền research R11 (nhân viên có
   `sell`, không có `edit_price`, `sell_below_floor`, `return_any`, `cancel_sale`, `admin`; chủ có
   tất cả; tài khoản khóa không có gì)
-- [ ] T005 [P] Test `internal/settings/settings_test.go`: chưa có dòng nào thì `Sales()` trả đủ mặc
+- [x] T005 [P] Test `internal/settings/settings_test.go`: chưa có dòng nào thì `Sales()` trả đủ mặc
   định FR-030 (data-model.md `settings`); `Set` giá trị sai (bước 7, kiểu `abc`, phí 101, khổ `A3`,
   số ngày âm) bị từ chối với lời báo tiếng Việt; `Set` đúng thì `Sales()` đọc ra giá trị mới và
   `audit_log` có dòng `update`/`setting` với cũ, mới; người làm không có `admin` bị từ chối
 
 ### Code nền tảng
 
-- [ ] T006 Gói `internal/money/money.go`: `Round`, `RoundTo`, `Mode`, `Percent`, `Allocate`; chỗ duy
+- [x] T006 Gói `internal/money/money.go`: `Round`, `RoundTo`, `Mode`, `Percent`, `Allocate`; chỗ duy
   nhất làm tròn tiền (constitution V)
-- [ ] T007 Migration `internal/db/migrations/00012_prices.sql`: data-model.md `price_lists` (kèm dòng
+- [x] T007 Migration `internal/db/migrations/00012_prices.sql`: data-model.md `price_lists` (kèm dòng
   `retail`), `price_list_items` (`price`, `floor_price`, chỉ mục duy nhất với `COALESCE`),
   `products.allow_below_floor`
-- [ ] T008 Migration `internal/db/migrations/00013_settings.sql`: data-model.md `settings`,
+- [x] T008 Migration `internal/db/migrations/00013_settings.sql`: data-model.md `settings`,
   `doc_counters` (kèm `BH`, `TN`, `TR`)
-- [ ] T009 Migration `internal/db/migrations/00014_sales.sql`: data-model.md `sale_orders` (ràng buộc
+- [x] T009 Migration `internal/db/migrations/00014_sales.sql`: data-model.md `sale_orders` (ràng buộc
   khoản trả, cột hủy), `sale_lines` (`qty` > 0 và tối đa 3 chữ số lẻ bằng `CHECK (qty = round(qty,
   3))`), `sale_charges`, `receipts`, `sale_returns` (ràng buộc tổng cách hoàn), `return_lines`, view
   `sale_order_balances`; trigger chặn `UPDATE` chứng từ (trừ chuyển `sale_orders` sang `cancelled`
   một lần) và chặn `DELETE`
-- [ ] T010 Migration `internal/db/migrations/00015_audit_sales.sql`: thay ràng buộc
+- [x] T010 Migration `internal/db/migrations/00015_audit_sales.sql`: thay ràng buộc
   `audit_log.action`, `audit_log.entity_type` theo data-model.md "Nhật ký" (chỉ thêm giá trị)
-- [ ] T011 [P] Thêm quyền `sell`, `edit_price`, `sell_below_floor`, `return_any`, `cancel_sale` vào
+- [x] T011 [P] Thêm quyền `sell`, `edit_price`, `sell_below_floor`, `return_any`, `cancel_sale` vào
   `internal/auth/can.go` (research R11); thêm hằng action `cancel` và các entity type mới vào
   `internal/audit/audit.go`
-- [ ] T012 Gói `internal/settings/settings.go`: struct `Sales` có kiểu, mặc định FR-030, `Sales(ctx,
+- [x] T012 Gói `internal/settings/settings.go`: struct `Sales` có kiểu, mặc định FR-030, `Sales(ctx,
   c)`, `Set(ctx, c, op, actor, key, value)` kiểm giá trị, kiểm quyền `admin`, ghi nhật ký cùng giao
   dịch (research R8)
-- [ ] T013 Hàm lấy mã chứng từ `internal/sales/codes.go`: `nextCode(ctx, tx, prefix)` theo research R6
+- [x] T013 Hàm lấy mã chứng từ `internal/sales/codes.go`: `nextCode(ctx, tx, prefix)` theo research R6
   (`UPDATE … RETURNING`, 6 chữ số); test `internal/sales/codes_test.go` viết trước: hai giao dịch
   song song lấy `BH` không trùng, giao dịch hỏng không làm nhảy số
 
 **Mốc**: nền tảng xong, bắt đầu các câu chuyện.
+
+Ghi chú T002–T013 (18/12/2026): thêm `auth.ForbiddenError`, `auth.Require` (lỗi không có quyền dùng
+chung, web đổi thành 403) và `money.Format` (viết tiền 1.284.500). Struct thiết lập tên
+`settings.SalesConfig` (hàm đọc vẫn là `settings.Sales`). Sau review thêm migration
+`00016_sales_guards.sql` (data-model.md).
 
 ---
 
