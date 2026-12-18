@@ -227,7 +227,7 @@ func TestMigrations_AnhHang(t *testing.T) {
 	}
 }
 
-// Migration 00012–00016 (specs/002-ban-hang-tai-quay/data-model.md) xuống về 00011 rồi lên lại không
+// Migration 00012–00018 (specs/002-ban-hang-tai-quay/data-model.md) xuống về 00011 rồi lên lại không
 // lỗi; dòng có sẵn (bảng giá retail, bộ đếm BH, TN, TR) có mặt sau khi lên lại.
 func TestMigrations_BanHangXuongLen(t *testing.T) {
 	ctx := context.Background()
@@ -242,8 +242,8 @@ func TestMigrations_BanHangXuongLen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if latest < 16 {
-		t.Fatalf("migration mới nhất là %d, muốn ít nhất 16", latest)
+	if latest < 18 {
+		t.Fatalf("migration mới nhất là %d, muốn ít nhất 18", latest)
 	}
 	if _, err := p.DownTo(ctx, 11); err != nil {
 		t.Fatalf("xuống về 00011: %v", err)
@@ -274,8 +274,8 @@ func saleSetup(t *testing.T, tx pgx.Tx) saleFixture {
 		VALUES ('BH000001', $1, (SELECT id FROM price_lists WHERE code = 'retail'), 4400000, 0, 0, 100, 'down', 0,
 		4400000, 4400000, 4400000) RETURNING id`, f.user)
 	s.line = mustID(t, tx, `INSERT INTO sale_lines (order_id, position, product_id, product_code, product_name,
-		unit_name, base_qty_per_unit, qty, list_price, unit_price, discount_per_unit, amount)
-		VALUES ($1, 1, $2, 'SH-3X6-12', 'Sắt hộp', 'cây', 1, 22, 209000, 200000, 9000, 4400000) RETURNING id`, s.order, s.product)
+		unit_name, qty, list_price, unit_price, discount_per_unit, amount)
+		VALUES ($1, 1, $2, 'SH-3X6-12', 'Sắt hộp', 'cây', 22, 209000, 200000, 9000, 4400000) RETURNING id`, s.order, s.product)
 	return s
 }
 
@@ -322,10 +322,24 @@ func TestMigrations_DonBanRangBuoc(t *testing.T) {
 	expectFail(t, tx, "chuyển khoản vượt khách cần trả", ins, "BH000003", s.user, 0, 1100)
 	mustExec(t, tx, ins, "BH000004", s.user, 0, 0) // bán nợ toàn bộ
 	line := `INSERT INTO sale_lines (order_id, position, product_id, product_code, product_name, unit_name,
-		base_qty_per_unit, qty, unit_price, discount_per_unit, amount) VALUES ($1, 2, $2, 'SH-3X6-12', 'Sắt hộp', 'cây', 1, $3, 1000, 0, 1000)`
+		qty, unit_price, discount_per_unit, amount) VALUES ($1, 2, $2, 'SH-3X6-12', 'Sắt hộp', 'cây', $3, 1000, 0, 1000)`
 	expectFail(t, tx, "số lượng 0", line, s.order, s.product, "0")
 	expectFail(t, tx, "số lượng 4 chữ số lẻ", line, s.order, s.product, "1.0005")
 	mustExec(t, tx, line, s.order, s.product, "1.824")
+
+	// 00017: dòng chép câu quy đổi của đơn vị bán; đơn vị cơ bản thì không có câu.
+	met := mustID(t, tx, `INSERT INTO units (name) VALUES ('mét') RETURNING id`)
+	unit := mustID(t, tx, `INSERT INTO product_units (product_id, unit_id, big_side, factor)
+		VALUES ($1, $2, 'base', 6) RETURNING id`, s.product, met)
+	conv := `INSERT INTO sale_lines (order_id, position, product_id, product_unit_id, product_code, product_name, unit_name,
+		unit_big_side, unit_factor, qty, unit_price, discount_per_unit, amount)
+		VALUES ($1, $2, $3, $4, 'SH-3X6-12', 'Sắt hộp', 'mét', $5, $6, 1, 1000, 0, 1000)`
+	expectFail(t, tx, "đơn vị quy đổi thiếu câu quy đổi", conv, s.order, 3, s.product, unit, nil, nil)
+	expectFail(t, tx, "thiếu N", conv, s.order, 3, s.product, unit, "base", nil)
+	expectFail(t, tx, "N bằng 0", conv, s.order, 3, s.product, unit, "base", "0")
+	expectFail(t, tx, "bên lớn lạ", conv, s.order, 3, s.product, unit, "x", "6")
+	expectFail(t, tx, "đơn vị cơ bản có câu quy đổi", conv, s.order, 3, s.product, nil, "base", "6")
+	mustExec(t, tx, conv, s.order, 3, s.product, unit, "base", "6")
 }
 
 // Chứng từ bán hàng không sửa, không xóa (FR-016, SC-004, constitution IV); đơn chỉ được chuyển sang

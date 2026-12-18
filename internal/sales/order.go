@@ -1,0 +1,440 @@
+package sales
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"math/big"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"thuantien/internal/audit"
+	"thuantien/internal/auth"
+	"thuantien/internal/catalog"
+	"thuantien/internal/db"
+	"thuantien/internal/money"
+	"thuantien/internal/pricing"
+	"thuantien/internal/settings"
+	"thuantien/internal/units"
+)
+
+// LineInput là một dòng đơn người lập gửi (contracts/man-hinh.md "Tham số dòng và phần đơn"; FR-011).
+// Price, Disc, DiscPct: nhiều nhất một trong ba; không có thì giá bán = giá lẻ.
+type LineInput struct {
+	ProductID int64
+	UnitID    int64    // product_units.id; 0 = đơn vị cơ bản
+	Qty       *big.Rat // > 0, tối đa 3 chữ số lẻ
+	Price     *int64   // giá bán nhập tay; bắt buộc khi hàng chưa có giá lẻ (tiêu chí 2.9)
+	Disc      *int64   // giảm trên đơn giá (đồng)
+	DiscPct   *big.Rat // giảm % trên giá lẻ
+	Note      string
+}
+
+// ChargeInput là một khoản thu khác (vd phí giao).
+type ChargeInput struct {
+	Name   string
+	Amount int64
+}
+
+// OrderInput là dữ liệu đủ để lưu một hóa đơn (FR-011, FR-013). Người bán, thời gian, khách lẻ, bảng giá
+// máy chủ tự ghi.
+type OrderInput struct {
+	Lines        []LineInput
+	OrderDisc    *int64   // giảm đơn bằng đồng; hoặc
+	OrderDiscPct *big.Rat // giảm đơn % trên tổng tiền hàng
+	Charges      []ChargeInput
+	Note         string
+}
+
+// Trạng thái đơn (data-model.md sale_orders.status).
+const (
+	StatusCompleted = "completed"
+	StatusCancelled = "cancelled"
+)
+
+// Order là một hóa đơn đã lưu, đúng như lúc lập (data-model.md sale_orders).
+type Order struct {
+	ID             int64
+	Code           string
+	CreatedAt      time.Time
+	SellerID       int64
+	Seller         string // tên đăng nhập người bán
+	CustomerID     *int64 // nil = khách lẻ
+	PriceList      string // mã bảng giá đã dùng (pricing.RetailCode)
+	Note           string
+	GoodsTotal     int64
+	DiscountPct    *big.Rat
+	DiscountAmount int64
+	ChargesTotal   int64
+	RoundingStep   int64
+	RoundingMode   money.Mode
+	RoundingAdj    int64
+	AmountDue      int64
+	Status         string
+	Lines          []Line
+	Charges        []Charge
+}
+
+// Line là một dòng hóa đơn (data-model.md sale_lines).
+type Line struct {
+	ID          int64
+	Position    int
+	ProductID   int64
+	UnitID      int64 // 0 = đơn vị cơ bản
+	ProductCode string
+	ProductName string
+	UnitName    string
+	// Câu quy đổi của đơn vị bán lúc lập, như product_units; rỗng/nil = đơn vị cơ bản.
+	UnitBigSide        units.BigSide
+	UnitFactor         *big.Rat
+	Qty                *big.Rat
+	ListPrice          *int64 // nil: hàng chưa có giá lẻ lúc bán
+	FloorPrice         *int64
+	UnitPrice          int64
+	DiscountPct        *big.Rat
+	DiscountPerUnit    int64
+	Amount             int64
+	OrderDiscountShare int64
+	BelowFloor         bool
+	Note               string
+}
+
+// Charge là một khoản thu khác trên hóa đơn.
+type Charge struct {
+	Name   string
+	Amount int64
+}
+
+// InputError: dữ liệu người lập gửi sai (số lượng, giá, giảm, hàng không bán được). Màn hình báo lại
+// cho người lập; lỗi khác là lỗi máy chủ.
+type InputError struct{ Msg string }
+
+func (e *InputError) Error() string { return e.Msg }
+
+func inputErr(format string, args ...any) error {
+	return &InputError{Msg: fmt.Sprintf(format, args...)}
+}
+
+func lineErr(i int, format string, args ...any) error {
+	return &InputError{Msg: fmt.Sprintf("Dòng %d: ", i+1) + fmt.Sprintf(format, args...)}
+}
+
+// Create lưu một hóa đơn từ in trong một giao dịch (FR-010–FR-019): đọc hàng, đơn vị, giá lẻ hiện tại;
+// tính thành tiền, chia giảm đơn, làm tròn theo thiết lập lúc lưu; lấy mã BH; chép mọi giá trị lúc lập;
+// ghi nhật ký. Cần quyền bán hàng. Dữ liệu sai trả *InputError, không ghi gì.
+func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in OrderInput) (*Order, error) {
+	if err := auth.Require(actor, auth.PermSell, "bán hàng"); err != nil {
+		return nil, err
+	}
+	var id int64
+	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		o, err := build(ctx, tx, in)
+		if err != nil {
+			return err
+		}
+		cfg, err := settings.Sales(ctx, tx)
+		if err != nil {
+			return err
+		}
+		o.RoundingStep, o.RoundingMode = cfg.RoundingStep, cfg.RoundingMode
+		raw := o.GoodsTotal - o.DiscountAmount + o.ChargesTotal
+		if o.AmountDue, err = money.RoundTo(raw, o.RoundingStep, o.RoundingMode); err != nil {
+			return err
+		}
+		o.RoundingAdj = o.AmountDue - raw
+		if o.Code, err = nextCode(ctx, tx, "BH"); err != nil {
+			return err
+		}
+		id, err = insert(ctx, tx, actor, now, o)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return Get(ctx, c, id)
+}
+
+// build kiểm và tính các dòng, giảm đơn, thu khác (chưa làm tròn).
+func build(ctx context.Context, tx pgx.Tx, in OrderInput) (*Order, error) {
+	if len(in.Lines) == 0 {
+		return nil, inputErr("Đơn chưa có dòng hàng nào")
+	}
+	ids := make([]int64, len(in.Lines))
+	for i, l := range in.Lines {
+		ids[i] = l.ProductID
+	}
+	ps, err := catalog.ListProductsByID(ctx, tx, ids) // không có hàng đã xóa
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[int64]*catalog.Product, len(ps))
+	for _, p := range ps {
+		byID[p.ID] = p
+	}
+	o := &Order{Note: strings.TrimSpace(in.Note)}
+	for i, li := range in.Lines {
+		l, err := buildLine(i, li, byID[li.ProductID])
+		if err != nil {
+			return nil, err
+		}
+		o.Lines = append(o.Lines, l)
+		o.GoodsTotal += l.Amount
+		if o.GoodsTotal > maxAmount {
+			return nil, inputErr("Tổng tiền hàng quá lớn, kiểm lại số lượng, giá")
+		}
+	}
+	if o.DiscountAmount, o.DiscountPct, err = orderDiscount(in, o.GoodsTotal); err != nil {
+		return nil, err
+	}
+	amounts := make([]int64, len(o.Lines))
+	for i, l := range o.Lines {
+		amounts[i] = l.Amount
+	}
+	shares, err := money.Allocate(o.DiscountAmount, amounts)
+	if err != nil {
+		return nil, inputErr("Giảm đơn: %s", err)
+	}
+	for i := range o.Lines {
+		o.Lines[i].OrderDiscountShare = shares[i]
+	}
+	for _, ch := range in.Charges {
+		name := strings.TrimSpace(ch.Name)
+		if name == "" {
+			return nil, inputErr("Thu khác phải có tên khoản")
+		}
+		if ch.Amount <= 0 {
+			return nil, inputErr("Thu khác %q phải lớn hơn 0 đồng", name)
+		}
+		if ch.Amount > maxAmount-o.ChargesTotal {
+			return nil, inputErr("Thu khác quá lớn, kiểm lại số tiền")
+		}
+		o.Charges = append(o.Charges, Charge{Name: name, Amount: ch.Amount})
+		o.ChargesTotal += ch.Amount
+	}
+	return o, nil
+}
+
+var thousand = big.NewInt(1000)
+
+// maxAmount chặn số tiền quá lớn (gõ nhầm số lượng) trước khi tràn int64: 10^15 đồng, xa mọi đơn thật.
+const maxAmount int64 = 1_000_000_000_000_000
+
+var maxAmountRat = new(big.Rat).SetInt64(maxAmount)
+
+func buildLine(i int, li LineInput, p *catalog.Product) (Line, error) {
+	if p == nil {
+		return Line{}, lineErr(i, "không còn hàng này")
+	}
+	if p.Status != catalog.StatusActive {
+		return Line{}, lineErr(i, "%s đã ngừng kinh doanh", p.Code)
+	}
+	l := Line{Position: i + 1, ProductID: p.ID, UnitID: li.UnitID, ProductCode: p.Code, ProductName: p.Name,
+		UnitName: p.BaseUnit, Note: strings.TrimSpace(li.Note)}
+	if li.UnitID != 0 {
+		var found bool
+		for _, u := range p.Units {
+			if u.ID == li.UnitID {
+				l.UnitName, l.UnitBigSide, l.UnitFactor, found = u.Unit, u.BigSide, new(big.Rat).Set(u.Factor), true
+			}
+		}
+		if !found {
+			return Line{}, lineErr(i, "đơn vị không thuộc hàng %s", p.Code)
+		}
+	}
+	if li.Qty == nil || li.Qty.Sign() <= 0 {
+		return Line{}, lineErr(i, "số lượng phải lớn hơn 0")
+	}
+	if !new(big.Rat).Mul(li.Qty, new(big.Rat).SetInt(thousand)).IsInt() {
+		return Line{}, lineErr(i, "số lượng tối đa 3 chữ số lẻ")
+	}
+	l.Qty = new(big.Rat).Set(li.Qty)
+	cell := p.Prices.Cell(p.BaseUnit, l.UnitName)
+	l.ListPrice, l.FloorPrice = cell.Price, cell.Floor
+
+	set := 0
+	for _, b := range []bool{li.Price != nil, li.Disc != nil, li.DiscPct != nil} {
+		if b {
+			set++
+		}
+	}
+	if set > 1 {
+		return Line{}, lineErr(i, "chỉ nhập một trong giá bán, giảm đồng, giảm %%")
+	}
+	switch {
+	case li.Price != nil:
+		if *li.Price < 0 {
+			return Line{}, lineErr(i, "giá bán không được âm")
+		}
+		l.UnitPrice = *li.Price
+		if l.ListPrice != nil && *l.ListPrice > l.UnitPrice {
+			l.DiscountPerUnit = *l.ListPrice - l.UnitPrice
+		}
+	case l.ListPrice == nil:
+		return Line{}, lineErr(i, "%s (%s) chưa có giá lẻ, phải nhập giá bán", p.Code, l.UnitName)
+	case li.Disc != nil:
+		if *li.Disc < 0 {
+			return Line{}, lineErr(i, "giảm giá không được âm")
+		}
+		if *li.Disc > *l.ListPrice {
+			return Line{}, lineErr(i, "giảm %s lớn hơn giá lẻ %s", money.Format(*li.Disc), money.Format(*l.ListPrice))
+		}
+		l.DiscountPerUnit = *li.Disc
+		l.UnitPrice = *l.ListPrice - l.DiscountPerUnit
+	case li.DiscPct != nil:
+		if err := checkPct(li.DiscPct); err != nil {
+			return Line{}, lineErr(i, "giảm %s", err)
+		}
+		l.DiscountPct = new(big.Rat).Set(li.DiscPct)
+		l.DiscountPerUnit = money.Percent(*l.ListPrice, li.DiscPct)
+		l.UnitPrice = *l.ListPrice - l.DiscountPerUnit
+	default:
+		l.UnitPrice = *l.ListPrice
+	}
+	amount := new(big.Rat).Mul(l.Qty, new(big.Rat).SetInt64(l.UnitPrice))
+	if amount.Cmp(maxAmountRat) > 0 {
+		return Line{}, lineErr(i, "thành tiền quá lớn, kiểm lại số lượng, giá")
+	}
+	l.Amount = money.Round(amount)
+	return l, nil
+}
+
+var hundred = big.NewRat(100, 1)
+
+func checkPct(p *big.Rat) error {
+	if p.Sign() < 0 || p.Cmp(hundred) > 0 {
+		return errors.New("phần trăm phải từ 0 tới 100")
+	}
+	if _, exact := units.FormatDecimal(p); !exact {
+		return errors.New("phần trăm phải là số thập phân")
+	}
+	return nil
+}
+
+// orderDiscount trả giảm đơn ra đồng và phần trăm (nếu nhập theo %).
+func orderDiscount(in OrderInput, goods int64) (int64, *big.Rat, error) {
+	switch {
+	case in.OrderDisc != nil && in.OrderDiscPct != nil:
+		return 0, nil, inputErr("Giảm đơn: chỉ nhập số tiền hoặc phần trăm")
+	case in.OrderDisc != nil:
+		if *in.OrderDisc < 0 {
+			return 0, nil, inputErr("Giảm đơn không được âm")
+		}
+		if *in.OrderDisc > goods {
+			return 0, nil, inputErr("Giảm đơn %s lớn hơn tiền hàng %s", money.Format(*in.OrderDisc), money.Format(goods))
+		}
+		return *in.OrderDisc, nil, nil
+	case in.OrderDiscPct != nil:
+		if err := checkPct(in.OrderDiscPct); err != nil {
+			return 0, nil, inputErr("Giảm đơn: %s", err)
+		}
+		return money.Percent(goods, in.OrderDiscPct), new(big.Rat).Set(in.OrderDiscPct), nil
+	}
+	return 0, nil, nil
+}
+
+func insert(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, o *Order) (int64, error) {
+	listID, err := pricing.RetailListID(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	var id int64
+	err = tx.QueryRow(ctx, `INSERT INTO sale_orders (code, created_at, seller_id, price_list_id, note, goods_total,
+			discount_pct, discount_amount, charges_total, rounding_step, rounding_mode, rounding_adj, amount_due)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+		o.Code, now, actor.ID, listID, o.Note, o.GoodsTotal, db.Dec(o.DiscountPct), o.DiscountAmount, o.ChargesTotal,
+		o.RoundingStep, string(o.RoundingMode), o.RoundingAdj, o.AmountDue).Scan(&id)
+	if err != nil {
+		return 0, err
+	}
+	for _, l := range o.Lines {
+		var unitID *int64
+		var bigSide *string
+		if l.UnitID != 0 {
+			unitID = &l.UnitID
+			s := string(l.UnitBigSide)
+			bigSide = &s
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO sale_lines (order_id, position, product_id, product_unit_id, product_code,
+				product_name, unit_name, unit_big_side, unit_factor, qty, list_price, floor_price, unit_price, discount_pct,
+				discount_per_unit, amount, order_discount_share, below_floor, note)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)`,
+			id, l.Position, l.ProductID, unitID, l.ProductCode, l.ProductName, l.UnitName, bigSide, db.Dec(l.UnitFactor),
+			db.Dec(l.Qty), l.ListPrice, l.FloorPrice, l.UnitPrice, db.Dec(l.DiscountPct), l.DiscountPerUnit, l.Amount,
+			l.OrderDiscountShare, l.BelowFloor, l.Note); err != nil {
+			return 0, err
+		}
+	}
+	for _, ch := range o.Charges {
+		if _, err := tx.Exec(ctx, `INSERT INTO sale_charges (order_id, name, amount) VALUES ($1, $2, $3)`, id, ch.Name, ch.Amount); err != nil {
+			return 0, err
+		}
+	}
+	text := fmt.Sprintf("%s: %d dòng, khách cần trả %s", o.Code, len(o.Lines), money.Format(o.AmountDue))
+	return id, audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Create, EntityType: audit.SaleOrder,
+		EntityID: id, New: audit.Snapshot(text, map[string]any{
+			"code": o.Code, "lines": len(o.Lines), "goods_total": o.GoodsTotal, "discount_amount": o.DiscountAmount,
+			"charges_total": o.ChargesTotal, "rounding_adj": o.RoundingAdj, "amount_due": o.AmountDue,
+		})})
+}
+
+// ErrNotFound: không có đơn này.
+var ErrNotFound = errors.New("không có đơn này")
+
+// Get đọc một hóa đơn đúng như lúc lập (dòng theo thứ tự, thu khác).
+func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
+	o := &Order{ID: id}
+	var disc db.Decimal
+	var mode string
+	err := c.QueryRow(ctx, `SELECT o.code, o.created_at, o.seller_id, u.username, o.customer_id, l.code, o.note,
+			o.goods_total, o.discount_pct, o.discount_amount, o.charges_total, o.rounding_step, o.rounding_mode,
+			o.rounding_adj, o.amount_due, o.status
+		FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN price_lists l ON l.id = o.price_list_id
+		WHERE o.id = $1`, id).Scan(&o.Code, &o.CreatedAt, &o.SellerID, &o.Seller, &o.CustomerID, &o.PriceList, &o.Note,
+		&o.GoodsTotal, &disc, &o.DiscountAmount, &o.ChargesTotal, &o.RoundingStep, &mode, &o.RoundingAdj, &o.AmountDue, &o.Status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	o.DiscountPct, o.RoundingMode = disc.Rat, money.Mode(mode)
+	rows, err := c.Query(ctx, `SELECT id, position, product_id, COALESCE(product_unit_id, 0), product_code, product_name,
+			unit_name, COALESCE(unit_big_side, ''), unit_factor, qty, list_price, floor_price, unit_price, discount_pct,
+			discount_per_unit, amount, order_discount_share, below_floor, note
+		FROM sale_lines WHERE order_id = $1 ORDER BY position`, id)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var l Line
+		var bigSide string
+		var factor, qty, pct db.Decimal
+		if err := rows.Scan(&l.ID, &l.Position, &l.ProductID, &l.UnitID, &l.ProductCode, &l.ProductName, &l.UnitName,
+			&bigSide, &factor, &qty, &l.ListPrice, &l.FloorPrice, &l.UnitPrice, &pct, &l.DiscountPerUnit, &l.Amount,
+			&l.OrderDiscountShare, &l.BelowFloor, &l.Note); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		l.UnitBigSide, l.UnitFactor, l.Qty, l.DiscountPct = units.BigSide(bigSide), factor.Rat, qty.Rat, pct.Rat
+		o.Lines = append(o.Lines, l)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	charges, err := c.Query(ctx, `SELECT name, amount FROM sale_charges WHERE order_id = $1 ORDER BY id`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer charges.Close()
+	for charges.Next() {
+		var ch Charge
+		if err := charges.Scan(&ch.Name, &ch.Amount); err != nil {
+			return nil, err
+		}
+		o.Charges = append(o.Charges, ch)
+	}
+	return o, charges.Err()
+}

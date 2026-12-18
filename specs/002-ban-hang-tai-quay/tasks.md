@@ -186,7 +186,7 @@ Ghi chú T016–T024 (18/12/2026):
 
 ### Test
 
-- [ ] T025 [P] [US2] Test `internal/sales/acceptance_us2_test.go` (dữ liệu: nhập danh mục mẫu, đặt giá
+- [x] T025 [P] [US2] Test `internal/sales/acceptance_us2_test.go` (dữ liệu: nhập danh mục mẫu, đặt giá
   theo đặc tả): `TestUS2_AC2` 10,3 m × 85.000 = 875.500; `TestUS2_AC3` 22 cây, giảm 9.000 → giá bán
   200.000, thành tiền 4.400.000, lưu giá lẻ 209.000; `TestUS2_AC4` giảm 5% trên dòng và trên đơn lưu
   cả % và số tiền; `TestUS2_AC5` tiền hàng 1.234.567 + phí giao 50.000 → khách cần trả 1.284.500, làm
@@ -194,34 +194,48 @@ Ghi chú T016–T024 (18/12/2026):
   lẻ, bảng giá `retail`, ghi chú, mỗi dòng đủ trường data-model.md `sale_lines`; `TestUS2_AC9` hàng
   chưa có giá lẻ không có `price` thì từ chối, có `price` thì lưu; `TestUS2_AC10` lưu được dù chưa có
   tồn
-- [ ] T026 [P] [US2] Test `internal/sales/edge_test.go`: trường hợp biên của đặc tả: không dòng; số
+- [x] T026 [P] [US2] Test `internal/sales/edge_test.go`: trường hợp biên của đặc tả: không dòng; số
   lượng 0, âm, 4 chữ số lẻ; giá âm; giảm lớn hơn giá; hàng ngừng kinh doanh, đã xóa; đơn vị không thuộc
   hàng; cùng hàng cùng đơn vị hai dòng giữ hai dòng; tổng 0 đồng chủ lưu được; mỗi lỗi không ghi gì
   (không có đơn, không tăng `doc_counters`)
-- [ ] T027 [P] [US2] Test `internal/sales/snapshot_test.go`: `TestUS2_AC8` + `TestUS1_AC3_DonCu` đổi
+- [x] T027 [P] [US2] Test `internal/sales/snapshot_test.go`: `TestUS2_AC8` + `TestUS1_AC3_DonCu` đổi
   tên, mã, giá hàng sau khi lập thì `sales.Get` vẫn trả giá trị lúc lập; `TestUS2_AC1` tìm "sat hop
   30x60", "tôn lạnh đông á" qua `sales.SearchProducts` ra như tìm danh mục, kèm đơn vị và giá, không có
   hàng ngừng kinh doanh
-- [ ] T028 [P] [US2] Test `internal/catalog` + `internal/sales/usage_test.go`: hàng đã có trên đơn bán
+- [x] T028 [P] [US2] Test `internal/catalog` + `internal/sales/usage_test.go`: hàng đã có trên đơn bán
   không xóa được, lý do "đã có trên đơn bán BH000001" (FR-063)
-- [ ] T029 [P] [US2] Test `internal/sales/sc002_test.go`: `TestSC002_Don28Dong` và `TestUS2_AC11`
+- [x] T029 [P] [US2] Test `internal/sales/sc002_test.go`: `TestSC002_Don28Dong` và `TestUS2_AC11`
   lưu đơn 28 dòng dưới 1 giây
 
 ### Code
 
-- [ ] T030 [US2] `internal/sales/order.go`: `OrderInput`, `Create` (một giao dịch: đọc hàng, đơn vị,
+- [x] T030 [US2] `internal/sales/order.go`: `OrderInput`, `Create` (một giao dịch: đọc hàng, đơn vị,
   giá; chép câu quy đổi (migration `00017_sale_line_conversion.sql`, data-model.md `sale_lines`); tính tiền qua `internal/money`; chia giảm đơn; bản chụp thiết lập
   làm tròn; mã `BH`; ghi data-model.md `sale_orders`, `sale_lines`, `sale_charges`; nhật ký
   `create`/`sale_order`); kiểm quyền `sell`
-- [ ] T031 [US2] Test + code `internal/sales/settings_effect_test.go`: `TestUS8_AC2_DonCu` đổi bước làm
+- [x] T031 [US2] Test + code `internal/sales/settings_effect_test.go`: `TestUS8_AC2_DonCu` đổi bước làm
   tròn sau khi lập thì đơn cũ giữ số cũ, đơn mới dùng số mới (trường hợp biên "đổi thiết lập giữa lúc
   lập")
-- [ ] T032 [US2] `internal/sales/search.go`: `SearchProducts` gọi `catalog.Search` (chỉ hàng đang kinh
+- [x] T032 [US2] `internal/sales/search.go`: `SearchProducts` gọi `catalog.Search` (chỉ hàng đang kinh
   doanh) rồi gắn đơn vị, giá
-- [ ] T033 [US2] `internal/sales/usage.go`: đăng ký `catalog.RegisterUsageChecker` (FR-063)
-- [ ] T034 [US2] `internal/web/sales.go`: `GET /sales/products` (tìm hàng để bán, mảnh HTML và JSON)
+- [x] T033 [US2] `internal/sales/usage.go`: đăng ký `catalog.RegisterUsageChecker` (FR-063)
+- [x] T034 [US2] `internal/web/sales.go`: `GET /sales/products` (tìm hàng để bán, mảnh HTML và JSON)
   theo contracts/man-hinh.md; hàm đọc số kiểu Việt Nam (`10,3`, `1.284.500`) dùng chung cho các trang
   tạm; test `internal/web/sales_test.go` viết trước
+
+Ghi chú T025–T034 (18/12/2026):
+- Dòng đơn chép câu quy đổi (`unit_big_side`, `unit_factor`) thay `base_qty_per_unit` (anh Dũng chọn, commit
+  `68a9c6d`); migration `00017_sale_line_conversion.sql`; fixture `internal/db/migrations_test.go` bỏ cột cũ.
+- Test nghiệm thu dùng `testkit.SampleTx`: danh mục mẫu nạp một lần vào schema `t_<gói>_mau`, nạp lại khi
+  file mẫu đổi (nạp mỗi test mất khoảng 9 giây).
+- Giá bán nhập tay cao hơn giá lẻ: lưu được, giảm trên đơn giá = 0 (đặc tả không cấm).
+- `below_floor` chưa tính (câu chuyện 3, T036); khoản trả lúc bán chưa có (câu chuyện 4, T039).
+- Đọc số lượng ở trang tạm: dấu phẩy là dấu thập phân; một dấu chấm không kèm dấu phẩy cũng là dấu thập
+  phân (`10.3`); có cả hai thì chấm là ngăn nghìn (`1.284,5`).
+- Sau review: bỏ khóa ngoại dòng đơn, dòng nháp tới `product_units` (`00018_sale_unit_no_fk.sql`; anh Dũng
+  chọn tạm cho bỏ đơn vị đã bán, commit `db6f31c`), test `TestUS1_AC8_BoDonViDaBan`; chặn thành tiền, tổng
+  quá 10^15 đồng (gõ nhầm số lượng, tránh tràn số).
+- `TestUS3_DongMoChiTiet` (đặc tả 001) đếm 6 tab vì có tab Giá: đỏ từ `001e10c`, anh Dũng duyệt sửa test.
 
 ---
 
