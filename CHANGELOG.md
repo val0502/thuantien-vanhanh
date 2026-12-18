@@ -1,0 +1,47 @@
+# Thay đổi
+
+Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
+Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
+
+## [0.1.0] - 2026-12-18
+
+Bản đầu tiên: danh mục hàng hóa (đặc tả specs/001-danh-muc-hang-hoa). Dùng để kiểm, chưa bán hàng.
+
+### Thêm
+
+- Đăng nhập theo tài khoản, chủ và nhân viên có quyền khác nhau; khóa tài khoản, đổi mật khẩu thì
+  các máy đang đăng nhập bị đẩy ra; tạm khóa khi đăng nhập sai nhiều lần; nhật ký đăng nhập.
+  Tạo tài khoản, đổi mật khẩu bằng lệnh `thuantien user …` [PN-07, QT-08]
+- Chuyển danh mục từ file xuất KiotViet sang mẫu nhập của hệ thống (lệnh `kvconvert`), nhập vào
+  hệ thống; kiểm bằng file xuất KiotViet thật [HH-09]
+- Nhập, xuất danh mục bằng Excel theo mẫu của hệ thống: xem trước trước khi lưu, báo lỗi từng
+  dòng, nhập lại file vừa xuất thì không đổi gì; file mẫu có hướng dẫn [HH-09]
+- Hàng hóa: mã, mã vạch, tên, nhóm nhiều cấp, thương hiệu, ảnh, mô tả, trọng lượng [HH-01]
+- Đơn vị tính cơ bản và đơn vị quy đổi, mỗi đơn vị một giá; giá lẻ, giá thầu nhập tay
+  [HH-02, HH-05]
+- Hàng cùng loại: hàng cha và các thuộc tính (độ dày, màu, sóng, khổ…), gộp thành nhóm trong
+  bảng [HH-03]
+- Hàng chế biến từ một hoặc nhiều nguyên liệu (nguyên liệu được là hàng chế biến, không thành
+  vòng) [HH-04]
+- Hàng đặt: có trong danh mục, không trữ sẵn [HH-07]
+- Form thêm, sửa hàng theo loại hàng (hàng thường, hàng chế biến, hàng đặt) [HH-01, HH-04]
+- Ngừng kinh doanh; xóa hàng nhập sai chưa có chứng từ (xóa mềm); đổi mã, đổi tên có nhật ký.
+  Hàng còn là nguyên liệu của hàng chế biến thì không xóa được, báo tên hàng chế biến dùng nó
+  [HH-08, QT-02]
+- Trang Hàng hóa:
+  - tìm không dấu theo mã, tên, mã vạch;
+  - thanh lọc bên trái theo nhóm, thương hiệu, thuộc tính, trạng thái, loại hàng, ngày thêm;
+  - xem nhanh chi tiết từng hàng ngay trong bảng.
+  [HH-01]
+- Bảng danh sách hàng:
+  - chọn cột, kéo đổi chỗ, kéo đổi độ rộng, nhớ theo tài khoản;
+  - chọn nhiều dòng, chọn cả các hàng đang lọc;
+  - ngừng kinh doanh, xóa nhiều hàng một lần (luôn hỏi lại, báo hàng bị từ chối và lý do);
+  - xuất Excel theo bộ lọc hoặc theo hàng đã chọn.
+  [HH-01]
+- Giao diện tiếng Việt, chữ to, dùng được trên máy tính quầy và điện thoại [PN-02, PN-05]
+
+### Ghi chú
+
+- Chưa khôi phục được hàng đã xóa, chỉ xem lại (HH-08, sửa 16/12/2026).
+- Chạy cả bộ test bằng `go test -p 1 ./...`.
