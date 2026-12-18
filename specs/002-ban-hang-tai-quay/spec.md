@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-18
 
-**Trạng thái**: Nháp, chờ anh Dũng duyệt
+**Trạng thái**: Đã duyệt (anh Dũng, 18/12/2026); sửa 18/12/2026 khi duyệt kế hoạch
 
 **Mã yêu cầu**: BH-01, BH-02, BH-07, BH-09, BH-12 (mẫu mặc định), TC-02, HH-05 (giá tay, phần giá lẻ),
 HH-13 (docs/yeu-cau.md)
@@ -59,6 +59,17 @@ Số đếm bằng script ngày 18/12/2026:
   - mã đơn tiền tố `BH` (phiếu thu nợ `TN`, phiếu trả `TR`);
   - chưa có tồn kho: chỉ ghi số lượng đã bán, không chặn khi hết tồn.
 
+## Quyết định khi duyệt kế hoạch (18/12/2026)
+
+Anh Dũng đồng ý cả ba đề xuất trong plan.md:
+
+1. Số lượng: mọi đơn vị tối đa **3 chữ số lẻ** (hóa đơn thật nhiều nhất 3 chữ số lẻ).
+2. "Giá bán" bằng 0 trong file KiotViet (1.035/2.530 đơn vị) là **chưa có giá**: công cụ chuyển để
+   trống giá lẻ; khi bán, thu ngân phải nhập giá (tiêu chí 2.9). Hàng thật sự bán giá 0 thì chủ nhập
+   giá 0 tay.
+3. Ở 0.2.0 **nhân viên bán nợ không cần duyệt** (lệch constitution X có chủ đích, anh chấp nhận). Trước
+   khi cho nhân viên dùng thật (sau đặc tả #5) phải có đặc tả luật duyệt cho nợ.
+
 ## Còn để mở
 
 - **Giá lẻ hay giá thầu, cách chọn trên đơn**: anh Dũng đang suy nghĩ. Đặc tả này dùng **giá lẻ** cho
@@ -83,8 +94,8 @@ giá đã lưu, nhật ký.
 **Tiêu chí nghiệm thu**:
 
 1. **Khi** chạy công cụ chuyển file KiotViet và nhập danh mục, **thì** mỗi đơn vị của mỗi hàng có giá
-   lẻ đúng bằng cột "Giá bán" của dòng KiotViet tương ứng (vd `SH-3X6-12` đơn vị Cây có giá lẻ như
-   trong file).
+   lẻ đúng bằng cột "Giá bán" của dòng KiotViet tương ứng (vd `SH-3X6-12` Cây 209.000, đơn vị m
+   41.000); "Giá bán" bằng 0 thì đơn vị đó chưa có giá (vd `TON-DASV-SLP-3D`; sửa 18/12/2026).
 2. **Khi** xuất danh mục ra Excel rồi nhập lại không sửa gì, **thì** báo 0 thêm, 0 sửa (giá lẻ, giá sàn
    có trong mẫu nhập, xuất).
 3. **Khi** chủ sửa giá lẻ một đơn vị, **thì** giá mới dùng cho các đơn lập sau đó; các đơn đã lập vẫn
@@ -292,8 +303,9 @@ Tìm lại đơn đã bán để in lại, thu nợ, trả hàng.
 - Đơn không có dòng nào: không lưu được.
 - Cùng một hàng thêm hai lần với cùng đơn vị: giữ hai dòng (có thể khác ghi chú, vd hai kích thước
   cắt tôn).
-- Số lượng lẻ: theo số chữ số thập phân cho phép của đơn vị (như danh mục); thành tiền dòng làm tròn
-  tới đồng (gần nhất), làm tròn trăm đồng chỉ ở tổng đơn.
+- Số lượng lẻ: mọi đơn vị cho tối đa 3 chữ số lẻ (vd 1,824 m2), nhiều hơn thì không lưu được (sửa
+  18/12/2026: danh mục không có thiết lập số chữ số lẻ theo đơn vị); thành tiền dòng làm tròn tới đồng
+  (gần nhất), làm tròn trăm đồng chỉ ở tổng đơn.
 - Tổng đơn sau làm tròn bằng 0 (vd toàn hàng tặng giá 0): lưu được nếu chủ lập; nhân viên lập thì
   theo luật giá sàn.
 - Hàng bị xóa hoặc ngừng kinh doanh sau khi lập đơn: đơn vẫn xem, in, trả hàng được.
@@ -322,7 +334,7 @@ Tìm lại đơn đã bán để in lại, thu nợ, trả hàng.
 - **FR-010**: Tìm hàng để bán MUST dùng cách tìm của danh mục (đặc tả 001: không dấu, mã, mã vạch, mã
   cũ, thuộc tính) và chỉ ra hàng đang kinh doanh.
 - **FR-011**: Mỗi dòng đơn MUST có: hàng, đơn vị (một trong các đơn vị của hàng), số lượng (số thập
-  phân dương), giá lẻ lúc bán, giá bán, giảm (số tiền trên đơn giá hoặc phần trăm), thành tiền, ghi
+  phân dương, tối đa 3 chữ số lẻ), giá lẻ lúc bán, giá bán, giảm (số tiền trên đơn giá hoặc phần trăm), thành tiền, ghi
   chú dòng. Giá bán tự điền bằng giá lẻ; thu ngân sửa giá bán trực tiếp hoặc qua giảm giá.
 - **FR-012**: Thành tiền dòng = số lượng × giá bán, làm tròn tới đồng gần nhất.
 - **FR-013**: Đơn MUST có: giảm theo đơn (số tiền hoặc phần trăm trên tổng tiền hàng), các khoản thu
