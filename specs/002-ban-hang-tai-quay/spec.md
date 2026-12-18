@@ -84,6 +84,16 @@ không sửa, in hóa đơn. Ba điểm anh chốt:
 Phiếu tạm tính dùng được như báo giá đơn giản khi khách hỏi giá rồi về. Báo giá chính thức (BH-05, có
 mã, hạn giữ giá) là GĐ2, sẽ dựng trên đơn nháp. Thông tin khách, giao hàng trên đơn vẫn là đặc tả #5.
 
+## Quyết định sau review câu chuyện 1 (18/12/2026)
+
+Anh Dũng chọn theo đề xuất:
+
+1. Đổi đơn vị cơ bản của hàng đã có giá: **xóa giá đơn vị cơ bản** (có nhật ký) để chủ nhập lại; không
+   chặn việc đổi. Lý do: giữ số cũ thì 209.000/cây thành 209.000/mét, thu ngân bán sai giá mà không ai
+   báo; hàng chưa có giá thì thu ngân phải tự nhập giá khi bán (tiêu chí 2.9).
+2. Bỏ hoặc đổi tên đơn vị quy đổi đã có giá: giá xóa theo, có nhật ký; **chỉ cần quyền sửa danh mục**.
+   Xét lại khi phân quyền chi tiết (đặc tả #2).
+
 ## Còn để mở
 
 - **Giá lẻ hay giá thầu, cách chọn trên đơn**: anh Dũng đang suy nghĩ. Đặc tả này dùng **giá lẻ** cho
@@ -118,6 +128,14 @@ giá đã lưu, nhật ký.
 5. **Khi** chủ đặt giá sàn cho một đơn vị cao hơn giá lẻ, **thì** hệ thống từ chối và báo lý do.
 6. **Khi** chủ bật dấu "cho bán dưới giá sàn" cho một hàng, **thì** nhật ký ghi lại; dấu này áp cho
    mọi đơn vị của hàng đó.
+7. **Khi** sửa hàng (popup "Sửa hàng" hoặc nhập file) đổi đơn vị cơ bản của hàng đã có giá (vd
+   `SH-3X6-12` đơn vị cơ bản cây 209.000 đổi sang mét), **thì** giá lẻ, giá sàn của đơn vị cơ bản bị
+   xóa (chưa có giá), nhật ký ghi giá cũ; giá cũ không được hiểu thành giá của đơn vị cơ bản mới. Nếu
+   file nhập có ghi giá mới cho đơn vị cơ bản mới thì dùng giá mới đó. Hóa đơn đã lập không đổi
+   (thêm 18/12/2026).
+8. **Khi** bỏ hoặc đổi tên một đơn vị quy đổi đã có giá (vd gạch `GACH-8080-XO` bỏ đơn vị thùng
+   470.000), **thì** giá của đơn vị đó bị xóa theo, nhật ký ghi giá cũ; việc này chỉ cần quyền sửa danh
+   mục. Đổi tên được hiểu là bỏ đơn vị cũ, thêm đơn vị mới chưa có giá (thêm 18/12/2026).
 
 ---
 
@@ -376,7 +394,8 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
   nhập, xuất danh mục MUST có giá lẻ, giá sàn, dấu bán dưới giá sàn; nhập lại file vừa xuất MUST báo 0
   thay đổi.
 - **FR-004**: Chỉ chủ MUST sửa được giá lẻ, giá sàn, dấu bán dưới giá sàn; mỗi lần sửa MUST ghi nhật
-  ký (ai, đơn vị nào, giá cũ, giá mới, lúc nào).
+  ký (ai, đơn vị nào, giá cũ, giá mới, lúc nào). Ngoại lệ (tiêu chí 1.7, 1.8): đổi đơn vị cơ bản, bỏ
+  hoặc đổi tên đơn vị quy đổi là sửa danh mục; giá của đơn vị không còn bị xóa theo, có nhật ký.
 - **FR-005**: Mỗi đơn MUST ghi bảng giá đã dùng. Đợt này chỉ có "Giá lẻ" (xem "Còn để mở").
 
 **Đơn bán**

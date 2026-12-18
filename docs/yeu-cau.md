@@ -382,6 +382,9 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   - Đặt về không bán hết: phần dư vào tồn bán lẻ với giá vốn của đơn nhập đó? Mẫu không nhập lại nữa thì
     ngừng kinh doanh khi hết tồn? Có hạ giá phần dư không?
   - Khách không lấy hoặc lấy ít hơn số đã đặt: hàng thành tồn kho, tiền cọc xử lý thế nào?
+- [ ] Tồn kho (đặc tả #7; ghi 18/12/2026): hàng đã có hóa đơn bán theo đơn vị cơ bản cũ (vd cây) rồi đổi
+  đơn vị cơ bản sang mét: tồn kho quy các dòng hóa đơn cũ về đơn vị mới thế nào (dòng hóa đơn có lưu số
+  quy đổi lúc bán)? Hay cấm đổi đơn vị cơ bản khi hàng đã có hóa đơn hoặc tồn?
 - [ ] Đối soát chuyển khoản: cú pháp nội dung anh muốn (vd chỉ mã đơn, hay mã đơn + tên)? Khách trả gộp nhiều đơn thì xử lý thế nào?
 - [x] Trả lời 18/12/2026: chưa cần lo mất mạng, cửa hàng đang lắp hệ thống mạng mới ổn định hơn; đặc tả
   bán hàng (#4) không làm phần này. Câu gốc giữ dưới đây để xét lại khi cần.
