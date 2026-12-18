@@ -275,6 +275,12 @@ docs/tai-lieu-chot/giao-dien.md mục "Bảng danh sách". Làm 3 đợt, mỗi 
   và hàng nào bị từ chối kèm lý do (vd xóa hàng đang là nguyên liệu); ngừng hàng đang là nguyên liệu thì
   liệt kê hàng chế biến còn kinh doanh như cảnh báo khi ngừng từng hàng. Đồng ý thì làm các hàng làm được,
   báo kết quả; mỗi hàng một dòng nhật ký như làm từng hàng.
+  Xóa có liên quan (anh Dũng chốt 18/12/2026): người dùng tự xóa lần lượt từ lớp trên xuống. Hàng còn là
+  nguyên liệu của hàng chế biến chưa xóa thì bị từ chối, báo tên các hàng chế biến đó; muốn xóa thì xóa
+  hàng chế biến trước, hoặc bỏ nguyên liệu khỏi công thức. Chọn cả hai trong một lượt thì mỗi hàng xét
+  như lúc bấm: hàng chế biến bị xóa, nguyên liệu bị từ chối, xóa lại lần sau. Hàng chế biến đã xóa (xóa
+  mềm) không còn chặn nguyên liệu. Khi sau này có khôi phục hàng đã xóa: khôi phục hàng chế biến phải kiểm
+  nguyên liệu của nó chưa bị xóa, để không có hàng trỏ tới nguyên liệu đã xóa.
 - Xuất Excel (đổi so với trước): không chọn hàng nào thì xuất mọi hàng khớp bộ lọc và ô tìm đang dùng
   (bấm "Bỏ lọc" trước thì xuất cả danh mục như cũ); có chọn thì chỉ xuất hàng đã chọn. File vẫn đúng mẫu
   nhập (tiêu chí 2.3: xuất cả danh mục rồi nhập lại vẫn báo 0 thêm, 0 sửa); nhập lại file xuất một phần

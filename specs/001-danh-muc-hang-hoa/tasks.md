@@ -868,7 +868,7 @@ Anh Dũng duyệt danh sách việc 17/12/2026; bắt đầu từ T089.
   dừng nhưng vẫn báo đã làm bao nhiêu, bảng nạp lại. Bước hỏi lại liệt kê tối đa 20 hàng mỗi danh sách.
   Ngừng cả nguyên liệu và hàng chế biến dùng nó trong một lượt thì không cảnh báo. Xóa nguyên liệu cùng
   hàng chế biến dùng nó: theo luật từng hàng lúc xét, nguyên liệu bị từ chối (xóa lại lần nữa thì được);
-  hỏi anh Dũng có muốn xóa được luôn một lượt không. Sửa popup dùng chung: máy chủ trả `HX-Reswap: none`
+  anh Dũng chốt 18/12/2026 giữ như vậy (người dùng tự xóa lần lượt từ lớp trên; ghi ở spec). Sửa popup dùng chung: máy chủ trả `HX-Reswap: none`
   (lưu xong) thì không mở lại popup với nội dung cũ. Test: TestNgungXoaNhieuHang,
   TestNgungXoaNhieuHang_NguyenLieuVaDanhSachDai, TestTrinhDuyet_XoaNhieu,
   TestTrinhDuyet_NhanVienKhongThayNgungXoa; kiểm test bắt lỗi: bỏ phần bớt cảnh báo thì đỏ.
