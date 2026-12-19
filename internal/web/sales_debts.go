@@ -2,6 +2,7 @@ package web
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -57,26 +58,30 @@ func (s *Server) renderDebts(w http.ResponseWriter, r *http.Request, status int,
 	s.render(w, r, status, "sale_debts", "Đơn còn nợ", d)
 }
 
-// saleReceipt: POST /sales/{id}/receipts lập phiếu thu (tiêu chí 4.6, 4.8). Số sai, quá nợ: 422 kèm lời
-// báo trên trang danh sách nợ, không ghi gì. Được: về danh sách nợ.
+// saleReceipt: POST /sales/{id}/receipts lập phiếu thu (tiêu chí 4.6, 4.8). back=order: gửi từ trang xem
+// đơn, lỗi và kết quả về lại trang đơn; không thì về danh sách nợ. Số sai, quá nợ: 422 kèm lời báo, không
+// ghi gì.
 func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
+	id, ok := formFor(w, r)
+	if !ok {
 		return
 	}
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "biểu mẫu sai", http.StatusBadRequest)
-		return
+	fromOrder := r.PostForm.Get("back") == "order"
+	fail := func(msg string) {
+		if fromOrder {
+			s.renderSale(w, r, http.StatusUnprocessableEntity, id, msg)
+			return
+		}
+		s.renderDebts(w, r, http.StatusUnprocessableEntity, "", "", msg)
 	}
 	in := sales.ReceiptInput{Method: r.PostForm.Get("method")}
 	amount, err := parseMoney(r.PostForm.Get("amount"))
 	switch {
 	case err != nil:
-		s.renderDebts(w, r, http.StatusUnprocessableEntity, "", "", "Số tiền thu: "+err.Error())
+		fail("Số tiền thu: " + err.Error())
 		return
 	case amount == nil:
-		s.renderDebts(w, r, http.StatusUnprocessableEntity, "", "", "Chưa nhập số tiền thu")
+		fail("Chưa nhập số tiền thu")
 		return
 	}
 	in.Amount = *amount
@@ -89,9 +94,11 @@ func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 	case errors.As(err, &fe):
 		s.forbidden(w, r, fe.Perm)
 	case errors.As(err, &ie):
-		s.renderDebts(w, r, http.StatusUnprocessableEntity, "", "", ie.Msg)
+		fail(ie.Msg)
 	case err != nil:
 		s.serverError(w, "lập phiếu thu", err)
+	case fromOrder:
+		s.saved(w, r, "Đã lập phiếu thu", fmt.Sprintf("/sales/%d", id))
 	default:
 		s.saved(w, r, "Đã lập phiếu thu", "/sales/debts")
 	}

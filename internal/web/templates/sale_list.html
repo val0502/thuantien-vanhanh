@@ -1,0 +1,34 @@
+{{define "content"}}
+<h1>Đơn bán</h1>
+<p class="note">Trang tạm để kiểm (câu chuyện 9). Mới nhất trước.</p>
+{{with .Data}}
+{{if .Error}}<div class="error">{{.Error}}</div>{{end}}
+<form method="get" action="/sales">
+  <label>Mã đơn <input name="code" size="10" value="{{.Q.Get "code"}}"></label>
+  <label>Từ ngày <input type="date" name="from" value="{{.Q.Get "from"}}"></label>
+  <label>Tới ngày <input type="date" name="to" value="{{.Q.Get "to"}}"></label>
+  <label>Người bán <input name="seller" size="10" value="{{.Q.Get "seller"}}" placeholder="tên đăng nhập"></label>
+  <label>Trạng thái <select name="status">{{$st := .Q.Get "status"}}{{range .StatusOpts}}<option value="{{index . 0}}"{{if eq (index . 0) $st}} selected{{end}}>{{index . 1}}</option>{{end}}</select></label>
+  <label>Mã hàng <input name="product" size="12" value="{{.Q.Get "product"}}"></label>
+  <button type="submit">Tìm</button>
+</form>
+{{if .List}}
+<p>{{num .List.Total}} đơn.</p>
+<table class="sale-list">
+<thead><tr><th>Mã đơn</th><th>Ngày</th><th>Người bán</th><th>Khách cần trả</th><th>Đã trả</th><th>Còn nợ</th><th>Trạng thái</th></tr></thead>
+<tbody>
+{{range .List.Rows}}
+<tr>
+  <td><a href="/sales/{{.ID}}">{{.Code}}</a></td><td>{{vntime .CreatedAt}}</td><td>{{.Seller}}</td>
+  <td>{{vnd .AmountDue}}</td><td>{{vnd .Paid}}</td><td>{{if .Debt}}{{vnd .Debt}}{{end}}</td>
+  <td>{{if eq .Status "cancelled"}}Đã hủy{{else}}Hoàn thành{{end}}</td>
+</tr>
+{{else}}
+<tr><td colspan="7">Không có đơn nào khớp.</td></tr>
+{{end}}
+</tbody>
+</table>
+<p>{{if .PrevURL}}<a href="{{.PrevURL}}">← Trang trước</a>{{end}} Trang {{.Page}} {{if .NextURL}}<a href="{{.NextURL}}">Trang sau →</a>{{end}}</p>
+{{end}}
+{{end}}
+{{end}}

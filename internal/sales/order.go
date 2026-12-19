@@ -87,6 +87,8 @@ type Order struct {
 	Lines          []Line
 	Charges        []Charge
 	Receipts       []Receipt
+	Returns        []ReturnRef
+	Log            []audit.Row // nhật ký đơn, phiếu thu, phiếu trả; cũ trước
 }
 
 // Line là một dòng hóa đơn (data-model.md sale_lines).
@@ -514,6 +516,9 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 	}
 	charges.Close()
 	if o.Receipts, err = receipts(ctx, c, id); err != nil {
+		return nil, err
+	}
+	if err := loadHistory(ctx, c, o); err != nil {
 		return nil, err
 	}
 	return o, nil

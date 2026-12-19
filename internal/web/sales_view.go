@@ -1,0 +1,104 @@
+package web
+
+import (
+	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strconv"
+
+	"thuantien/internal/sales"
+)
+
+// Câu chuyện 9: danh sách đơn, xem đơn (contracts/man-hinh.md "GET /sales", "GET /sales/{id}"). Trang tạm;
+// nút in, trả hàng, hủy thêm khi làm các câu chuyện 5, 6, 7.
+
+const maxPage = 100_000
+
+type saleListData struct {
+	Q          url.Values // bộ lọc đã gõ
+	List       *sales.OrderList
+	Page       int
+	PrevURL    string
+	NextURL    string
+	Error      string
+	StatusOpts [][2]string
+}
+
+var saleStatusOpts = [][2]string{{"", "Mọi trạng thái"}, {sales.StatusCompleted, "Hoàn thành"},
+	{sales.StatusCancelled, "Đã hủy"}, {sales.StatusDebt, "Còn nợ"}}
+
+// saleList: GET /sales?code=&from=&to=&seller=&status=&product=&page= (tiêu chí 9.1).
+func (s *Server) saleList(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	d := saleListData{Q: q, StatusOpts: saleStatusOpts, Page: 1}
+	from, err1 := parseDay(q.Get("from"))
+	to, err2 := parseDay(q.Get("to"))
+	var err3 error
+	if p := q.Get("page"); p != "" {
+		// Giới hạn số trang để phép tính vị trí (trang × cỡ trang) không tràn số.
+		if d.Page, err3 = strconv.Atoi(p); err3 != nil || d.Page < 1 || d.Page > maxPage {
+			err3 = fmt.Errorf("trang %q sai", p)
+		}
+	}
+	if err := errors.Join(err1, err2, err3); err != nil {
+		d.Error = err.Error()
+		s.render(w, r, http.StatusUnprocessableEntity, "sale_list", "Đơn bán", d)
+		return
+	}
+	list, err := sales.List(r.Context(), s.DB, sales.ListQuery{Code: q.Get("code"), From: from, To: to, Seller: q.Get("seller"),
+		Status: q.Get("status"), Product: q.Get("product"), Page: d.Page})
+	var ie *sales.InputError
+	if errors.As(err, &ie) {
+		d.Error = ie.Msg
+		s.render(w, r, http.StatusUnprocessableEntity, "sale_list", "Đơn bán", d)
+		return
+	}
+	if err != nil {
+		s.serverError(w, "tìm đơn", err)
+		return
+	}
+	d.List = list
+	pageURL := func(p int) string {
+		v := url.Values{}
+		for k, vs := range q {
+			v[k] = vs
+		}
+		v.Set("page", strconv.Itoa(p))
+		return "/sales?" + v.Encode()
+	}
+	if d.Page > 1 {
+		d.PrevURL = pageURL(d.Page - 1)
+	}
+	if d.Page*sales.DefaultPageSize < list.Total {
+		d.NextURL = pageURL(d.Page + 1)
+	}
+	s.render(w, r, http.StatusOK, "sale_list", "Đơn bán", d)
+}
+
+type saleViewData struct {
+	O     *sales.Order
+	Error string
+}
+
+// saleView: GET /sales/{id} (tiêu chí 9.2).
+func (s *Server) saleView(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	s.renderSale(w, r, http.StatusOK, id, "")
+}
+
+func (s *Server) renderSale(w http.ResponseWriter, r *http.Request, status int, id int64, msg string) {
+	o, err := sales.Get(r.Context(), s.DB, id)
+	if errors.Is(err, sales.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		s.serverError(w, "đọc đơn", err)
+		return
+	}
+	s.render(w, r, status, "sale_view", "Đơn "+o.Code, saleViewData{O: o, Error: msg})
+}

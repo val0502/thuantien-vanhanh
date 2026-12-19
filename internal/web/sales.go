@@ -14,6 +14,8 @@ import (
 
 func (s *Server) salesRoutes() {
 	s.route("GET /sales/products", auth.PermSell, s.saleProducts)
+	s.route("GET /sales", auth.PermSell, s.saleList)
+	s.route("GET /sales/{id}", auth.PermSell, s.saleView)
 	s.route("GET /sales/debts", auth.PermSell, s.salesDebts)
 	s.route("POST /sales/{id}/receipts", auth.PermSell, s.saleReceipt)
 	s.draftRoutes()

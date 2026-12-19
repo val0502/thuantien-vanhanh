@@ -14,7 +14,7 @@
 <tbody>
 {{range .List.Rows}}
 <tr>
-  <td>{{.Code}}</td><td>{{vntime .CreatedAt}}</td><td>{{.Seller}}</td>
+  <td><a href="/sales/{{.OrderID}}">{{.Code}}</a></td><td>{{vntime .CreatedAt}}</td><td>{{.Seller}}</td>
   <td>{{vnd .AmountDue}}</td><td>{{vnd .Paid}}</td><td>{{vnd .Debt}}</td>
   <td>
     <form method="post" action="/sales/{{.OrderID}}/receipts">

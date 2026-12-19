@@ -1,0 +1,60 @@
+{{define "content"}}
+{{with .Data}}{{$o := .O}}
+<h1>Đơn {{$o.Code}}</h1>
+<p class="note">Trang tạm để kiểm (câu chuyện 9). <a href="/sales">← Danh sách đơn</a></p>
+{{if .Error}}<div class="error">{{.Error}}</div>{{end}}
+<table class="sale-head">
+<tr><th>Ngày bán</th><td>{{vntime $o.CreatedAt}}</td></tr>
+<tr><th>Người bán</th><td>{{$o.Seller}}</td></tr>
+<tr><th>Khách</th><td>Khách lẻ</td></tr>
+<tr><th>Trạng thái</th><td>{{if eq $o.Status "cancelled"}}Đã hủy{{else}}Hoàn thành{{end}}</td></tr>
+{{if $o.Note}}<tr><th>Ghi chú</th><td>{{$o.Note}}</td></tr>{{end}}
+</table>
+
+<h2>Dòng hàng</h2>
+<table class="sale-lines">
+<thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>SL</th><th>Giá lẻ</th><th>Giá bán</th><th>Giảm</th><th>Thành tiền</th></tr></thead>
+<tbody>
+{{range $o.Lines}}
+<tr>
+  <td>{{.Position}}</td><td>{{.ProductCode}}</td>
+  <td>{{.ProductName}}{{if .Note}}<div class="note">{{.Note}}</div>{{end}}{{if .BelowFloor}}<div class="note">Bán dưới giá sàn {{money .FloorPrice}}</div>{{end}}</td>
+  <td>{{.UnitName}}</td><td>{{qty .Qty}}</td><td>{{money .ListPrice}}</td><td>{{vnd .UnitPrice}}</td>
+  <td>{{if .DiscountPerUnit}}{{vnd .DiscountPerUnit}}{{if .DiscountPct}} ({{dec .DiscountPct}}%){{end}}{{end}}</td><td>{{vnd .Amount}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+
+<h2>Tiền</h2>
+<table class="sale-totals">
+<tr><th>Tổng tiền hàng</th><td>{{vnd $o.GoodsTotal}}</td></tr>
+{{if $o.DiscountAmount}}<tr><th>Giảm giá đơn</th><td>{{vnd $o.DiscountAmount}}{{if $o.DiscountPct}} ({{dec $o.DiscountPct}}%){{end}}</td></tr>{{end}}
+{{range $o.Charges}}<tr><th>{{.Name}}</th><td>{{vnd .Amount}}</td></tr>{{end}}
+{{if $o.RoundingAdj}}<tr><th>Làm tròn</th><td>{{vnd $o.RoundingAdj}}</td></tr>{{end}}
+<tr><th>Khách cần trả</th><td><strong>{{vnd $o.AmountDue}}</strong></td></tr>
+<tr><th>Tiền mặt</th><td>{{vnd $o.PaidCash}}{{if $o.ChangeGiven}} (khách đưa {{vnd $o.CashGiven}}, thối {{vnd $o.ChangeGiven}}){{end}}</td></tr>
+<tr><th>Chuyển khoản</th><td>{{vnd $o.PaidTransfer}}</td></tr>
+{{range $o.Receipts}}<tr><th>Phiếu thu {{.Code}}</th><td>{{vnd .Amount}} · {{if eq .Method "transfer"}}Chuyển khoản{{else}}Tiền mặt{{end}} · {{.CreatedByName}} · {{vntime .CreatedAt}}</td></tr>{{end}}
+{{range $o.Returns}}<tr><th>Phiếu trả {{.Code}}</th><td>tiền trả {{vnd .RefundTotal}}, trừ nợ {{vnd .AppliedToDebt}} · {{.CreatedByName}} · {{vntime .CreatedAt}}</td></tr>{{end}}
+<tr><th>Còn nợ</th><td><strong>{{vnd $o.Debt}}</strong></td></tr>
+</table>
+
+{{if and $o.Debt (eq $o.Status "completed")}}
+<h2>Thu thêm</h2>
+<form method="post" action="/sales/{{$o.ID}}/receipts">
+  <input type="hidden" name="back" value="order">
+  <select name="method"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select>
+  <input name="amount" size="10" aria-label="Số tiền thu"> <button type="submit">Thu</button>
+</form>
+{{end}}
+
+<h2>Nhật ký</h2>
+<table class="sale-log">
+<thead><tr><th>Lúc</th><th>Người</th><th>Việc</th></tr></thead>
+<tbody>
+{{range $o.Log}}<tr><td>{{vntime .At}}</td><td>{{.ActorName}}</td><td>{{if .NewText}}{{.NewText}}{{else}}{{.OldText}}{{end}}</td></tr>{{end}}
+</tbody>
+</table>
+{{end}}
+{{end}}

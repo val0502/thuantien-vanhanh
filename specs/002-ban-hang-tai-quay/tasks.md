@@ -328,6 +328,8 @@ Ghi chú T041–T045 (19/12/2026):
 - "Chủ sửa, xóa mọi nháp": chưa có quyền riêng, tạm dùng quyền `admin` tới đặc tả phân quyền (#2).
 - Thanh toán chuyển tới `/sales/{id}`; trang này làm ở T048 (câu chuyện 9), tới lúc đó trang tạm báo 404.
 - Hai lần bấm thanh toán chồng nhau: test cho giao dịch 1 chưa commit; bỏ `FOR UPDATE` thì test đỏ.
+- Thanh toán nháp: chỉ người lập hoặc chủ (như contracts/man-hinh.md). Review hỏi có cho thu ngân khác
+  thanh toán nháp người khác không; anh Dũng chọn giữ như hiện tại (19/12/2026).
 
 ---
 
@@ -335,14 +337,20 @@ Ghi chú T041–T045 (19/12/2026):
 
 **Mục tiêu**: tìm, xem lại đơn.
 
-- [ ] T046 [P] [US9] Test `internal/sales/acceptance_us9_test.go`: `TestUS9_AC1` tìm theo mã, khoảng
+- [x] T046 [P] [US9] Test `internal/sales/acceptance_us9_test.go`: `TestUS9_AC1` tìm theo mã, khoảng
   ngày, người bán, trạng thái (`completed`, `cancelled`, `debt`), mã hàng; mới nhất trước;
   `TestUS9_AC2` `Get` trả đủ dòng, khoản trả, phiếu thu, phiếu trả, trạng thái, nhật ký
-- [ ] T047 [US9] `internal/sales/query.go`: `List(ListQuery)`, `Get(id)`
-- [ ] T048 [US9] `internal/web/sales_view.go` + `templates/sale_list.html`, `sale_view.html`: `GET
+- [x] T047 [US9] `internal/sales/query.go`: `List(ListQuery)`, `Get(id)`
+- [x] T048 [US9] `internal/web/sales_view.go` + `templates/sale_list.html`, `sale_view.html`: `GET
   /sales`, `GET /sales/{id}` (có nút in, thu nợ, trả hàng, hủy theo quyền); test
   `internal/web/sales_view_test.go` viết trước
 
+
+Ghi chú T046–T048 (19/12/2026):
+- `List(ListQuery)` lọc mã đơn (một phần), ngày (cả hai đầu), người bán (tên đăng nhập), trạng thái, mã hàng
+  (mã lúc bán hoặc mã hiện tại); `Get` thêm phiếu trả và nhật ký (đơn, phiếu thu, phiếu trả; cũ trước).
+- Trang đơn có ô thu thêm (`back=order`: lỗi và kết quả về lại trang đơn). Nút in, trả hàng, hủy thêm khi
+  làm câu chuyện 5, 6, 7 (T053, T05x…), vì các địa chỉ đó chưa có.
 ---
 
 ## Phase 9: Câu chuyện 5 - In hóa đơn (P2)
