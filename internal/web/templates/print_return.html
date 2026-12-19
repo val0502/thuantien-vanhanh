@@ -1,0 +1,35 @@
+{{define "content"}}{{end}}
+{{define "print"}}{{$r := .Data.R}}{{$c := .Data.Cfg}}<!DOCTYPE html>
+<html lang="vi">
+<head>
+{{template "print_head" $c}}
+<title>Phiếu trả {{$r.Code}}</title>
+</head>
+<body>
+{{template "print_store" $c}}
+<h1>PHIẾU TRẢ HÀNG</h1>
+<p>Mã phiếu: <strong>{{$r.Code}}</strong> · {{vntime $r.CreatedAt}} · Người lập: {{$r.CreatedByName}}<br>
+Đơn gốc: {{$r.OrderCode}}, bán {{vntime $r.OrderCreatedAt}}</p>
+<table>
+<thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>SL trả</th><th>Giá bán thực</th><th>Tiền trả</th></tr></thead>
+<tbody>
+{{range $i, $l := $r.Lines}}
+<tr><td>{{add $i 1}}</td><td class="code">{{$l.ProductCode}}</td><td>{{$l.ProductName}}</td><td>{{$l.UnitName}}</td>
+<td class="n">{{qty $l.Qty}}</td><td class="n">{{vnd $l.UnitPrice}}</td><td class="n">{{vnd $l.Amount}}</td></tr>
+{{end}}
+</tbody>
+</table>
+<table class="totals">
+<tr><th>Tổng tiền hàng trả</th><td class="n">{{vnd $r.GoodsAmount}}</td></tr>
+{{if $r.RoundingAdj}}<tr><th>Làm tròn</th><td class="n">{{vnd $r.RoundingAdj}}</td></tr>{{end}}
+{{if $r.FeeAmount}}<tr><th>Phí trả hàng ({{dec $r.FeePct}}%)</th><td class="n">{{vnd $r.FeeAmount}}</td></tr>{{end}}
+<tr class="key"><th>Tiền trả</th><td class="n">{{vnd $r.RefundTotal}}</td></tr>
+{{if $r.AppliedToDebt}}<tr><th>Trừ nợ đơn gốc</th><td class="n">{{vnd $r.AppliedToDebt}}</td></tr>{{end}}
+{{if $r.RefundCash}}<tr><th>Tiền mặt</th><td class="n">{{vnd $r.RefundCash}}</td></tr>{{end}}
+{{if $r.RefundTransfer}}<tr><th>Chuyển khoản</th><td class="n">{{vnd $r.RefundTransfer}}</td></tr>{{end}}
+{{if $r.CreditAmount}}<tr><th>Để trừ vào đơn mới</th><td class="n">{{vnd $r.CreditAmount}}</td></tr>{{end}}
+</table>
+{{if $r.Reason}}<p>Lý do: {{$r.Reason}}</p>{{end}}
+</body>
+</html>
+{{end}}

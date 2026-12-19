@@ -50,9 +50,11 @@ func Cancel(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 		if returns > 0 {
 			return inputErr("Đơn %s đã có phiếu trả, không hủy được", code)
 		}
-		// Tiền đã thu: lúc bán (cả tiền trả hàng trừ vào đơn) và phiếu thu.
+		// Tiền đã thu: tiền mặt, chuyển khoản lúc bán và phiếu thu. Phần trừ bằng tiền trả hàng (đổi hàng)
+		// không hoàn: đơn hủy nhả phiếu trả ra, dùng lại được (FR-044, chốt 19/12/2026).
 		var refund int64
-		if err := tx.QueryRow(ctx, `SELECT paid_at_sale + receipts_total FROM sale_order_balances WHERE order_id = $1`, id).Scan(&refund); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT o.paid_cash + o.paid_transfer + b.receipts_total
+			FROM sale_orders o JOIN sale_order_balances b ON b.order_id = o.id WHERE o.id = $1`, id).Scan(&refund); err != nil {
 			return err
 		}
 		var method *string

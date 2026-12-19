@@ -1,0 +1,26 @@
+{{define "content"}}
+{{with .Data}}{{$o := .O}}
+<h1>Trả hàng đơn {{$o.Code}}</h1>
+<p class="note">Trang tạm để kiểm (câu chuyện 6). <a href="/sales/{{$o.ID}}">← Đơn {{$o.Code}}</a> · Bán {{vntime $o.CreatedAt}} ·
+được trả trong {{.Cfg.ReturnDays}} ngày{{if .Cfg.ReturnFeePct.Sign}}, phí trả {{dec .Cfg.ReturnFeePct}}%{{end}}.</p>
+{{if .Error}}<div class="error">{{.Error}}</div>{{end}}
+<form method="post" action="/sales/{{$o.ID}}/returns">
+<table class="sale-lines">
+<thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>Đã bán</th><th>Còn trả được</th><th>Trả</th></tr></thead>
+<tbody>
+{{range $o.Lines}}
+<tr>
+  <td>{{.ProductCode}}</td><td>{{.ProductName}}</td><td>{{.UnitName}}</td><td>{{qty .Qty}}</td><td>{{qty .Returnable}}</td>
+  <td><input type="hidden" name="line" value="{{.ID}}"><input name="qty" size="6" aria-label="Số lượng trả {{.ProductCode}}"></td>
+</tr>
+{{end}}
+</tbody>
+</table>
+<p>Tiền trả trừ vào nợ của đơn trước (còn nợ {{vnd $o.Debt}}). Phần dư: để trống cả ba ô thì hoàn hết tiền mặt.</p>
+<p>Tiền mặt <input name="refund_cash" size="10"> · Chuyển khoản <input name="refund_transfer" size="10"> ·
+Giữ để trừ vào đơn mới (đổi hàng) <input name="credit" size="10"></p>
+<p>Lý do (bắt buộc khi quá hạn) <input name="reason" size="40"></p>
+<p><button type="submit">Lưu phiếu trả</button></p>
+</form>
+{{end}}
+{{end}}

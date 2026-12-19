@@ -50,8 +50,9 @@ type OrderInput struct {
 	OrderDiscPct *big.Rat // giảm đơn % trên tổng tiền hàng
 	Charges      []ChargeInput
 	Note         string
-	Cash         int64 // tiền mặt khách đưa (dư thì thối, FR-025)
-	Transfer     int64 // chuyển khoản, ≤ khách cần trả
+	Cash         int64  // tiền mặt khách đưa (dư thì thối, FR-025)
+	Transfer     int64  // chuyển khoản, ≤ khách cần trả (sau khi trừ tiền trả hàng)
+	ReturnCode   string // mã phiếu trả giữ tiền để trừ vào đơn này (đổi hàng, tiêu chí 6.8); rỗng = không
 }
 
 // Trạng thái đơn (data-model.md sale_orders.status).
@@ -80,10 +81,14 @@ type Order struct {
 	AmountDue      int64
 	PaidCash       int64 // tiền mặt tính vào đơn (đã trừ tiền thối)
 	PaidTransfer   int64
-	CashGiven      int64 // tiền mặt khách đưa
-	ChangeGiven    int64 // tiền thối
-	Debt           int64 // còn nợ hiện tại (view sale_order_balances, FR-026)
-	Status         string
+	// Trừ tiền trả hàng (đổi hàng): số trừ và mã phiếu trả; 0, rỗng = không.
+	PaidReturnCredit int64
+	ReturnCreditID   *int64
+	ReturnCreditCode string
+	CashGiven        int64 // tiền mặt khách đưa
+	ChangeGiven      int64 // tiền thối
+	Debt             int64 // còn nợ hiện tại (view sale_order_balances, FR-026)
+	Status           string
 	// Hủy (FR-044): nil/rỗng khi đơn chưa hủy. CancelRefund là tiền đã thu phải hoàn cho khách.
 	CancelledAt        *time.Time
 	CancelledByName    string
@@ -119,6 +124,7 @@ type Line struct {
 	OrderDiscountShare int64
 	BelowFloor         bool
 	Note               string
+	ReturnedQty        *big.Rat // đã trả qua các phiếu trả (đọc bằng Get)
 
 	allowBelowFloor bool // hàng có dấu cho bán dưới giá sàn lúc lập (chỉ dùng khi kiểm, không lưu)
 }
@@ -165,6 +171,9 @@ func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in 
 			return err
 		}
 		if err := o.roundDue(cfg); err != nil {
+			return err
+		}
+		if err := useReturnCredit(ctx, tx, o, in.ReturnCode); err != nil {
 			return err
 		}
 		if err := applyPayment(o, in.Cash, in.Transfer); err != nil {
@@ -417,11 +426,11 @@ func insert(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, o *
 	var id int64
 	err = tx.QueryRow(ctx, `INSERT INTO sale_orders (code, created_at, seller_id, price_list_id, note, goods_total,
 			discount_pct, discount_amount, charges_total, rounding_step, rounding_mode, rounding_adj, amount_due,
-			paid_cash, paid_transfer, cash_given, change_given)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING id`,
+			paid_cash, paid_transfer, cash_given, change_given, paid_return_credit, return_credit_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING id`,
 		o.Code, now, actor.ID, listID, o.Note, o.GoodsTotal, db.Dec(o.DiscountPct), o.DiscountAmount, o.ChargesTotal,
 		o.RoundingStep, string(o.RoundingMode), o.RoundingAdj, o.AmountDue,
-		o.PaidCash, o.PaidTransfer, o.CashGiven, o.ChangeGiven).Scan(&id)
+		o.PaidCash, o.PaidTransfer, o.CashGiven, o.ChangeGiven, o.PaidReturnCredit, o.ReturnCreditID).Scan(&id)
 	if err != nil {
 		return 0, err
 	}
@@ -470,13 +479,15 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 			o.goods_total, o.discount_pct, o.discount_amount, o.charges_total, o.rounding_step, o.rounding_mode,
 			o.rounding_adj, o.amount_due, o.paid_cash, o.paid_transfer, o.cash_given, o.change_given, b.debt, o.status,
 			o.cancelled_at, COALESCE(cu.username, ''), COALESCE(o.cancel_reason, ''), COALESCE(o.cancel_refund, 0),
-			COALESCE(o.cancel_refund_method, '')
+			COALESCE(o.cancel_refund_method, ''), o.paid_return_credit, o.return_credit_id, COALESCE(rc.code, '')
 		FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN price_lists l ON l.id = o.price_list_id
 			JOIN sale_order_balances b ON b.order_id = o.id LEFT JOIN users cu ON cu.id = o.cancelled_by
+			LEFT JOIN sale_returns rc ON rc.id = o.return_credit_id
 		WHERE o.id = $1`, id).Scan(&o.Code, &o.CreatedAt, &o.SellerID, &o.Seller, &o.CustomerID, &o.PriceList, &o.Note,
 		&o.GoodsTotal, &disc, &o.DiscountAmount, &o.ChargesTotal, &o.RoundingStep, &mode, &o.RoundingAdj, &o.AmountDue,
 		&o.PaidCash, &o.PaidTransfer, &o.CashGiven, &o.ChangeGiven, &o.Debt, &o.Status,
-		&o.CancelledAt, &o.CancelledByName, &o.CancelReason, &o.CancelRefund, &o.CancelRefundMethod)
+		&o.CancelledAt, &o.CancelledByName, &o.CancelReason, &o.CancelRefund, &o.CancelRefundMethod,
+		&o.PaidReturnCredit, &o.ReturnCreditID, &o.ReturnCreditCode)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -486,7 +497,8 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 	o.DiscountPct, o.RoundingMode = disc.Rat, money.Mode(mode)
 	rows, err := c.Query(ctx, `SELECT id, position, product_id, COALESCE(product_unit_id, 0), product_code, product_name,
 			unit_name, COALESCE(unit_big_side, ''), unit_factor, qty, list_price, floor_price, unit_price, discount_pct,
-			discount_per_unit, amount, order_discount_share, below_floor, note
+			discount_per_unit, amount, order_discount_share, below_floor, note,
+			(SELECT COALESCE(sum(r.qty), 0) FROM return_lines r WHERE r.sale_line_id = sale_lines.id)
 		FROM sale_lines WHERE order_id = $1 ORDER BY position`, id)
 	if err != nil {
 		return nil, err
@@ -494,14 +506,14 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 	for rows.Next() {
 		var l Line
 		var bigSide string
-		var factor, qty, pct db.Decimal
+		var factor, qty, pct, returned db.Decimal
 		if err := rows.Scan(&l.ID, &l.Position, &l.ProductID, &l.UnitID, &l.ProductCode, &l.ProductName, &l.UnitName,
 			&bigSide, &factor, &qty, &l.ListPrice, &l.FloorPrice, &l.UnitPrice, &pct, &l.DiscountPerUnit, &l.Amount,
-			&l.OrderDiscountShare, &l.BelowFloor, &l.Note); err != nil {
+			&l.OrderDiscountShare, &l.BelowFloor, &l.Note, &returned); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		l.UnitBigSide, l.UnitFactor, l.Qty, l.DiscountPct = units.BigSide(bigSide), factor.Rat, qty.Rat, pct.Rat
+		l.UnitBigSide, l.UnitFactor, l.Qty, l.DiscountPct, l.ReturnedQty = units.BigSide(bigSide), factor.Rat, qty.Rat, pct.Rat, returned.Rat
 		o.Lines = append(o.Lines, l)
 	}
 	rows.Close()

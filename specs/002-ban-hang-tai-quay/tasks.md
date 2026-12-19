@@ -419,24 +419,36 @@ Ghi chú khi làm (19/12/2026):
 
 **Mục tiêu**: phiếu trả theo đơn gốc, theo thiết lập; đổi hàng = phiếu trả + đơn mới.
 
-- [ ] T057 [P] [US6] Test `internal/sales/acceptance_us6_test.go`: `TestUS6_AC1` chủ trả 5/22 cây →
+- [x] T057 [P] [US6] Test `internal/sales/acceptance_us6_test.go`: `TestUS6_AC1` chủ trả 5/22 cây →
   `TR000001`, 1.000.000, còn trả được 17; `TestUS6_AC2` trả quá số còn lại bị từ chối; `TestUS6_AC3`
   đơn còn nợ: trừ nợ trước, dư mới hoàn; `TestUS6_AC4` quá 7 ngày chỉ chủ, bắt lý do; `TestUS6_AC5`
   thiết lập `owner` nhân viên bị từ chối, `sellers` thì trả được trong hạn; `TestUS6_AC6` phí 10% →
   900.000, phí 100.000; `TestUS6_AC7` thu khác không hoàn; giảm đơn chia theo tỷ lệ được trừ; trả hết
   dòng qua nhiều lần không vượt số đã thu (research R5)
-- [ ] T058 [P] [US6] Test `internal/sales/exchange_test.go`: `TestUS6_AC8` đổi hàng: phiếu trả giữ
+- [x] T058 [P] [US6] Test `internal/sales/exchange_test.go`: `TestUS6_AC8` đổi hàng: phiếu trả giữ
   `credit_amount`, đơn mới `return_code` trừ đúng số; dùng lại phiếu đã dùng, trừ quá số còn lại bị từ
   chối; hủy đơn đã trừ tiền trả hàng thì phiếu trả dùng lại được cho đơn khác, tiền phải hoàn không
   gồm phần đó (FR-044)
-- [ ] T059 [US6] `internal/sales/returns.go`: `CreateReturn` (khóa đơn, luật thiết lập, data-model.md
+- [x] T059 [US6] `internal/sales/returns.go`: `CreateReturn` (khóa đơn, luật thiết lập, data-model.md
   `return_lines.qty`, `sale_returns.applied_to_debt`, `sale_returns.credit_amount`,
   `sale_returns.reason`, mã `TR`, nhật ký); `Create` nhận `ReturnCode` (data-model.md
-  `sale_orders.paid_return_credit`, `sale_orders.return_credit_id`)
-- [ ] T060 [US6] Trang tạm `GET /sales/{id}/return`, `POST /sales/{id}/returns`, `GET
+  `sale_orders.paid_return_credit`, `sale_orders.return_credit_id`); `Cancel` bỏ `paid_return_credit`
+  khỏi tiền phải hoàn (FR-044, chốt 19/12/2026)
+- [x] T060 [US6] Trang tạm `GET /sales/{id}/return`, `POST /sales/{id}/returns`, `GET
   /returns/{id}/print` (`internal/web/returns.go`, `templates/sale_return.html`,
   `print_return.html`); test `internal/web/returns_test.go` viết trước (`TestUS6_AC9` phiếu in đủ
   trường contracts/phieu-in.md)
+
+Ghi chú khi làm (19/12/2026):
+- Phần dư sau khi trừ nợ: người lập chia vào tiền mặt, chuyển khoản, giữ cho đơn mới (phải cộng đúng);
+  để trống cả ba thì hoàn hết tiền mặt.
+- Đổi hàng: đơn mới trừ trọn số giữ ở phiếu trả, số giữ không được lớn hơn khách cần trả (đổi sang đơn
+  rẻ hơn thì phần dư hoàn tiền mặt ngay trên phiếu trả). Migration 00019: một phiếu trả chỉ trừ vào một
+  đơn chưa hủy.
+- Quá hạn tính theo ngày lịch giờ Việt Nam: bán ngày 18, hạn 7 ngày thì ngày 25 vẫn trong hạn.
+- Lập phiếu trả khóa đơn (`FOR UPDATE`) rồi kiểm trạng thái, số đã trả, còn nợ; test hai người trả cùng
+  lúc. Trang tạm: link "Trả hàng" trên trang đơn, phiếu trả có link in; thanh toán nháp có ô mã phiếu
+  trả.
 
 ---
 

@@ -3,7 +3,7 @@
 <h1>Đơn {{$o.Code}}</h1>
 <p class="note">Trang tạm để kiểm (câu chuyện 9). <a href="/sales">← Danh sách đơn</a></p>
 {{if .Error}}<div class="error">{{.Error}}</div>{{end}}
-<p><a href="/sales/{{$o.ID}}/print" target="_blank">In hóa đơn</a> · <a href="/sales/{{$o.ID}}/print?reprint=1" target="_blank">In lại</a></p>
+<p><a href="/sales/{{$o.ID}}/print" target="_blank">In hóa đơn</a> · <a href="/sales/{{$o.ID}}/print?reprint=1" target="_blank">In lại</a>{{if eq $o.Status "completed"}} · <a href="/sales/{{$o.ID}}/return">Trả hàng</a>{{end}}</p>
 <table class="sale-head">
 <tr><th>Ngày bán</th><td>{{vntime $o.CreatedAt}}</td></tr>
 <tr><th>Người bán</th><td>{{$o.Seller}}</td></tr>
@@ -40,8 +40,9 @@
 <tr><th>Khách cần trả</th><td><strong>{{vnd $o.AmountDue}}</strong></td></tr>
 <tr><th>Tiền mặt</th><td>{{vnd $o.PaidCash}}{{if $o.ChangeGiven}} (khách đưa {{vnd $o.CashGiven}}, thối {{vnd $o.ChangeGiven}}){{end}}</td></tr>
 <tr><th>Chuyển khoản</th><td>{{vnd $o.PaidTransfer}}</td></tr>
+{{if $o.PaidReturnCredit}}<tr><th>Trừ tiền trả hàng</th><td>{{vnd $o.PaidReturnCredit}} · phiếu {{$o.ReturnCreditCode}}</td></tr>{{end}}
 {{range $o.Receipts}}<tr><th>Phiếu thu {{.Code}}</th><td>{{vnd .Amount}} · {{if eq .Method "transfer"}}Chuyển khoản{{else}}Tiền mặt{{end}} · {{.CreatedByName}} · {{vntime .CreatedAt}}</td></tr>{{end}}
-{{range $o.Returns}}<tr><th>Phiếu trả {{.Code}}</th><td>tiền trả {{vnd .RefundTotal}}, trừ nợ {{vnd .AppliedToDebt}} · {{.CreatedByName}} · {{vntime .CreatedAt}}</td></tr>{{end}}
+{{range $o.Returns}}<tr><th>Phiếu trả {{.Code}}</th><td>tiền trả {{vnd .RefundTotal}}, trừ nợ {{vnd .AppliedToDebt}} · {{.CreatedByName}} · {{vntime .CreatedAt}} · <a href="/returns/{{.ID}}/print" target="_blank">In phiếu trả</a></td></tr>{{end}}
 <tr><th>Còn nợ</th><td><strong>{{vnd $o.Debt}}</strong></td></tr>
 </table>
 

@@ -12,8 +12,9 @@ import (
 
 // Payment là khoản khách trả khi thanh toán nháp (câu chuyện 4): tiền mặt khách đưa, chuyển khoản.
 type Payment struct {
-	Cash     int64
-	Transfer int64
+	Cash       int64
+	Transfer   int64
+	ReturnCode string // mã phiếu trả để trừ (đổi hàng, tiêu chí 6.8)
 }
 
 // Pay thanh toán nháp thành hóa đơn trong một giao dịch (FR-073): khóa nháp, dựng OrderInput với giá lẻ
@@ -35,7 +36,8 @@ func Pay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, draftI
 		if err != nil {
 			return err
 		}
-		in := OrderInput{OrderDisc: d.OrderDisc, OrderDiscPct: d.OrderDiscPct, Note: d.Note, Cash: p.Cash, Transfer: p.Transfer}
+		in := OrderInput{OrderDisc: d.OrderDisc, OrderDiscPct: d.OrderDiscPct, Note: d.Note, Cash: p.Cash, Transfer: p.Transfer,
+			ReturnCode: p.ReturnCode}
 		for _, l := range d.Lines {
 			in.Lines = append(in.Lines, LineInput{ProductID: l.ProductID, UnitID: l.UnitID, Qty: l.Qty, Price: l.Price,
 				Disc: l.Disc, DiscPct: l.DiscPct, Note: l.Note, fromDraft: true, draftList: l.ListPrice})

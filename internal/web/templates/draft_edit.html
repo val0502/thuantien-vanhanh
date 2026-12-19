@@ -90,7 +90,8 @@
 {{if $edit}}
 <h2>Thanh toán</h2>
 <form method="post" action="/drafts/{{$d.ID}}/pay">
-  Tiền mặt khách đưa <input name="cash" size="10"> · Chuyển khoản <input name="transfer" size="10">
+  Tiền mặt khách đưa <input name="cash" size="10"> · Chuyển khoản <input name="transfer" size="10"> ·
+  Mã phiếu trả (đổi hàng) <input name="return_code" size="10">
   <button type="submit">Thanh toán</button>
   <span class="note">Trả thiếu hoặc để trống là bán nợ.</span>
 </form>

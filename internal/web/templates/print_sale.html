@@ -15,9 +15,10 @@
 {{template "print_goods" .Data.Totals}}
 {{if $o.CashGiven}}<tr><th>Tiền mặt</th><td class="n">{{vnd $o.CashGiven}}</td></tr>{{end}}
 {{if $o.PaidTransfer}}<tr><th>Chuyển khoản</th><td class="n">{{vnd $o.PaidTransfer}}</td></tr>{{end}}
+{{if $o.PaidReturnCredit}}<tr><th>Trừ tiền trả hàng {{$o.ReturnCreditCode}}</th><td class="n">{{vnd $o.PaidReturnCredit}}</td></tr>{{end}}
 {{if $o.ChangeGiven}}<tr><th>Tiền thối</th><td class="n">{{vnd $o.ChangeGiven}}</td></tr>{{end}}
 {{range $o.Receipts}}<tr><th>Phiếu thu {{.Code}} ({{vntime .CreatedAt}})</th><td class="n">{{vnd .Amount}}</td></tr>{{end}}
-{{range $o.Returns}}{{if .AppliedToDebt}}<tr><th>Trừ tiền trả hàng {{.Code}}</th><td class="n">{{vnd .AppliedToDebt}}</td></tr>{{end}}{{end}}
+{{range $o.Returns}}{{if .AppliedToDebt}}<tr><th>Phiếu trả {{.Code}} trừ nợ</th><td class="n">{{vnd .AppliedToDebt}}</td></tr>{{end}}{{end}}
 {{if $o.Debt}}<tr class="key"><th>Còn nợ</th><td class="n">{{vnd $o.Debt}}</td></tr>{{end}}
 </table>
 {{if $o.Note}}<p>Ghi chú: {{$o.Note}}</p>{{end}}
