@@ -30,6 +30,10 @@ type LineInput struct {
 	Disc      *int64   // giảm trên đơn giá (đồng)
 	DiscPct   *big.Rat // giảm % trên giá lẻ
 	Note      string
+
+	// Thanh toán nháp (Pay): giá lẻ đã điền lúc thêm vào nháp thay cho giá lẻ hiện tại (FR-071).
+	fromDraft bool
+	draftList *int64
 }
 
 // ChargeInput là một khoản thu khác (vd phí giao).
@@ -152,12 +156,9 @@ func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in 
 		if err := checkFloor(o, actor, cfg); err != nil {
 			return err
 		}
-		o.RoundingStep, o.RoundingMode = cfg.RoundingStep, cfg.RoundingMode
-		raw := o.GoodsTotal - o.DiscountAmount + o.ChargesTotal
-		if o.AmountDue, err = money.RoundTo(raw, o.RoundingStep, o.RoundingMode); err != nil {
+		if err := o.roundDue(cfg); err != nil {
 			return err
 		}
-		o.RoundingAdj = o.AmountDue - raw
 		if err := applyPayment(o, in.Cash, in.Transfer); err != nil {
 			return err
 		}
@@ -171,6 +172,18 @@ func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in 
 		return nil, err
 	}
 	return Get(ctx, c, id)
+}
+
+// roundDue tính khách cần trả: tiền hàng − giảm đơn + thu khác, làm tròn theo thiết lập (FR-031).
+func (o *Order) roundDue(cfg *settings.SalesConfig) error {
+	o.RoundingStep, o.RoundingMode = cfg.RoundingStep, cfg.RoundingMode
+	raw := o.GoodsTotal - o.DiscountAmount + o.ChargesTotal
+	due, err := money.RoundTo(raw, o.RoundingStep, o.RoundingMode)
+	if err != nil {
+		return err
+	}
+	o.AmountDue, o.RoundingAdj = due, due-raw
+	return nil
 }
 
 // build kiểm và tính các dòng, giảm đơn, thu khác (chưa làm tròn).
@@ -216,21 +229,31 @@ func build(ctx context.Context, tx pgx.Tx, in OrderInput) (*Order, error) {
 	for i := range o.Lines {
 		o.Lines[i].OrderDiscountShare = shares[i]
 	}
-	for _, ch := range in.Charges {
-		name := strings.TrimSpace(ch.Name)
-		if name == "" {
-			return nil, inputErr("Thu khác phải có tên khoản")
-		}
-		if ch.Amount <= 0 {
-			return nil, inputErr("Thu khác %q phải lớn hơn 0 đồng", name)
-		}
-		if ch.Amount > maxAmount-o.ChargesTotal {
-			return nil, inputErr("Thu khác quá lớn, kiểm lại số tiền")
-		}
-		o.Charges = append(o.Charges, Charge{Name: name, Amount: ch.Amount})
-		o.ChargesTotal += ch.Amount
+	if o.Charges, o.ChargesTotal, err = buildCharges(in.Charges); err != nil {
+		return nil, err
 	}
 	return o, nil
+}
+
+// buildCharges kiểm các khoản thu khác, trả khoản đã chuẩn hóa và tổng.
+func buildCharges(in []ChargeInput) ([]Charge, int64, error) {
+	var out []Charge
+	var total int64
+	for _, ch := range in {
+		name := strings.TrimSpace(ch.Name)
+		if name == "" {
+			return nil, 0, inputErr("Thu khác phải có tên khoản")
+		}
+		if ch.Amount <= 0 {
+			return nil, 0, inputErr("Thu khác %q phải lớn hơn 0 đồng", name)
+		}
+		if ch.Amount > maxAmount-total {
+			return nil, 0, inputErr("Thu khác quá lớn, kiểm lại số tiền")
+		}
+		out = append(out, Charge{Name: name, Amount: ch.Amount})
+		total += ch.Amount
+	}
+	return out, total, nil
 }
 
 var thousand = big.NewInt(1000)
@@ -260,62 +283,88 @@ func buildLine(i int, li LineInput, p *catalog.Product) (Line, error) {
 			return Line{}, lineErr(i, "đơn vị không thuộc hàng %s", p.Code)
 		}
 	}
-	if li.Qty == nil || li.Qty.Sign() <= 0 {
-		return Line{}, lineErr(i, "số lượng phải lớn hơn 0")
-	}
-	if !new(big.Rat).Mul(li.Qty, new(big.Rat).SetInt(thousand)).IsInt() {
-		return Line{}, lineErr(i, "số lượng tối đa 3 chữ số lẻ")
+	if err := checkQty(li.Qty); err != nil {
+		return Line{}, lineErr(i, "%s", err)
 	}
 	l.Qty = new(big.Rat).Set(li.Qty)
 	cell := p.Prices.Cell(p.BaseUnit, l.UnitName)
 	l.ListPrice, l.FloorPrice = cell.Price, cell.Floor
+	if li.fromDraft {
+		l.ListPrice = li.draftList
+	}
 	l.allowBelowFloor = p.Prices.AllowBelowFloor
+	if err := priceLine(&l, li.Price, li.Disc, li.DiscPct); err != nil {
+		if errors.Is(err, errNoListPrice) {
+			return Line{}, lineErr(i, "%s (%s) chưa có giá lẻ, phải nhập giá bán", p.Code, l.UnitName)
+		}
+		return Line{}, lineErr(i, "%s", err)
+	}
+	return l, nil
+}
 
+// checkQty: số lượng > 0, tối đa 3 chữ số lẻ (FR-011).
+func checkQty(q *big.Rat) error {
+	if q == nil || q.Sign() <= 0 {
+		return errors.New("số lượng phải lớn hơn 0")
+	}
+	if !new(big.Rat).Mul(q, new(big.Rat).SetInt(thousand)).IsInt() {
+		return errors.New("số lượng tối đa 3 chữ số lẻ")
+	}
+	return nil
+}
+
+// errNoListPrice: hàng chưa có giá lẻ mà chưa nhập giá bán (tiêu chí 2.9).
+var errNoListPrice = errors.New("chưa có giá lẻ, phải nhập giá bán")
+
+// priceLine tính giá bán, giảm trên đơn giá, thành tiền của l (đã có Qty, ListPrice) từ giá bán nhập tay
+// price, hoặc giảm đồng disc, hoặc giảm % pct (nhiều nhất một). Dùng chung cho hóa đơn và nháp.
+func priceLine(l *Line, price, disc *int64, pct *big.Rat) error {
 	set := 0
-	for _, b := range []bool{li.Price != nil, li.Disc != nil, li.DiscPct != nil} {
+	for _, b := range []bool{price != nil, disc != nil, pct != nil} {
 		if b {
 			set++
 		}
 	}
 	if set > 1 {
-		return Line{}, lineErr(i, "chỉ nhập một trong giá bán, giảm đồng, giảm %%")
+		return errors.New("chỉ nhập một trong giá bán, giảm đồng, giảm %")
 	}
+	l.DiscountPct, l.DiscountPerUnit = nil, 0
 	switch {
-	case li.Price != nil:
-		if *li.Price < 0 {
-			return Line{}, lineErr(i, "giá bán không được âm")
+	case price != nil:
+		if *price < 0 {
+			return errors.New("giá bán không được âm")
 		}
-		l.UnitPrice = *li.Price
+		l.UnitPrice = *price
 		if l.ListPrice != nil && *l.ListPrice > l.UnitPrice {
 			l.DiscountPerUnit = *l.ListPrice - l.UnitPrice
 		}
 	case l.ListPrice == nil:
-		return Line{}, lineErr(i, "%s (%s) chưa có giá lẻ, phải nhập giá bán", p.Code, l.UnitName)
-	case li.Disc != nil:
-		if *li.Disc < 0 {
-			return Line{}, lineErr(i, "giảm giá không được âm")
+		return errNoListPrice
+	case disc != nil:
+		if *disc < 0 {
+			return errors.New("giảm giá không được âm")
 		}
-		if *li.Disc > *l.ListPrice {
-			return Line{}, lineErr(i, "giảm %s lớn hơn giá lẻ %s", money.Format(*li.Disc), money.Format(*l.ListPrice))
+		if *disc > *l.ListPrice {
+			return fmt.Errorf("giảm %s lớn hơn giá lẻ %s", money.Format(*disc), money.Format(*l.ListPrice))
 		}
-		l.DiscountPerUnit = *li.Disc
+		l.DiscountPerUnit = *disc
 		l.UnitPrice = *l.ListPrice - l.DiscountPerUnit
-	case li.DiscPct != nil:
-		if err := checkPct(li.DiscPct); err != nil {
-			return Line{}, lineErr(i, "giảm %s", err)
+	case pct != nil:
+		if err := checkPct(pct); err != nil {
+			return fmt.Errorf("giảm %s", err)
 		}
-		l.DiscountPct = new(big.Rat).Set(li.DiscPct)
-		l.DiscountPerUnit = money.Percent(*l.ListPrice, li.DiscPct)
+		l.DiscountPct = new(big.Rat).Set(pct)
+		l.DiscountPerUnit = money.Percent(*l.ListPrice, pct)
 		l.UnitPrice = *l.ListPrice - l.DiscountPerUnit
 	default:
 		l.UnitPrice = *l.ListPrice
 	}
 	amount := new(big.Rat).Mul(l.Qty, new(big.Rat).SetInt64(l.UnitPrice))
 	if amount.Cmp(maxAmountRat) > 0 {
-		return Line{}, lineErr(i, "thành tiền quá lớn, kiểm lại số lượng, giá")
+		return errors.New("thành tiền quá lớn, kiểm lại số lượng, giá")
 	}
 	l.Amount = money.Round(amount)
-	return l, nil
+	return nil
 }
 
 var hundred = big.NewRat(100, 1)

@@ -294,7 +294,7 @@ Ghi chú T037–T040 (19/12/2026):
 
 **Kiểm độc lập**: lập nháp, sửa, in tạm tính, thanh toán; nhiều nháp; xóa nháp; bấm thanh toán hai lần.
 
-- [ ] T041 [P] [US10] Test `internal/sales/acceptance_us10_test.go`: `TestUS10_AC1` thêm 22 cây vào nháp,
+- [x] T041 [P] [US10] Test `internal/sales/acceptance_us10_test.go`: `TestUS10_AC1` thêm 22 cây vào nháp,
   đọc lại bằng kết nối khác vẫn còn, chưa có mã, tổng đúng; `TestUS10_AC2` sửa số lượng, giá, giảm,
   thu khác, ghi chú, bỏ dòng thì tổng tính lại, không có dòng nhật ký; `TestUS10_AC4` hai nháp cùng
   người, danh sách có người lập, lúc lập, lúc sửa, tổng; `TestUS10_AC5` đổi giá lẻ sau khi thêm thì
@@ -304,21 +304,30 @@ Ghi chú T037–T040 (19/12/2026):
   kinh doanh, đã xóa sau khi thêm thì không thanh toán được, lời báo nêu dòng; `TestUS10_AC9` nhân viên
   xóa nháp mình được, nháp người khác bị từ chối, chủ xóa mọi nháp; nhân viên sửa nháp người khác bị
   từ chối
-- [ ] T042 [P] [US10] Test `internal/sales/pay_concurrency_test.go`: hai giao dịch cùng thanh toán một
+- [x] T042 [P] [US10] Test `internal/sales/pay_concurrency_test.go`: hai giao dịch cùng thanh toán một
   nháp thì chỉ một hóa đơn (data-model.md `sale_drafts.order_id`)
-- [ ] T043 [US10] `internal/sales/drafts.go`: `New`, `Get`, `List`, `AddLine` (điền data-model.md
+- [x] T043 [US10] `internal/sales/drafts.go`: `New`, `Get`, `List`, `AddLine` (điền data-model.md
   `sale_draft_lines.list_price` lúc thêm), `UpdateLine`, `RemoveLine`, `UpdateOrder`, `Delete` (data-model.md
   `sale_drafts.status`, nhật ký `delete`/`sale_draft`); kiểm người lập hoặc chủ; tính tổng nháp bằng
   cùng hàm tính tiền với `Create`
-- [ ] T044 [US10] `internal/sales/pay.go`: `Pay` theo contracts/man-hinh.md (khóa nháp, dựng
+- [x] T044 [US10] `internal/sales/pay.go`: `Pay` theo contracts/man-hinh.md (khóa nháp, dựng
   `OrderInput` với giá lẻ của nháp, đọc giá sàn hiện tại, gọi `Create`, gắn data-model.md
   `sale_drafts.order_id`)
-- [ ] T045 [US10] Trang tạm `internal/web/drafts.go` + `templates/draft_list.html`, `draft_edit.html`,
+- [x] T045 [US10] Trang tạm `internal/web/drafts.go` + `templates/draft_list.html`, `draft_edit.html`,
   `print_draft.html`: các địa chỉ `/drafts…` ở contracts/man-hinh.md; phiếu tạm tính theo
   contracts/phieu-in.md (`TestUS10_AC3`: có "PHIẾU TẠM TÍNH - CHƯA THANH TOÁN", không mã đơn, không
   QR, không phần đã trả); test `internal/web/drafts_test.go` viết trước (thanh toán chuyển tới
   `/sales/{id}`, lỗi `422`, nhân viên gửi thẳng sửa nháp người khác bị `403`); mở `/drafts` từ trang
   chính như các trang tạm khác (anh Dũng chọn 19/12/2026; "Bán hàng" vào menu ở đợt giao diện)
+
+Ghi chú T041–T045 (19/12/2026):
+- Hàm Go: `NewDraft`, `GetDraft`, `ListDrafts`, `AddDraftLine`, `UpdateDraftLine`, `RemoveDraftLine`,
+  `UpdateDraftOrder`, `DeleteDraft`, `Pay` (gói `sales`). Tính tiền nháp và hóa đơn dùng chung `priceLine`,
+  `orderDiscount`, `buildCharges`, `roundDue`.
+- Hàng chưa có giá lẻ: thêm vào nháp được, dòng báo "phải nhập giá bán"; thanh toán bị từ chối tới khi nhập.
+- "Chủ sửa, xóa mọi nháp": chưa có quyền riêng, tạm dùng quyền `admin` tới đặc tả phân quyền (#2).
+- Thanh toán chuyển tới `/sales/{id}`; trang này làm ở T048 (câu chuyện 9), tới lúc đó trang tạm báo 404.
+- Hai lần bấm thanh toán chồng nhau: test cho giao dịch 1 chưa commit; bỏ `FOR UPDATE` thì test đỏ.
 
 ---
 

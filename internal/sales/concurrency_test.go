@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
 	"thuantien/internal/sales"
@@ -16,17 +18,8 @@ import (
 // Hai người cùng thu hết nợ một đơn (mỗi người một giao dịch, chồng lên nhau): một phiếu lưu được, phiếu kia
 // bị từ chối; tổng thu không vượt nợ (FR-027 "kể cả khi nhiều người thu cùng lúc"; research R7; BH-02).
 func TestUS4_HaiNguoiCungThuHetNo(t *testing.T) {
-	pool := testkit.IsolatedPool(t)
+	pool, staff, pid := isolatedSale(t)
 	ctx := context.Background()
-	staff, err := auth.CreateUser(ctx, pool, "nv_thu", "mat-khau-dai-1", auth.RoleStaff)
-	if err != nil {
-		t.Fatal(err)
-	}
-	pid, err := catalog.CreateProduct(ctx, pool, catalog.Op{ActorID: staff.ID}, catalog.ProductInput{
-		Code: "SH-3X6-12", Name: "Sắt hộp 30x60 dày 1.2 ly", CategoryPath: "SẮT THÉP>>SẮT HỘP", BaseUnit: "cây", Active: true})
-	if err != nil {
-		t.Fatal(err)
-	}
 	price := int64(1000000)
 	o, err := sales.Create(ctx, pool, staff, time.Now(), sales.OrderInput{
 		Lines: []sales.LineInput{{ProductID: pid, Qty: units.MustDecimal("1"), Price: &price}}, Cash: 200000})
@@ -66,4 +59,22 @@ func TestUS4_HaiNguoiCungThuHetNo(t *testing.T) {
 	if got.Debt != 0 || len(got.Receipts) != 1 {
 		t.Errorf("sau khi thu: nợ %d, %d phiếu; muốn 0, 1", got.Debt, len(got.Receipts))
 	}
+}
+
+// isolatedSale: cơ sở dữ liệu riêng (ghi thật, nhiều kết nối thấy nhau), một nhân viên, một hàng
+// SH-3X6-12 cây chưa có giá lẻ.
+func isolatedSale(t *testing.T) (*pgxpool.Pool, *auth.User, int64) {
+	t.Helper()
+	pool := testkit.IsolatedPool(t)
+	ctx := context.Background()
+	staff, err := auth.CreateUser(ctx, pool, "nv_thu", "mat-khau-dai-1", auth.RoleStaff)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid, err := catalog.CreateProduct(ctx, pool, catalog.Op{ActorID: staff.ID}, catalog.ProductInput{
+		Code: "SH-3X6-12", Name: "Sắt hộp 30x60 dày 1.2 ly", CategoryPath: "SẮT THÉP>>SẮT HỘP", BaseUnit: "cây", Active: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pool, staff, pid
 }

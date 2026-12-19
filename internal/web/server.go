@@ -235,6 +235,17 @@ var funcs = template.FuncMap{
 	// vnd: số tiền đồng (int64) có dấu chấm ngăn nghìn: 1.284.500.
 	"vnd": money.Format,
 	"sub": func(a, b int) int { return a - b },
+	// subi, deref: số tiền int64 (phiếu in: giảm = giá lẻ − giá bán).
+	"subi":  func(a, b int64) int64 { return a - b },
+	"deref": func(p *int64) int64 { return *p },
+	// qty: số lượng kiểu Việt Nam, dấu phẩy thập phân (10,3).
+	"qty": func(r *big.Rat) string {
+		if r == nil {
+			return ""
+		}
+		s, _ := units.FormatDecimal(r)
+		return strings.Replace(s, ".", ",", 1)
+	},
 	// pageSizeOpts: các lựa chọn "Mỗi trang" theo thứ tự.
 	"pageSizeOpts": func() []string { return []string{"20", "50", "100", "all"} },
 	// dec viết số thập phân (big.Rat) để hiển thị.

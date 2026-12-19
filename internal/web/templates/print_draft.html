@@ -1,0 +1,56 @@
+{{define "content"}}{{end}}
+{{define "print"}}{{$d := .Data.D}}{{$c := .Data.Cfg}}<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Phiếu tạm tính · Nháp #{{$d.ID}}</title>
+<style>
+@page { size: {{$c.Paper}}; margin: 10mm; }
+body { font-family: Arial, sans-serif; font-size: 12px; color: #000; }
+h1 { font-size: 16px; text-align: center; margin: 8px 0; }
+.store { text-align: center; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #000; padding: 3px 4px; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+td.n { text-align: right; }
+.line-note { font-size: 10px; }
+.totals { width: auto; margin-left: auto; margin-top: 8px; }
+.totals th { text-align: left; }
+</style>
+<script src="/static/print.js" defer></script>
+</head>
+<body>
+<div class="store">
+  {{if $c.StoreName}}<strong>{{$c.StoreName}}</strong><br>{{end}}
+  {{if $c.StoreAddress}}{{$c.StoreAddress}}<br>{{end}}
+  {{if $c.StorePhone}}ĐT: {{$c.StorePhone}}{{end}}
+</div>
+<h1>PHIẾU TẠM TÍNH - CHƯA THANH TOÁN</h1>
+<p>Nháp #{{$d.ID}} · In lúc {{vntime .Data.PrintedAt}} · Người lập: {{$d.CreatedByName}} · Khách lẻ</p>
+<table>
+<thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Giảm</th><th>Thành tiền</th></tr></thead>
+<tbody>
+{{range $i, $l := $d.Lines}}
+<tr>
+  <td>{{add $i 1}}</td><td>{{$l.ProductCode}}</td>
+  <td>{{$l.ProductName}}{{if $l.Note}}<div class="line-note">{{$l.Note}}</div>{{end}}</td>
+  <td>{{$l.UnitName}}</td><td class="n">{{qty $l.Qty}}</td>
+  <td class="n">{{if $l.ListPrice}}{{money $l.ListPrice}}{{else}}{{vnd $l.UnitPrice}}{{end}}</td>
+  <td class="n">{{if $l.ListPrice}}{{if lt $l.UnitPrice (deref $l.ListPrice)}}{{vnd (subi (deref $l.ListPrice) $l.UnitPrice)}}{{end}}{{end}}</td>
+  <td class="n">{{vnd $l.Amount}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+<table class="totals">
+<tr><th>Tổng tiền hàng</th><td class="n">{{vnd $d.Totals.GoodsTotal}}</td></tr>
+{{if $d.Totals.DiscountAmount}}<tr><th>Giảm giá đơn</th><td class="n">{{vnd $d.Totals.DiscountAmount}}</td></tr>{{end}}
+{{range $d.Charges}}<tr><th>{{.Name}}</th><td class="n">{{vnd .Amount}}</td></tr>{{end}}
+{{if $d.Totals.RoundingAdj}}<tr><th>Làm tròn</th><td class="n">{{vnd $d.Totals.RoundingAdj}}</td></tr>{{end}}
+<tr><th>Khách cần trả</th><td class="n"><strong>{{vnd $d.Totals.AmountDue}}</strong></td></tr>
+</table>
+{{if $d.Note}}<p>Ghi chú: {{$d.Note}}</p>{{end}}
+</body>
+</html>
+{{end}}
