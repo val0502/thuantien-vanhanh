@@ -46,6 +46,8 @@ type OrderInput struct {
 	OrderDiscPct *big.Rat // giảm đơn % trên tổng tiền hàng
 	Charges      []ChargeInput
 	Note         string
+	Cash         int64 // tiền mặt khách đưa (dư thì thối, FR-025)
+	Transfer     int64 // chuyển khoản, ≤ khách cần trả
 }
 
 // Trạng thái đơn (data-model.md sale_orders.status).
@@ -72,9 +74,15 @@ type Order struct {
 	RoundingMode   money.Mode
 	RoundingAdj    int64
 	AmountDue      int64
+	PaidCash       int64 // tiền mặt tính vào đơn (đã trừ tiền thối)
+	PaidTransfer   int64
+	CashGiven      int64 // tiền mặt khách đưa
+	ChangeGiven    int64 // tiền thối
+	Debt           int64 // còn nợ hiện tại (view sale_order_balances, FR-026)
 	Status         string
 	Lines          []Line
 	Charges        []Charge
+	Receipts       []Receipt
 }
 
 // Line là một dòng hóa đơn (data-model.md sale_lines).
@@ -150,6 +158,9 @@ func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in 
 			return err
 		}
 		o.RoundingAdj = o.AmountDue - raw
+		if err := applyPayment(o, in.Cash, in.Transfer); err != nil {
+			return err
+		}
 		if o.Code, err = nextCode(ctx, tx, "BH"); err != nil {
 			return err
 		}
@@ -348,10 +359,12 @@ func insert(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, o *
 	}
 	var id int64
 	err = tx.QueryRow(ctx, `INSERT INTO sale_orders (code, created_at, seller_id, price_list_id, note, goods_total,
-			discount_pct, discount_amount, charges_total, rounding_step, rounding_mode, rounding_adj, amount_due)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+			discount_pct, discount_amount, charges_total, rounding_step, rounding_mode, rounding_adj, amount_due,
+			paid_cash, paid_transfer, cash_given, change_given)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING id`,
 		o.Code, now, actor.ID, listID, o.Note, o.GoodsTotal, db.Dec(o.DiscountPct), o.DiscountAmount, o.ChargesTotal,
-		o.RoundingStep, string(o.RoundingMode), o.RoundingAdj, o.AmountDue).Scan(&id)
+		o.RoundingStep, string(o.RoundingMode), o.RoundingAdj, o.AmountDue,
+		o.PaidCash, o.PaidTransfer, o.CashGiven, o.ChangeGiven).Scan(&id)
 	if err != nil {
 		return 0, err
 	}
@@ -378,11 +391,13 @@ func insert(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, o *
 			return 0, err
 		}
 	}
-	text := fmt.Sprintf("%s: %d dòng, khách cần trả %s", o.Code, len(o.Lines), money.Format(o.AmountDue))
+	text := fmt.Sprintf("%s: %d dòng, khách cần trả %s, đã trả %s", o.Code, len(o.Lines), money.Format(o.AmountDue),
+		money.Format(o.PaidCash+o.PaidTransfer))
 	return id, audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Create, EntityType: audit.SaleOrder,
 		EntityID: id, New: audit.Snapshot(text, map[string]any{
 			"code": o.Code, "lines": len(o.Lines), "goods_total": o.GoodsTotal, "discount_amount": o.DiscountAmount,
 			"charges_total": o.ChargesTotal, "rounding_adj": o.RoundingAdj, "amount_due": o.AmountDue,
+			"paid_cash": o.PaidCash, "paid_transfer": o.PaidTransfer, "cash_given": o.CashGiven, "change_given": o.ChangeGiven,
 		})})
 }
 
@@ -396,10 +411,12 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 	var mode string
 	err := c.QueryRow(ctx, `SELECT o.code, o.created_at, o.seller_id, u.username, o.customer_id, l.code, o.note,
 			o.goods_total, o.discount_pct, o.discount_amount, o.charges_total, o.rounding_step, o.rounding_mode,
-			o.rounding_adj, o.amount_due, o.status
+			o.rounding_adj, o.amount_due, o.paid_cash, o.paid_transfer, o.cash_given, o.change_given, b.debt, o.status
 		FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN price_lists l ON l.id = o.price_list_id
+			JOIN sale_order_balances b ON b.order_id = o.id
 		WHERE o.id = $1`, id).Scan(&o.Code, &o.CreatedAt, &o.SellerID, &o.Seller, &o.CustomerID, &o.PriceList, &o.Note,
-		&o.GoodsTotal, &disc, &o.DiscountAmount, &o.ChargesTotal, &o.RoundingStep, &mode, &o.RoundingAdj, &o.AmountDue, &o.Status)
+		&o.GoodsTotal, &disc, &o.DiscountAmount, &o.ChargesTotal, &o.RoundingStep, &mode, &o.RoundingAdj, &o.AmountDue,
+		&o.PaidCash, &o.PaidTransfer, &o.CashGiven, &o.ChangeGiven, &o.Debt, &o.Status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -443,5 +460,12 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 		}
 		o.Charges = append(o.Charges, ch)
 	}
-	return o, charges.Err()
+	if err := charges.Err(); err != nil {
+		return nil, err
+	}
+	charges.Close()
+	if o.Receipts, err = receipts(ctx, c, id); err != nil {
+		return nil, err
+	}
+	return o, nil
 }

@@ -21,6 +21,7 @@ import (
 	"thuantien/internal/catalogfile"
 	"thuantien/internal/db"
 	"thuantien/internal/images"
+	"thuantien/internal/money"
 	"thuantien/internal/units"
 )
 
@@ -231,7 +232,9 @@ var funcs = template.FuncMap{
 	"priceTab": priceTab,
 	// money: số tiền đồng kiểu Việt Nam (209.000); nil = trống.
 	"money": catalog.MoneyText,
-	"sub":   func(a, b int) int { return a - b },
+	// vnd: số tiền đồng (int64) có dấu chấm ngăn nghìn: 1.284.500.
+	"vnd": money.Format,
+	"sub": func(a, b int) int { return a - b },
 	// pageSizeOpts: các lựa chọn "Mỗi trang" theo thứ tự.
 	"pageSizeOpts": func() []string { return []string{"20", "50", "100", "all"} },
 	// dec viết số thập phân (big.Rat) để hiển thị.

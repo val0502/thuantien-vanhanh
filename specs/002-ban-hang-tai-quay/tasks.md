@@ -261,22 +261,30 @@ Ghi chú T025–T034 (18/12/2026):
 
 **Kiểm độc lập**: lưu đơn với các cách trả; thu thêm; xem danh sách nợ.
 
-- [ ] T037 [P] [US4] Test `internal/sales/acceptance_us4_test.go`: `TestUS4_AC1` đưa 1.300.000 tiền
+- [x] T037 [P] [US4] Test `internal/sales/acceptance_us4_test.go`: `TestUS4_AC1` đưa 1.300.000 tiền
   mặt cho 1.284.500 → đã trả 1.284.500, thối 15.500, nợ 0; `TestUS4_AC2` 1.000.000 tiền mặt +
   284.500 chuyển khoản → hỗn hợp, nợ 0; `TestUS4_AC3` chuyển khoản vượt số cần trả bị từ chối;
   `TestUS4_AC4` trả 0 và 500.000 → nợ 1.284.500, 784.500, có trong danh sách nợ; `TestUS4_AC5` danh
   sách nợ có đủ cột, tổng, lọc ngày; `TestUS4_AC6` thu 300.000 → `TN000001`, nợ 484.500; thu quá nợ bị
   từ chối; `TestUS4_AC7` trả đủ thì ra khỏi danh sách; `TestUS4_AC8` phiếu ghi người thu, hình thức,
   thời gian
-- [ ] T038 [P] [US4] Test `internal/sales/concurrency_test.go`: hai giao dịch cùng thu hết nợ một đơn
+- [x] T038 [P] [US4] Test `internal/sales/concurrency_test.go`: hai giao dịch cùng thu hết nợ một đơn
   thì một cái bị từ chối, tổng thu không vượt nợ (research R7)
-- [ ] T039 [US4] `internal/sales/payment.go`: khoản trả lúc bán trong `Create` (data-model.md
+- [x] T039 [US4] `internal/sales/payment.go`: khoản trả lúc bán trong `Create` (data-model.md
   `sale_orders.paid_cash`, `sale_orders.paid_transfer`, `sale_orders.cash_given`,
   `sale_orders.change_given`); `AddReceipt` (khóa đơn `FOR UPDATE`, data-model.md `receipts.amount`,
   mã `TN`, nhật ký); `Debts(from, to)` đọc view `sale_order_balances`
-- [ ] T040 [US4] `internal/web/sales_debts.go` + templates: `GET /sales/debts`, `POST
+- [x] T040 [US4] `internal/web/sales_debts.go` + templates: `GET /sales/debts`, `POST
   /sales/{id}/receipts`; test `internal/web/sales_debts_test.go` viết trước (gửi thẳng, `422` khi thu
   quá nợ)
+
+Ghi chú T037–T040 (19/12/2026):
+- `OrderInput.Cash` (tiền mặt khách đưa), `OrderInput.Transfer`; `Order.PaymentMethod()` trả `cash`,
+  `transfer`, `mixed`, hoặc rỗng khi chưa trả đồng nào.
+- Test đồng thời cho giao dịch 1 thu xong nhưng chưa commit rồi giao dịch 2 thu cùng lúc; đã thử bỏ
+  `FOR UPDATE` thì test đỏ (2 phiếu, nợ âm).
+- Lọc ngày danh sách nợ tính cả hai ngày, theo giờ Việt Nam. Trang tạm `/sales/debts` mở từ trang chính;
+  thu thêm thành công hoặc bị từ chối đều về lại trang này (bộ lọc ngày không giữ khi bị từ chối).
 
 ---
 

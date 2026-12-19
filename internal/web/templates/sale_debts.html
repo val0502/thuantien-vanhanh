@@ -1,0 +1,35 @@
+{{define "content"}}
+<h1>Đơn còn nợ</h1>
+<p class="note">Trang tạm để kiểm (câu chuyện 4). Thu thêm: nhập số tiền ở dòng của đơn.</p>
+{{with .Data}}
+{{if .Error}}<div class="error">{{.Error}}</div>{{end}}
+<form method="get" action="/sales/debts">
+  <label>Từ ngày <input type="date" name="from" value="{{.From}}"></label>
+  <label>Tới ngày <input type="date" name="to" value="{{.To}}"></label>
+  <button type="submit">Lọc</button>
+</form>
+{{if .List}}
+<table class="sale-debts">
+<thead><tr><th>Mã đơn</th><th>Ngày</th><th>Người bán</th><th>Khách cần trả</th><th>Đã trả</th><th>Còn nợ</th><th>Thu thêm</th></tr></thead>
+<tbody>
+{{range .List.Rows}}
+<tr>
+  <td>{{.Code}}</td><td>{{vntime .CreatedAt}}</td><td>{{.Seller}}</td>
+  <td>{{vnd .AmountDue}}</td><td>{{vnd .Paid}}</td><td>{{vnd .Debt}}</td>
+  <td>
+    <form method="post" action="/sales/{{.OrderID}}/receipts">
+      <select name="method"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select>
+      <input name="amount" size="10" aria-label="Số tiền thu">
+      <button type="submit">Thu</button>
+    </form>
+  </td>
+</tr>
+{{else}}
+<tr><td colspan="7">Không có đơn còn nợ.</td></tr>
+{{end}}
+</tbody>
+<tfoot><tr><th colspan="5">Tổng còn nợ</th><th>{{vnd .List.Total}}</th><th></th></tr></tfoot>
+</table>
+{{end}}
+{{end}}
+{{end}}
