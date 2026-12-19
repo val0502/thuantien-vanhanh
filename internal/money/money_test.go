@@ -177,3 +177,15 @@ func TestFormat(t *testing.T) {
 		}
 	}
 }
+
+// Floor lấy phần nguyên đồng (bỏ phần lẻ), để báo giá bán thực không bị làm tròn lên bằng giá sàn.
+func TestFloor(t *testing.T) {
+	for _, c := range []struct {
+		num, den int64
+		want     int64
+	}{{119999, 3, 39999}, {120000, 3, 40000}, {1, 2, 0}, {0, 1, 0}, {-1, 2, -1}} {
+		if got := Floor(big.NewRat(c.num, c.den)); got != c.want {
+			t.Errorf("Floor(%d/%d) = %d, muốn %d", c.num, c.den, got, c.want)
+		}
+	}
+}

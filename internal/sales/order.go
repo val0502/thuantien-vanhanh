@@ -99,6 +99,8 @@ type Line struct {
 	OrderDiscountShare int64
 	BelowFloor         bool
 	Note               string
+
+	allowBelowFloor bool // hàng có dấu cho bán dưới giá sàn lúc lập (chỉ dùng khi kiểm, không lưu)
 }
 
 // Charge là một khoản thu khác trên hóa đơn.
@@ -123,7 +125,8 @@ func lineErr(i int, format string, args ...any) error {
 
 // Create lưu một hóa đơn từ in trong một giao dịch (FR-010–FR-019): đọc hàng, đơn vị, giá lẻ hiện tại;
 // tính thành tiền, chia giảm đơn, làm tròn theo thiết lập lúc lưu; lấy mã BH; chép mọi giá trị lúc lập;
-// ghi nhật ký. Cần quyền bán hàng. Dữ liệu sai trả *InputError, không ghi gì.
+// ghi nhật ký. Cần quyền bán hàng. Dữ liệu sai trả *InputError; dòng dưới giá sàn khi không được phép trả
+// *BelowFloorError (FR-021); cả hai không ghi gì.
 func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in OrderInput) (*Order, error) {
 	if err := auth.Require(actor, auth.PermSell, "bán hàng"); err != nil {
 		return nil, err
@@ -136,6 +139,9 @@ func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in 
 		}
 		cfg, err := settings.Sales(ctx, tx)
 		if err != nil {
+			return err
+		}
+		if err := checkFloor(o, actor, cfg); err != nil {
 			return err
 		}
 		o.RoundingStep, o.RoundingMode = cfg.RoundingStep, cfg.RoundingMode
@@ -252,6 +258,7 @@ func buildLine(i int, li LineInput, p *catalog.Product) (Line, error) {
 	l.Qty = new(big.Rat).Set(li.Qty)
 	cell := p.Prices.Cell(p.BaseUnit, l.UnitName)
 	l.ListPrice, l.FloorPrice = cell.Price, cell.Floor
+	l.allowBelowFloor = p.Prices.AllowBelowFloor
 
 	set := 0
 	for _, b := range []bool{li.Price != nil, li.Disc != nil, li.DiscPct != nil} {

@@ -35,6 +35,13 @@ func Round(x *big.Rat) int64 {
 	return q.Int64()
 }
 
+// Floor lấy phần nguyên của x (về phía âm vô cùng): 39.999,67 → 39.999. Dùng khi báo giá bán thực dưới
+// giá sàn, để số báo không bị làm tròn lên bằng giá sàn.
+func Floor(x *big.Rat) int64 {
+	q, _ := new(big.Int).DivMod(x.Num(), x.Denom(), new(big.Int))
+	return q.Int64()
+}
+
 // RoundTo làm tròn số tiền x ≥ 0 tới bội của step theo mode (FR-014): 1.284.567 bước 100 xuống ra
 // 1.284.500. Gần nhất: đúng nửa bước thì lên.
 func RoundTo(x, step int64, mode Mode) (int64, error) {

@@ -245,12 +245,12 @@ Ghi chú T025–T034 (18/12/2026):
 
 **Kiểm độc lập**: đặt giá sàn, bật tắt thiết lập và dấu bán tháo, lập đơn bằng nhân viên và chủ.
 
-- [ ] T035 [P] [US3] Test `internal/sales/acceptance_us3_test.go`: `TestUS3_AC1` nhân viên bán
+- [x] T035 [P] [US3] Test `internal/sales/acceptance_us3_test.go`: `TestUS3_AC1` nhân viên bán
   `SH-3X6-12` 199.000 (giá sàn 200.000) bị từ chối, lời báo nêu hàng, 199.000, 200.000, không ghi gì;
   `TestUS3_AC2` chủ lưu được, dòng `below_floor`; `TestUS3_AC3` bật `sales.staff_below_floor` hoặc dấu
   hàng thì nhân viên lưu được, dòng `below_floor`; `TestUS3_AC4` giảm đơn đẩy giá bán thực dưới giá sàn
   thì xử lý như dưới giá sàn; `TestUS3_AC5` hàng không giá sàn không kiểm
-- [ ] T036 [US3] `internal/sales/floor.go`: kiểm giá bán thực theo research R5 (so `big.Rat`), quyền
+- [x] T036 [US3] `internal/sales/floor.go`: kiểm giá bán thực theo research R5 (so `big.Rat`), quyền
   `sell_below_floor`, thiết lập, dấu hàng; gọi trong `Create` trước khi ghi; lời báo liệt kê mọi dòng
 
 ---
