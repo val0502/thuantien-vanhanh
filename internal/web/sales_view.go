@@ -6,12 +6,14 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
+	"thuantien/internal/auth"
 	"thuantien/internal/sales"
 )
 
 // Câu chuyện 9: danh sách đơn, xem đơn (contracts/man-hinh.md "GET /sales", "GET /sales/{id}"). Trang tạm;
-// nút in, trả hàng, hủy thêm khi làm các câu chuyện 5, 6, 7.
+// có link in (câu chuyện 5), ô hủy đơn (câu chuyện 7); nút trả hàng thêm khi làm câu chuyện 6.
 
 const maxPage = 100_000
 
@@ -101,4 +103,29 @@ func (s *Server) renderSale(w http.ResponseWriter, r *http.Request, status int, 
 		return
 	}
 	s.render(w, r, status, "sale_view", "Đơn "+o.Code, saleViewData{O: o, Error: msg})
+}
+
+// saleCancel: POST /sales/{id}/cancel hủy đơn (tiêu chí 7.1–7.4): reason, refund_method khi đã thu tiền.
+// Lỗi nhập: 422 trên trang đơn.
+func (s *Server) saleCancel(w http.ResponseWriter, r *http.Request) {
+	id, ok := formFor(w, r)
+	if !ok {
+		return
+	}
+	_, err := sales.Cancel(r.Context(), s.DB, currentUser(r), time.Now(), id, sales.CancelInput{
+		Reason: r.PostForm.Get("reason"), RefundMethod: r.PostForm.Get("refund_method")})
+	var ie *sales.InputError
+	var fe *auth.ForbiddenError
+	switch {
+	case errors.Is(err, sales.ErrNotFound):
+		http.NotFound(w, r)
+	case errors.As(err, &fe):
+		s.forbidden(w, r, fe.Perm)
+	case errors.As(err, &ie):
+		s.renderSale(w, r, http.StatusUnprocessableEntity, id, ie.Msg)
+	case err != nil:
+		s.serverError(w, "hủy đơn", err)
+	default:
+		s.saved(w, r, "Đã hủy đơn", fmt.Sprintf("/sales/%d", id))
+	}
 }

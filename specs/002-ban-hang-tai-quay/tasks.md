@@ -390,15 +390,27 @@ Ghi chú khi làm (19/12/2026):
 
 **Mục tiêu**: chủ hủy đơn có lý do; đơn không sửa được.
 
-- [ ] T054 [P] [US7] Test `internal/sales/acceptance_us7_test.go`: `TestUS7_AC1` chủ hủy có lý do →
+- [x] T054 [P] [US7] Test `internal/sales/acceptance_us7_test.go`: `TestUS7_AC1` chủ hủy có lý do →
   "Đã hủy", mã giữ, ra khỏi danh sách nợ; `TestUS7_AC2` nhân viên bị từ chối; `TestUS7_AC3` đơn có
   phiếu trả bị từ chối; `TestUS7_AC4` đơn đã thu (lúc bán + phiếu thu) ghi tiền phải hoàn, hình thức;
   `TestUS7_AC5` + `TestSC004_SuaDon` `UPDATE`, `DELETE` thẳng vào `sale_orders`, `sale_lines`,
   `receipts` bị cơ sở dữ liệu từ chối; không có route sửa đơn
-- [ ] T055 [US7] `internal/sales/cancel.go`: `Cancel` (khóa đơn, kiểm `cancel_sale`, lý do, data-model.md
+- [x] T055 [US7] `internal/sales/cancel.go`: `Cancel` (khóa đơn, kiểm `cancel_sale`, lý do, data-model.md
   `sale_orders.cancel_refund`, `sale_orders.cancel_refund_method`, nhật ký `cancel`)
-- [ ] T056 [US7] `POST /sales/{id}/cancel` trong `internal/web/sales_view.go`; trang in đơn hủy có "ĐÃ
+- [x] T056 [US7] `POST /sales/{id}/cancel` trong `internal/web/sales_view.go`; trang in đơn hủy có "ĐÃ
   HỦY"; test trong `internal/web/sales_view_test.go` viết trước (nhân viên gửi thẳng `403`)
+
+Ghi chú khi làm (19/12/2026):
+- Tiền phải hoàn = tiền thu lúc bán (tiền mặt sau thối, chuyển khoản, tiền trả hàng trừ vào đơn) + phiếu
+  thu. Chưa thu đồng nào thì không hỏi hình thức hoàn.
+- "Không tính vào doanh số" (7.1): chưa có báo cáo doanh số; báo cáo (đặc tả sau) lọc bỏ đơn hủy.
+- Trang đơn: ô hủy chỉ hiện cho người có quyền `cancel_sale`, đơn chưa hủy, chưa có phiếu trả. Đơn hủy
+  hiện lý do, người hủy, tiền phải hoàn; phiếu in có "ĐÃ HỦY" kèm lý do.
+- Câu chuyện 6 phải lưu ý (review T055): lập phiếu trả phải khóa đơn (`FOR UPDATE`) rồi kiểm lại trạng
+  thái, để không lọt phiếu trả vào đơn đang bị hủy cùng lúc.
+- CHỜ anh Dũng: đơn trả một phần bằng tiền trả hàng (đổi hàng, FR-042) mà bị hủy thì phần đó tính vào
+  tiền phải hoàn (như code hiện tại) hay trả lại thành tiền giữ ở phiếu trả cũ? Chưa xảy ra được cho tới
+  câu chuyện 6.
 
 ---
 

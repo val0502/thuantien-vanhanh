@@ -18,6 +18,7 @@ func (s *Server) salesRoutes() {
 	s.route("GET /sales/{id}", auth.PermSell, s.saleView)
 	s.route("GET /sales/debts", auth.PermSell, s.salesDebts)
 	s.route("POST /sales/{id}/receipts", auth.PermSell, s.saleReceipt)
+	s.route("POST /sales/{id}/cancel", auth.PermCancelSale, s.saleCancel)
 	s.draftRoutes()
 	s.printRoutes()
 }

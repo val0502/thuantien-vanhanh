@@ -10,6 +10,10 @@
 <tr><th>Khách</th><td>Khách lẻ</td></tr>
 <tr><th>Trạng thái</th><td>{{if eq $o.Status "cancelled"}}Đã hủy{{else}}Hoàn thành{{end}}</td></tr>
 {{if $o.Note}}<tr><th>Ghi chú</th><td>{{$o.Note}}</td></tr>{{end}}
+{{if eq $o.Status "cancelled"}}
+<tr><th>Lý do hủy</th><td>{{$o.CancelReason}} · {{$o.CancelledByName}} · {{vntime $o.CancelledAt}}</td></tr>
+{{if $o.CancelRefund}}<tr><th>Phải hoàn</th><td>{{vnd $o.CancelRefund}} · {{if eq $o.CancelRefundMethod "transfer"}}Chuyển khoản{{else}}Tiền mặt{{end}}</td></tr>{{end}}
+{{end}}
 </table>
 
 <h2>Dòng hàng</h2>
@@ -47,6 +51,17 @@
   <input type="hidden" name="back" value="order">
   <select name="method"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select>
   <input name="amount" size="10" aria-label="Số tiền thu"> <button type="submit">Thu</button>
+</form>
+{{end}}
+
+{{if and (eq $o.Status "completed") ($.Can "cancel_sale") (not $o.Returns)}}
+<h2>Hủy đơn</h2>
+{{$paid := subi $o.AmountDue $o.Debt}}
+<form method="post" action="/sales/{{$o.ID}}/cancel">
+  <input name="reason" size="30" placeholder="Lý do hủy" aria-label="Lý do hủy" required>
+  {{if $paid}}Đã thu {{vnd $paid}}, hoàn bằng
+  <select name="refund_method" required><option value="">— chọn —</option><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select>{{end}}
+  <button type="submit">Hủy đơn</button>
 </form>
 {{end}}
 

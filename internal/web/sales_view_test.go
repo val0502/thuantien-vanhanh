@@ -1,12 +1,15 @@
 package web
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
 	"testing"
 	"time"
+
+	"thuantien/internal/sales"
 )
 
 // Câu chuyện 9 trên web: danh sách đơn, xem đơn (contracts/man-hinh.md "GET /sales", "GET /sales/{id}";
@@ -85,5 +88,66 @@ func TestUS9_XemDonQuaWeb(t *testing.T) {
 	}
 	if _, body := get(staff, "/", nil); !strings.Contains(body, `href="/sales"`) {
 		t.Error("trang chính thiếu liên kết /sales")
+	}
+}
+
+// Câu chuyện 7 trên web: POST /sales/{id}/cancel (contracts/man-hinh.md; tiêu chí 7.1, 7.2, 7.4, 7.5).
+func TestUS7_HuyDonQuaWeb(t *testing.T) {
+	s, owner, staff := newTestServer(t)
+	loadSmall(t, s)
+	o := debtOrder(t, s, time.Date(2026, 12, 16, 9, 0, 0, 0, vnZone), 500000, 100000)
+	path := fmt.Sprintf("/sales/%d", o.ID)
+
+	// Nhân viên: không thấy ô hủy, gửi thẳng thì 403.
+	if _, body := get(staff, path, nil); strings.Contains(body, `action="`+path+`/cancel"`) {
+		t.Error("nhân viên thấy ô hủy đơn")
+	}
+	if rec := staff.do("POST", path+"/cancel", url.Values{"reason": {"lập sai"}, "refund_method": {"cash"}}); rec.Code != http.StatusForbidden {
+		t.Errorf("nhân viên hủy: %d, muốn 403", rec.Code)
+	}
+	if _, body := get(owner, path, nil); !strings.Contains(body, `action="`+path+`/cancel"`) {
+		t.Error("chủ không thấy ô hủy đơn")
+	}
+	// Thiếu lý do, thiếu hình thức hoàn: 422 trên trang đơn.
+	for _, c := range []struct {
+		form url.Values
+		msg  string
+	}{{url.Values{"reason": {" "}, "refund_method": {"cash"}}, "phải ghi lý do"},
+		{url.Values{"reason": {"lập sai"}}, "chọn hoàn bằng tiền mặt hay chuyển khoản"}} {
+		rec := owner.do("POST", path+"/cancel", c.form)
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), o.Code) || !strings.Contains(rec.Body.String(), c.msg) {
+			t.Errorf("hủy %v: %d, muốn 422 trên trang đơn có %q", c.form, rec.Code, c.msg)
+		}
+		if got, err := sales.Get(context.Background(), s.DB, o.ID); err != nil || got.Status != sales.StatusCompleted {
+			t.Errorf("hủy %v bị từ chối mà đơn đổi: %v", c.form, err)
+		}
+	}
+	rec := owner.do("POST", path+"/cancel", url.Values{"reason": {"lập sai hàng"}, "refund_method": {"cash"}})
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != path {
+		t.Fatalf("chủ hủy: %d %s %s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
+	}
+	_, body := get(owner, path, nil)
+	for _, w := range []string{"Đã hủy", "lập sai hàng", "Phải hoàn", "100.000", "Tiền mặt"} {
+		if !strings.Contains(body, w) {
+			t.Errorf("trang đơn hủy thiếu %q", w)
+		}
+	}
+	if strings.Contains(body, `action="`+path+`/cancel"`) || strings.Contains(body, `action="`+path+`/receipts"`) {
+		t.Error("đơn đã hủy vẫn có ô hủy hoặc ô thu thêm")
+	}
+	_, body = get(staff, path+"/print", nil)
+	for _, w := range []string{"ĐÃ HỦY", "lập sai hàng"} {
+		if !strings.Contains(body, w) {
+			t.Errorf("phiếu in đơn hủy thiếu %q", w)
+		}
+	}
+	// Không có cách sửa đơn qua web (7.5).
+	for _, m := range []string{"POST", "PUT", "PATCH", "DELETE"} {
+		if rec := owner.do(m, path, url.Values{"note": {"sửa"}}); rec.Code != http.StatusMethodNotAllowed && rec.Code != http.StatusNotFound {
+			t.Errorf("%s %s: %d, muốn 405 hoặc 404", m, path, rec.Code)
+		}
+	}
+	if rec := owner.do("POST", "/sales/987654321/cancel", url.Values{"reason": {"x"}}); rec.Code != http.StatusNotFound {
+		t.Errorf("hủy đơn không có: %d, muốn 404", rec.Code)
 	}
 }

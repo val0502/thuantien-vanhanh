@@ -1,0 +1,83 @@
+package sales
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"thuantien/internal/audit"
+	"thuantien/internal/auth"
+	"thuantien/internal/db"
+	"thuantien/internal/money"
+)
+
+// CancelInput là lý do hủy và hình thức hoàn tiền đã thu (FR-044).
+type CancelInput struct {
+	Reason       string
+	RefundMethod string // MethodCash, MethodTransfer; chỉ cần khi đơn đã thu tiền
+}
+
+// Cancel hủy đơn id (câu chuyện 7): chỉ người có quyền cancel_sale, phải có lý do, đơn chưa hủy và chưa có
+// phiếu trả. Tiền đã thu (lúc bán, phiếu thu) ghi là phải hoàn, kèm hình thức hoàn. Trả đơn đã hủy.
+func Cancel(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, in CancelInput) (*Order, error) {
+	if err := auth.Require(actor, auth.PermCancelSale, "hủy đơn"); err != nil {
+		return nil, err
+	}
+	reason := strings.TrimSpace(in.Reason)
+	if reason == "" {
+		return nil, inputErr("Hủy đơn phải ghi lý do")
+	}
+	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		var code, status string
+		err := tx.QueryRow(ctx, `SELECT code, status FROM sale_orders WHERE id = $1 FOR UPDATE`, id).Scan(&code, &status)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if status == StatusCancelled {
+			return inputErr("Đơn %s đã hủy", code)
+		}
+		var returns int
+		if err := tx.QueryRow(ctx, `SELECT count(*) FROM sale_returns WHERE order_id = $1`, id).Scan(&returns); err != nil {
+			return err
+		}
+		if returns > 0 {
+			return inputErr("Đơn %s đã có phiếu trả, không hủy được", code)
+		}
+		// Tiền đã thu: lúc bán (cả tiền trả hàng trừ vào đơn) và phiếu thu.
+		var refund int64
+		if err := tx.QueryRow(ctx, `SELECT paid_at_sale + receipts_total FROM sale_order_balances WHERE order_id = $1`, id).Scan(&refund); err != nil {
+			return err
+		}
+		var method *string
+		if refund > 0 {
+			if in.RefundMethod != MethodCash && in.RefundMethod != MethodTransfer {
+				return inputErr("Đơn %s đã thu %s: chọn hoàn bằng tiền mặt hay chuyển khoản", code, money.Format(refund))
+			}
+			method = &in.RefundMethod
+		}
+		if _, err := tx.Exec(ctx, `UPDATE sale_orders SET status = 'cancelled', cancelled_at = $2, cancelled_by = $3,
+			cancel_reason = $4, cancel_refund = $5, cancel_refund_method = $6 WHERE id = $1`,
+			id, now, actor.ID, reason, refund, method); err != nil {
+			return err
+		}
+		text := fmt.Sprintf("Hủy đơn %s, lý do: %s", code, reason)
+		if refund > 0 {
+			text += fmt.Sprintf("; phải hoàn %s (%s)", money.Format(refund), methodText(*method))
+		}
+		return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Cancel, EntityType: audit.SaleOrder,
+			EntityID: id, New: audit.Snapshot(text, map[string]any{
+				"code": code, "reason": reason, "refund": refund, "refund_method": method,
+			})})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return Get(ctx, c, id)
+}

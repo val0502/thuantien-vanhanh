@@ -84,11 +84,17 @@ type Order struct {
 	ChangeGiven    int64 // tiền thối
 	Debt           int64 // còn nợ hiện tại (view sale_order_balances, FR-026)
 	Status         string
-	Lines          []Line
-	Charges        []Charge
-	Receipts       []Receipt
-	Returns        []ReturnRef
-	Log            []audit.Row // nhật ký đơn, phiếu thu, phiếu trả; cũ trước
+	// Hủy (FR-044): nil/rỗng khi đơn chưa hủy. CancelRefund là tiền đã thu phải hoàn cho khách.
+	CancelledAt        *time.Time
+	CancelledByName    string
+	CancelReason       string
+	CancelRefund       int64
+	CancelRefundMethod string
+	Lines              []Line
+	Charges            []Charge
+	Receipts           []Receipt
+	Returns            []ReturnRef
+	Log                []audit.Row // nhật ký đơn, phiếu thu, phiếu trả; cũ trước
 }
 
 // Line là một dòng hóa đơn (data-model.md sale_lines).
@@ -462,12 +468,15 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 	var mode string
 	err := c.QueryRow(ctx, `SELECT o.code, o.created_at, o.seller_id, u.username, o.customer_id, l.code, o.note,
 			o.goods_total, o.discount_pct, o.discount_amount, o.charges_total, o.rounding_step, o.rounding_mode,
-			o.rounding_adj, o.amount_due, o.paid_cash, o.paid_transfer, o.cash_given, o.change_given, b.debt, o.status
+			o.rounding_adj, o.amount_due, o.paid_cash, o.paid_transfer, o.cash_given, o.change_given, b.debt, o.status,
+			o.cancelled_at, COALESCE(cu.username, ''), COALESCE(o.cancel_reason, ''), COALESCE(o.cancel_refund, 0),
+			COALESCE(o.cancel_refund_method, '')
 		FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN price_lists l ON l.id = o.price_list_id
-			JOIN sale_order_balances b ON b.order_id = o.id
+			JOIN sale_order_balances b ON b.order_id = o.id LEFT JOIN users cu ON cu.id = o.cancelled_by
 		WHERE o.id = $1`, id).Scan(&o.Code, &o.CreatedAt, &o.SellerID, &o.Seller, &o.CustomerID, &o.PriceList, &o.Note,
 		&o.GoodsTotal, &disc, &o.DiscountAmount, &o.ChargesTotal, &o.RoundingStep, &mode, &o.RoundingAdj, &o.AmountDue,
-		&o.PaidCash, &o.PaidTransfer, &o.CashGiven, &o.ChangeGiven, &o.Debt, &o.Status)
+		&o.PaidCash, &o.PaidTransfer, &o.CashGiven, &o.ChangeGiven, &o.Debt, &o.Status,
+		&o.CancelledAt, &o.CancelledByName, &o.CancelReason, &o.CancelRefund, &o.CancelRefundMethod)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
