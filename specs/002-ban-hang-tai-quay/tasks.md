@@ -317,8 +317,8 @@ Ghi chú T037–T040 (19/12/2026):
   `print_draft.html`: các địa chỉ `/drafts…` ở contracts/man-hinh.md; phiếu tạm tính theo
   contracts/phieu-in.md (`TestUS10_AC3`: có "PHIẾU TẠM TÍNH - CHƯA THANH TOÁN", không mã đơn, không
   QR, không phần đã trả); test `internal/web/drafts_test.go` viết trước (thanh toán chuyển tới
-  `/sales/{id}`, lỗi `422`, nhân viên gửi thẳng sửa nháp người khác bị `403`); thêm "Bán hàng" vào menu
-  (mở `/drafts`)
+  `/sales/{id}`, lỗi `422`, nhân viên gửi thẳng sửa nháp người khác bị `403`); mở `/drafts` từ trang
+  chính như các trang tạm khác (anh Dũng chọn 19/12/2026; "Bán hàng" vào menu ở đợt giao diện)
 
 ---
 
