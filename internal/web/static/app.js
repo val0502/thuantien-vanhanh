@@ -348,7 +348,9 @@
 
   // Mảnh vừa nạp vào popup (có nội dung) thì mở popup. Máy chủ trả HX-Reswap: none (lưu xong, popup vừa
   // đóng) thì không thay gì: không mở lại với nội dung cũ (T095).
-  document.addEventListener("htmx:afterSwap", function (e) {
+  // Mở ở afterSettle, không ở afterSwap: lúc afterSwap htmx chưa gắn hx-post vào biểu mẫu mới, bấm ngay
+  // thì biểu mẫu gửi thường, tải lại cả trang (Brave 159 chậm ~20 ms, test bấm lọt vào đó; 19/12/2026).
+  document.addEventListener("htmx:afterSettle", function (e) {
     var p = popup();
     var t = e.detail.target;
     var xhr = e.detail.xhr;
