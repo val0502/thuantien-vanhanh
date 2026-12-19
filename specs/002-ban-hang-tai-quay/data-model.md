@@ -253,8 +253,9 @@ Khoản trả lúc bán nằm ngay trên `sale_orders` (mỗi đơn một lần 
 | `reason` | TEXT | Bắt buộc khi `late` (FR-043) |
 
 `applied_to_debt + refund_cash + refund_transfer + credit_amount = refund_total`. Một phiếu trả có
-`credit_amount > 0` được dùng cho **một** đơn mới (`sale_orders.return_credit_id` duy nhất), số trừ
-không vượt `credit_amount`.
+`credit_amount > 0` được dùng cho **một** đơn mới chưa hủy (`sale_orders.return_credit_id` duy nhất
+trong các đơn `completed`), số trừ không vượt `credit_amount`. Đơn đó bị hủy thì phiếu trả dùng lại
+được (FR-044, chốt 19/12/2026); `cancel_refund` không gồm `paid_return_credit`.
 
 ### `return_lines`
 

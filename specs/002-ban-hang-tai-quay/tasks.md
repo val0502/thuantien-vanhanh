@@ -401,16 +401,17 @@ Ghi chú khi làm (19/12/2026):
   HỦY"; test trong `internal/web/sales_view_test.go` viết trước (nhân viên gửi thẳng `403`)
 
 Ghi chú khi làm (19/12/2026):
-- Tiền phải hoàn = tiền thu lúc bán (tiền mặt sau thối, chuyển khoản, tiền trả hàng trừ vào đơn) + phiếu
-  thu. Chưa thu đồng nào thì không hỏi hình thức hoàn.
+- Tiền phải hoàn = tiền thu lúc bán (tiền mặt sau thối, chuyển khoản) + phiếu thu. Chưa thu đồng nào
+  thì không hỏi hình thức hoàn.
 - "Không tính vào doanh số" (7.1): chưa có báo cáo doanh số; báo cáo (đặc tả sau) lọc bỏ đơn hủy.
 - Trang đơn: ô hủy chỉ hiện cho người có quyền `cancel_sale`, đơn chưa hủy, chưa có phiếu trả. Đơn hủy
   hiện lý do, người hủy, tiền phải hoàn; phiếu in có "ĐÃ HỦY" kèm lý do.
 - Câu chuyện 6 phải lưu ý (review T055): lập phiếu trả phải khóa đơn (`FOR UPDATE`) rồi kiểm lại trạng
   thái, để không lọt phiếu trả vào đơn đang bị hủy cùng lúc.
-- CHỜ anh Dũng: đơn trả một phần bằng tiền trả hàng (đổi hàng, FR-042) mà bị hủy thì phần đó tính vào
-  tiền phải hoàn (như code hiện tại) hay trả lại thành tiền giữ ở phiếu trả cũ? Chưa xảy ra được cho tới
-  câu chuyện 6.
+- Anh Dũng chốt 19/12/2026: hủy đơn trả một phần bằng tiền trả hàng (đổi hàng) thì phần đó không hoàn,
+  phiếu trả cũ dùng lại được (FR-044). Tiền phải hoàn chỉ gồm tiền mặt, chuyển khoản lúc bán và phiếu
+  thu. Migration cho dùng lại (bỏ `UNIQUE` của `return_credit_id`, thay bằng chỉ mục duy nhất trên đơn
+  `completed`) làm trong T059, test trong T058.
 
 ---
 
@@ -426,7 +427,8 @@ Ghi chú khi làm (19/12/2026):
   dòng qua nhiều lần không vượt số đã thu (research R5)
 - [ ] T058 [P] [US6] Test `internal/sales/exchange_test.go`: `TestUS6_AC8` đổi hàng: phiếu trả giữ
   `credit_amount`, đơn mới `return_code` trừ đúng số; dùng lại phiếu đã dùng, trừ quá số còn lại bị từ
-  chối
+  chối; hủy đơn đã trừ tiền trả hàng thì phiếu trả dùng lại được cho đơn khác, tiền phải hoàn không
+  gồm phần đó (FR-044)
 - [ ] T059 [US6] `internal/sales/returns.go`: `CreateReturn` (khóa đơn, luật thiết lập, data-model.md
   `return_lines.qty`, `sale_returns.applied_to_debt`, `sale_returns.credit_amount`,
   `sale_returns.reason`, mã `TR`, nhật ký); `Create` nhận `ReturnCode` (data-model.md

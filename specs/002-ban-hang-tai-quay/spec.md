@@ -311,7 +311,8 @@ cách xử lý đơn sai.
 2. **Khi** nhân viên hủy đơn, **thì** bị từ chối.
 3. **Khi** hủy đơn đã có phiếu trả, **thì** bị từ chối.
 4. **Khi** hủy đơn đã thu tiền (lúc bán hoặc phiếu thu), **thì** phiếu hủy ghi số tiền phải hoàn cho
-   khách và hình thức hoàn.
+   khách và hình thức hoàn. Phần trừ bằng tiền trả hàng (đổi hàng) không tính vào tiền phải hoàn: phiếu
+   trả đó dùng lại được cho đơn khác.
 5. **Khi** sửa một đơn đã lưu, **thì** không có cách nào sửa: chỉ hủy và lập lại, hoặc trả hàng.
 
 ---
@@ -495,8 +496,9 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
 - **FR-043**: Ai được trả hàng theo thiết lập; đơn gốc quá số ngày được trả thì chỉ chủ trả được, MUST
   ghi lý do.
 - **FR-044**: Chủ MUST hủy được đơn chưa có phiếu trả, MUST ghi lý do. Đơn hủy giữ trong danh sách,
-  trạng thái "Đã hủy", không tính nợ, không tính doanh số; tiền đã thu ghi là phải hoàn. Nhân viên
-  không hủy được.
+  trạng thái "Đã hủy", không tính nợ, không tính doanh số; tiền đã thu ghi là phải hoàn. Phần đơn trả
+  bằng tiền trả hàng (đổi hàng) không hoàn: phiếu trả đó dùng lại được cho đơn khác (anh Dũng chốt
+  19/12/2026). Nhân viên không hủy được.
 
 **In**
 
