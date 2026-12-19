@@ -276,6 +276,8 @@ type draftPrintData struct {
 	D         *sales.Draft
 	Cfg       *settings.SalesConfig
 	PrintedAt time.Time
+	Lines     []printLine
+	Totals    printTotals
 }
 
 // draftPrint: GET /drafts/{id}/print phiếu tạm tính (tiêu chí 10.3; FR-072): không menu, tự mở hộp thoại in.
@@ -298,7 +300,12 @@ func (s *Server) draftPrint(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "đọc thiết lập", err)
 		return
 	}
-	s.renderBlock(w, r, http.StatusOK, "print_draft", "print", "Phiếu tạm tính", draftPrintData{D: d, Cfg: cfg, PrintedAt: time.Now()})
+	data := draftPrintData{D: d, Cfg: cfg, PrintedAt: time.Now(), Totals: printTotals{Goods: d.Totals.GoodsTotal,
+		Disc: d.Totals.DiscountAmount, Charges: d.Charges, Rounding: d.Totals.RoundingAdj, Due: d.Totals.AmountDue}}
+	for _, l := range d.Lines {
+		data.Lines = append(data.Lines, newPrintLine(l.ProductCode, l.ProductName, l.UnitName, l.Note, l.Qty, l.ListPrice, l.UnitPrice, l.Amount))
+	}
+	s.renderBlock(w, r, http.StatusOK, "print_draft", "print", "Phiếu tạm tính", data)
 }
 
 // pathID đọc mã số {name} trên đường dẫn; sai thì 404.

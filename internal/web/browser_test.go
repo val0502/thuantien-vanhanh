@@ -57,6 +57,7 @@ type browser struct {
 	t    *testing.T
 	ctx  context.Context
 	base string
+	s    *Server // máy chủ thử, để test tạo dữ liệu trực tiếp
 }
 
 // newBrowser mở máy chủ thử (danh mục mẫu thật nếu sample) và một trình duyệt chạy ngầm cỡ w×h, đã đăng
@@ -121,7 +122,7 @@ func newBrowserAs(t *testing.T, w, h int, sample bool, demo bool, user, pass str
 	}
 	ctx, cancelT := context.WithTimeout(bctx, 90*time.Second)
 	t.Cleanup(cancelT)
-	b := &browser{t: t, ctx: ctx, base: srv.URL}
+	b := &browser{t: t, ctx: ctx, base: srv.URL, s: s}
 	b.run(chromedp.EmulateViewport(int64(w), int64(h)),
 		chromedp.Navigate(srv.URL+"/login"),
 		chromedp.SendKeys(chromedp.CSS(`input[name=username]`), user),

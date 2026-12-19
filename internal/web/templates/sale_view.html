@@ -3,6 +3,7 @@
 <h1>Đơn {{$o.Code}}</h1>
 <p class="note">Trang tạm để kiểm (câu chuyện 9). <a href="/sales">← Danh sách đơn</a></p>
 {{if .Error}}<div class="error">{{.Error}}</div>{{end}}
+<p><a href="/sales/{{$o.ID}}/print" target="_blank">In hóa đơn</a> · <a href="/sales/{{$o.ID}}/print?reprint=1" target="_blank">In lại</a></p>
 <table class="sale-head">
 <tr><th>Ngày bán</th><td>{{vntime $o.CreatedAt}}</td></tr>
 <tr><th>Người bán</th><td>{{$o.Seller}}</td></tr>

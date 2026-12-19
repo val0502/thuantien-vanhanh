@@ -1,0 +1,52 @@
+{{/* Phần dùng chung của các trang in (contracts/phieu-in.md): kiểu chữ, khổ giấy, đầu cửa hàng, bảng dòng,
+     phần tổng tới "Khách cần trả". Nạp cùng mọi trang print_*. */}}
+{{define "print_head"}}<meta charset="utf-8">
+<style>
+@page { size: {{.Paper}}; margin: 10mm; }
+body { font-family: Arial, sans-serif; font-size: 12px; color: #000; margin: 0; }
+h1 { font-size: 16px; text-align: center; margin: 8px 0; }
+.store { text-align: center; }
+.reprint { font-size: 12px; font-weight: normal; border: 1px solid #000; padding: 0 4px; margin-left: 6px; }
+.cancelled { font-size: 22px; text-align: center; border: 2px solid #000; margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; }
+th, td { border: 1px solid #000; padding: 3px 4px; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+td.n { text-align: right; white-space: nowrap; }
+td.code { white-space: nowrap; }
+.line-note { font-size: 10px; }
+.totals { width: auto; margin-left: auto; margin-top: 8px; break-inside: avoid; }
+.totals th { text-align: left; font-weight: normal; }
+.totals tr.key th, .totals tr.key td { font-weight: bold; }
+.qr { width: 32mm; height: 32mm; }
+.pay-qr { display: flex; gap: 8px; align-items: center; margin-top: 8px; break-inside: avoid; }
+</style>
+<script src="/static/print.js" defer></script>{{end}}
+
+{{define "print_store"}}<div class="store">
+  {{if .StoreName}}<strong>{{.StoreName}}</strong><br>{{end}}
+  {{if .StoreAddress}}{{.StoreAddress}}<br>{{end}}
+  {{if .StorePhone}}ĐT: {{.StorePhone}}{{end}}
+</div>{{end}}
+
+{{define "print_lines"}}<table>
+<thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>SL</th><th>Đơn giá</th><th>Giảm</th><th>Thành tiền</th></tr></thead>
+<tbody>
+{{range $i, $l := .}}
+<tr>
+  <td>{{add $i 1}}</td><td class="code">{{$l.Code}}</td>
+  <td>{{$l.Name}}{{if $l.Note}}<div class="line-note">{{$l.Note}}</div>{{end}}</td>
+  <td>{{$l.Unit}}</td><td class="n">{{qty $l.Qty}}</td>
+  <td class="n">{{vnd $l.Price}}</td>
+  <td class="n">{{if $l.Disc}}{{vnd $l.Disc}}{{end}}</td>
+  <td class="n">{{vnd $l.Amount}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>{{end}}
+
+{{define "print_goods"}}<tr><th>Tổng tiền hàng</th><td class="n">{{vnd .Goods}}</td></tr>
+{{if .Disc}}<tr><th>Giảm giá đơn</th><td class="n">{{vnd .Disc}}</td></tr>{{end}}
+{{range .Charges}}<tr><th>{{.Name}}</th><td class="n">{{vnd .Amount}}</td></tr>{{end}}
+{{if .Rounding}}<tr><th>Làm tròn</th><td class="n">{{vnd .Rounding}}</td></tr>{{end}}
+<tr class="key"><th>Khách cần trả</th><td class="n">{{vnd .Due}}</td></tr>{{end}}

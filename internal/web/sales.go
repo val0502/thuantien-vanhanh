@@ -19,6 +19,7 @@ func (s *Server) salesRoutes() {
 	s.route("GET /sales/debts", auth.PermSell, s.salesDebts)
 	s.route("POST /sales/{id}/receipts", auth.PermSell, s.saleReceipt)
 	s.draftRoutes()
+	s.printRoutes()
 }
 
 // saleProductJSON là một hàng tìm thấy để bán, dạng JSON (cho test và đợt giao diện).

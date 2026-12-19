@@ -1,0 +1,33 @@
+{{define "content"}}{{end}}
+{{define "print"}}{{$o := .Data.O}}{{$c := .Data.Cfg}}<!DOCTYPE html>
+<html lang="vi">
+<head>
+{{template "print_head" $c}}
+<title>Hóa đơn {{$o.Code}}</title>
+</head>
+<body>
+{{template "print_store" $c}}
+<h1>HÓA ĐƠN BÁN HÀNG{{if .Data.Reprint}}<span class="reprint">In lại</span>{{end}}</h1>
+{{if .Data.Cancelled}}<div class="cancelled">ĐÃ HỦY</div>{{end}}
+<p>Mã đơn: <strong>{{$o.Code}}</strong> · {{vntime $o.CreatedAt}} · Người bán: {{$o.Seller}} · Khách lẻ</p>
+{{template "print_lines" .Data.Lines}}
+<table class="totals">
+{{template "print_goods" .Data.Totals}}
+{{if $o.CashGiven}}<tr><th>Tiền mặt</th><td class="n">{{vnd $o.CashGiven}}</td></tr>{{end}}
+{{if $o.PaidTransfer}}<tr><th>Chuyển khoản</th><td class="n">{{vnd $o.PaidTransfer}}</td></tr>{{end}}
+{{if $o.ChangeGiven}}<tr><th>Tiền thối</th><td class="n">{{vnd $o.ChangeGiven}}</td></tr>{{end}}
+{{range $o.Receipts}}<tr><th>Phiếu thu {{.Code}} ({{vntime .CreatedAt}})</th><td class="n">{{vnd .Amount}}</td></tr>{{end}}
+{{range $o.Returns}}{{if .AppliedToDebt}}<tr><th>Trừ tiền trả hàng {{.Code}}</th><td class="n">{{vnd .AppliedToDebt}}</td></tr>{{end}}{{end}}
+{{if $o.Debt}}<tr class="key"><th>Còn nợ</th><td class="n">{{vnd $o.Debt}}</td></tr>{{end}}
+</table>
+{{if $o.Note}}<p>Ghi chú: {{$o.Note}}</p>{{end}}
+{{if $o.Debt}}{{with .Data.QR}}
+<div class="pay-qr">
+  {{.SVG}}
+  <div>Chuyển khoản: {{.Bank}}<br>Số tài khoản: {{.Account}}<br>Tên tài khoản: {{.Holder}}<br>
+  Số tiền: {{vnd $o.Debt}}<br>Nội dung: {{$o.Code}}</div>
+</div>
+{{else}}<p>Chưa có thông tin tài khoản để tạo mã QR</p>{{end}}{{end}}
+</body>
+</html>
+{{end}}

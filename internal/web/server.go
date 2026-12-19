@@ -268,10 +268,14 @@ func (s *Server) loadTemplates() error {
 	}
 	for _, e := range entries {
 		name := strings.TrimSuffix(e.Name(), ".html")
-		if name == "layout" {
+		if name == "layout" || name == "print_parts" {
 			continue
 		}
-		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFS, "templates/layout.html", "templates/"+e.Name())
+		files := []string{"templates/layout.html", "templates/" + e.Name()}
+		if strings.HasPrefix(name, "print_") { // trang in: phần dùng chung (print_parts.html)
+			files = append(files, "templates/print_parts.html")
+		}
+		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFS, files...)
 		if err != nil {
 			return fmt.Errorf("template %s: %w", e.Name(), err)
 		}

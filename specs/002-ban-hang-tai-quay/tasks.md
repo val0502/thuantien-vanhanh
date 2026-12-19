@@ -359,20 +359,30 @@ Ghi chú T046–T048 (19/12/2026):
 
 **Kiểm độc lập**: in A4, A5 ra PDF; so chuỗi QR; quét tay bằng ứng dụng ngân hàng (SC-003).
 
-- [ ] T049 [P] [US5] Test `internal/vietqr/vietqr_test.go`: `Payload(bin, account, amount, content)`
+- [x] T049 [P] [US5] Test `internal/vietqr/vietqr_test.go`: `Payload(bin, account, amount, content)`
   đúng từng tag theo research R9, CRC-16 CCITT đúng với ví dụ có sẵn trong tài liệu VietQR (ghi nguồn
   trong test); BIN theo tên ngân hàng (Sacombank 970403); `SVG(payload)` ra SVG có `data-payload`
-- [ ] T050 [P] [US5] Test `internal/web/print_test.go`: `TestUS5_AC1` trang in có đủ trường
+- [x] T050 [P] [US5] Test `internal/web/print_test.go`: `TestUS5_AC1` trang in có đủ trường
   contracts/phieu-in.md; `TestUS5_AC2` đơn còn nợ có SVG QR với `data-payload` bằng
   `vietqr.Payload(…)` (số tiền = còn nợ, nội dung = mã đơn); đơn trả đủ không có QR; thiếu tên tài
   khoản thì có dòng "Chưa có thông tin tài khoản…"; `TestUS5_AC4` `reprint=1` có "In lại", nợ theo lúc
   in
-- [ ] T051 [P] [US5] Test trình duyệt `internal/web/browser_print_test.go`: `TestTrinhDuyet_In`
+- [x] T051 [P] [US5] Test trình duyệt `internal/web/browser_print_test.go`: `TestTrinhDuyet_In`
   `TestUS5_AC3` in đơn 28 dòng ra PDF ở A4 và A5 (`page.PrintToPDF`): khổ trang đúng, đủ 28 mã hàng
   trong chữ PDF, các trường cuối phiếu có mặt
-- [ ] T052 [US5] Gói `internal/vietqr/vietqr.go`: `Payload`, CRC, bảng BIN nhỏ, `SVG` dùng go-qrcode
-- [ ] T053 [US5] `internal/web/print.go` + `templates/print_sale.html`, `static/print.js`, CSS in khổ
+- [x] T052 [US5] Gói `internal/vietqr/vietqr.go`: `Payload`, CRC, bảng BIN nhỏ, `SVG` dùng go-qrcode
+- [x] T053 [US5] `internal/web/print.go` + `templates/print_sale.html`, `static/print.js`, CSS in khổ
   theo `print.paper`: `GET /sales/{id}/print`
+
+Ghi chú khi làm (19/12/2026):
+- T049: ví dụ đối chiếu lấy từ README thư viện vietnam-qr-pay (mục "VietQR Động", CRC 53E6, đã tính
+  lại); CRC kiểm thêm bằng giá trị chuẩn CRC-16/CCITT-FALSE ("123456789" → 29B1).
+- T051: đọc chữ PDF bằng một hàm nhỏ trong test (`internal/web/pdf_test.go`, chỉ thư viện chuẩn),
+  không thêm thư viện. Test thay `window.print` để PrintToPDF chạy được, và kiểm trang có tự gọi in.
+- T053: phiếu tạm tính và hóa đơn dùng chung `templates/print_parts.html` (bảng dòng, phần tổng).
+  "Tiền mặt" in số khách đưa, kèm "Tiền thối". Ngân hàng không có trong bảng mã BIN, hoặc thiếu số
+  tài khoản, cũng in dòng "Chưa có thông tin tài khoản để tạo mã QR". Trang xem đơn có link "In hóa
+  đơn", "In lại". Chữ "ĐÃ HỦY" đã có; lý do hủy thêm khi làm câu chuyện 7.
 
 ---
 
