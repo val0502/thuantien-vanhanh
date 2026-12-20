@@ -18,15 +18,15 @@ Quyền: xem research.md R11. Thiếu quyền: `403`, không ghi gì (như 001).
 | `POST /drafts/{id}/lines/{line}/delete` | như trên | Bỏ dòng | 10.2 |
 | `POST /drafts/{id}` | như trên | Sửa phần đơn: `order_disc` / `order_disc_pct`, `charge_name`, `charge_amount` (lặp, thay cả danh sách), `note` | 10.2 |
 | `GET /drafts/{id}/print` | sell | Phiếu tạm tính (contracts/phieu-in.md) | 10.3 |
-| `POST /drafts/{id}/pay` | như trên | Thanh toán: `cash`, `transfer`, `return_code`. Được: `303` tới `/sales/{id}`; nháp đã thanh toán thì chuyển tới hóa đơn đã có, không tạo thêm | 2.*, 3.*, 4.1–4.4, 10.6–10.8 |
+| `POST /drafts/{id}/pay` | như trên | Thanh toán: `cash`, `transfer`. Được: `303` tới `/sales/{id}`; nháp đã thanh toán thì chuyển tới hóa đơn đã có, không tạo thêm | 2.*, 3.*, 4.1–4.4, 10.6–10.8 |
 | `POST /drafts/{id}/delete` | người lập hoặc chủ | Xóa nháp | 10.9 |
 | `GET /sales?code=&from=&to=&seller=&status=&product=&page=` | sell | Danh sách đơn, mới nhất trước; `status` = `completed`, `cancelled`, `debt` | 9.1 |
-| `GET /sales/{id}` | sell | Xem đơn: dòng, khoản trả, phiếu thu, phiếu trả, trạng thái, nhật ký | 9.2 |
+| `GET /sales/{id}` | sell | Xem đơn: dòng, khoản trả, phiếu thu, phiếu đổi trả, trạng thái, nhật ký | 9.2 |
 | `GET /sales/{id}/print?reprint=1` | sell | Trang in hóa đơn (contracts/phieu-in.md). `reprint=1`: có chữ "In lại" | 5.* |
 | `GET /sales/debts?from=&to=` | sell | Danh sách đơn còn nợ, tổng còn nợ | 4.5, 4.7 |
 | `POST /sales/{id}/receipts` | sell | Lập phiếu thu: `method` = `cash`/`transfer`, `amount` | 4.6, 4.8 |
-| `GET /sales/{id}/return`, `POST /sales/{id}/returns` | sell + luật trả (R11) | Trang tạm trả hàng; lưu phiếu trả. Tham số: `line` (mã số dòng đơn) và `qty` lặp theo cặp, `refund_cash`, `refund_transfer`, `credit` (giữ để trừ vào đơn mới), `reason` | 6.1–6.7 |
-| `GET /returns/{id}/print` | sell | Trang in phiếu trả | 6.9 |
+| `GET /sales/{id}/return`, `POST /sales/{id}/returns` | sell + luật trả (R11) | Trang tạm đổi trả; lưu phiếu đổi trả. Tham số: `line` (mã số dòng đơn gốc hoặc hàng mới của phiếu trước) và `qty` lặp theo cặp; hàng mới `product_id`, `unit_id`, `new_qty`, `price`, `disc`, `disc_pct` lặp theo dòng như nháp; `cash`, `transfer` (khách trả thêm), `refund_cash`, `refund_transfer` (hoàn), `reason` (sửa 20/12/2026) | 6.1–6.12 |
+| `GET /returns/{id}/print` | sell | Trang in phiếu đổi trả | 6.14 |
 | `POST /sales/{id}/cancel` | cancel_sale | Hủy đơn: `reason` (bắt buộc), `refund_method` = `cash`/`transfer` khi đã thu tiền | 7.* |
 | `GET /settings/sales`, `POST /settings/sales` | xem: sell; sửa: admin | Thiết lập bán hàng (FR-030); gửi các khóa ở data-model.md | 8.* |
 | `POST /products/{id}/prices` | edit_price | Sửa giá: `unit` (mã số `product_units`, `0` = đơn vị cơ bản), `price`, `floor_price` lặp theo bộ; `allow_below_floor` = `1`/`0`. Ô trống = xóa giá (chưa có giá / không giá sàn) | 1.3–1.6 |
@@ -57,7 +57,6 @@ Biểu mẫu thường (`application/x-www-form-urlencoded`). Ý nghĩa các tr�
 | `charge_name`, `charge_amount` | Thu khác, lặp theo cặp |
 | `cash` | Tiền mặt khách đưa (có thể lớn hơn số cần trả: phần dư là tiền thối) |
 | `transfer` | Chuyển khoản (≤ khách cần trả) |
-| `return_code` | Mã phiếu trả `TR…` để trừ tiền (đổi hàng, 6.8) |
 | `note` | Ghi chú đơn |
 
 Người bán (người thanh toán), thời gian, khách lẻ, bảng giá: máy chủ tự ghi, không nhận từ biểu mẫu.
@@ -65,8 +64,7 @@ Người bán (người thanh toán), thời gian, khách lẻ, bảng giá: má
 Sửa nháp: số sai (số lượng ≤ 0, quá 3 chữ số lẻ, giá âm, giảm lớn hơn giá) bị từ chối ngay (`422`), nháp
 giữ giá trị cũ. Thanh toán bị từ chối (`422`, không tạo hóa đơn, nháp giữ nguyên): không có dòng; số lượng ≤ 0 hoặc quá 3 chữ số lẻ; giá âm; giảm lớn hơn
 giá; hàng ngừng kinh doanh, đã xóa, đơn vị không thuộc hàng; chuyển khoản lớn hơn khách cần trả; dòng
-dưới giá sàn khi không được phép (lời báo nêu từng dòng: hàng, giá bán thực, giá sàn); phiếu trả không
-có, đã dùng hết, hoặc số trừ lớn hơn số còn lại.
+dưới giá sàn khi không được phép (lời báo nêu từng dòng: hàng, giá bán thực, giá sàn).
 
 ## Hàm trong code (cho test và đợt giao diện)
 

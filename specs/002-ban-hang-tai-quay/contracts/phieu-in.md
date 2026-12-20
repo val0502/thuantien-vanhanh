@@ -24,8 +24,8 @@ Cuối phiếu (dòng nào bằng 0 thì không in, trừ "Khách cần trả"):
 
 - Tổng tiền hàng; Giảm giá đơn; từng khoản thu khác (tên, số tiền); Làm tròn.
 - **Khách cần trả**.
-- Đã trả: Tiền mặt, Chuyển khoản, Trừ tiền trả hàng (kèm mã phiếu trả); Tiền thối.
-- Phiếu thu đã có (mã, ngày, số tiền); phiếu trả trừ nợ (mã, số tiền).
+- Đã trả: Tiền mặt, Chuyển khoản; Tiền thối.
+- Phiếu thu đã có (mã, ngày, số tiền); phiếu đổi trả (mã, ngày, khách trả thêm chưa trả hoặc số hoàn trừ nợ).
 - **Còn nợ** (tính lúc in, R7).
 - Ghi chú đơn.
 - Còn nợ > 0: mã QR VietQR (research R9), cạnh đó: ngân hàng, số tài khoản, tên tài khoản, số tiền,
@@ -40,12 +40,16 @@ Như hóa đơn bán, khác:
 - Đủ bảng dòng và phần tổng tới "Khách cần trả".
 - Không có phần đã trả, tiền thối, phiếu thu, còn nợ; **không QR** (FR-072).
 
-## Phiếu trả (`/returns/{id}/print`)
+## Phiếu đổi trả (`/returns/{id}/print`, sửa 20/12/2026)
 
-- Thông tin cửa hàng; "PHIẾU TRẢ HÀNG", mã phiếu, ngày giờ, người lập, đơn gốc (mã, ngày bán).
-- Bảng: STT, Mã hàng, Tên hàng, ĐVT, SL trả, Giá bán thực, Tiền trả.
-- Tổng tiền hàng trả; Làm tròn; Phí trả hàng (% và số tiền); **Tiền trả**.
-- Cách hoàn: Trừ nợ đơn gốc; Tiền mặt; Chuyển khoản; Để trừ vào đơn mới.
+- Thông tin cửa hàng; "PHIẾU ĐỔI TRẢ HÀNG" ("PHIẾU TRẢ HÀNG" khi không có hàng mới), mã phiếu, ngày giờ,
+  người lập, đơn gốc (mã, ngày bán).
+- Bảng hàng trả: STT, Mã hàng, Tên hàng, ĐVT, SL trả, Giá bán thực, Tiền trả.
+- Tổng tiền hàng trả; Điều chỉnh (phần chặn); Phí trả hàng (% và số tiền); **Tiền trả**.
+- Bảng hàng mới (nếu có): như bảng dòng hóa đơn bán; **Tiền hàng mới**.
+- Chênh lệch. Dương: Làm tròn; **Khách trả thêm**; Đã trả (tiền mặt, chuyển khoản, tiền thối). Âm:
+  **Tiền hoàn khách**, cách hoàn: Trừ nợ đơn gốc; Tiền mặt; Chuyển khoản.
+- **Còn nợ của đơn gốc** (tính lúc in); còn nợ > 0 thì QR như hóa đơn bán, nội dung mã đơn gốc.
 - Lý do (nếu có).
 
 ## Kiểm (test trình duyệt)

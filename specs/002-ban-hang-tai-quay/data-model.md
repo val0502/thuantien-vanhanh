@@ -119,8 +119,6 @@ Mã = tiền tố + `last` 6 chữ số (`BH000001`); quá 999.999 thì in đủ
 | `amount_due` | BIGINT ≥ 0 | Khách cần trả |
 | `paid_cash` | BIGINT ≥ 0 | Tiền mặt tính vào đơn (đã trừ tiền thối) |
 | `paid_transfer` | BIGINT ≥ 0 | Chuyển khoản |
-| `paid_return_credit` | BIGINT ≥ 0 | Trừ tiền trả hàng (đổi hàng, FR-042) |
-| `return_credit_id` | BIGINT NULL → `sale_returns` | Phiếu trả dùng để trừ (đổi hàng) |
 | `cash_given` | BIGINT ≥ 0 | Tiền mặt khách đưa |
 | `change_given` | BIGINT ≥ 0 | Tiền thối = `cash_given − paid_cash` |
 | `status` | TEXT | `completed`, `cancelled` |
@@ -128,9 +126,12 @@ Mã = tiền tố + `last` 6 chữ số (`BH000001`); quá 999.999 thì in đủ
 | `cancel_refund`, `cancel_refund_method` | BIGINT NULL, TEXT NULL | Tiền phải hoàn khi hủy; `cash`, `transfer` |
 
 Ràng buộc: `amount_due = goods_total − discount_amount + charges_total + rounding_adj`; `paid_cash +
-paid_transfer + paid_return_credit <= amount_due` (nên chuyển khoản không vượt khách cần trả, tiêu chí
-4.3); `cash_given >= paid_cash`, `change_given = cash_given − paid_cash`; `paid_return_credit > 0` khi và
-chỉ khi có `return_credit_id`; hủy thì đủ các cột hủy, `cancel_reason` không trống.
+paid_transfer <= amount_due` (nên chuyển khoản không vượt khách cần trả, tiêu chí 4.3); `cash_given >=
+paid_cash`, `change_given = cash_given − paid_cash`; hủy thì đủ các cột hủy, `cancel_reason` không trống.
+Hủy chỉ được khi đơn chưa có phiếu đổi trả (FR-044).
+
+Migration 00020 (20/12/2026, đổi hàng theo hướng phiếu đổi trả gắn đơn cũ): bỏ `paid_return_credit`,
+`return_credit_id` (và chỉ mục của 00019); chưa phát hành nên không có dữ liệu thật phải chuyển.
 
 Trigger chặn `UPDATE` đơn trừ khi chỉ đổi các cột hủy, từ `completed` sang `cancelled` (FR-016,
 SC-004); chặn `DELETE` mọi chứng từ bán hàng (constitution IV).
@@ -140,8 +141,9 @@ SC-004); chặn `DELETE` mọi chứng từ bán hàng (constitution IV).
 | Cột | Kiểu | Ghi chú |
 | --- | --- | --- |
 | `id` | BIGSERIAL PK | |
-| `order_id` | BIGINT → `sale_orders` | |
-| `position` | INT | Thứ tự dòng |
+| `order_id` | BIGINT → `sale_orders` | Đơn gốc (cả dòng hàng mới của phiếu đổi trả) |
+| `return_id` | BIGINT NULL → `sale_returns` | NULL: dòng của đơn; có: hàng mới lấy ở phiếu đổi trả này (FR-042, 00020) |
+| `position` | INT | Thứ tự dòng trong đơn hoặc trong phiếu |
 | `product_id` | BIGINT → `products` | |
 | `product_unit_id` | BIGINT NULL | Mã số `product_units` lúc bán, không khóa ngoại (đơn vị có thể đã bỏ, 00018); NULL = đơn vị cơ bản |
 | `product_code`, `product_name`, `unit_name` | TEXT | Chép lúc lập (FR-017) |
@@ -153,7 +155,7 @@ SC-004); chặn `DELETE` mọi chứng từ bán hàng (constitution IV).
 | `discount_pct` | NUMERIC NULL | Giảm dòng theo % nếu nhập theo % |
 | `discount_per_unit` | BIGINT ≥ 0 | Giảm trên đơn giá, = `list_price − unit_price` khi có giá lẻ |
 | `amount` | BIGINT | `money.Round(qty × unit_price)` (FR-012) |
-| `order_discount_share` | BIGINT ≥ 0 | Phần giảm đơn chia cho dòng (R5) |
+| `order_discount_share` | BIGINT ≥ 0 | Phần giảm đơn chia cho dòng (R5); dòng của phiếu đổi trả luôn 0 |
 | `below_floor` | BOOLEAN | "Bán dưới giá sàn" (FR-021) |
 | `note` | TEXT | Ghi chú dòng |
 
@@ -233,29 +235,33 @@ Khoản trả lúc bán nằm ngay trên `sale_orders` (mỗi đơn một lần 
 
 ## Trả hàng
 
-### `sale_returns`
+### `sale_returns` (phiếu đổi trả)
 
 | Cột | Kiểu | Ghi chú |
 | --- | --- | --- |
 | `id` | BIGSERIAL PK | |
 | `code` | TEXT UNIQUE | `TR000001` |
 | `order_id` | BIGINT → `sale_orders` | Đơn gốc (FR-040) |
-| `created_at`, `created_by` | | |
+| `created_at`, `created_by` | | Ngày đổi |
 | `goods_amount` | BIGINT | Σ tiền trả các dòng (R5) |
-| `rounding_adj` | BIGINT | Làm tròn theo thiết lập lúc lập |
+| `rounding_adj` | BIGINT ≤ 0 | Phần chặn: tổng tiền hàng trả không vượt (khách cần trả − thu khác) của đơn gốc + Σ tiền hàng mới của các phiếu (FR-041; trước 00020 là làm tròn) |
 | `fee_pct` | NUMERIC | Phí trả hàng % lúc lập |
 | `fee_amount` | BIGINT ≥ 0 | |
-| `refund_total` | BIGINT ≥ 0 | = `goods_amount + rounding_adj − fee_amount` |
-| `applied_to_debt` | BIGINT ≥ 0 | Trừ vào nợ đơn gốc (trước tiên, FR-042) |
+| `refund_total` | BIGINT ≥ 0 | Tiền trả = `goods_amount + rounding_adj − fee_amount` |
+| `new_goods_total` | BIGINT ≥ 0 | Σ thành tiền dòng hàng mới (`sale_lines.return_id` = phiếu này); 0 khi chỉ trả (00020) |
+| `extra_due` | BIGINT ≥ 0 | Khách trả thêm = làm tròn(`new_goods_total − refund_total`) khi dương, ngược lại 0 (00020) |
+| `extra_rounding_step`, `extra_rounding_mode`, `extra_rounding_adj` | | Thiết lập làm tròn lúc lập, phần làm tròn (00020) |
+| `paid_cash`, `paid_transfer` | BIGINT ≥ 0 | Khách trả thêm lúc lập; `paid_cash + paid_transfer ≤ extra_due` (00020) |
+| `cash_given`, `change_given` | BIGINT ≥ 0 | Như đơn (FR-025) (00020) |
+| `applied_to_debt` | BIGINT ≥ 0 | Số hoàn trừ vào nợ đơn gốc (trước tiên, FR-042) |
 | `refund_cash`, `refund_transfer` | BIGINT ≥ 0 | Hoàn khách |
-| `credit_amount` | BIGINT ≥ 0 | Để trừ vào đơn mới (đổi hàng) |
-| `late` | BOOLEAN | Quá số ngày được trả |
+| `late` | BOOLEAN | Có dòng trả quá số ngày được trả |
 | `reason` | TEXT | Bắt buộc khi `late` (FR-043) |
 
-`applied_to_debt + refund_cash + refund_transfer + credit_amount = refund_total`. Một phiếu trả có
-`credit_amount > 0` được dùng cho **một** đơn mới chưa hủy (`sale_orders.return_credit_id` duy nhất
-trong các đơn `completed`), số trừ không vượt `credit_amount`. Đơn đó bị hủy thì phiếu trả dùng lại
-được (FR-044, chốt 19/12/2026); `cancel_refund` không gồm `paid_return_credit`.
+Chênh = `new_goods_total − refund_total`. Chênh > 0: `extra_due = chênh + extra_rounding_adj`, không
+có hoàn (`applied_to_debt = refund_cash = refund_transfer = 0`). Chênh ≤ 0: `extra_due = 0`, không có
+khách trả thêm, `applied_to_debt + refund_cash + refund_transfer = −chênh`. Bỏ `credit_amount` (00020).
+Phiếu không sửa, không xóa (trigger như đơn).
 
 ### `return_lines`
 
@@ -263,7 +269,7 @@ trong các đơn `completed`), số trừ không vượt `credit_amount`. Đơn 
 | --- | --- | --- |
 | `id` | BIGSERIAL PK | |
 | `return_id` | BIGINT → `sale_returns` | |
-| `sale_line_id` | BIGINT → `sale_lines` | Dòng của đơn gốc |
+| `sale_line_id` | BIGINT → `sale_lines` | Dòng của đơn gốc hoặc hàng mới của phiếu đổi trả trước, cùng đơn gốc |
 | `qty` | NUMERIC > 0 | Σ đã trả của dòng ≤ `sale_lines.qty` (kiểm sau khi khóa đơn) |
 | `amount` | BIGINT | Tiền trả dòng (R5) |
 
@@ -271,13 +277,15 @@ Tồn (đặc tả #7) cộng lại theo `return_lines.qty` quy về đơn vị 
 
 ## View `sale_order_balances`
 
-Cho mỗi đơn: `order_id`, `amount_due`, `paid_at_sale` (= tiền mặt + chuyển khoản + trừ tiền trả hàng),
-`receipts_total`, `returns_to_debt` (Σ `sale_returns.applied_to_debt`), `debt` = `amount_due −
-paid_at_sale − receipts_total − returns_to_debt`. Đơn hủy: `debt = 0`. Danh sách đơn còn nợ là
-`debt > 0` (FR-028, SC-005).
+Cho mỗi đơn: `order_id`, `amount_due`, `paid_at_sale` (= tiền mặt + chuyển khoản), `receipts_total`,
+`exchange_unpaid` (Σ `extra_due − paid_cash − paid_transfer` của phiếu đổi trả), `returns_to_debt` (Σ
+`applied_to_debt`), `debt` = `amount_due − paid_at_sale − receipts_total + exchange_unpaid −
+returns_to_debt` (FR-026). Đơn hủy: `debt = 0`. Danh sách đơn còn nợ là `debt > 0` (FR-028, SC-005).
 
-Tiền trả hàng không trừ nợ quá số còn nợ: hàm lập phiếu trả tính `applied_to_debt = min(refund_total,
-debt)`.
+Số hoàn không trừ nợ quá số còn nợ: hàm lập phiếu tính `applied_to_debt = min(−chênh, debt)`.
+
+Ngày bán của dòng (hạn trả, FR-043): `sale_orders.created_at` khi `return_id` NULL, ngược lại
+`sale_returns.created_at` của phiếu đó.
 
 ## Nhật ký
 
