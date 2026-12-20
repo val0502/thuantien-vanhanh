@@ -18,25 +18,29 @@ import (
 	"thuantien/internal/units"
 )
 
-// Trả hàng, đổi hàng (câu chuyện 6; FR-040–FR-043; research R5; data-model.md sale_returns, return_lines).
+// Phiếu đổi trả (câu chuyện 6 sửa 20/12/2026; FR-040–FR-043; research R5; data-model.md sale_returns,
+// return_lines, sale_lines.return_id). Đơn gốc giữ nguyên; phiếu ghi hàng trả, hàng mới, chênh.
 
-// ReturnLineInput là một dòng trả: dòng của đơn gốc và số lượng trả (đơn vị của dòng đó).
+// ReturnLineInput là một dòng trả: dòng của đơn gốc (hoặc hàng mới của phiếu trước) và số lượng trả.
 type ReturnLineInput struct {
 	SaleLineID int64
 	Qty        *big.Rat
 }
 
-// ReturnInput là dữ liệu lập phiếu trả. Phần dư sau khi trừ nợ đơn gốc chia vào tiền mặt, chuyển khoản,
-// giữ để trừ vào đơn mới (Credit); cả ba bằng 0 thì hoàn hết bằng tiền mặt.
+// ReturnInput là dữ liệu lập phiếu đổi trả. NewLines là hàng mới lấy (có thể không có). Chênh dương: khách
+// trả thêm bằng Cash (tiền mặt khách đưa, dư thì thối) và Transfer. Chênh âm: số hoàn trừ nợ đơn gốc
+// trước, phần dư chia vào RefundCash, RefundTransfer; cả hai bằng 0 thì hoàn hết bằng tiền mặt.
 type ReturnInput struct {
 	Lines          []ReturnLineInput
+	NewLines       []LineInput
+	Cash           int64
+	Transfer       int64
 	RefundCash     int64
 	RefundTransfer int64
-	Credit         int64
-	Reason         string // bắt buộc khi quá số ngày được trả
+	Reason         string // bắt buộc khi có dòng trả quá số ngày được trả
 }
 
-// Return là một phiếu trả.
+// Return là một phiếu đổi trả.
 type Return struct {
 	ID             int64
 	Code           string
@@ -45,21 +49,36 @@ type Return struct {
 	OrderCreatedAt time.Time
 	CreatedAt      time.Time
 	CreatedByName  string
-	GoodsAmount    int64
-	RoundingAdj    int64
+	GoodsAmount    int64 // tiền hàng trả trước phần chặn
+	RoundingAdj    int64 // phần chặn (≤ 0, FR-041)
 	FeePct         *big.Rat
 	FeeAmount      int64
-	RefundTotal    int64
+	RefundTotal    int64 // tiền trả = tiền hàng trả + phần chặn − phí
+	NewGoodsTotal  int64 // tiền hàng mới
+	// Chênh dương (FR-042): khách trả thêm (làm tròn), đã trả lúc lập phiếu.
+	ExtraDue         int64
+	ExtraRoundingAdj int64
+	PaidCash         int64
+	PaidTransfer     int64
+	CashGiven        int64
+	ChangeGiven      int64
+	// Chênh âm: số hoàn chia vào trừ nợ đơn gốc, tiền mặt, chuyển khoản.
 	AppliedToDebt  int64
 	RefundCash     int64
 	RefundTransfer int64
-	CreditAmount   int64
 	Late           bool
 	Reason         string
 	Lines          []ReturnLine
+	NewLines       []Line
 }
 
-// ReturnLine là một dòng phiếu trả; UnitPrice là giá bán thực (FR-020) một đơn vị, làm tròn đồng.
+// Diff là chênh = tiền hàng mới − tiền trả (FR-042).
+func (r *Return) Diff() int64 { return r.NewGoodsTotal - r.RefundTotal }
+
+// Refund là số hoàn khách (chênh âm), gồm phần trừ nợ đơn gốc.
+func (r *Return) Refund() int64 { return r.AppliedToDebt + r.RefundCash + r.RefundTransfer }
+
+// ReturnLine là một dòng trả; UnitPrice là giá bán thực (FR-020) một đơn vị, làm tròn đồng.
 type ReturnLine struct {
 	SaleLineID  int64
 	ProductCode string
@@ -79,27 +98,32 @@ func (l Line) Returnable() *big.Rat {
 	return r
 }
 
-// soldLine là dòng đơn gốc đọc lúc trả hàng (đã khóa đơn).
-type soldLine struct {
-	qty, returned       *big.Rat
-	net, returnedAmount int64 // thành tiền − phần chia giảm đơn; tiền đã trả của dòng
+// ReturnableLines đọc mọi dòng trả được của đơn orderID: dòng của đơn, rồi hàng mới của các phiếu đổi trả
+// (tiêu chí 6.12), cùng số đã trả.
+func ReturnableLines(ctx context.Context, c db.Conn, orderID int64) ([]Line, error) {
+	return readLines(ctx, c, "order_id = $1", orderID)
 }
 
-// CreateReturn lập phiếu trả cho đơn orderID. Khóa đơn trước khi đọc số đã trả, còn nợ (R7), nên hai
-// người trả cùng lúc không vượt số đã bán, và không lọt vào đơn đang bị hủy.
+// soldLine là dòng trả được của đơn gốc đọc lúc lập phiếu (đã khóa đơn).
+type soldLine struct {
+	qty, returned       *big.Rat
+	net, returnedAmount int64     // thành tiền − phần chia giảm đơn; tiền đã trả của dòng
+	soldAt              time.Time // ngày bán: của đơn, hoặc của phiếu đã lấy hàng mới này (FR-043)
+}
+
+// CreateReturn lập phiếu đổi trả cho đơn orderID. Khóa đơn trước khi đọc số đã trả, còn nợ (R7), nên hai
+// người lập cùng lúc không vượt số đã bán, không trừ nợ hai lần, không lọt vào đơn đang bị hủy.
 func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, orderID int64, in ReturnInput) (*Return, error) {
 	if err := auth.Require(actor, auth.PermSell, "trả hàng"); err != nil {
 		return nil, err
 	}
-	if in.RefundCash < 0 || in.RefundTransfer < 0 || in.Credit < 0 {
+	if in.RefundCash < 0 || in.RefundTransfer < 0 {
 		return nil, inputErr("Tiền hoàn không được âm")
 	}
 	var id int64
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		var code, status string
-		var soldAt time.Time
-		err := tx.QueryRow(ctx, `SELECT code, status, created_at FROM sale_orders WHERE id = $1 FOR UPDATE`, orderID).
-			Scan(&code, &status, &soldAt)
+		err := tx.QueryRow(ctx, `SELECT code, status FROM sale_orders WHERE id = $1 FOR UPDATE`, orderID).Scan(&code, &status)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -118,17 +142,6 @@ func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 				return err
 			}
 		}
-		reason := strings.TrimSpace(in.Reason)
-		late := daysBetween(soldAt, now) > cfg.ReturnDays
-		if late {
-			if err := auth.Require(actor, auth.PermReturnAny, "trả hàng quá hạn"); err != nil {
-				return err
-			}
-			if reason == "" {
-				return inputErr("Đơn %s bán quá %d ngày: phải ghi lý do trả hàng", code, cfg.ReturnDays)
-			}
-		}
-
 		lines, err := soldLines(ctx, tx, orderID)
 		if err != nil {
 			return err
@@ -137,6 +150,20 @@ func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 		if err != nil {
 			return err
 		}
+		reason := strings.TrimSpace(in.Reason)
+		late := false
+		for _, lid := range order {
+			late = late || daysBetween(lines[lid].soldAt, now) > cfg.ReturnDays
+		}
+		if late {
+			if err := auth.Require(actor, auth.PermReturnAny, "trả hàng quá hạn"); err != nil {
+				return err
+			}
+			if reason == "" {
+				return inputErr("Đơn %s có hàng bán quá %d ngày: phải ghi lý do trả hàng", code, cfg.ReturnDays)
+			}
+		}
+
 		amounts := map[int64]int64{}
 		var goods int64
 		for _, lid := range order {
@@ -149,26 +176,68 @@ func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 			}
 			goods += amounts[lid]
 		}
-		rounded, err := money.RoundTo(goods, cfg.RoundingStep, cfg.RoundingMode)
-		if err != nil {
+		// Phần chặn (FR-041): tổng tiền hàng trả của mọi phiếu không vượt (khách cần trả − thu khác) của đơn
+		// gốc + tiền hàng mới của các phiếu trước.
+		var limit, before int64
+		if err := tx.QueryRow(ctx, `SELECT o.amount_due - o.charges_total + COALESCE(sum(x.new_goods_total), 0),
+				COALESCE(sum(x.goods_amount + x.rounding_adj), 0)
+			FROM sale_orders o LEFT JOIN sale_returns x ON x.order_id = o.id WHERE o.id = $1 GROUP BY o.id`, orderID).
+			Scan(&limit, &before); err != nil {
 			return err
 		}
-		feeRat := new(big.Rat).Mul(new(big.Rat).SetInt64(rounded), cfg.ReturnFeePct)
+		capAdj := min(0, limit-before-goods)
+		returned := goods + capAdj
+		feeRat := new(big.Rat).Mul(new(big.Rat).SetInt64(returned), cfg.ReturnFeePct)
 		fee := money.Round(feeRat.Quo(feeRat, big.NewRat(100, 1)))
-		total := rounded - fee
+		total := returned - fee
 
-		var debt int64
-		if err := tx.QueryRow(ctx, `SELECT debt FROM sale_order_balances WHERE order_id = $1`, orderID).Scan(&debt); err != nil {
-			return err
+		var newLines []Line
+		var newTotal int64
+		if len(in.NewLines) > 0 {
+			if newLines, newTotal, err = buildLines(ctx, tx, in.NewLines); err != nil {
+				return err
+			}
+			tmp := &Order{Lines: newLines}
+			if err := checkFloor(tmp, actor, cfg); err != nil {
+				return err
+			}
 		}
-		applied := min(total, debt)
-		rest := total - applied
-		cash, transfer, credit := in.RefundCash, in.RefundTransfer, in.Credit
-		if cash == 0 && transfer == 0 && credit == 0 {
-			cash = rest
-		} else if cash+transfer+credit != rest {
-			return inputErr("Tiền hoàn (tiền mặt %s, chuyển khoản %s, giữ cho đơn mới %s) phải cộng đúng %s",
-				money.Format(cash), money.Format(transfer), money.Format(credit), money.Format(rest))
+
+		r := &Return{GoodsAmount: goods, RoundingAdj: capAdj, FeeAmount: fee, RefundTotal: total, NewGoodsTotal: newTotal}
+		var step int64 = 1
+		mode := money.Down
+		if diff := r.Diff(); diff > 0 {
+			if in.RefundCash != 0 || in.RefundTransfer != 0 {
+				return inputErr("Khách phải trả thêm %s, không có tiền hoàn", money.Format(diff))
+			}
+			step, mode = cfg.RoundingStep, cfg.RoundingMode
+			if r.ExtraDue, err = money.RoundTo(diff, step, mode); err != nil {
+				return err
+			}
+			r.ExtraRoundingAdj = r.ExtraDue - diff
+			pay := &Order{AmountDue: r.ExtraDue}
+			if err := applyPayment(pay, in.Cash, in.Transfer); err != nil {
+				return err
+			}
+			r.PaidCash, r.PaidTransfer, r.CashGiven, r.ChangeGiven = pay.PaidCash, pay.PaidTransfer, pay.CashGiven, pay.ChangeGiven
+		} else {
+			if in.Cash != 0 || in.Transfer != 0 {
+				return inputErr("Phiếu này hoàn khách %s, khách không phải trả thêm", money.Format(-diff))
+			}
+			var debt int64
+			if err := tx.QueryRow(ctx, `SELECT debt FROM sale_order_balances WHERE order_id = $1`, orderID).Scan(&debt); err != nil {
+				return err
+			}
+			refund := -diff
+			r.AppliedToDebt = min(refund, debt)
+			rest := refund - r.AppliedToDebt
+			r.RefundCash, r.RefundTransfer = in.RefundCash, in.RefundTransfer
+			if r.RefundCash == 0 && r.RefundTransfer == 0 {
+				r.RefundCash = rest
+			} else if r.RefundCash+r.RefundTransfer != rest {
+				return inputErr("Tiền hoàn (tiền mặt %s, chuyển khoản %s) phải cộng đúng %s",
+					money.Format(r.RefundCash), money.Format(r.RefundTransfer), money.Format(rest))
+			}
 		}
 
 		rcode, err := nextCode(ctx, tx, "TR")
@@ -176,11 +245,14 @@ func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 			return err
 		}
 		if err := tx.QueryRow(ctx, `INSERT INTO sale_returns (code, order_id, created_at, created_by, goods_amount,
-				rounding_adj, fee_pct, fee_amount, refund_total, applied_to_debt, refund_cash, refund_transfer,
-				credit_amount, late, reason)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id`,
-			rcode, orderID, now, actor.ID, goods, rounded-goods, db.Dec(cfg.ReturnFeePct), fee, total, applied,
-			cash, transfer, credit, late, reason).Scan(&id); err != nil {
+				rounding_adj, fee_pct, fee_amount, refund_total, new_goods_total, extra_due, extra_rounding_step,
+				extra_rounding_mode, extra_rounding_adj, paid_cash, paid_transfer, cash_given, change_given,
+				applied_to_debt, refund_cash, refund_transfer, late, reason)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+			RETURNING id`,
+			rcode, orderID, now, actor.ID, goods, capAdj, db.Dec(cfg.ReturnFeePct), fee, total, newTotal, r.ExtraDue, step,
+			string(mode), r.ExtraRoundingAdj, r.PaidCash, r.PaidTransfer, r.CashGiven, r.ChangeGiven, r.AppliedToDebt,
+			r.RefundCash, r.RefundTransfer, late, reason).Scan(&id); err != nil {
 			return err
 		}
 		for _, lid := range order {
@@ -189,8 +261,20 @@ func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 				return err
 			}
 		}
-		text := fmt.Sprintf("%s trả hàng đơn %s: tiền trả %s (trừ nợ %s, tiền mặt %s, chuyển khoản %s, giữ cho đơn mới %s)",
-			rcode, code, money.Format(total), money.Format(applied), money.Format(cash), money.Format(transfer), money.Format(credit))
+		if err := insertLines(ctx, tx, orderID, &id, newLines); err != nil {
+			return err
+		}
+		text := fmt.Sprintf("%s đổi trả đơn %s: tiền trả %s", rcode, code, money.Format(total))
+		if newTotal > 0 {
+			text += fmt.Sprintf(", hàng mới %s", money.Format(newTotal))
+		}
+		if r.ExtraDue > 0 {
+			text += fmt.Sprintf(", khách trả thêm %s (tiền mặt %s, chuyển khoản %s)", money.Format(r.ExtraDue),
+				money.Format(r.PaidCash), money.Format(r.PaidTransfer))
+		} else {
+			text += fmt.Sprintf(", hoàn %s (trừ nợ %s, tiền mặt %s, chuyển khoản %s)", money.Format(r.Refund()),
+				money.Format(r.AppliedToDebt), money.Format(r.RefundCash), money.Format(r.RefundTransfer))
+		}
 		if fee > 0 {
 			text += ", phí " + money.Format(fee)
 		}
@@ -199,9 +283,10 @@ func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 		}
 		return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Create, EntityType: audit.SaleReturn,
 			EntityID: id, New: audit.Snapshot(text, map[string]any{
-				"code": rcode, "order_id": orderID, "goods_amount": goods, "fee_amount": fee, "refund_total": total,
-				"applied_to_debt": applied, "refund_cash": cash, "refund_transfer": transfer, "credit_amount": credit,
-				"late": late, "reason": reason,
+				"code": rcode, "order_id": orderID, "goods_amount": goods, "rounding_adj": capAdj, "fee_amount": fee,
+				"refund_total": total, "new_goods_total": newTotal, "new_lines": len(newLines), "extra_due": r.ExtraDue,
+				"paid_cash": r.PaidCash, "paid_transfer": r.PaidTransfer, "applied_to_debt": r.AppliedToDebt,
+				"refund_cash": r.RefundCash, "refund_transfer": r.RefundTransfer, "late": late, "reason": reason,
 			})})
 	})
 	if err != nil {
@@ -218,12 +303,14 @@ func daysBetween(soldAt, now time.Time) int {
 	return int(b.Sub(a).Hours() / 24)
 }
 
-// soldLines đọc các dòng đơn gốc cùng số, tiền đã trả.
+// soldLines đọc các dòng trả được của đơn gốc (dòng đơn và hàng mới của các phiếu) cùng số, tiền đã trả,
+// ngày bán.
 func soldLines(ctx context.Context, tx pgx.Tx, orderID int64) (map[int64]*soldLine, error) {
 	rows, err := tx.Query(ctx, `SELECT l.id, l.qty, l.amount - l.order_discount_share,
-			COALESCE(sum(r.qty), 0), COALESCE(sum(r.amount), 0)
-		FROM sale_lines l LEFT JOIN return_lines r ON r.sale_line_id = l.id
-		WHERE l.order_id = $1 GROUP BY l.id`, orderID)
+			COALESCE(sum(r.qty), 0), COALESCE(sum(r.amount), 0), COALESCE(x.created_at, o.created_at)
+		FROM sale_lines l JOIN sale_orders o ON o.id = l.order_id LEFT JOIN sale_returns x ON x.id = l.return_id
+			LEFT JOIN return_lines r ON r.sale_line_id = l.id
+		WHERE l.order_id = $1 GROUP BY l.id, x.created_at, o.created_at`, orderID)
 	if err != nil {
 		return nil, err
 	}
@@ -233,7 +320,7 @@ func soldLines(ctx context.Context, tx pgx.Tx, orderID int64) (map[int64]*soldLi
 		var id int64
 		var qty, returned db.Decimal
 		l := &soldLine{}
-		if err := rows.Scan(&id, &qty, &l.net, &returned, &l.returnedAmount); err != nil {
+		if err := rows.Scan(&id, &qty, &l.net, &returned, &l.returnedAmount, &l.soldAt); err != nil {
 			return nil, err
 		}
 		l.qty, l.returned = qty.Rat, returned.Rat
@@ -273,17 +360,19 @@ func groupReturnLines(in []ReturnLineInput, lines map[int64]*soldLine, code stri
 	return want, order, nil
 }
 
-// GetReturn đọc phiếu trả id.
+// GetReturn đọc phiếu đổi trả id.
 func GetReturn(ctx context.Context, c db.Conn, id int64) (*Return, error) {
 	r := &Return{ID: id}
 	var pct db.Decimal
 	err := c.QueryRow(ctx, `SELECT r.code, r.order_id, o.code, o.created_at, r.created_at, u.username, r.goods_amount,
-			r.rounding_adj, r.fee_pct, r.fee_amount, r.refund_total, r.applied_to_debt, r.refund_cash, r.refund_transfer,
-			r.credit_amount, r.late, r.reason
+			r.rounding_adj, r.fee_pct, r.fee_amount, r.refund_total, r.new_goods_total, r.extra_due, r.extra_rounding_adj,
+			r.paid_cash, r.paid_transfer, r.cash_given, r.change_given, r.applied_to_debt, r.refund_cash, r.refund_transfer,
+			r.late, r.reason
 		FROM sale_returns r JOIN sale_orders o ON o.id = r.order_id JOIN users u ON u.id = r.created_by
 		WHERE r.id = $1`, id).Scan(&r.Code, &r.OrderID, &r.OrderCode, &r.OrderCreatedAt, &r.CreatedAt, &r.CreatedByName,
-		&r.GoodsAmount, &r.RoundingAdj, &pct, &r.FeeAmount, &r.RefundTotal, &r.AppliedToDebt, &r.RefundCash,
-		&r.RefundTransfer, &r.CreditAmount, &r.Late, &r.Reason)
+		&r.GoodsAmount, &r.RoundingAdj, &pct, &r.FeeAmount, &r.RefundTotal, &r.NewGoodsTotal, &r.ExtraDue,
+		&r.ExtraRoundingAdj, &r.PaidCash, &r.PaidTransfer, &r.CashGiven, &r.ChangeGiven, &r.AppliedToDebt, &r.RefundCash,
+		&r.RefundTransfer, &r.Late, &r.Reason)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -293,7 +382,7 @@ func GetReturn(ctx context.Context, c db.Conn, id int64) (*Return, error) {
 	r.FeePct = pct.Rat
 	rows, err := c.Query(ctx, `SELECT rl.sale_line_id, l.product_code, l.product_name, l.unit_name, rl.qty, rl.amount,
 			l.amount - l.order_discount_share, l.qty
-		FROM return_lines rl JOIN sale_lines l ON l.id = rl.sale_line_id WHERE rl.return_id = $1 ORDER BY l.position`, id)
+		FROM return_lines rl JOIN sale_lines l ON l.id = rl.sale_line_id WHERE rl.return_id = $1 ORDER BY rl.id`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -309,41 +398,12 @@ func GetReturn(ctx context.Context, c db.Conn, id int64) (*Return, error) {
 		l.UnitPrice = money.Round(new(big.Rat).Quo(new(big.Rat).SetInt64(net), sold.Rat))
 		r.Lines = append(r.Lines, l)
 	}
-	return r, rows.Err()
-}
-
-// useReturnCredit trừ tiền giữ ở phiếu trả code vào đơn o (đổi hàng, tiêu chí 6.8). Khóa phiếu trả để hai
-// đơn cùng lúc không trừ một phiếu. Phiếu chỉ trừ vào một đơn chưa hủy, trừ trọn số giữ, không vượt khách
-// cần trả.
-func useReturnCredit(ctx context.Context, tx pgx.Tx, o *Order, code string) error {
-	code = strings.ToUpper(strings.TrimSpace(code))
-	if code == "" {
-		return nil
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
-	var id, credit int64
-	err := tx.QueryRow(ctx, `SELECT id, credit_amount FROM sale_returns WHERE code = $1 FOR UPDATE`, code).Scan(&id, &credit)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return inputErr("Không có phiếu trả %s", code)
-	}
-	if err != nil {
-		return err
-	}
-	if credit == 0 {
-		return inputErr("Phiếu trả %s không giữ tiền để trừ vào đơn mới", code)
-	}
-	var used string
-	err = tx.QueryRow(ctx, `SELECT code FROM sale_orders WHERE return_credit_id = $1 AND status = 'completed'`, id).Scan(&used)
-	if err == nil {
-		return inputErr("Phiếu trả %s đã trừ vào đơn %s", code, used)
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return err
-	}
-	if credit > o.AmountDue {
-		return inputErr("Tiền giữ ở phiếu trả %s là %s, lớn hơn khách cần trả %s", code, money.Format(credit), money.Format(o.AmountDue))
-	}
-	o.PaidReturnCredit, o.ReturnCreditID, o.ReturnCreditCode = credit, &id, code
-	return nil
+	rows.Close()
+	r.NewLines, err = readLines(ctx, c, "return_id = $1", id)
+	return r, err
 }
 
 // ratText viết số lượng kiểu Việt Nam (17,5).

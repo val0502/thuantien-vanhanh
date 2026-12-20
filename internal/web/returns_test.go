@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -13,10 +12,11 @@ import (
 	"thuantien/internal/sales"
 	"thuantien/internal/settings"
 	"thuantien/internal/units"
+	"thuantien/internal/vietqr"
 )
 
-// Câu chuyện 6 trên web: trang trả hàng, lưu phiếu trả, in phiếu trả, đổi hàng qua thanh toán nháp
-// (contracts/man-hinh.md; contracts/phieu-in.md "Phiếu trả"; tiêu chí 6.1–6.9).
+// Câu chuyện 6 trên web: trang đổi trả, lưu phiếu đổi trả, in phiếu (contracts/man-hinh.md; contracts/phieu-in.md
+// "Phiếu đổi trả"; tiêu chí 6.1–6.14, sửa 20/12/2026).
 
 // order10: 10 cây SH-2X4-12 × 100.000 = 1.000.000, khách trả cash.
 func order10(t *testing.T, s *Server, cash int64) *sales.Order {
@@ -81,12 +81,12 @@ func TestUS6_TraHangQuaWeb(t *testing.T) {
 	}
 	for _, w := range []string{"Cửa hàng VLXD Thuận Tiến", "Châu Phú, An Giang", "PHIẾU TRẢ HÀNG", "TR000001", "chu", o.Code,
 		"16/12/2026 09:00", "STT", "Mã hàng", "Tên hàng", "ĐVT", "SL trả", "Giá bán thực", "Tiền trả", "SH-2X4-12", "2,5",
-		"100.000", "250.000", "Tổng tiền hàng trả", "Chuyển khoản", `src="/static/print.js"`, "size: A4"} {
+		"100.000", "250.000", "Tổng tiền hàng trả", "Chuyển khoản", "Còn nợ của đơn gốc", `src="/static/print.js"`, "size: A4"} {
 		if !strings.Contains(body, w) {
 			t.Errorf("phiếu trả in thiếu %q", w)
 		}
 	}
-	for _, zero := range []string{"Phí trả hàng", "Làm tròn", "Trừ nợ đơn gốc", "Để trừ vào đơn mới", "Lý do"} {
+	for _, zero := range []string{"Phí trả hàng", "Điều chỉnh", "Trừ nợ đơn gốc", "Hàng mới", "Khách trả thêm", "PHIẾU ĐỔI TRẢ", "Lý do", "data-payload"} {
 		if strings.Contains(body, zero) {
 			t.Errorf("dòng bằng 0 %q vẫn in", zero)
 		}
@@ -96,37 +96,57 @@ func TestUS6_TraHangQuaWeb(t *testing.T) {
 	}
 }
 
-// 6.8 qua web: phiếu trả giữ tiền, thanh toán nháp bằng mã phiếu trả.
-func TestUS6_DoiHangQuaWeb(t *testing.T) {
+// 6.9, 6.12–6.14 qua web: đổi 2 cây (200.000) lấy 5 cây mới (500.000), khách đưa 100.000 → trả thêm 300.000,
+// nợ đơn gốc 200.000; phiếu in có hàng mới, khách trả thêm, còn nợ đơn gốc kèm QR; hàng mới trả lại được;
+// thanh toán nháp không còn ô mã phiếu trả.
+func TestUS6_DoiTraQuaWeb(t *testing.T) {
 	s, owner, staff, pid := draftWithPrice(t)
 	o := order10(t, s, 1000000)
 	path := fmt.Sprintf("/sales/%d", o.ID)
-	rec := owner.do("POST", path+"/returns", url.Values{"line": {fmt.Sprint(o.Lines[0].ID)}, "qty": {"1"}, "credit": {"100.000"}})
-	if rec.Code != http.StatusSeeOther {
-		t.Fatalf("trả hàng giữ tiền: %d %s", rec.Code, rec.Body.String())
+	line := fmt.Sprint(o.Lines[0].ID)
+	if _, body := get(owner, path+"/return", nil); !strings.Contains(body, `name="new_code"`) || !strings.Contains(body, `name="cash"`) {
+		t.Error("trang đổi trả thiếu ô hàng mới, ô khách trả thêm")
 	}
-	d := newDraftWeb(t, staff)
-	staff.do("POST", d+"/lines", url.Values{"product": {fmt.Sprint(pid)}, "unit": {"0"}, "qty": {"2"}}) // 240.000
-	if _, body := get(staff, d, nil); !strings.Contains(body, `name="return_code"`) {
-		t.Error("ô thanh toán thiếu mã phiếu trả")
-	}
-	if rec := staff.do("POST", d+"/pay", url.Values{"return_code": {"TR999999"}}); rec.Code != http.StatusUnprocessableEntity ||
-		!strings.Contains(rec.Body.String(), "TR999999") {
-		t.Errorf("mã phiếu trả không có: %d", rec.Code)
-	}
-	rec = staff.do("POST", d+"/pay", url.Values{"return_code": {"TR000001"}, "cash": {"140.000"}})
-	loc := rec.Header().Get("Location")
-	if rec.Code != http.StatusSeeOther || !regexp.MustCompile(`^/sales/[0-9]+$`).MatchString(loc) {
-		t.Fatalf("thanh toán đổi hàng: %d %s %s", rec.Code, loc, rec.Body.String())
-	}
-	_, body := get(staff, loc, nil)
-	for _, w := range []string{"Trừ tiền trả hàng", "TR000001", "100.000"} {
-		if !strings.Contains(body, w) {
-			t.Errorf("trang đơn đổi thiếu %q", w)
+	for _, form := range []url.Values{
+		{"line": {line}, "qty": {"2"}, "new_code": {"KHONG-CO"}, "new_unit": {""}, "new_qty": {"1"}, "new_price": {""}},
+		{"line": {line}, "qty": {"2"}, "new_code": {"SH-2X4-12"}, "new_unit": {"thùng"}, "new_qty": {"1"}, "new_price": {""}},
+		{"line": {line}, "qty": {"2"}, "new_code": {"SH-2X4-12"}, "new_unit": {""}, "new_qty": {"x"}, "new_price": {""}},
+	} {
+		if rec := owner.do("POST", path+"/returns", form); rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("hàng mới sai %v: %d, muốn 422", form, rec.Code)
 		}
 	}
-	_, body = get(staff, loc+"/print", nil)
-	if !strings.Contains(body, "Trừ tiền trả hàng TR000001") || strings.Contains(body, "Còn nợ") {
-		t.Error("hóa đơn đổi phải in dòng \"Trừ tiền trả hàng TR000001\" và không còn nợ")
+	rec := owner.do("POST", path+"/returns", url.Values{"line": {line}, "qty": {"2"}, "cash": {"100.000"},
+		"new_code": {"SH-2X4-12", ""}, "new_unit": {"", ""}, "new_qty": {"5", ""}, "new_price": {"100.000", ""}})
+	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != path {
+		t.Fatalf("lập phiếu đổi: %d %s %s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
+	}
+	got, _ := sales.Get(context.Background(), s.DB, o.ID)
+	if got.Debt != 200000 || len(got.Returns) != 1 {
+		t.Fatalf("đơn gốc nợ %d, %d phiếu; muốn 200.000, 1", got.Debt, len(got.Returns))
+	}
+	ret, _ := sales.GetReturn(context.Background(), s.DB, got.Returns[0].ID)
+	if _, body := get(owner, path, nil); !strings.Contains(body, "TR000001") || !strings.Contains(body, "trả thêm 300.000") {
+		t.Error("trang đơn thiếu phiếu đổi trả và số khách trả thêm")
+	}
+	// Hàng mới hiện trong trang đổi trả để trả tiếp (6.12).
+	if _, body := get(owner, path+"/return", nil); !strings.Contains(body, `name="line" value="`+fmt.Sprint(ret.NewLines[0].ID)+`"`) {
+		t.Error("trang đổi trả thiếu hàng mới của phiếu trước")
+	}
+
+	setSetting(t, s, settings.KeyBankHolder, "CUA HANG THUAN TIEN")
+	_, body := get(staff, fmt.Sprintf("/returns/%d/print", ret.ID), nil)
+	for _, w := range []string{"PHIẾU ĐỔI TRẢ HÀNG", "TR000001", o.Code, "Hàng mới", "Tiền hàng mới", "500.000", "Khách trả thêm",
+		"300.000", "Còn nợ của đơn gốc", "200.000",
+		`data-payload="` + vietqr.Payload("970403", "0000000000", 200000, o.Code) + `"`} {
+		if !strings.Contains(body, w) {
+			t.Errorf("phiếu đổi trả in thiếu %q", w)
+		}
+	}
+
+	d := newDraftWeb(t, staff)
+	staff.do("POST", d+"/lines", url.Values{"product": {fmt.Sprint(pid)}, "unit": {"0"}, "qty": {"2"}})
+	if _, body := get(staff, d, nil); strings.Contains(body, `name="return_code"`) {
+		t.Error("thanh toán nháp còn ô mã phiếu trả")
 	}
 }

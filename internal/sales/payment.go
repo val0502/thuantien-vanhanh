@@ -52,7 +52,7 @@ func applyPayment(o *Order, cash, transfer int64) error {
 	if cash > maxAmount {
 		return inputErr("Tiền mặt quá lớn, kiểm lại số tiền")
 	}
-	due := o.AmountDue - o.PaidReturnCredit // phần còn lại sau khi trừ tiền trả hàng (đổi hàng)
+	due := o.AmountDue
 	if transfer > due {
 		return inputErr("Chuyển khoản %s lớn hơn khách cần trả %s (chỉ tiền mặt mới có tiền thối)",
 			money.Format(transfer), money.Format(due))

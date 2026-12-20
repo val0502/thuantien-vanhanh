@@ -1,4 +1,4 @@
-// Package sales: đơn bán, đơn nháp, phiếu thu, phiếu trả, hủy đơn (specs/002-ban-hang-tai-quay).
+// Package sales: đơn bán, đơn nháp, phiếu thu, phiếu đổi trả, hủy đơn (specs/002-ban-hang-tai-quay).
 package sales
 
 import (

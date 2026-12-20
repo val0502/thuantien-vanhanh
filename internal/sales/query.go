@@ -114,26 +114,32 @@ func List(ctx context.Context, c db.Conn, q ListQuery) (*OrderList, error) {
 	return l, nil
 }
 
-// ReturnRef là một phiếu trả của đơn, phần hiện ở trang xem đơn (chi tiết ở câu chuyện 6).
+// ReturnRef là một phiếu đổi trả của đơn, phần hiện ở trang xem đơn (chi tiết ở câu chuyện 6).
 type ReturnRef struct {
 	ID            int64
 	Code          string
 	CreatedAt     time.Time
 	CreatedByName string
 	RefundTotal   int64
+	NewGoodsTotal int64
+	ExtraDue      int64 // khách trả thêm (chênh dương)
+	ExtraPaid     int64 // đã trả của phần trả thêm lúc lập phiếu
+	Refund        int64 // số hoàn (chênh âm), gồm phần trừ nợ
 	AppliedToDebt int64
 }
 
-// loadHistory đọc phiếu trả và nhật ký của đơn (nhật ký đơn và các phiếu thu, cũ trước) vào o.
+// loadHistory đọc phiếu đổi trả và nhật ký của đơn (nhật ký đơn và các phiếu thu, cũ trước) vào o.
 func loadHistory(ctx context.Context, c db.Conn, o *Order) error {
-	rows, err := c.Query(ctx, `SELECT r.id, r.code, r.created_at, u.username, r.refund_total, r.applied_to_debt
+	rows, err := c.Query(ctx, `SELECT r.id, r.code, r.created_at, u.username, r.refund_total, r.new_goods_total,
+			r.extra_due, r.paid_cash + r.paid_transfer, r.applied_to_debt + r.refund_cash + r.refund_transfer, r.applied_to_debt
 		FROM sale_returns r JOIN users u ON u.id = r.created_by WHERE r.order_id = $1 ORDER BY r.id`, o.ID)
 	if err != nil {
 		return err
 	}
 	if o.Returns, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (ReturnRef, error) {
 		var x ReturnRef
-		return x, r.Scan(&x.ID, &x.Code, &x.CreatedAt, &x.CreatedByName, &x.RefundTotal, &x.AppliedToDebt)
+		return x, r.Scan(&x.ID, &x.Code, &x.CreatedAt, &x.CreatedByName, &x.RefundTotal, &x.NewGoodsTotal, &x.ExtraDue,
+			&x.ExtraPaid, &x.Refund, &x.AppliedToDebt)
 	}); err != nil {
 		return err
 	}

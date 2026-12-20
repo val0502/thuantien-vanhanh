@@ -10,8 +10,8 @@ import (
 	"thuantien/internal/db"
 )
 
-// Hàng đã có trên đơn bán không xóa được, chỉ ngừng kinh doanh (FR-063; đặc tả 001 FR-017). Phiếu trả
-// luôn gắn dòng của một đơn bán nên cũng được chặn qua đây.
+// Hàng đã có trên đơn bán không xóa được, chỉ ngừng kinh doanh (FR-063; đặc tả 001 FR-017). Dòng trả và
+// hàng mới của phiếu đổi trả đều là dòng gắn một đơn bán nên cũng được chặn qua đây.
 func init() { catalog.RegisterUsageChecker(saleUsage) }
 
 func saleUsage(ctx context.Context, c db.Conn, productID int64) (bool, string, error) {

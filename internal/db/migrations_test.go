@@ -369,16 +369,16 @@ func TestMigrations_PhieuTra(t *testing.T) {
 	tx := testkit.Tx(t)
 	s := saleSetup(t, tx)
 	ins := `INSERT INTO sale_returns (code, order_id, created_by, goods_amount, rounding_adj, fee_pct, fee_amount, refund_total,
-		applied_to_debt, refund_cash, refund_transfer, credit_amount, late, reason)
-		VALUES ($1, $2, $3, 1000000, 0, 0, 0, 1000000, 0, $4, 0, 0, false, '') RETURNING id`
+		applied_to_debt, refund_cash, refund_transfer, late, reason)
+		VALUES ($1, $2, $3, 1000000, 0, 0, 0, 1000000, 0, $4, 0, false, '') RETURNING id`
 	expectFail(t, tx, "cách hoàn không đủ tiền trả", ins, "TR000001", s.order, s.user, 900000)
 	ret := mustID(t, tx, ins, "TR000002", s.order, s.user, 1000000)
 	rl := mustID(t, tx, `INSERT INTO return_lines (return_id, sale_line_id, qty, amount) VALUES ($1, $2, 5, 1000000) RETURNING id`, ret, s.line)
 	expectFail(t, tx, "sửa dòng trả", `UPDATE return_lines SET qty = 1 WHERE id = $1`, rl)
 	expectFail(t, tx, "xóa phiếu trả", `DELETE FROM sale_returns WHERE id = $1`, ret)
 	expectFail(t, tx, "trả quá hạn không lý do", `INSERT INTO sale_returns (code, order_id, created_by, goods_amount, rounding_adj, fee_pct,
-		fee_amount, refund_total, applied_to_debt, refund_cash, refund_transfer, credit_amount, late, reason)
-		VALUES ('TR000003', $1, $2, 0, 0, 0, 0, 0, 0, 0, 0, 0, true, '')`, s.order, s.user)
+		fee_amount, refund_total, applied_to_debt, refund_cash, refund_transfer, late, reason)
+		VALUES ('TR000003', $1, $2, 0, 0, 0, 0, 0, 0, 0, 0, true, '')`, s.order, s.user)
 }
 
 // data-model.md sale_drafts: trạng thái paid khi và chỉ khi có order_id; một đơn chỉ từ một nháp.
@@ -417,8 +417,8 @@ func TestMigrations_ConNo(t *testing.T) {
 		VALUES ('BH000009', $1, (SELECT id FROM price_lists WHERE code = 'retail'), 1284567, 0, 0, 100, 'down', -67, 1284500, 500000, 500000) RETURNING id`, f.user)
 	mustExec(t, tx, `INSERT INTO receipts (code, order_id, method, amount, created_by) VALUES ('TN000009', $1, 'transfer', 300000, $2)`, o, f.user)
 	mustExec(t, tx, `INSERT INTO sale_returns (code, order_id, created_by, goods_amount, rounding_adj, fee_pct, fee_amount, refund_total,
-		applied_to_debt, refund_cash, refund_transfer, credit_amount, late, reason)
-		VALUES ('TR000009', $1, $2, 100000, 0, 0, 0, 100000, 100000, 0, 0, 0, false, '')`, o, f.user)
+		applied_to_debt, refund_cash, refund_transfer, late, reason)
+		VALUES ('TR000009', $1, $2, 100000, 0, 0, 0, 100000, 100000, 0, 0, false, '')`, o, f.user)
 	var debt int64
 	if err := tx.QueryRow(context.Background(), `SELECT debt FROM sale_order_balances WHERE order_id = $1`, o).Scan(&debt); err != nil || debt != 384500 {
 		t.Fatalf("còn nợ = %d, %v; muốn 384.500", debt, err)
@@ -457,8 +457,8 @@ func TestMigrations_DonHuyKhongThuKhongTra(t *testing.T) {
 		cancel_refund = 4400000, cancel_refund_method = 'cash' WHERE id = $1`, s.order, s.user)
 	expectFail(t, tx, "phiếu thu đơn hủy", `INSERT INTO receipts (code, order_id, method, amount, created_by) VALUES ('TN000001', $1, 'cash', 1, $2)`, s.order, s.user)
 	expectFail(t, tx, "phiếu trả đơn hủy", `INSERT INTO sale_returns (code, order_id, created_by, goods_amount, rounding_adj, fee_pct, fee_amount,
-		refund_total, applied_to_debt, refund_cash, refund_transfer, credit_amount, late, reason)
-		VALUES ('TR000001', $1, $2, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, '')`, s.order, s.user)
+		refund_total, applied_to_debt, refund_cash, refund_transfer, late, reason)
+		VALUES ('TR000001', $1, $2, 0, 0, 0, 0, 0, 0, 0, 0, false, '')`, s.order, s.user)
 	var typ string
 	if err := tx.QueryRow(context.Background(), `SELECT pg_typeof(debt)::text || ',' || pg_typeof(receipts_total)::text || ',' ||
 		pg_typeof(returns_to_debt)::text || ',' || pg_typeof(paid_at_sale)::text FROM sale_order_balances LIMIT 1`).Scan(&typ); err != nil {
@@ -467,4 +467,45 @@ func TestMigrations_DonHuyKhongThuKhongTra(t *testing.T) {
 	if typ != "bigint,bigint,bigint,bigint" {
 		t.Errorf("kiểu cột view nợ = %s, muốn bigint", typ)
 	}
+}
+
+// 00020, phiếu đổi trả gắn đơn cũ (data-model.md sale_returns, sale_lines.return_id; FR-026, FR-040–FR-042):
+// chênh dương thì khách trả thêm (làm tròn), không hoàn; chênh âm thì hoàn đúng số chênh; hàng mới là dòng
+// của đơn gốc có return_id; phần khách trả thêm chưa trả cộng vào nợ đơn gốc.
+func TestMigrations_PhieuDoiTra(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	var n int
+	if err := tx.QueryRow(context.Background(), `SELECT count(*) FROM information_schema.columns
+		WHERE table_schema = current_schema() AND table_name = 'sale_orders' AND column_name IN ('paid_return_credit', 'return_credit_id')`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("sale_orders còn %d cột giữ tiền phiếu trả, %v", n, err)
+	}
+	ins := `INSERT INTO sale_returns (code, order_id, created_by, goods_amount, rounding_adj, fee_pct, fee_amount, refund_total,
+		new_goods_total, extra_due, extra_rounding_step, extra_rounding_mode, extra_rounding_adj, paid_cash, paid_transfer,
+		cash_given, change_given, applied_to_debt, refund_cash, refund_transfer, late, reason)
+		VALUES ($1, $2, $3, 1000000, 0, 0, 0, 1000000, $4, $5, 100, 'down', $6, $7, 0, $7, 0, 0, $8, 0, false, '') RETURNING id`
+	// Đắt hơn: 1.284.567 − 1.000.000 = 284.567, làm tròn xuống 284.500; trả 200.000, nợ đơn gốc thêm 84.500.
+	expectFail(t, tx, "khách trả thêm sai số", ins, "TR000001", s.order, s.user, 1284567, 284567, -67, 0, 0)
+	expectFail(t, tx, "chênh dương mà có hoàn", ins, "TR000002", s.order, s.user, 1284567, 284500, -67, 0, 1000)
+	expectFail(t, tx, "trả vượt khách trả thêm", ins, "TR000003", s.order, s.user, 1284567, 284500, -67, 284501, 0)
+	ret := mustID(t, tx, ins, "TR000004", s.order, s.user, 1284567, 284500, -67, 200000, 0)
+	var debt int64
+	if err := tx.QueryRow(context.Background(), `SELECT debt FROM sale_order_balances WHERE order_id = $1`, s.order).Scan(&debt); err != nil || debt != 84500 {
+		t.Errorf("nợ đơn gốc sau phiếu đổi đắt hơn = %d, %v; muốn 84.500", debt, err)
+	}
+	// Rẻ hơn: 800.000 − 1.000.000 = −200.000: hoàn đúng 200.000, không có khách trả thêm.
+	expectFail(t, tx, "hoàn sai số chênh", ins, "TR000005", s.order, s.user, 800000, 0, 0, 0, 1000000)
+	expectFail(t, tx, "chênh âm mà có làm tròn", ins, "TR000006", s.order, s.user, 800000, 0, -67, 0, 200000)
+	expectFail(t, tx, "chênh âm mà khách trả thêm", ins, "TR000007", s.order, s.user, 800000, 0, 0, 1000, 200000)
+	mustID(t, tx, ins, "TR000008", s.order, s.user, 800000, 0, 0, 0, 200000)
+
+	// Hàng mới: dòng của đơn gốc có return_id, đánh số riêng trong phiếu; không sửa, không xóa.
+	line := `INSERT INTO sale_lines (order_id, return_id, position, product_id, product_code, product_name, unit_name,
+		qty, unit_price, discount_per_unit, amount) VALUES ($1, $2, $3, $4, 'SH-3X6-12', 'Sắt hộp', 'cây', 1, 1284567, 0, 1284567) RETURNING id`
+	nl := mustID(t, tx, line, s.order, ret, 1, s.product)
+	expectFail(t, tx, "trùng thứ tự trong phiếu", line, s.order, ret, 1, s.product)
+	expectFail(t, tx, "trùng thứ tự dòng đơn", `INSERT INTO sale_lines (order_id, position, product_id, product_code, product_name,
+		unit_name, qty, unit_price, discount_per_unit, amount) VALUES ($1, 1, $2, 'SH-3X6-12', 'Sắt hộp', 'cây', 1, 1, 0, 1)`, s.order, s.product)
+	expectFail(t, tx, "sửa dòng hàng mới", `UPDATE sale_lines SET qty = 2 WHERE id = $1`, nl)
+	expectFail(t, tx, "sửa phiếu đổi trả", `UPDATE sale_returns SET paid_cash = 0 WHERE id = $1`, ret)
 }

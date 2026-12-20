@@ -251,7 +251,6 @@ func (s *Server) draftPay(w http.ResponseWriter, r *http.Request) {
 	if transfer != nil {
 		p.Transfer = *transfer
 	}
-	p.ReturnCode = r.PostForm.Get("return_code")
 	o, err := sales.Pay(r.Context(), s.DB, currentUser(r), time.Now(), id, p)
 	if err != nil {
 		s.draftFail(w, r, id, err)

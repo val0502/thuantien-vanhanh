@@ -25,7 +25,7 @@ Quyền: xem research.md R11. Thiếu quyền: `403`, không ghi gì (như 001).
 | `GET /sales/{id}/print?reprint=1` | sell | Trang in hóa đơn (contracts/phieu-in.md). `reprint=1`: có chữ "In lại" | 5.* |
 | `GET /sales/debts?from=&to=` | sell | Danh sách đơn còn nợ, tổng còn nợ | 4.5, 4.7 |
 | `POST /sales/{id}/receipts` | sell | Lập phiếu thu: `method` = `cash`/`transfer`, `amount` | 4.6, 4.8 |
-| `GET /sales/{id}/return`, `POST /sales/{id}/returns` | sell + luật trả (R11) | Trang tạm đổi trả; lưu phiếu đổi trả. Tham số: `line` (mã số dòng đơn gốc hoặc hàng mới của phiếu trước) và `qty` lặp theo cặp; hàng mới `product_id`, `unit_id`, `new_qty`, `price`, `disc`, `disc_pct` lặp theo dòng như nháp; `cash`, `transfer` (khách trả thêm), `refund_cash`, `refund_transfer` (hoàn), `reason` (sửa 20/12/2026) | 6.1–6.12 |
+| `GET /sales/{id}/return`, `POST /sales/{id}/returns` | sell + luật trả (R11) | Trang tạm đổi trả; lưu phiếu đổi trả. Tham số: `line` (mã số dòng đơn gốc hoặc hàng mới của phiếu trước) và `qty` lặp theo cặp; hàng mới `new_code`, `new_unit` (trống = đơn vị cơ bản), `new_qty`, `new_price` (trống = giá lẻ) lặp theo dòng (trang tạm; màn hình thật ở đợt giao diện); `cash`, `transfer` (khách trả thêm), `refund_cash`, `refund_transfer` (hoàn), `reason` (sửa 20/12/2026) | 6.1–6.12 |
 | `GET /returns/{id}/print` | sell | Trang in phiếu đổi trả | 6.14 |
 | `POST /sales/{id}/cancel` | cancel_sale | Hủy đơn: `reason` (bắt buộc), `refund_method` = `cash`/`transfer` khi đã thu tiền | 7.* |
 | `GET /settings/sales`, `POST /settings/sales` | xem: sell; sửa: admin | Thiết lập bán hàng (FR-030); gửi các khóa ở data-model.md | 8.* |

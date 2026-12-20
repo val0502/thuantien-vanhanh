@@ -12,8 +12,8 @@ import (
 	"thuantien/internal/settings"
 )
 
-// Tiêu chí nghiệm thu câu chuyện 6, trả hàng (spec.md; FR-040–FR-043; research R5; data-model.md sale_returns,
-// return_lines; BH-07).
+// Tiêu chí nghiệm thu câu chuyện 6, phiếu đổi trả gắn đơn cũ (spec.md sửa 20/12/2026; FR-026, FR-040–FR-043;
+// research R5; data-model.md sale_returns, return_lines, sale_lines.return_id; BH-07).
 
 // sh22 là đơn 22 cây SH-3X6-12 giá bán 200.000 (tiêu chí 6.1): khách cần trả 4.400.000 (+ thu khác).
 func sh22(f *fx, cash int64, orderDisc *int64, charges ...sales.ChargeInput) *sales.Order {
@@ -44,7 +44,8 @@ func (f *fx) set(key, value string) {
 	}
 }
 
-// 6.1: chủ trả 5/22 cây → TR000001 gắn đơn gốc, 1.000.000, còn trả được 17; nhật ký có phiếu trả.
+// 6.1: chủ trả 5/22 cây → TR000001 gắn đơn gốc, 1.000.000, còn trả được 17; đơn gốc giữ nguyên, không
+// bị hủy; nhật ký có phiếu.
 func TestUS6_AC1_TraMotPhan(t *testing.T) {
 	f := newFx(t)
 	o := sh22(f, 4400000, nil)
@@ -59,6 +60,12 @@ func TestUS6_AC1_TraMotPhan(t *testing.T) {
 	got := f.get(o.ID)
 	if !ratEq(got.Lines[0].Returnable(), rat("17")) {
 		t.Errorf("còn trả được %v, muốn 17", got.Lines[0].Returnable())
+	}
+	if got.Status != sales.StatusCompleted || got.AmountDue != o.AmountDue || len(got.Lines) != 1 || !ratEq(got.Lines[0].Qty, rat("22")) {
+		t.Errorf("đơn gốc đổi: %s, cần trả %d, %d dòng", got.Status, got.AmountDue, len(got.Lines))
+	}
+	if r.NewGoodsTotal != 0 || r.ExtraDue != 0 || len(r.NewLines) != 0 {
+		t.Errorf("chỉ trả mà có hàng mới: %+v", r)
 	}
 	if len(got.Returns) != 1 || got.Returns[0].Code != "TR000001" {
 		t.Errorf("đơn gốc không thấy phiếu trả: %+v", got.Returns)
@@ -169,14 +176,14 @@ func TestUS6_AC6_PhiTra(t *testing.T) {
 }
 
 // 6.7: thu khác không hoàn; giảm đơn chia theo tỷ lệ được trừ; trả hết dòng qua nhiều lần không vượt số
-// đã thu (R5); tổng làm tròn theo thiết lập (mặc định xuống 100 đ).
+// đã thu (R5); tiền trả không làm tròn (FR-041 sửa 20/12/2026).
 func TestUS6_AC7_GiamDonThuKhac(t *testing.T) {
 	f := newFx(t)
 	o := sh22(f, 4350000, i64(100000), sales.ChargeInput{Name: "Phí giao", Amount: 50000}) // 4.300.000 + 50.000
 	r1 := f.mustRet(f.owner, o, "5", sales.ReturnInput{})
-	// (4.400.000 − 100.000) × 5/22 = 977.272,7 → 977.273; làm tròn xuống 100 → 977.200.
-	if r1.GoodsAmount != 977273 || r1.RoundingAdj != -73 || r1.RefundTotal != 977200 {
-		t.Errorf("lần 1: hàng %d, làm tròn %d, trả %d; muốn 977.273, −73, 977.200", r1.GoodsAmount, r1.RoundingAdj, r1.RefundTotal)
+	// (4.400.000 − 100.000) × 5/22 = 977.272,7 → 977.273; không làm tròn.
+	if r1.GoodsAmount != 977273 || r1.RoundingAdj != 0 || r1.RefundTotal != 977273 {
+		t.Errorf("lần 1: hàng %d, chặn %d, trả %d; muốn 977.273, 0, 977.273", r1.GoodsAmount, r1.RoundingAdj, r1.RefundTotal)
 	}
 	r2 := f.mustRet(f.owner, o, "17", sales.ReturnInput{})
 	if r1.GoodsAmount+r2.GoodsAmount != 4300000 {
@@ -212,4 +219,124 @@ func TestUS6_DonDaHuy(t *testing.T) {
 	}
 	_, err := f.ret(f.owner, o, "1", sales.ReturnInput{})
 	wantInputErr(t, err, "trả đơn đã hủy")
+}
+
+// newLine là hàng mới lấy ở phiếu đổi trả: SH-3X6-12 theo cây, giá bán price.
+func (f *fx) newLine(q string, price int64) sales.LineInput {
+	ln := f.line("SH-3X6-12", "cây", q)
+	ln.Price = i64(price)
+	return ln
+}
+
+// 6.8, 6.13: đổi sang rẻ hơn (trả 1.000.000, lấy 800.000, đơn gốc trả đủ) → chênh −200.000, hoàn 200.000;
+// đơn gốc thấy phiếu, không thấy hàng mới trong dòng của đơn; phiếu có hàng mới và mã đơn gốc.
+func TestUS6_AC8_DoiReHon(t *testing.T) {
+	f := newFx(t)
+	o := sh22(f, 4400000, nil)
+	r := f.mustRet(f.owner, o, "5", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("4", 200000)}})
+	if r.RefundTotal != 1000000 || r.NewGoodsTotal != 800000 || r.Diff() != -200000 || r.ExtraDue != 0 ||
+		r.RefundCash != 200000 || r.AppliedToDebt != 0 || r.PaidCash != 0 {
+		t.Errorf("phiếu đổi rẻ hơn = %+v", r)
+	}
+	if len(r.NewLines) != 1 || r.NewLines[0].ProductCode != "SH-3X6-12" || r.NewLines[0].Amount != 800000 || r.NewLines[0].ID == 0 {
+		t.Errorf("hàng mới = %+v", r.NewLines)
+	}
+	got := f.get(o.ID)
+	if len(got.Lines) != 1 || got.Debt != 0 || len(got.Returns) != 1 || got.Returns[0].Code != r.Code {
+		t.Errorf("đơn gốc: %d dòng, nợ %d, phiếu %+v", len(got.Lines), got.Debt, got.Returns)
+	}
+	again, err := sales.GetReturn(f.ctx, f.tx, r.ID)
+	if err != nil || again.OrderCode != o.Code || len(again.NewLines) != 1 || again.NewGoodsTotal != 800000 || again.RefundCash != 200000 {
+		t.Errorf("đọc lại phiếu: %+v %v", again, err)
+	}
+	// Chênh âm: không nhận tiền khách trả thêm.
+	_, err = f.ret(f.owner, o, "1", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("1", 100000)}, Cash: 50000})
+	wantInputErr(t, err, "chênh âm mà khách trả thêm")
+}
+
+// 6.9: đổi sang đắt hơn (trả 1.000.000, lấy 1.284.567) → khách trả thêm 284.500 (làm tròn xuống 100 đ);
+// trả thiếu thì phần thiếu cộng vào nợ đơn gốc, thu bằng phiếu thu của đơn gốc.
+func TestUS6_AC9_DoiDatHon(t *testing.T) {
+	f := newFx(t)
+	o := sh22(f, 4400000, nil)
+	r := f.mustRet(f.owner, o, "5", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("1", 1284567)}, Cash: 200000})
+	if r.Diff() != 284567 || r.ExtraDue != 284500 || r.ExtraRoundingAdj != -67 || r.PaidCash != 200000 || r.CashGiven != 200000 ||
+		r.RefundCash != 0 || r.RefundTransfer != 0 || r.AppliedToDebt != 0 {
+		t.Errorf("phiếu đổi đắt hơn = %+v", r)
+	}
+	if got := f.get(o.ID); got.Debt != 84500 {
+		t.Errorf("nợ đơn gốc %d, muốn 84.500", got.Debt)
+	}
+	if _, err := sales.AddReceipt(f.ctx, f.tx, f.staff, f.now, o.ID, sales.ReceiptInput{Method: sales.MethodCash, Amount: 84500}); err != nil {
+		t.Fatalf("thu nợ phần trả thêm: %v", err)
+	}
+	if got := f.get(o.ID); got.Debt != 0 {
+		t.Errorf("thu xong còn nợ %d", got.Debt)
+	}
+	// Khách đưa dư: thối. Chuyển khoản vượt khách trả thêm, hoặc có tiền hoàn khi chênh dương: từ chối.
+	r2 := f.mustRet(f.owner, o, "1", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("1", 300000)}, Cash: 200000})
+	if r2.ExtraDue != 100000 || r2.PaidCash != 100000 || r2.ChangeGiven != 100000 {
+		t.Errorf("khách đưa dư: trả thêm %d, tính %d, thối %d", r2.ExtraDue, r2.PaidCash, r2.ChangeGiven)
+	}
+	_, err := f.ret(f.owner, o, "1", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("1", 300000)}, Transfer: 100001})
+	wantInputErr(t, err, "chuyển khoản vượt khách trả thêm")
+	_, err = f.ret(f.owner, o, "1", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("1", 300000)}, RefundCash: 1})
+	wantInputErr(t, err, "chênh dương mà có hoàn")
+	_, err = f.ret(f.owner, o, "1", sales.ReturnInput{NewLines: []sales.LineInput{{ProductID: f.product("SH-3X6-12").ID, Qty: rat("0")}}})
+	wantInputErr(t, err, "hàng mới số lượng 0")
+}
+
+// 6.10: hàng mới dưới giá sàn áp như lập đơn (FR-021): nhân viên bị chặn, chủ lưu được, dòng ghi dưới sàn.
+func TestUS6_AC10_GiaSan(t *testing.T) {
+	f := newFx(t)
+	f.set(settings.KeyReturnWho, settings.ReturnSellers)
+	f.setPrice(f.product("SH-3X6-12"), "cây", i64(209000), i64(200000))
+	o := sh22(f, 4400000, nil)
+	_, err := f.ret(f.staff, o, "1", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("1", 150000)}})
+	wantBelowFloor(t, err, "SH-3X6-12")
+	r := f.mustRet(f.owner, o, "1", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("1", 150000)}})
+	if !r.NewLines[0].BelowFloor {
+		t.Error("chủ lưu dưới giá sàn mà dòng không ghi dưới sàn")
+	}
+}
+
+// 6.11: trả hết đơn khách cần trả 1.284.500 (tiền hàng 1.284.567) qua hai phiếu: tổng tiền hàng trả 1.284.500,
+// phần chặn −67 ở phiếu cuối.
+func TestUS6_AC11_ChanTongTra(t *testing.T) {
+	f := newFx(t)
+	ln := f.line("SH-3X6-12", "cây", "3")
+	ln.Price = i64(428189) // 3 × 428.189 = 1.284.567
+	o := f.mustCreate(f.staff, sales.OrderInput{Lines: []sales.LineInput{ln}, Cash: 1284500})
+	if o.AmountDue != 1284500 {
+		t.Fatalf("khách cần trả %d", o.AmountDue)
+	}
+	r1 := f.mustRet(f.owner, o, "1", sales.ReturnInput{})
+	r2 := f.mustRet(f.owner, o, "2", sales.ReturnInput{})
+	if r1.RoundingAdj != 0 || r2.RoundingAdj != -67 || r1.RefundTotal+r2.RefundTotal != 1284500 {
+		t.Errorf("chặn: %d, %d; tổng trả %d; muốn 0, −67, 1.284.500", r1.RoundingAdj, r2.RoundingAdj, r1.RefundTotal+r2.RefundTotal)
+	}
+}
+
+// 6.12: hàng mới của phiếu trước trả được như dòng đơn gốc; hạn tính từ ngày phiếu đã lấy hàng đó.
+func TestUS6_AC12_TraHangMoi(t *testing.T) {
+	f := newFx(t)
+	f.set(settings.KeyReturnWho, settings.ReturnSellers)
+	o := sh22(f, 4400000, nil)
+	sold := f.now
+	f.now = sold.AddDate(0, 0, 5)
+	x := f.mustRet(f.staff, o, "5", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("5", 200000)}})
+	f.now = sold.AddDate(0, 0, 10)
+	in := sales.ReturnInput{Lines: []sales.ReturnLineInput{{SaleLineID: x.NewLines[0].ID, Qty: rat("2")}}}
+	r, err := sales.CreateReturn(f.ctx, f.tx, f.staff, f.now, o.ID, in)
+	if err != nil {
+		t.Fatalf("trả hàng mới trong hạn: %v", err)
+	}
+	if r.Late || r.RefundTotal != 400000 || r.OrderID != o.ID {
+		t.Errorf("trả hàng mới: %+v", r)
+	}
+	_, err = f.ret(f.staff, o, "1", sales.ReturnInput{Reason: "khách xin"}) // dòng đơn gốc: quá 7 ngày
+	wantForbidden(t, err, "nhân viên trả dòng đơn gốc quá hạn")
+	in.Lines[0].Qty = rat("3.001")
+	_, err = sales.CreateReturn(f.ctx, f.tx, f.staff, f.now, o.ID, in)
+	wantInputErr(t, err, "trả hàng mới quá số còn lại")
 }

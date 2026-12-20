@@ -127,9 +127,9 @@ func TestUS6_HaiNguoiCungTraHang(t *testing.T) {
 	}
 }
 
-// Hai đơn đổi hàng cùng lúc dùng một phiếu trả (tiêu chí 6.8; khóa phiếu trả, chỉ mục 00019): một đơn trừ
-// được, đơn kia bị từ chối bằng lỗi dữ liệu, không phải lỗi máy chủ.
-func TestUS6_HaiDonCungDungPhieuTra(t *testing.T) {
+// Hai người cùng lập phiếu đổi trả một đơn còn nợ 300.000 (FR-042, khóa đơn): số hoàn trừ nợ tổng cộng
+// đúng 300.000, không trừ nợ hai lần.
+func TestUS6_HaiNguoiCungDoiTraDonNo(t *testing.T) {
 	pool, staff, pid := isolatedSale(t)
 	ctx := context.Background()
 	owner, err := auth.CreateUser(ctx, pool, "chu_tra", "mat-khau-dai-2", auth.RoleOwner)
@@ -137,40 +137,45 @@ func TestUS6_HaiDonCungDungPhieuTra(t *testing.T) {
 		t.Fatal(err)
 	}
 	price := int64(200000)
-	order := func(c db.Conn, code string, cash int64) (*sales.Order, error) {
-		return sales.Create(ctx, c, staff, time.Now(), sales.OrderInput{
-			Lines: []sales.LineInput{{ProductID: pid, Qty: units.MustDecimal("5"), Price: &price}}, ReturnCode: code, Cash: cash})
-	}
-	o, err := order(pool, "", 1000000) // trả đủ: tiền trả hàng không trừ nợ, giữ được cho đơn mới
+	o, err := sales.Create(ctx, pool, staff, time.Now(), sales.OrderInput{
+		Lines: []sales.LineInput{{ProductID: pid, Qty: units.MustDecimal("5"), Price: &price}}, Cash: 700000}) // nợ 300.000
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := sales.CreateReturn(ctx, pool, owner, time.Now(), o.ID, sales.ReturnInput{
-		Lines: []sales.ReturnLineInput{{SaleLineID: o.Lines[0].ID, Qty: units.MustDecimal("2")}}, Credit: 400000})
-	if err != nil {
-		t.Fatal(err)
+	ret := func(c db.Conn) (*sales.Return, error) {
+		return sales.CreateReturn(ctx, c, owner, time.Now(), o.ID, sales.ReturnInput{
+			Lines: []sales.ReturnLineInput{{SaleLineID: o.Lines[0].ID, Qty: units.MustDecimal("2")}}})
 	}
 	tx1, err := pool.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer tx1.Rollback(ctx)
-	if _, err := order(tx1, r.Code, 0); err != nil {
+	r1, err := ret(tx1)
+	if err != nil {
 		t.Fatal(err)
 	}
-	second := make(chan error, 1)
-	go func() { _, err := order(pool, r.Code, 0); second <- err }()
+	type res struct {
+		r   *sales.Return
+		err error
+	}
+	second := make(chan res, 1)
+	go func() { r, err := ret(pool); second <- res{r, err} }()
 	time.Sleep(300 * time.Millisecond)
 	if err := tx1.Commit(ctx); err != nil {
 		t.Fatal(err)
 	}
-	var ie *sales.InputError
-	if err := <-second; !errors.As(err, &ie) {
-		t.Errorf("đơn thứ hai: %v, muốn bị từ chối (phiếu trả đã dùng)", err)
+	r2 := <-second
+	if r2.err != nil {
+		t.Fatalf("người thứ hai: %v", r2.err)
 	}
-	var n int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM sale_orders WHERE return_credit_id = $1`, r.ID).Scan(&n); err != nil || n != 1 {
-		t.Errorf("phiếu trả trừ vào %d đơn (%v), muốn 1", n, err)
+	if r1.AppliedToDebt+r2.r.AppliedToDebt != 300000 || r2.r.RefundCash != 400000 {
+		t.Errorf("trừ nợ %d + %d, người thứ hai hoàn %d; muốn tổng 300.000, hoàn 400.000",
+			r1.AppliedToDebt, r2.r.AppliedToDebt, r2.r.RefundCash)
+	}
+	got, err := sales.Get(ctx, pool, o.ID)
+	if err != nil || got.Debt != 0 {
+		t.Errorf("còn nợ %d, %v; muốn 0", got.Debt, err)
 	}
 }
 

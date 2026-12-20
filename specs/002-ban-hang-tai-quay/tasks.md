@@ -462,31 +462,42 @@ cách cũ phải sửa theo đặc tả mới (không phải sửa cho qua): `Te
 vì tính năng "giữ tiền cho đơn mới" không còn; phần "trừ tiền trả hàng không hoàn" trong
 `TestUS7_AC4_TienPhaiHoan` bỏ theo FR-044 mới; công thức nợ trong `TestSC005_TongNo` theo FR-026 mới.
 
-- [ ] T066 Migration `00020_exchange.sql` theo data-model.md: `sale_lines.return_id`; cột mới của
+- [x] T066 Migration `00020_exchange.sql` theo data-model.md: `sale_lines.return_id`; cột mới của
   `sale_returns` (`new_goods_total`, `extra_*`, `paid_*`, `cash_given`, `change_given`); bỏ
   `credit_amount`, `sale_orders.paid_return_credit`, `return_credit_id` (chỉ mục 00019); ràng buộc chênh;
   dựng lại view `sale_order_balances` (FR-026); trigger chặn sửa, xóa giữ nguyên cho bảng mới, cột mới.
   Test `internal/db` chạy lên, xuống
-- [ ] T067 [P] [US6] Test `internal/sales/acceptance_us6_test.go` viết trước: sửa `TestUS6_AC1` (đơn gốc
+- [x] T067 [P] [US6] Test `internal/sales/acceptance_us6_test.go` viết trước: sửa `TestUS6_AC1` (đơn gốc
   không đổi, hoàn 1.000.000), thêm `TestUS6_AC8_DoiReHon` (hoàn 200.000), `TestUS6_AC9_DoiDatHon`
   (trả thêm 284.500, trả thiếu thì nợ đơn gốc tăng, thu bằng phiếu thu đơn gốc), `TestUS6_AC10_GiaSan`,
   `TestUS6_AC11_ChanTongTra` (1.284.500, phần chặn −67), `TestUS6_AC12_TraHangMoi` (hạn tính từ ngày
   phiếu), `TestUS6_AC13_XemDonGoc`; bỏ `exchange_test.go`; `concurrency_test.go`: bỏ
   `TestUS6_HaiDonCungDungPhieuTra`, thêm hai người cùng đổi trả một đơn còn nợ (không trừ nợ quá)
-- [ ] T068 [US6] `internal/sales/returns.go`: `CreateReturn` nhận hàng mới (dùng chung `build` dòng của
+- [x] T068 [US6] `internal/sales/returns.go`: `CreateReturn` nhận hàng mới (dùng chung `build` dòng của
   đơn, FR-021), tính chênh, khách trả thêm (FR-025), hoàn trừ nợ trước, phần chặn FR-041, hạn theo ngày
   của dòng; bỏ `useReturnCredit`, `ReturnCode`, `PaidReturnCredit` khỏi `order.go`, `pay.go`,
   `payment.go`, `drafts.go`; `Cancel` từ chối đơn có phiếu đổi trả, bỏ phần tiền trả hàng (FR-044);
   `Get` tách dòng đơn (`return_id` NULL) khỏi dòng phiếu
-- [ ] T069 [US6] Sửa `TestUS7_AC4_TienPhaiHoan`, `TestSC005_TongNo` theo FR-026, FR-044 mới (viết
+- [x] T069 [US6] Sửa `TestUS7_AC4_TienPhaiHoan`, `TestSC005_TongNo` theo FR-026, FR-044 mới (viết
   trước T068 phần hủy, nợ)
-- [ ] T070 [US6] Trang tạm `internal/web/returns.go`, `templates/sale_return.html`: thêm dòng hàng mới
+- [x] T070 [US6] Trang tạm `internal/web/returns.go`, `templates/sale_return.html`: thêm dòng hàng mới
   (chọn hàng như nháp), ô khách trả thêm hoặc hoàn; bỏ ô mã phiếu trả khỏi thanh toán nháp; trang đơn liệt
   kê phiếu đổi trả, trang phiếu có link đơn gốc; `print_return.html` theo contracts/phieu-in.md (QR khi
   đơn gốc còn nợ). Test `internal/web/returns_test.go` viết trước: `TestUS6_DoiTraQuaWeb`,
   `TestUS6_AC14_PhieuIn`
 - [ ] T071 [US6] Cả bộ test tuần tự, review đợt sửa theo superpowers:requesting-code-review, sửa theo
   review
+
+Ghi chú khi làm (20/12/2026):
+- Hàng mới của phiếu đổi trả là dòng `sale_lines` của đơn gốc có `return_id`; `sales.Get` chỉ đọc dòng
+  `return_id` NULL, trang đổi trả liệt kê cả hàng mới của các phiếu trước để trả tiếp.
+- Đặc tả đổi nên ngoài các test đã nêu, `TestUS6_AC7_GiamDonThuKhac` đổi số chờ từ làm tròn (977.200, −73)
+  sang số thực (977.273, 0); ba test migration bỏ cột `credit_amount` khỏi câu INSERT. `TestUS7_AC4` không
+  có phần tiền trả hàng nên giữ nguyên.
+- Trang tạm nhập hàng mới bằng mã hàng, tên đơn vị (trống = cơ bản), số lượng, giá (trống = giá lẻ);
+  màn hình thật làm ở đợt giao diện.
+- Lời báo hủy đơn vẫn ghi "đã có phiếu trả" vì `TestUS7_AC3` kiểm chữ này; đổi chữ thì phải đổi test, để
+  anh Dũng quyết.
 
 ---
 

@@ -22,7 +22,7 @@ type CancelInput struct {
 }
 
 // Cancel hủy đơn id (câu chuyện 7): chỉ người có quyền cancel_sale, phải có lý do, đơn chưa hủy và chưa có
-// phiếu trả. Tiền đã thu (lúc bán, phiếu thu) ghi là phải hoàn, kèm hình thức hoàn. Trả đơn đã hủy.
+// phiếu đổi trả. Tiền đã thu (lúc bán, phiếu thu) ghi là phải hoàn, kèm hình thức hoàn. Trả đơn đã hủy.
 func Cancel(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, in CancelInput) (*Order, error) {
 	if err := auth.Require(actor, auth.PermCancelSale, "hủy đơn"); err != nil {
 		return nil, err
@@ -50,8 +50,7 @@ func Cancel(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 		if returns > 0 {
 			return inputErr("Đơn %s đã có phiếu trả, không hủy được", code)
 		}
-		// Tiền đã thu: tiền mặt, chuyển khoản lúc bán và phiếu thu. Phần trừ bằng tiền trả hàng (đổi hàng)
-		// không hoàn: đơn hủy nhả phiếu trả ra, dùng lại được (FR-044, chốt 19/12/2026).
+		// Tiền đã thu: tiền mặt, chuyển khoản lúc bán và phiếu thu (FR-044; đơn có phiếu đổi trả đã bị chặn ở trên).
 		var refund int64
 		if err := tx.QueryRow(ctx, `SELECT o.paid_cash + o.paid_transfer + b.receipts_total
 			FROM sale_orders o JOIN sale_order_balances b ON b.order_id = o.id WHERE o.id = $1`, id).Scan(&refund); err != nil {
