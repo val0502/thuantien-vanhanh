@@ -454,9 +454,9 @@ Ghi chú khi làm (19/12/2026):
 
 ## Phase 12: Nghiệm thu và hoàn thiện
 
-- [ ] T061 Test `internal/sales/sc001_test.go`: `TestSC001_LapLaiHoaDonKiotViet` theo research R12: tổng
-  tiền hàng, thu khác, còn nợ khớp 100%; khách cần trả chênh < 100 đ chỉ ở đơn không tròn trăm; in số
-  đơn thiếu mã hàng. Lệch thì báo anh Dũng, không sửa test cho qua
+- [ ] T061 Test `internal/sales/sc001_test.go`: `TestSC001_LapLaiHoaDonKiotViet` theo research R12: làm
+  tròn tới 1 đồng; tổng tiền hàng, thu khác, khách cần trả, còn nợ khớp 100%; in số đơn thiếu mã hàng,
+  giá lẻ đồng. Lệch thì báo anh Dũng, không sửa test cho qua
 - [ ] T062 [P] Test `internal/web/permission_sales_test.go`: `TestSC004_GuiThang` nhân viên gửi thẳng
   mọi route ghi cần quyền chủ (giá, thiết lập, hủy, trả hàng khi `owner`, đơn dưới giá sàn) → `403`
   hoặc `422`, không ghi gì

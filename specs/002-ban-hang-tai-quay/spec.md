@@ -547,9 +547,10 @@ gắn vào **Đơn bán**; giá thầu và bảng giá khác gắn vào **Giá c
 ### Kết quả đo được
 
 - **SC-001**: Lập lại toàn bộ hóa đơn trong file mẫu có đủ mã hàng trong danh mục (hàng, đơn vị, số
-  lượng, đơn giá, giảm dòng, thu khác, khách đã trả): tổng tiền hàng, thu khác, còn nợ khớp file 100%;
-  khách cần trả khớp file, trừ chênh làm tròn dưới 100 đ ở các đơn không tròn trăm. Số hóa đơn không
-  lập được (thiếu mã hàng) được đếm và báo.
+  lượng, đơn giá, giảm dòng, thu khác, khách đã trả), với thiết lập làm tròn tới 1 đồng (tắt làm tròn,
+  như KiotViet): tổng tiền hàng, thu khác, khách cần trả, còn nợ khớp file 100% (anh Dũng chốt
+  20/12/2026: làm tròn chênh cả còn nợ ở đơn nợ không tròn trăm, nên kiểm với làm tròn tắt). Số hóa đơn
+  không lập được (thiếu mã hàng, giá bán có số lẻ đồng) được đếm và báo.
 - **SC-002**: Lưu một đơn 28 dòng mất dưới 1 giây (constitution VII).
 - **SC-003**: Quét QR trên hóa đơn in bằng ứng dụng của ít nhất 2 ngân hàng ra đúng số tài khoản, số
   tiền, nội dung.

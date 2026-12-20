@@ -143,9 +143,11 @@ Trả hàng: `Can(u, return_any)` hoặc (thiết lập "mọi tài khoản bán
 - **Quyết định**: test nghiệm thu `internal/sales/sc001_test.go`: nhập danh mục mẫu qua `kvconvert` +
   nhập file (như test 001), đọc file hóa đơn bằng excelize, gom theo "Mã hóa đơn", lập đơn bằng chính
   hàm `sales.Create` với tài khoản chủ: giá bán = "Đơn giá", giảm dòng = "Giảm giá" (số tiền trên đơn
-  giá), thu khác = "Thu khác", tiền mặt, chuyển khoản như file. So tổng tiền hàng, thu khác, còn nợ
-  (khớp 100%) và khách cần trả (chênh < 100 đ, chỉ ở đơn không tròn trăm). Hóa đơn có mã hàng không còn
-  trong danh mục thì đếm và in ra.
+  giá), thu khác = "Thu khác", tiền mặt, chuyển khoản như file. Thiết lập làm tròn tới 1 đồng (chốt
+  20/12/2026); so tổng tiền hàng, thu khác, khách cần trả, còn nợ (khớp 100%). Hóa đơn có mã hàng không
+  còn trong danh mục, hoặc giá bán có số lẻ đồng (KiotViet cho 2,5 đ; phần mềm chỉ nhận đồng nguyên),
+  thì đếm và in ra. Giá bán dòng lấy cột "Giá bán" (= đơn giá − giảm), vì hàm lập đơn không nhận cả giá
+  bán lẫn giảm.
 - Thời gian lưu đơn 28 dòng (SC-002, tiêu chí 2.11) đo trong test riêng.
 
 ## Thư viện
