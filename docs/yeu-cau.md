@@ -2,6 +2,8 @@
 
 Dec 12, 2026 · @Dung · Bản nháp v0.5
 
+> v0.6 (20/12/2026, xong đặc tả #4 bán hàng tại quầy, bản 0.2.0): đã làm BH-01 (tìm hàng khi bán), BH-02 (khách lẻ; chưa khách đứng tên, công trình), BH-07, BH-09 (hóa đơn bán, phiếu trả, phiếu tạm tính có QR; chưa phiếu giao, báo giá), BH-12 (mẫu mặc định), TC-02, HH-05 (giá tay: giá lẻ, giá sàn), HH-13, QT-07 (phần thiết lập bán hàng). Chi tiết: specs/002-ban-hang-tai-quay.
+
 > v0.5 (16/12/2026): thêm HD-06 (giá vốn theo đơn nhập cho hàng đặt chưa biết trước mẫu, giá; chưa xếp giai đoạn) và câu hỏi mở kèm theo.
 
 > v0.4 (12/12/2026, khi viết đặc tả #1): HH-04 bỏ combo, chỉ còn hàng chế biến một bước; HH-08 thêm xóa mềm cho hàng nhập sai chưa có chứng từ; HH-09 nhập qua công cụ chuyển file KiotViet sang mẫu nhập của hệ thống; thêm KH-07 (hàng nguyên / lẻ, GĐ2).
@@ -174,7 +176,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | BH-04 | Công trình: địa chỉ, chủ nhà, thầu, thợ; một thầu nhiều công trình; tạo công trình ngay lúc bán | 1 |
 | BH-05 | Báo giá → đơn đặt → hóa đơn, theo mẫu đã chốt | 1 (đơn đặt) · 2 (báo giá) |
 | BH-06 | Đơn đặt giao nhiều đợt, mỗi đợt một hóa đơn; tự tính phần còn lại | 1 |
-| BH-07 | Trả hàng, đổi hàng | 1 |
+| BH-07 | Trả hàng, đổi hàng (đã làm ở 0.2.0) | 1 |
 | BH-08 | Hóa đơn điện tử: kết nối nhà cung cấp HĐĐT, đúng thuế suất từng nhóm (sắt 10%, hàng khác 8% tới 31/12/2026) | 2 (GĐ1 làm tay) |
 | BH-09 | In hóa đơn, phiếu giao, báo giá có các trường riêng và mã QR chuyển khoản | 1 |
 | BH-10 | Cảnh báo bán dưới giá vốn, giảm vượt mức, đơn vị bất thường; giảm vượt mức cần người duyệt | 2 |

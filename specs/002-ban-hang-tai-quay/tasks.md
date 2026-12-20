@@ -454,20 +454,25 @@ Ghi chú khi làm (19/12/2026):
 
 ## Phase 12: Nghiệm thu và hoàn thiện
 
-- [ ] T061 Test `internal/sales/sc001_test.go`: `TestSC001_LapLaiHoaDonKiotViet` theo research R12: làm
+- [x] T061 Test `internal/sales/sc001_test.go`: `TestSC001_LapLaiHoaDonKiotViet` theo research R12: làm
   tròn tới 1 đồng; tổng tiền hàng, thu khác, khách cần trả, còn nợ khớp 100%; in số đơn thiếu mã hàng,
   giá lẻ đồng. Lệch thì báo anh Dũng, không sửa test cho qua
-- [ ] T062 [P] Test `internal/web/permission_sales_test.go`: `TestSC004_GuiThang` nhân viên gửi thẳng
+- [x] T062 [P] Test `internal/web/permission_sales_test.go`: `TestSC004_GuiThang` nhân viên gửi thẳng
   mọi route ghi cần quyền chủ (giá, thiết lập, hủy, trả hàng khi `owner`, đơn dưới giá sàn) → `403`
   hoặc `422`, không ghi gì
-- [ ] T063 [P] Test `internal/sales/sc005_test.go`: `TestSC005_TongNo` sau một chuỗi đơn, phiếu thu,
+- [x] T063 [P] Test `internal/sales/sc005_test.go`: `TestSC005_TongNo` sau một chuỗi đơn, phiếu thu,
   phiếu trả, hủy: tổng `Debts` = Σ (khách cần trả − đã trả − phiếu thu − trả hàng trừ nợ) của đơn chưa
   hủy, tính độc lập trong test
-- [ ] T064 [P] Cập nhật tài liệu: docs/tai-lieu-chot (quy-tac-gia.md, mau-in.md trỏ tới thiết lập),
+- [x] T064 [P] Cập nhật tài liệu: docs/tai-lieu-chot (quy-tac-gia.md, mau-in.md trỏ tới thiết lập),
   specs/001-danh-muc-hang-hoa/contracts/mau-nhap-danh-muc.md trỏ tới contracts/mau-nhap-gia.md,
   docs/yeu-cau.md đánh dấu phần đã làm
 - [ ] T065 Chạy cả bộ test tuần tự, `gofmt`, `go vet`; review cả đợt theo
   superpowers:requesting-code-review; kiểm tay theo quickstart.md mục 2 cùng anh Dũng (SC-003 quét QR)
+
+Ghi chú khi làm (20/12/2026):
+- T061: lập lại 1.738/1.859 hóa đơn "Hoàn thành", khớp 100%. Không lập được 121: 119 có mã hàng không
+  còn trong danh mục, 2 có giá bán số lẻ đồng (KiotViet cho 2,5 đ, 1,56 đ). Đơn vị "m" của KiotViet so
+  như "mét" (luật gộp đơn vị ở đặc tả 001).
 
 ---
 
