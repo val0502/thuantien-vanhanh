@@ -53,10 +53,11 @@ Số đếm bằng script ngày 18/12/2026:
   - giá sàn theo từng đơn vị, để trống là không giới hạn;
   - không có thêm mức "giảm tối đa bao nhiêu %";
   - trả hàng mặc định trong 7 ngày, phí 0%, theo giá trên hóa đơn cũ, chỉ chủ làm;
-  - đổi hàng là phiếu trả cộng đơn mới;
+  - đổi hàng: phiếu đổi trả gắn đơn cũ, đơn cũ giữ nguyên (sửa 20/12/2026, trước là phiếu trả cộng
+    đơn mới);
   - QR chuyển khoản trên hóa đơn;
   - khổ A4 và A5 (giấy cuộn K80 làm khi đổi máy in);
-  - mã đơn tiền tố `BH` (phiếu thu nợ `TN`, phiếu trả `TR`);
+  - mã đơn tiền tố `BH` (phiếu thu nợ `TN`, phiếu đổi trả `TR`);
   - chưa có tồn kho: chỉ ghi số lượng đã bán, không chặn khi hết tồn.
 
 ## Quyết định khi duyệt kế hoạch (18/12/2026)
@@ -111,6 +112,10 @@ Anh Dũng chọn theo đề xuất:
   dữ liệu cũ. File KiotViet cũng chỉ có một cột giá bán.
 - **Bỏ đơn vị quy đổi đã bán** (ghi 18/12/2026): đợt này tạm cho bỏ (mục "Quyết định khi lập đơn"). Anh
   Dũng có ý tưởng xử lý, làm khi tới phần đơn hàng; khi đó sửa lại đặc tả này.
+- **Hàng nào cho đổi trả** (ghi 20/12/2026): ví dụ tôn đã cắt không trả, chưa cắt thì đổi sang tôn mỏng
+  hơn được. Đợt này máy không chặn, nhân viên quyết định. Câu hỏi mở ở docs/yeu-cau.md.
+- **Sửa đơn chưa giao** (ghi 20/12/2026): anh Dũng nói hàng chưa cắt, chưa trả tiền thì sửa đơn. Đơn bán
+  ở đây đã giao ngay nên không sửa (SC-004); đơn chưa giao thuộc đặc tả #6 (đơn hàng), hỏi lại khi tới.
 
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
@@ -267,31 +272,49 @@ cho đối soát tự động ở GĐ2).
 
 ### Câu chuyện 6 - Trả hàng, đổi hàng (Ưu tiên: P2)
 
-Khách mang hàng trả lại theo hóa đơn cũ. Đổi hàng là trả hàng cộng một đơn mới.
+Khách mang hàng trả lại hoặc đổi theo một đơn cũ có trên hệ thống. Đơn cũ giữ nguyên; trả hay đổi đều
+lập một **phiếu đổi trả** vào ngày đổi, gắn với đơn cũ (đơn gốc), ghi hàng trả, hàng mới lấy (nếu có),
+và khách trả thêm hay mình hoàn khách bao nhiêu (anh Dũng chọn hướng này 20/12/2026, thay cho "phiếu trả
+cộng đơn mới"; lý do: số liệu của ngày đã qua không đổi). Trả và đổi dùng chung một màn hình.
 
 **Vì sao ưu tiên này**: có trên KiotViet, cần để thay KiotViet; ít dùng hơn bán (file mẫu chưa có
 phiếu trả nào).
 
-**Kiểm độc lập**: trả một phần, trả hết, trả quá hạn, trả đơn còn nợ; kiểm tiền trả, công nợ, nhật ký.
+**Kiểm độc lập**: trả một phần, trả hết, đổi sang hàng rẻ hơn, đắt hơn, trả quá hạn, trả đơn còn nợ;
+kiểm tiền, công nợ đơn gốc, nhật ký.
 
 **Tiêu chí nghiệm thu**:
 
-1. **Khi** chủ trả 5 cây trên đơn đã bán 22 cây `SH-3X6-12` giá bán 200.000 đ, **thì** có phiếu trả mã
-   `TR000001` gắn với đơn gốc; tiền trả 1.000.000 đ (theo giá bán trên đơn cũ, trừ phần giảm đơn chia
-   theo tỷ lệ nếu có, làm tròn xuống 100 đ, trừ phí trả theo thiết lập); đơn gốc còn trả được 17 cây.
+1. **Khi** chủ trả 5 cây trên đơn đã bán 22 cây `SH-3X6-12` giá bán 200.000 đ, không lấy hàng mới,
+   **thì** có phiếu đổi trả mã `TR000001` gắn với đơn gốc; tiền hàng trả 1.000.000 đ (theo giá bán thực
+   trên đơn gốc, trừ phần giảm đơn chia theo tỷ lệ nếu có, không làm tròn, trừ phí trả theo thiết lập);
+   hoàn khách 1.000.000 đ; đơn gốc còn trả được 17 cây; đơn gốc không đổi, không bị hủy.
 2. **Khi** trả nhiều hơn số còn trả được của dòng, **thì** không lưu được.
-3. **Khi** đơn gốc còn nợ, **thì** tiền trả trừ vào nợ của đơn trước, phần dư mới trả khách (tiền mặt
+3. **Khi** đơn gốc còn nợ, **thì** số hoàn trừ vào nợ của đơn gốc trước, phần dư mới trả khách (tiền mặt
    hoặc chuyển khoản).
-4. **Khi** đơn gốc lập quá số ngày được trả (thiết lập, mặc định 7), **thì** chỉ chủ trả được và phải
-   ghi lý do.
-5. **Khi** thiết lập "ai được trả hàng" là "chỉ chủ" (mặc định) và nhân viên trả hàng, **thì** bị từ
-   chối; đổi thành "mọi tài khoản bán hàng" thì nhân viên trả được (trong hạn).
+4. **Khi** dòng trả quá số ngày được trả (thiết lập, mặc định 7; tính từ ngày bán của dòng đó), **thì**
+   chỉ chủ trả được và phải ghi lý do.
+5. **Khi** thiết lập "ai được trả hàng" là "chỉ chủ" (mặc định) và nhân viên lập phiếu đổi trả, **thì**
+   bị từ chối; đổi thành "mọi tài khoản bán hàng" thì nhân viên lập được (trong hạn).
 6. **Khi** thiết lập phí trả hàng 10% và trả 1.000.000 đ hàng, **thì** tiền trả 900.000 đ, phí
    100.000 đ ghi trên phiếu.
 7. **Khi** trả hàng, **thì** thu khác của đơn gốc (phí giao) không hoàn.
-8. **Khi** đổi hàng, **thì** lập phiếu trả rồi lập đơn mới; tiền trả của phiếu trả dùng để trừ vào đơn
-   mới như một khoản đã trả (hình thức "trừ tiền trả hàng").
-9. **Khi** in phiếu trả, **thì** phiếu có mã phiếu, đơn gốc, các dòng trả, tiền trả, phí, cách hoàn.
+8. **Khi** đổi sang hàng rẻ hơn (trả 1.000.000 đ hàng, lấy 800.000 đ hàng mới, đơn gốc đã trả đủ),
+   **thì** phiếu ghi chênh −200.000 đ, hoàn khách 200.000 đ.
+9. **Khi** đổi sang hàng đắt hơn (trả 1.000.000 đ, lấy 1.284.567 đ, làm tròn xuống 100 đ), **thì** khách
+   trả thêm 284.500 đ; khách trả thiếu thì phần thiếu cộng vào còn nợ của đơn gốc, thu bằng phiếu thu
+   của đơn gốc như nợ khác.
+10. **Khi** hàng mới lấy dưới giá sàn, **thì** áp như lập đơn (FR-021).
+11. **Khi** trả hết các dòng của đơn khách cần trả 1.284.500 đ (tiền hàng 1.284.567 đ, làm tròn −67 đ,
+    không giảm, không thu khác), **thì** tổng tiền hàng trả các phiếu là 1.284.500 đ, không vượt số
+    khách đã phải trả; phần chặn −67 đ ghi trên phiếu cuối (anh Dũng chốt 20/12/2026).
+12. **Khi** khách trả lại hàng mới đã lấy ở một phiếu đổi trả trước, **thì** trả được như dòng của đơn
+    gốc (phiếu mới cũng gắn với đơn gốc).
+13. **Khi** xem đơn gốc, **thì** thấy các phiếu đổi trả của nó; xem phiếu thì thấy và mở được đơn gốc.
+14. **Khi** in phiếu đổi trả, **thì** phiếu có mã phiếu, đơn gốc, hàng trả, hàng mới, phí, chênh, khách
+    trả thêm hoặc tiền hoàn và cách hoàn, còn nợ của đơn gốc (có QR nếu còn nợ, FR-051).
+15. Máy không chặn trả hàng theo mặt hàng: nhân viên quyết định hàng nào cho đổi trả (vd tôn đã cắt
+    không nhận trả). Hàng nào cho đổi trả là câu hỏi mở (docs/yeu-cau.md).
 
 ---
 
@@ -302,18 +325,18 @@ phiếu trả nào).
 **Vì sao ưu tiên này**: chứng từ không sửa để con số luôn giải thích được (constitution IV); phải có
 cách xử lý đơn sai.
 
-**Kiểm độc lập**: hủy đơn, hủy đơn đã có phiếu thu hoặc phiếu trả.
+**Kiểm độc lập**: hủy đơn, hủy đơn đã có phiếu thu hoặc phiếu đổi trả.
 
 **Tiêu chí nghiệm thu**:
 
 1. **Khi** chủ hủy một đơn và ghi lý do, **thì** đơn còn trong danh sách với trạng thái "Đã hủy", mã
    không dùng lại, không còn trong danh sách đơn còn nợ, không tính vào doanh số.
 2. **Khi** nhân viên hủy đơn, **thì** bị từ chối.
-3. **Khi** hủy đơn đã có phiếu trả, **thì** bị từ chối.
+3. **Khi** hủy đơn đã có phiếu đổi trả, **thì** bị từ chối. Phiếu đổi trả cũng không hủy, không sửa;
+   lập sai thì lập phiếu đổi trả khác (vd trả lại hàng vừa lấy).
 4. **Khi** hủy đơn đã thu tiền (lúc bán hoặc phiếu thu), **thì** phiếu hủy ghi số tiền phải hoàn cho
-   khách và hình thức hoàn. Phần trừ bằng tiền trả hàng (đổi hàng) không tính vào tiền phải hoàn: phiếu
-   trả đó dùng lại được cho đơn khác.
-5. **Khi** sửa một đơn đã lưu, **thì** không có cách nào sửa: chỉ hủy và lập lại, hoặc trả hàng.
+   khách và hình thức hoàn.
+5. **Khi** sửa một đơn đã lưu, **thì** không có cách nào sửa: chỉ hủy và lập lại, hoặc lập phiếu đổi trả.
 
 ---
 
@@ -340,7 +363,7 @@ Tìm lại đơn đã bán để in lại, thu nợ, trả hàng.
 
 1. **Khi** tìm theo mã đơn, khoảng ngày, người bán, trạng thái (hoàn thành, đã hủy, còn nợ), hoặc mã
    hàng có trong đơn, **thì** ra đúng các đơn đó, mới nhất trước.
-2. **Khi** xem một đơn, **thì** thấy đủ dòng, các khoản trả, các phiếu thu, phiếu trả, trạng thái,
+2. **Khi** xem một đơn, **thì** thấy đủ dòng, các khoản trả, các phiếu thu, phiếu đổi trả, trạng thái,
    nhật ký.
 
 ---
@@ -390,7 +413,7 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
 - Tổng đơn sau làm tròn bằng 0 (vd toàn hàng tặng giá 0): lưu được nếu chủ lập; nhân viên lập thì
   theo luật giá sàn.
 - Hàng bị xóa hoặc ngừng kinh doanh sau khi lập đơn: đơn vẫn xem, in, trả hàng được.
-- Hàng đã có trên đơn bán hoặc phiếu trả: không xóa được (FR-017 đặc tả 001), chỉ ngừng kinh doanh.
+- Hàng đã có trên đơn bán hoặc phiếu đổi trả: không xóa được (FR-017 đặc tả 001), chỉ ngừng kinh doanh.
 - Hai người cùng thu nợ một đơn cùng lúc: tổng thu không vượt số còn nợ.
 - Đổi thiết lập làm tròn giữa lúc đang lập đơn: đơn dùng thiết lập lúc lưu.
 
@@ -425,7 +448,7 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
   (mặc định: xuống tới 100 đ). Phần làm tròn MUST ghi trên đơn.
 - **FR-015**: Mã đơn MUST theo dạng `BH` + 6 chữ số, tăng dần, không trùng, kể cả khi nhiều người lưu
   cùng lúc; đơn hủy giữ mã.
-- **FR-016**: Đơn đã lưu MUST không sửa được (constitution IV); chỉ hủy, thu thêm, trả hàng.
+- **FR-016**: Đơn đã lưu MUST không sửa được (constitution IV); chỉ hủy, thu thêm, lập phiếu đổi trả.
 - **FR-017**: Đơn MUST lưu tại thời điểm lập: mã hàng, tên hàng, tên đơn vị, hệ số quy đổi về đơn vị
   cơ bản, giá lẻ, giá sàn, giá bán (constitution IV; HH-08). Hệ số quy đổi để đặc tả #7 tính tồn từ
   đơn bán.
@@ -462,8 +485,9 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
 - **FR-025**: Lúc lưu đơn, khoản trả MUST gồm số tiền mặt và số tiền chuyển khoản (mỗi khoản ≥ 0);
   có cả hai là "hỗn hợp". Tiền chuyển khoản MUST không vượt số khách cần trả; tiền mặt dư MUST thành
   tiền thối; đã trả = min(tiền mặt + chuyển khoản, khách cần trả).
-- **FR-026**: Còn nợ của đơn = khách cần trả − đã trả lúc bán − tổng phiếu thu − tiền trả hàng đã trừ
-  vào nợ (FR-042). Còn nợ > 0 là **đơn còn nợ** (bán nợ, TC-03 theo đơn).
+- **FR-026**: Còn nợ của đơn = khách cần trả − đã trả lúc bán − tổng phiếu thu + tổng (khách trả thêm −
+  đã trả) của các phiếu đổi trả − tổng số hoàn đã trừ vào nợ (FR-042). Còn nợ > 0 là **đơn còn nợ** (bán
+  nợ, TC-03 theo đơn).
 - **FR-027**: Phiếu thu MUST gắn đúng một đơn, mã `TN` + 6 chữ số, hình thức tiền mặt hoặc chuyển khoản,
   số tiền ≤ còn nợ (kể cả khi nhiều người thu cùng lúc), ghi người thu, thời gian.
 - **FR-028**: Danh sách đơn còn nợ MUST cho xem mã đơn, ngày, người bán, khách cần trả, đã trả, còn
@@ -487,22 +511,29 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
 
 **Trả hàng, đổi hàng, hủy đơn**
 
-- **FR-040**: Phiếu trả MUST gắn đúng một đơn gốc, mã `TR` + 6 chữ số, gồm các dòng trả (dòng của đơn
-  gốc, số lượng ≤ số còn trả được của dòng đó).
-- **FR-041**: Tiền trả mỗi dòng = số lượng trả × giá bán thực (FR-020); tổng làm tròn theo thiết lập
-  làm tròn; trừ phí trả hàng theo thiết lập; thu khác của đơn gốc không hoàn.
-- **FR-042**: Tiền trả MUST trừ vào còn nợ của đơn gốc trước; phần còn lại hoàn khách bằng tiền mặt,
-  chuyển khoản, hoặc trừ vào một đơn mới (đổi hàng).
-- **FR-043**: Ai được trả hàng theo thiết lập; đơn gốc quá số ngày được trả thì chỉ chủ trả được, MUST
-  ghi lý do.
-- **FR-044**: Chủ MUST hủy được đơn chưa có phiếu trả, MUST ghi lý do. Đơn hủy giữ trong danh sách,
-  trạng thái "Đã hủy", không tính nợ, không tính doanh số; tiền đã thu ghi là phải hoàn. Phần đơn trả
-  bằng tiền trả hàng (đổi hàng) không hoàn: phiếu trả đó dùng lại được cho đơn khác (anh Dũng chốt
-  19/12/2026). Nhân viên không hủy được.
+- **FR-040**: Phiếu đổi trả MUST gắn đúng một đơn gốc, mã `TR` + 6 chữ số, lập vào ngày đổi; đơn gốc
+  không đổi. Phiếu gồm dòng trả (dòng của đơn gốc hoặc hàng mới của phiếu đổi trả trước của cùng đơn
+  gốc, số lượng ≤ số còn trả được của dòng đó) và dòng hàng mới (có thể không có). Phải có ít nhất một
+  dòng trả. Phiếu không sửa, không hủy được.
+- **FR-041**: Tiền trả mỗi dòng = số lượng trả × giá bán thực (FR-020); tổng không làm tròn (anh Dũng
+  chốt 20/12/2026), nhưng tổng tiền hàng trả của mọi phiếu trên một đơn gốc MUST không vượt (khách cần
+  trả − thu khác) của đơn gốc cộng tiền hàng mới của các phiếu; phần chặn ghi trên phiếu. Tiền trả =
+  tiền hàng trả − phí trả hàng theo thiết lập; thu khác của đơn gốc không hoàn.
+- **FR-042**: Dòng hàng mới tính như dòng đơn (FR-011 đến FR-013, FR-020, FR-021); phiếu không có giảm
+  đơn, thu khác. Chênh = tiền hàng mới − tiền trả.
+  - Chênh > 0: khách trả thêm = chênh làm tròn theo thiết lập làm tròn khách cần trả; trả tiền mặt,
+    chuyển khoản như FR-025; phần chưa trả cộng vào còn nợ đơn gốc (FR-026).
+  - Chênh ≤ 0: số hoàn = −chênh, không làm tròn; MUST trừ vào còn nợ đơn gốc trước, phần còn lại hoàn
+    khách bằng tiền mặt hoặc chuyển khoản.
+- **FR-043**: Ai được lập phiếu đổi trả theo thiết lập "ai được trả hàng"; dòng trả quá số ngày được trả
+  (tính từ ngày bán của dòng) thì chỉ chủ trả được, MUST ghi lý do.
+- **FR-044**: Chủ MUST hủy được đơn chưa có phiếu đổi trả, MUST ghi lý do. Đơn hủy giữ trong danh sách,
+  trạng thái "Đã hủy", không tính nợ, không tính doanh số; tiền đã thu ghi là phải hoàn. Nhân viên không
+  hủy được.
 
 **In**
 
-- **FR-050**: Hệ thống MUST in được hóa đơn bán và phiếu trả theo mẫu mặc định (BH-12, phần mẫu mặc
+- **FR-050**: Hệ thống MUST in được hóa đơn bán và phiếu đổi trả theo mẫu mặc định (BH-12, phần mẫu mặc
   định; sửa mẫu là GĐ2), khổ theo thiết lập (A4, A5), có đủ trường ở câu chuyện 5 và 6.
 - **FR-051**: Hóa đơn còn nợ MUST có mã QR theo chuẩn VietQR: ngân hàng, số tài khoản, tên tài khoản
   theo thiết lập, số tiền = còn nợ, nội dung = mã đơn (TC-02).
@@ -511,11 +542,11 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
 **Xem đơn, nhật ký, quyền**
 
 - **FR-060**: Tìm đơn theo mã đơn, khoảng ngày, người bán, trạng thái, mã hàng; mới nhất trước.
-- **FR-061**: Mọi lần lưu đơn, phiếu thu, phiếu trả, hủy đơn, sửa giá, đổi thiết lập MUST ghi nhật ký
+- **FR-061**: Mọi lần lưu đơn, phiếu thu, phiếu đổi trả, hủy đơn, sửa giá, đổi thiết lập MUST ghi nhật ký
   (QT-02).
 - **FR-062**: Quyền kiểm ở máy chủ, không chỉ ẩn nút: nhân viên lập đơn, thu tiền, xem đơn; chủ thêm
   hủy đơn, sửa giá, đổi thiết lập, trả hàng (theo thiết lập), bán dưới giá sàn.
-- **FR-063**: Hàng đã có trên đơn bán hoặc phiếu trả MUST không xóa được (đặc tả 001 FR-017, câu
+- **FR-063**: Hàng đã có trên đơn bán hoặc phiếu đổi trả MUST không xóa được (đặc tả 001 FR-017, câu
   chuyện 5 tiêu chí 5).
 
 ### Thực thể chính
@@ -557,7 +588,7 @@ gắn vào **Đơn bán**; giá thầu và bảng giá khác gắn vào **Giá c
 - **SC-004**: Không có cách nào (kể cả gửi thẳng yêu cầu) để nhân viên lưu đơn bán dưới giá sàn khi
   không được phép, sửa đơn đã lưu, hay thu vượt số còn nợ.
 - **SC-005**: Tổng còn nợ trong danh sách đơn còn nợ luôn bằng tổng (khách cần trả − đã trả − phiếu thu
-  − trả hàng trừ nợ) của các đơn chưa hủy.
+  + khách trả thêm chưa trả của phiếu đổi trả − số hoàn trừ nợ) của các đơn chưa hủy.
 
 ## Giả định
 
@@ -567,12 +598,13 @@ gắn vào **Đơn bán**; giá thầu và bảng giá khác gắn vào **Giá c
   vụ; FR-062 khi đó thành các quyền tương ứng.
 - Giảm theo dòng trên KiotViet là số tiền trên đơn giá (vd giảm 9.000 đ mỗi cây); đặc tả này giữ cách
   đó, thêm giảm theo phần trăm.
-- Tiền trả hàng làm tròn xuống cùng thiết lập như khách cần trả.
+- Tiền trả hàng không làm tròn (sửa 20/12/2026; trước đó làm tròn cùng thiết lập như khách cần trả).
+  Số lẻ đồng khi hoàn tiền mặt chỉ có khi đơn có giảm theo phần trăm hoặc giảm đơn chia tỷ lệ.
 - Hóa đơn điện tử (BH-08) vẫn làm tay ở GĐ1.
 - Tìm theo tên gọi tắt của nhân viên ("tôn 4 dem 5" = tôn dày 0,45 mm, "cát chấm 4"), đặc tả 001 để
   cho BH-01: dời sang đợt giao diện bán hàng, vì cần danh sách từ gọi tắt do anh Dũng cung cấp.
 - Tìm cả phần dư (BH-01) là GĐ2 (phần dư chưa có).
-- Đơn bán chưa trừ tồn; khi có tồn (đặc tả #7), tồn tính từ các đơn, phiếu trả đã lưu, nên không phải
+- Đơn bán chưa trừ tồn; khi có tồn (đặc tả #7), tồn tính từ các đơn, phiếu đổi trả đã lưu (theo ngày phiếu), nên không phải
   sửa đơn cũ.
-- Mã `BH` (đơn bán), `TN` (phiếu thu nợ), `TR` (phiếu trả) chọn để không trùng mã KiotViet (`HD` hóa
+- Mã `BH` (đơn bán), `TN` (phiếu thu nợ), `TR` (phiếu đổi trả) chọn để không trùng mã KiotViet (`HD` hóa
   đơn, `TH` trả hàng…) sẽ nhập ở đặc tả #11.
