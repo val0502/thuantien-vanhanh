@@ -1,10 +1,11 @@
-# Đặc tả tính năng: Bán hàng tại quầy (phần tính năng, máy chủ)
+# Đặc tả tính năng: Bán hàng tại quầy (tính năng, máy chủ, màn hình bán hàng)
 
 **Nhánh**: `feat/ban-hang`
 
 **Ngày tạo**: 2026-12-18
 
-**Trạng thái**: Đã duyệt (anh Dũng, 18/12/2026); sửa 18/12/2026 khi duyệt kế hoạch
+**Trạng thái**: Đã duyệt (anh Dũng, 18/12/2026); sửa 18/12/2026 khi duyệt kế hoạch; thêm màn hình bán hàng
+(câu chuyện 11, bản vẽ 5 và 6) ngày 21/12/2026, chờ duyệt
 
 **Mã yêu cầu**: BH-01, BH-02, BH-07, BH-09, BH-12 (mẫu mặc định), TC-02, HH-05 (giá tay, phần giá lẻ),
 HH-13 (docs/yeu-cau.md)
@@ -14,7 +15,10 @@ thẳng bán hàng, chưa làm đặc tả #2 (phân quyền) và #3 (bảng gi�
 (giá lẻ, giá sàn) làm luôn ở đây.
 
 **Đầu vào**: "Bán hàng tại quầy, phần tính năng và máy chủ; giao diện làm ở đợt riêng sau." Các câu
-trả lời của anh Dũng ngày 18/12/2026 ghi ở mục "Quyết định của anh Dũng" bên dưới.
+trả lời của anh Dũng ngày 18/12/2026 ghi ở mục "Quyết định của anh Dũng" bên dưới. Đợt giao diện
+(20–21/12/2026): anh Dũng chọn bố cục B (ô tìm trên, dòng hàng dưới, cột thông tin đơn bên phải), duyệt
+từng phần trên bản vẽ 5 (màn hình) và bản vẽ 6 (hóa đơn A4) trong docs/tai-lieu-chot/giao-dien/; quy tắc
+nhìn ghi ở docs/tai-lieu-chot/giao-dien.md mục "Màn hình bán hàng".
 
 **Dữ liệu thật dùng trong đặc tả**:
 - `docs/du-lieu-mau/DanhSachChiTietHoaDon_KV12122026-154428-680_andanh.xlsx`: 1.859 hóa đơn, 4.309 dòng,
@@ -119,6 +123,15 @@ Anh Dũng chọn theo đề xuất:
   Dũng có ý tưởng xử lý, làm khi tới phần đơn hàng; khi đó sửa lại đặc tả này.
 - **Hàng nào cho đổi trả** (ghi 20/12/2026): ví dụ tôn đã cắt không trả, chưa cắt thì đổi sang tôn mỏng
   hơn được. Đợt này máy không chặn, nhân viên quyết định. Câu hỏi mở ở docs/yeu-cau.md.
+- **Quy cách theo từng loại hàng** (ghi 21/12/2026): hàng nào cũng có quy cách; đợt này mét, m², khối nhập
+  theo kích thước, đơn vị khác tạm ghi chữ × số lượng. Cách nhập chi tiết cho từng loại hàng anh Dũng quyết
+  định sau.
+- **Gia công trên dòng bán** (chẻ, vòm, máng xối…; ghi 21/12/2026): anh Dũng có ý riêng, hỏi lại khi làm
+  chi tiết (docs/yeu-cau.md).
+- **Màn hình máy tính bảng, điện thoại** (ghi 20/12/2026): đợt này làm cho máy tính (rộng từ 1280px); bản
+  vẽ 5 có bố cục một cột cho màn hình hẹp, làm khi thu ngân dùng máy tính bảng dẫn khách đi xem hàng.
+- **Tìm theo tên gọi tắt** ("tôn 4 dem 5", "cát chấm 4"): cần danh sách từ gọi tắt của anh Dũng; có danh
+  sách thì thêm vào ô tìm của màn hình bán hàng.
 - **Sửa đơn chưa giao** (ghi 20/12/2026): anh Dũng nói hàng chưa cắt, chưa trả tiền thì sửa đơn. Đơn bán
   ở đây đã giao ngay nên không sửa (SC-004); đơn chưa giao thuộc đặc tả #6 (đơn hàng), hỏi lại khi tới.
 
@@ -431,6 +444,138 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
 
 ---
 
+### Câu chuyện 11 - Màn hình bán hàng (Ưu tiên: P1)
+
+Thu ngân bán cả ngày trên một màn hình: soạn nhiều nháp cùng lúc, tìm hàng nhanh bằng bàn phím hoặc chọn
+theo nhóm cùng khách, chỉnh từng dòng (đơn vị, số lượng, giá, quy cách, ghi chú), thu tiền, in; mở lại
+hóa đơn cũ, thu nợ, đổi trả mà không rời màn hình. Bố cục B, bản vẽ 5 (anh Dũng duyệt từng phần 20–
+21/12/2026). Câu chuyện này dựng giao diện trên các chức năng ở câu chuyện 1 đến 10; luật tính tiền, quyền
+không đổi.
+
+**Vì sao ưu tiên này**: các trang tạm của đợt trước chỉ để kiểm; thu ngân cần màn hình này để bán thật.
+
+**Kiểm độc lập**: trên trình duyệt (test `TestTrinhDuyet_…`), lập hai nháp song song, thêm hàng bằng ô tìm
+và khung lọc, sửa giá, quy cách, đổi mẫu, thanh toán, in; mở hóa đơn cũ, thu nợ, đổi trả; chỉ dùng bàn
+phím cho một đơn.
+
+**Tiêu chí nghiệm thu**:
+
+*Chứng từ, tab, dải bước*
+
+1. **Khi** mở trang Bán hàng, **thì** thấy: thanh tab chứng từ; dải bước dưới tab; bên trái ô tìm hàng và
+   các dòng hàng; bên phải ô "Khách và giao hàng", phần tiền, các nút. Chưa có nháp nào đang mở thì có
+   sẵn một nháp trống.
+2. **Khi** có nhiều chứng từ đang mở, **thì** mỗi cái một tab, có nhãn loại (Nháp xám, Hóa đơn xanh, Đổi
+   trả vàng) và tên: nháp của khách lẻ "Nháp <số>" (có khách đứng tên thì tên khách, đặc tả #5), hóa
+   đơn, phiếu đổi trả là mã (`BH…`, `TR…`); phiếu đổi trả chưa lưu "cho BH…". Các tab đang mở nhớ theo
+   tài khoản trên máy đó (tải lại trang vẫn còn).
+3. **Khi** bấm "＋ Nháp mới" (hoặc F2), **thì** có nháp trống ở tab mới, con trỏ ở ô tìm.
+4. **Khi** đóng tab một nháp, **thì** nháp không mất: nằm trong "Nháp chờ (n) ▾"; danh sách này có mọi
+   nháp chưa thanh toán của mọi thu ngân đang không mở ở máy này, mỗi nháp ghi số, người lập, lúc sửa,
+   số dòng, ghi chú, tổng, "còn N ngày" (FR-075); bấm thì mở lại thành tab. Muốn bỏ hẳn: nút "Xóa nháp"
+   (hỏi lại).
+5. **Khi** đóng tab phiếu đổi trả chưa lưu có số trả hoặc hàng mới, **thì** hỏi "Bỏ phiếu đổi trả đang
+   lập?"; đồng ý thì phiếu mất (chưa lưu), đơn gốc không đổi.
+6. **Khi** sửa bất kỳ gì trên nháp, **thì** lưu ngay lên máy chủ, không có nút Lưu; dải bước ghi "✓ Nháp tự
+   lưu lúc HH:MM". Lưu không được (mất mạng) thì báo đỏ, giữ nguyên chỗ đang gõ để lưu lại.
+7. **Khi** nhìn dải bước, **thì** thấy chuỗi chứng từ: nháp "Nháp 1 (đang lập) → Hóa đơn khi thanh toán ·
+   Đơn đặt (sau)"; hóa đơn "Nháp 1 ✓ → Hóa đơn BH… → Đổi trả TR…"; bấm mã nào thì mở chứng từ đó.
+8. **Khi** thanh toán nháp, **thì** tab nháp thành tab hóa đơn ngay tại chỗ (cùng vị trí).
+9. **Khi** gõ mã vào ô "Mở đơn" (hoặc F6 rồi gõ) và Enter, **thì** hóa đơn hoặc phiếu đổi trả đó mở thành
+   tab (đã mở thì chuyển sang); không có mã thì báo.
+10. **Khi** xem tab hóa đơn, **thì** chỉ xem: ô tìm mờ, dòng không sửa; cột phải ghi tiền, các khoản trả,
+    phiếu thu, phiếu đổi trả, còn nợ; nút In hóa đơn, Thu nợ (khi còn nợ), Đổi trả, Hủy đơn (theo câu
+    chuyện 7; đã có phiếu đổi trả thì mờ, rê chuột thấy lý do).
+11. **Khi** bấm "Đổi trả" trên hóa đơn, **thì** mở tab phiếu đổi trả cho đơn đó: phần trên các dòng trả
+    được (dòng đơn gốc và hàng mới của phiếu đổi trả trước) với đã bán, còn trả được, ô số trả có nút
+    −/+ (không quá số còn trả được), tiền trả; phần dưới hàng mới thêm bằng ô tìm như nháp; cột phải tiền
+    hàng trả, tiền hàng mới, chênh, khách trả thêm hoặc hoàn khách (trừ nợ trước), còn nợ đơn gốc sau
+    phiếu, lý do; nút "Lưu phiếu đổi trả" (câu chuyện 6).
+12. **Khi** bấm "↩ Đổi trả" trên thanh tab (hoặc F7), **thì** mở khung chọn hóa đơn: một ô tìm nhận mã đơn
+    (`bh12`, `000012`) hoặc tên, mã hàng khách mang lại (gõ không dấu); nút lọc Hôm nay, 7 ngày (mặc
+    định), 30 ngày, Tất cả; mỗi đơn ghi mã, lúc bán, các hàng (phần khớp được tô), tổng, còn nợ; đơn quá
+    số ngày được trả ghi "quá N ngày: chỉ chủ"; đơn đã hủy mờ, không chọn được; ↑↓ Enter chọn thì mở tab
+    đổi trả của đơn đó.
+
+*Tìm, thêm hàng*
+
+13. **Khi** gõ vào ô tìm (F3 về ô tìm), **thì** hiện tối đa 30 hàng khớp theo cách tìm của danh mục (không
+    dấu, mã, mã vạch, thuộc tính), mỗi dòng: mã, tên, thuộc tính, giá lẻ, các đơn vị; ↑↓ chọn, Enter hoặc
+    bấm thì thêm một dòng số lượng 1 đơn vị cơ bản, ô tìm trống lại để gõ tiếp; Esc đóng danh sách.
+    Không khớp thì gợi ý gõ ít chữ hơn hoặc dùng "Lọc".
+14. **Khi** thêm một hàng đã có trên nháp, **thì** thêm dòng mới (trường hợp biên: cùng hàng giữ hai dòng,
+    vd hai kích thước cắt tôn) và báo "đã có ở dòng N".
+15. **Khi** bấm "☰ Lọc", **thì** khung chọn hàng phủ vùng dòng hàng: bên trái cây nhóm hàng (tick nhóm lớn
+    là chọn cả nhóm con) và các thuộc tính của nhóm đã chọn, ô lọc theo chữ; bên phải lưới ô hàng (tên, mã,
+    thuộc tính, giá lẻ / đơn vị, chỗ ảnh), chia trang; bấm ô là thêm vào nháp, góc ô ghi số đã thêm;
+    "Xong" hoặc Esc đóng. Dùng để chọn hàng cùng khách (vd lọc gạch, tấm ốp theo màu).
+
+*Dòng hàng*
+
+16. **Khi** xem một dòng nháp, **thì** thấy: số thứ tự; tên hàng; dưới tên mã và các thuộc tính (mỗi
+    thuộc tính một nhãn xanh nhạt, giao-dien.md); quy cách nếu có (`● 3,3m × 8   ● 1,5m × 4`); ghi chú nếu có; một hàng nút mờ "📐 Quy
+    cách · ⓘ Chi tiết · ✎ Ghi chú" (rõ khi rê chuột); các cột ĐVT (ô chọn, rê chuột thấy câu quy đổi), Số
+    lượng (nút − và +), Giá bán (ô bấm được), Thành tiền; thùng rác ở cuối dòng để bỏ dòng.
+17. **Khi** bấm − ở số lượng 1, **thì** số lượng không xuống 0, báo "muốn bỏ dòng thì bấm thùng rác". Gõ số
+    lượng tay được (số lẻ dấu phẩy, tối đa 3 chữ số lẻ).
+18. **Khi** đổi đơn vị của dòng, **thì** giá lẻ, giá bán theo đơn vị mới, giảm về 0; dòng có quy cách mà
+    đơn vị mới tính khác kiểu (vd mét sang cây) thì bỏ quy cách, giữ số lượng, báo.
+19. **Khi** bấm ô Giá bán, **thì** bật khung nhỏ dưới ô (giống KiotViet): Đơn giá (giá lẻ, chỉ xem), Giảm
+    giá (ô số, chọn VND hoặc %), Giá bán (ô số). Sửa giảm thì giá bán tính lại; sửa giá bán thấp hơn đơn
+    giá thì ô giảm tự điền theo kiểu đang chọn (VND: số tiền; %: phần trăm hai chữ số lẻ); cao hơn hoặc
+    bằng thì ô giảm trống. Enter, Esc hoặc bấm ra ngoài thì đóng. Dưới ô giá bán ghi "giảm 2.000 · lẻ
+    37.000", "giảm 10% · lẻ …" hoặc "cao hơn lẻ …"; hàng chưa có giá lẻ ghi "chưa có giá lẻ", ô giảm
+    khóa. Giá dưới giá sàn theo câu chuyện 3.
+20. **Khi** bấm "📐 Quy cách" của dòng bán theo mét, **thì** bật khung: bảng các đoạn (Dài m, Số tấm, = mét
+    của đoạn), "+ Thêm đoạn", ✕ bỏ đoạn, ô "Gõ nhanh" nhận `3.3x8 1.5x4` (dấu cách ngăn đoạn, số lẻ
+    chấm hoặc phẩy; đoạn sai giữ lại trong ô và báo), dòng tổng "Số lượng điền vào dòng: 32,4 mét (12
+    tấm, 2 đoạn)"; nút Bỏ quy cách, Hủy, Xong (Enter). Xong thì số lượng dòng = tổng các đoạn, ô số lượng
+    khóa thành "32,4 📐 theo QC" (bấm để sửa quy cách), quy cách hiện dưới tên. m²: Dài × Rộng × Số tấm;
+    khối: Dài × Rộng × Cao; đơn vị khác: Quy cách (chữ) × Số lượng, không có gõ nhanh (tạm, "Còn để mở").
+21. **Khi** bấm "Bỏ quy cách", **thì** dòng không còn quy cách, số lượng giữ nguyên và sửa tay được.
+22. **Khi** dòng có quy cách thanh toán thành hóa đơn, **thì** hóa đơn giữ đúng các đoạn; hóa đơn, phiếu
+    tạm tính, phiếu đổi trả in quy cách dưới tên hàng; mở hóa đơn, phiếu đổi trả thì thấy quy cách.
+23. **Khi** bấm "ⓘ Chi tiết" hoặc bấm vào một thuộc tính dưới tên, **thì** khung chi tiết trượt từ phải,
+    chiếm nửa phải màn hình, phần còn lại tối đi; bấm ra ngoài, ✕ hoặc Esc thì đóng. Khung có: tên, chỗ
+    ảnh, giá bán, số lượng (−/+ hoặc "theo quy cách" kèm nút Sửa quy cách), mã, nhóm, thương hiệu, các
+    đơn vị và câu quy đổi; nếu hàng có mẫu cùng loại (cùng họ hàng, đặc tả 001) thì mỗi thuộc tính là một
+    hàng nút các giá trị của cả họ, giá trị đang dùng tô đậm.
+24. **Khi** bấm một giá trị khác trong khung chi tiết (vd màu A803 thay 394), **thì** dòng đổi sang mẫu
+    trong họ có giá trị đó và giống nhiều thuộc tính còn lại nhất; giữ số lượng, quy cách, ghi chú; giá lẻ,
+    giá bán theo mẫu mới, giảm về 0; mẫu mới không có đơn vị đang bán thì về đơn vị cơ bản (khác kiểu thì
+    bỏ quy cách, báo). Giá trị không có mẫu khớp đủ các thuộc tính còn lại thì nút viền đứt, rê chuột thấy
+    "sẽ đổi sang mẫu gần nhất".
+25. **Khi** bấm "✎ Ghi chú", **thì** hiện ô ghi chú dòng dưới tên (in dưới tên hàng); ghi chú trống thì ô
+    ẩn lại khi mở lại nháp.
+
+*Cột phải*
+
+26. **Khi** xem ô "Khách và giao hàng", **thì** ô thu gọn ghi "Khách lẻ, tự lấy"; mở ra thấy các ô Khách,
+    SĐT nhận, Địa chỉ giao, Cách giao, Hẹn giao, Tài xế, Người soạn, Người phụ, Bảng giá đều mờ, nhãn
+    "Chừa chỗ" (đặc tả #5; bảng giá theo khách: sau).
+27. **Khi** xem phần tiền của nháp, **thì** theo thứ tự: Tổng tiền hàng (tổng số lượng); Giảm đơn (chọn đ
+    hoặc %); các khoản thu khác (tên, số tiền, ✕) và link "+ Thu khác (phụ xe…)" (khoản mới tên mặc định
+    "Phụ xe", mau-in.md); Làm tròn (khi khác 0); **Khách cần trả**; ba tab Tiền mặt / Chuyển khoản / Cả
+    hai; ô tiền theo tab (Tiền mặt: "Tiền mặt khách đưa"; Chuyển khoản: ô chuyển khoản; Cả hai: cả hai);
+    Tiền thối hoặc Còn nợ (bán nợ) khi có; khi chưa nhập tiền: link "Khách trả đủ <số>" (tab Chuyển khoản:
+    "Chuyển đủ <số>") kèm chữ "· để trống là bán nợ".
+28. **Khi** xem cuối cột phải của nháp, **thì** có nút Xóa nháp (viền đỏ), In tạm tính (F8), "Lưu đơn đặt"
+    mờ (đặc tả #6), và nút lớn "Thanh toán <khách cần trả> (F9)"; nháp không có dòng thì Thanh toán mờ.
+
+*Thanh công cụ, in, phím tắt*
+
+29. **Khi** bấm "🖨 In" trên thanh tab, **thì** khung nhỏ có công tắc "Thanh toán xong tự mở hộp in hóa đơn"
+    (nhớ theo máy, mặc định tắt), số liên và khổ giấy đang dùng (thiết lập cửa hàng, chỉ xem). Công tắc
+    bật thì thanh toán xong mở trang in hóa đơn, hộp in của trình duyệt hiện sẵn.
+30. **Khi** bấm "⌨" hoặc gõ `?` (không đang gõ trong ô), **thì** hiện bảng phím tắt; các phím chạy được: F2
+    nháp mới, F3 về ô tìm, F6 ô mở đơn, F7 chọn hóa đơn đổi trả, F8 in tạm tính, F9 thanh toán, Alt+1…9
+    sang tab thứ 1…9, Esc đóng khung đang mở, ↑↓ Enter chọn trong danh sách. F4 (chọn khách) ghi trong
+    bảng là của đặc tả #5.
+31. **Khi** thu ngân lập một đơn 3 dòng chỉ bằng bàn phím (F2, gõ tìm, Enter, Tab tới số lượng, gõ số, F3
+    tìm tiếp, F9, gõ tiền khách đưa, Enter), **thì** đơn thanh toán được, không cần chuột.
+
+---
+
 ### Trường hợp biên
 
 - Số lượng 0 hoặc âm, giá bán âm, giảm nhiều hơn giá: không lưu được.
@@ -596,6 +741,30 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
 - **FR-063**: Hàng đã có trên đơn bán hoặc phiếu đổi trả MUST không xóa được (đặc tả 001 FR-017, câu
   chuyện 5 tiêu chí 5).
 
+
+**Màn hình bán hàng** (câu chuyện 11; quy tắc nhìn ở docs/tai-lieu-chot/giao-dien.md "Màn hình bán hàng")
+
+- **FR-080**: Trang Bán hàng MUST là một màn hình cho mọi chứng từ đang mở (nháp, hóa đơn, phiếu đổi trả),
+  mỗi chứng từ một tab có nhãn loại; dải bước chỉ chuỗi chứng từ; cùng một vùng làm việc, chỉ khác phần
+  sửa được và các nút theo loại chứng từ (tiêu chí 11.1–11.12). Chừa chỗ cho đơn đặt (đặc tả #6).
+- **FR-081**: Mọi thay đổi trên nháp MUST lưu ngay lên máy chủ (FR-070); tab đang mở nhớ theo tài khoản
+  trên máy; đóng tab không xóa nháp.
+- **FR-082**: Ô tìm, khung lọc, khung chi tiết, khung giá, khung quy cách, khung chọn hóa đơn MUST làm theo
+  tiêu chí 11.12–11.25; mọi khung đóng được bằng Esc.
+- **FR-083**: Mỗi dòng (nháp, hóa đơn, hàng mới của phiếu đổi trả) MAY có **quy cách**: danh sách đoạn theo
+  kiểu của đơn vị (mét: dài, số tấm; m²: dài, rộng, số tấm; khối: dài, rộng, cao; đơn vị khác: chữ, số
+  lượng); có quy cách thì số lượng dòng MUST bằng tổng các đoạn (tối đa 3 chữ số lẻ). Quy cách lưu theo
+  từng đoạn (không gộp thành chữ) để phiếu cắt GĐ2 (SX-01) dùng lại; chép từ nháp sang hóa đơn khi thanh
+  toán; in dưới tên hàng.
+- **FR-084**: Đổi mẫu trong khung chi tiết MUST chỉ đổi sang hàng cùng họ, còn kinh doanh; giữ số lượng,
+  quy cách, ghi chú theo tiêu chí 11.24; giá lẻ lấy lúc đổi (như thêm hàng mới, FR-071).
+- **FR-085**: Phím tắt theo tiêu chí 11.30, không chiếm phím của trình duyệt (Ctrl+N, Ctrl+T, Ctrl+W, F5,
+  F11).
+- **FR-086**: "Tự mở hộp in sau thanh toán" MUST là lựa chọn của từng máy (lưu ở trình duyệt), không phải
+  thiết lập cửa hàng; số liên, khổ giấy vẫn là thiết lập cửa hàng (FR-030).
+- **FR-087**: Các trang tạm của đợt trước (lập nháp, xem đơn, trả hàng) MUST được thay bằng màn hình này;
+  trang in giữ nguyên địa chỉ.
+
 ### Thực thể chính
 
 - **Giá của đơn vị**: đơn vị của hàng, bảng giá (đợt này: Giá lẻ), giá, giá sàn.
@@ -610,6 +779,8 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
   vào đơn mới), lý do, người lập, thời gian.
 - **Hủy đơn**: đơn, lý do, số tiền phải hoàn, người hủy, thời gian.
 - **Thiết lập**: tên, giá trị, giá trị mặc định; nhật ký đổi.
+- **Đoạn quy cách** (21/12/2026): thuộc một dòng (nháp, đơn bán, hàng mới của phiếu đổi trả); thứ tự,
+  dài, rộng, cao (mét, tùy kiểu), số tấm hoặc số lượng, chữ (đơn vị không tính theo kích thước).
 - **Đơn nháp**: người lập, lúc lập, lúc sửa, dòng (như dòng đơn), giảm đơn, thu khác, ghi chú, trạng
   thái (đang soạn, đã thanh toán kèm đơn bán, đã xóa). Báo giá (GĐ2) dựng trên đơn nháp: thêm mã, hạn
   giữ giá.
@@ -636,11 +807,13 @@ gắn vào **Đơn bán**; giá thầu và bảng giá khác gắn vào **Giá c
   không được phép, sửa đơn đã lưu, hay thu vượt số còn nợ.
 - **SC-005**: Tổng còn nợ trong danh sách đơn còn nợ luôn bằng tổng (khách cần trả − đã trả − phiếu thu
   + khách trả thêm chưa trả của phiếu đổi trả − số hoàn trừ nợ) của các đơn chưa hủy.
+- **SC-006**: Một đơn 3 dòng lập và thanh toán được chỉ bằng bàn phím (tiêu chí 11.31); thêm một hàng bằng
+  ô tìm (gõ 2–3 chữ, Enter) hiện trên dòng dưới 0,5 giây với danh mục mẫu 2.356 hàng.
 
 ## Giả định
 
-- Đợt này chưa có màn hình bán hàng. Đợt giao diện (riêng, sau) dựng màn hình trên các chức năng ở
-  đây; đợt này chỉ có trang in và trang tạm đủ để kiểm.
+- Đợt tính năng (18–20/12/2026) chưa có màn hình bán hàng, chỉ trang in và trang tạm để kiểm. Đợt giao
+  diện (từ 20/12/2026) dựng màn hình ở câu chuyện 11 trên các chức năng đó.
 - Hai loại tài khoản chủ và nhân viên của 0.1.0 thay cho chức vụ. Đặc tả #2 đổi sang quyền theo chức
   vụ; FR-062 khi đó thành các quyền tương ứng.
 - Giảm theo dòng trên KiotViet là số tiền trên đơn giá (vd giảm 9.000 đ mỗi cây); đặc tả này giữ cách

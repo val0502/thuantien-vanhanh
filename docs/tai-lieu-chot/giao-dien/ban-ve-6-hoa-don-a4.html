@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bản vẽ 6 - Hóa đơn A4, 2 liên, ký nhận, nhiều trang</title>
+<style>
+/* Trang in tự chia: đo chiều cao từng khối rồi xếp vào trang A4 (210 × 297 mm), mỗi liên đánh số trang riêng.
+   Chỉ chữ và đường kẻ đen, không tô nền (FR-054). */
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #000; background: #e9ecf1; }
+.bar { position: sticky; top: 0; z-index: 5; background: #fff8e1; border-bottom: 1px solid #f0d98a; padding: 8px 14px; font-size: 13.6px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.bar b { color: #8a5a00; }
+.bar button { padding: 3px 10px; border: 1px solid #d9c27a; background: #fff; border-radius: 4px; cursor: pointer; font: inherit; }
+.bar button.on { background: #8a5a00; color: #fff; border-color: #8a5a00; }
+.pages { padding: 20px 0; }
+.page { width: 210mm; height: 297mm; margin: 0 auto 10mm; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.15); padding: 12mm 14mm 0; position: relative; overflow: hidden; font-size: 10pt; }
+.lien { position: absolute; top: 6mm; right: 14mm; font-size: 9pt; border: 1px solid #000; padding: 1px 6px; }
+.foot { position: absolute; left: 14mm; right: 14mm; bottom: 7mm; border-top: 1px solid #000; padding-top: 2mm; font-size: 8.5pt; display: flex; justify-content: space-between; }
+.store { display: flex; justify-content: space-between; font-size: 9pt; }
+.store b { font-size: 11pt; }
+h1 { text-align: center; font-size: 15pt; margin: 4mm 0 1mm; letter-spacing: .03em; }
+.meta { text-align: center; font-size: 9.5pt; margin-bottom: 3mm; }
+table.items { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.items th, .items td { border: 1px solid #000; padding: 1.2mm 1.5mm; vertical-align: top; }
+.items th { font-size: 8.5pt; font-weight: 700; text-transform: uppercase; }
+.items td.r, .items th.r { text-align: right; }
+.items td.c, .items th.c { text-align: center; }
+.items .code { font-family: ui-monospace, Consolas, monospace; font-size: 8.5pt; }
+.items .sub { font-size: 8.5pt; margin-top: .6mm; }
+.items .note { font-size: 8.5pt; font-style: italic; }
+.cont { font-size: 8.5pt; font-style: italic; margin: 0 0 1.5mm; }
+.end { margin-top: 3mm; }
+.tot { display: grid; grid-template-columns: 1fr 72mm; gap: 6mm; align-items: start; }
+.qr { display: flex; gap: 3mm; font-size: 8.5pt; }
+.qr .box { width: 26mm; height: 26mm; border: 1px solid #000; display: grid; place-items: center; font-size: 8pt; flex: none; background:
+  repeating-linear-gradient(0deg, transparent 0 2mm, #0001 2mm 2.4mm); }
+.money { width: 100%; border-collapse: collapse; font-size: 10pt; }
+.money td { padding: .7mm 0; }
+.money td:last-child { text-align: right; }
+.money .key td { font-weight: 700; font-size: 11.5pt; border-top: 1px solid #000; padding-top: 1.5mm; }
+.money .debt td { font-weight: 700; }
+.confirm { margin: 4mm 0 2mm; font-style: italic; font-size: 10pt; }
+.sig { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-size: 10pt; }
+.sig b { display: block; } .sig small { font-size: 8.5pt; }
+.sig .space { height: 24mm; }
+#measure { position: absolute; left: -9999px; top: 0; width: 182mm; font-size: 10pt; }
+@media print { .bar { display: none; } body { background: #fff; } .pages { padding: 0; } .page { margin: 0; box-shadow: none; break-after: page; } .page:last-child { break-after: auto; } }
+</style>
+</head>
+<body>
+<div class="bar"><b>Bản vẽ 6 - Hóa đơn A4 dọc, 2 liên, ký nhận, sang trang.</b>
+  Số dòng: <span id="nLines"></span> · <span id="debtBtns"></span> · Số liên: <span id="copyBtns"></span>
+  <button onclick="print()">In thử / Lưu PDF (Ctrl+P)</button></div>
+<div class="pages" id="pages"></div>
+<div id="measure"></div>
+<script>
+const PICK = [{"c": "SON-KHAC-P008-BICH1KG", "n": "Keo latex ATM – bịch 1kg", "a": "", "u": "bịch", "p": 69000}, {"c": "SON-DLX-66A-A-5L", "n": "Dulux Ambiance 5in1 Pearl Glow (bóng mờ) 66A – Base A – 5L", "a": "", "u": "lon", "p": 1360000}, {"c": "SON-NIP-P006-A-1L", "n": "Nippon Odour-less All in 1 (siêu bóng) – Base A – 1L", "a": "", "u": "lon", "p": 283000}, {"c": "TON-XN-LE10T-2D", "n": "Tôn Lạnh Xanh Ngọc 0.2mm (Lẻ 10 Tấc)", "a": "", "u": "mét", "p": 65000}, {"c": "PKP-04", "n": "U nhôm mạ 75 (dày 0.9) panel — 6m", "a": "", "u": "cây", "p": 315000}, {"c": "PN-LD-21", "n": "Panel EPS Liên doanh nhập khẩu màu – vân", "a": "Vân gỗ 0.3 · 5cm", "u": "m2", "p": 180000}, {"c": "SON-TOA-P016-TRANG-15L", "n": "TOA 4 Seasons Tropic Shield – Trắng – 15L", "a": "", "u": "thùng", "p": 1695000}, {"c": "POLY-DAC-4MM-K210-XD", "n": "Tấm poly đặc", "a": "4mm · 2.1m · Xanh dương", "u": "m2", "p": 460000}, {"c": "SON-KVA-P039-40KG", "n": "Bột trét Kova City nội thất – 40kg", "a": "", "u": "bao", "p": 363000}, {"c": "SV-25-12", "n": "Sắt hộp vuông mạ kẽm Cường Phát", "a": "25x25mm · 1.2mm · 6000mm", "u": "cây", "p": 113000}, {"c": "PKP-24", "n": "Bu-lông dù M10 panel", "a": "", "u": "cái", "p": 40000}, {"c": "SON-TOA-P012-C-1L", "n": "TOA Supershield (bóng mờ) – Base C – 1L", "a": "", "u": "lon", "p": 345000}, {"c": "SON-DLX-GJ8GJ8B-C-5L", "n": "Dulux Weathershield Powerflexx (mờ/bóng) GJ8/GJ8B – Base C – 5L", "a": "", "u": "lon", "p": 1798000}, {"c": "NANO9-A819", "n": "Tấm ốp nano 9mm", "a": "A819", "u": "mét", "p": 37000}, {"c": "POLY-DAC-3MM-K182-TRONG", "n": "Tấm poly đặc", "a": "3mm · 1.82m · Trong suốt", "u": "m2", "p": 370000}, {"c": "SON-NIP-P021-40KG", "n": "Bột trét Nippon ngoại thất – 40kg", "a": "", "u": "bao", "p": 403000}, {"c": "SON-NIP-P010-D-15L", "n": "Nippon Odour-less Chùi Rửa Vượt Trội Kháng Khuẩn – Base D – 15L", "a": "", "u": "thùng", "p": 1414000}, {"c": "PN-LD-16", "n": "Panel EPS Liên doanh nhập khẩu màu – vân", "a": "Vân mây · 7.5cm", "u": "m2", "p": 225000}, {"c": "SON-DLX-Z611-TRANG-5L", "n": "Dulux Ambiance 5in1 Superflexx Diamond Glow (bóng mờ) Z611 – Trắng – 5L", "a": "", "u": "lon", "p": 1446000}, {"c": "POLY-DAC-4MM-K152-TRONG", "n": "Tấm poly đặc", "a": "4mm · 1.52m · Trong suốt", "u": "m2", "p": 460000}, {"c": "SON-TOA-P032-1KG", "n": "TOA Chống thấm đa năng (pha xi măng) – 1kg", "a": "", "u": "lon", "p": 145000}, {"c": "SON-NIP-P013-DEN-18L", "n": "Nippon Matex – Đen – 18L", "a": "", "u": "thùng", "p": 1525000}, {"c": "PN-DA-32", "n": "Panel EPS Đông Á", "a": "0.35mm · 10cm", "u": "m2", "p": 280000}, {"c": "SON-TOA-P045-MAUDACBIET-2L5", "n": "TOA sơn kẽm MD 2in1 (Con Vịt) – Màu đặc biệt – 2.5L", "a": "", "u": "lon", "p": 398000}, {"c": "SH-4X8-14", "n": "Sắt hộp chữ nhật mạ kẽm Cường Phát", "a": "40x80mm · 1.4mm · 6000mm", "u": "cây", "p": 326000}, {"c": "SON-DLX-ME4-5L", "n": "Maxilite Sealer nội thất ME4 – 5L", "a": "", "u": "lon", "p": 348000}, {"c": "TON-TRANG-SLP-3D", "n": "Tôn lạnh Tân Phước Khanh AZ70", "a": "0.30mm · Sóng la phông", "u": "mét", "p": 78000}, {"c": "TON-TRANG-PHANG-35D", "n": "Tôn lạnh Nam Kim AZ70", "a": "0.35mm · Phẳng", "u": "mét", "p": 85000}, {"c": "PN-DA-37", "n": "Panel EPS Đông Á", "a": "0.45mm · 7.5cm", "u": "m2", "p": 300000}, {"c": "SON-XIT-DEN", "n": "TOA sơn xịt WIN – Màu thường – chai 400ml", "a": "", "u": "chai", "p": 35000}, {"c": "SV-40-11", "n": "Sắt hộp vuông mạ kẽm Cường Phát", "a": "40x40mm · 1.1mm · 6000mm", "u": "cây", "p": 170000}, {"c": "SON-NIP-P006-C-1L", "n": "Nippon Odour-less All in 1 (siêu bóng) – Base C – 1L", "a": "", "u": "lon", "p": 244000}, {"c": "PKP-07", "n": "U tôn trắng sữa 75 panel — 6m", "a": "", "u": "cây", "p": 170000}, {"c": "SON-DLX-M60M60B-B-15L", "n": "Maxilite ngoài trời Màu Bền Đẹp (mờ/bóng mờ) M60/M60B – Base B – 15L", "a": "", "u": "thùng", "p": 1405000}, {"c": "PKP-01", "n": "U nhôm mạ 50 (mỏng 0.7) panel — 6m", "a": "", "u": "cây", "p": 165000}, {"c": "SON-TOA-P038-BICH", "n": "TOA Premium grout keo chà ron xám – bịch", "a": "", "u": "bịch", "p": 32000}, {"c": "SO-42-14", "n": "Sắt ống mạ kẽm Cường Phát", "a": "phi 42 · 1.4mm · 6000mm", "u": "cây", "p": 187000}, {"c": "SON-JTN-P011-A-15L", "n": "Jotun Jotashield Sạch Vượt Trội – Base A – 15L", "a": "", "u": "thùng", "p": 4872000}, {"c": "SON-NIP-P010-D-5L", "n": "Nippon Odour-less Chùi Rửa Vượt Trội Kháng Khuẩn – Base D – 5L", "a": "", "u": "lon", "p": 483000}, {"c": "SON-DLX-39A-B-5L", "n": "Dulux Inspire nội thất (mờ) 39A – Base B – 5L", "a": "", "u": "lon", "p": 438000}];
+const fmt = n => Math.round(n).toLocaleString("vi-VN");
+const fq = q => String(+q.toFixed(3)).replace(".", ",");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const PX_PER_MM = 96 / 25.4;
+let N = 28, DEBT = true, COPIES = 2;
+const LIEN = ["Liên 1: Lưu", "Liên 2: Giao khách", "Liên 3: Liên 3"];
+
+function lines() {
+  return PICK.slice(0, N).map((p, i) => {
+    const qty = [1, 2, 3, 5, 10, 12, 22, 0.5, 4, 6][i % 10];
+    const disc = i % 7 === 3 ? Math.round(p.p * 0.05 / 1000) * 1000 : 0;
+    const l = { ...p, qty, list: p.p, price: p.p - disc, disc };
+    if (p.u === "mét" && i % 3 === 0) { l.pieces = [[3.3, 8], [1.5, 4]]; l.qty = 32.4; }
+    if (i % 9 === 4) l.note = "giao trước 9g, để ở cổng sau";
+    return l;
+  });
+}
+function rowHTML(l, i) {
+  return `<tr><td class="c">${i + 1}</td><td class="code">${esc(l.c)}</td><td>${esc(l.n)}${l.a ? " · " + esc(l.a) : ""}
+    ${l.pieces ? `<div class="sub">${l.pieces.map(([d, n]) => `● ${fq(d)}m × ${n}`).join("&nbsp;&nbsp; ")}</div>` : ""}
+    ${l.note ? `<div class="note">${esc(l.note)}</div>` : ""}</td>
+    <td class="c">${esc(l.u)}</td><td class="r">${fq(l.qty)}</td><td class="r">${fmt(l.list)}</td><td class="r">${l.disc ? fmt(l.disc) : ""}</td><td class="r">${fmt(l.qty * l.price)}</td></tr>`;
+}
+const COLS = `<colgroup><col style="width:9mm"><col style="width:30mm"><col><col style="width:14mm"><col style="width:14mm"><col style="width:20mm"><col style="width:15mm"><col style="width:24mm"></colgroup>`;
+const THEAD = `<thead><tr><th class="c">STT</th><th>Mã hàng</th><th>Tên hàng</th><th class="c">ĐVT</th><th class="r">SL</th><th class="r">Đơn giá</th><th class="r">Giảm</th><th class="r">Thành tiền</th></tr></thead>`;
+function headHTML() {
+  return `<div class="store"><div><b>VLXD THUẬN TIẾN</b><br>Châu Phú, An Giang</div><div style="text-align:right">ĐT: (thiết lập cửa hàng)</div></div>
+    <h1>HÓA ĐƠN BÁN HÀNG</h1><div class="meta">Mã đơn <b>BH000013</b> · 21/12/2026 08:15 · Người bán: nv_ban · Khách lẻ</div>`;
+}
+function endHTML(ls) {
+  const goods = ls.reduce((s, l) => s + Math.round(l.qty * l.price), 0); const raw = goods + 50000; const due = Math.floor(raw / 100) * 100;
+  const paid = DEBT ? Math.min(due, 3000000) : due; const debt = due - paid;
+  return `<div class="end"><div class="tot"><div>${debt ? `<div class="qr"><div class="box">QR</div><div>Chuyển khoản còn nợ<br>Ngân hàng: (thiết lập)<br>Số TK: (thiết lập)<br>Tên TK: (thiết lập)<br>Số tiền: <b>${fmt(debt)}</b><br>Nội dung: <b>BH000013</b></div></div>` : ""}</div>
+    <table class="money"><tr><td>Tổng tiền hàng</td><td>${fmt(goods)}</td></tr><tr><td>Phụ xe</td><td>50.000</td></tr>${due - raw ? `<tr><td>Làm tròn</td><td>${fmt(due - raw)}</td></tr>` : ""}
+    <tr class="key"><td>Khách cần trả</td><td>${fmt(due)}</td></tr><tr><td>Tiền mặt</td><td>${fmt(paid)}</td></tr>
+    <tr class="debt"><td>Còn nợ</td><td>${fmt(debt)}</td></tr></table></div>
+    <p class="confirm">Khách hàng xác nhận đã nhận đủ hàng, đúng số lượng, quy cách và chất lượng như trên${debt ? `; xác nhận còn nợ <b>${fmt(debt)} đ</b>` : ""}.</p>
+    <div class="sig"><div><b>Người mua hàng</b><small>(ký, ghi rõ họ tên)</small><div class="space"></div></div>
+    <div><b>Người bán hàng</b><small>(ký, ghi rõ họ tên)</small><div class="space"></div>nv_ban</div></div></div>`;
+}
+// Đo chiều cao (mm) một đoạn HTML ở đúng bề ngang vùng in.
+function hmm(html) { const m = document.getElementById("measure"); m.innerHTML = html; return m.getBoundingClientRect().height / PX_PER_MM; }
+
+function paginate(ls) {
+  const AVAIL = 297 - 12 - 18;           // trừ lề trên 12 mm, chân trang + lề dưới 18 mm
+  const headH = hmm(headHTML()), theadH = hmm(`<table class="items">${COLS}${THEAD}</table>`);
+  const rowH = ls.map((l, i) => hmm(`<table class="items">${COLS}<tbody>${rowHTML(l, i)}</tbody></table>`) - 0.26);
+  const endH = hmm(endHTML(ls)), contH = hmm(`<p class="cont">(tiếp theo trang trước)</p>`);
+  const pages = []; let cur = { rows: [], first: true }, used = headH + theadH;
+  ls.forEach((l, i) => {
+    if (used + rowH[i] > AVAIL && cur.rows.length) { pages.push(cur); cur = { rows: [], first: false }; used = contH + theadH; }
+    cur.rows.push(i); used += rowH[i];
+  });
+  if (used + endH > AVAIL) { pages.push(cur); cur = { rows: [], first: false }; used = contH; }
+  cur.end = true; pages.push(cur);
+  return pages;
+}
+function render() {
+  const ls = lines(); const pages = paginate(ls); let html = "";
+  for (let c = 0; c < COPIES; c++) pages.forEach((p, k) => {
+    html += `<div class="page"><span class="lien">${LIEN[c]}</span>${p.first ? headHTML() : `<p class="cont">(tiếp theo trang trước)</p>`}
+      ${p.rows.length ? `<table class="items">${COLS}${THEAD}<tbody>${p.rows.map(i => rowHTML(ls[i], i)).join("")}</tbody></table>` : ""}
+      ${p.end ? endHTML(ls) : ""}<div class="foot"><span>BH000013 · Trang ${k + 1}/${pages.length} · ${LIEN[c]}</span><span>In lúc 21/12/2026 08:16</span></div></div>`;
+  });
+  document.getElementById("pages").innerHTML = html;
+  const btn = (arr, val, set) => arr.map(([v, t]) => `<button class="${v === val ? "on" : ""}" onclick="${set}=${JSON.stringify(v)};render()">${t}</button>`).join(" ");
+  document.getElementById("nLines").innerHTML = btn([[3, "3"], [10, "10"], [20, "20"], [28, "28"], [40, "40"]], N, "N");
+  document.getElementById("debtBtns").innerHTML = btn([[true, "Còn nợ"], [false, "Trả đủ"]], DEBT, "DEBT");
+  document.getElementById("copyBtns").innerHTML = btn([[1, "1"], [2, "2"]], COPIES, "COPIES");
+  document.title = `Bản vẽ 6 - ${N} dòng, ${pages.length} trang mỗi liên`;
+}
+render();
+</script>
+</body>
+</html>
