@@ -6,6 +6,7 @@ import (
 	"math/big"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // Quy cách của dòng (specs/002-ban-hang-tai-quay FR-083, data-model.md line_pieces): danh sách đoạn theo kiểu
@@ -88,6 +89,9 @@ func (p Piece) Valid() error {
 	if p.Kind == PieceText && strings.TrimSpace(p.Label) == "" {
 		return errors.New("quy cách chưa có chữ")
 	}
+	if n := utf8.RuneCountInString(strings.TrimSpace(p.Label)); n > MaxPieceLabel {
+		return fmt.Errorf("chữ quy cách dài %d ký tự, tối đa %d", n, MaxPieceLabel)
+	}
 	if p.Kind != PieceText && p.Label != "" {
 		return errors.New("quy cách kích thước không có chữ")
 	}
@@ -115,11 +119,20 @@ func RoundQty(r *big.Rat) *big.Rat {
 	return new(big.Rat).SetFrac(q, big.NewInt(1000))
 }
 
+// Giới hạn quy cách (FR-083, anh Dũng chốt 21/12/2026): để dòng in không dài quá trang.
+const (
+	MaxPieces     = 30  // đoạn mỗi dòng
+	MaxPieceLabel = 100 // ký tự chữ quy cách mỗi đoạn
+)
+
 // PiecesQty trả số lượng dòng = Σ số lượng các đoạn, làm tròn 3 chữ số lẻ. Lỗi nếu rỗng, có đoạn sai, các
 // đoạn khác kiểu nhau, hoặc tổng sau làm tròn bằng 0.
 func PiecesQty(ps []Piece) (*big.Rat, error) {
 	if len(ps) == 0 {
 		return nil, errors.New("quy cách chưa có đoạn nào")
+	}
+	if len(ps) > MaxPieces {
+		return nil, fmt.Errorf("quy cách có %d đoạn, tối đa %d", len(ps), MaxPieces)
 	}
 	sum := new(big.Rat)
 	for i, p := range ps {

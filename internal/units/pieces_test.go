@@ -141,3 +141,31 @@ func TestParseQuick_Bien(t *testing.T) {
 		t.Error("tổng 0,0004 phải bị từ chối (làm tròn về 0)")
 	}
 }
+
+// Giới hạn (FR-083, chốt 21/12/2026): tối đa 30 đoạn mỗi dòng; chữ quy cách tối đa 100 ký tự (đếm ký tự,
+// chữ có dấu tính 1, sau khi bỏ khoảng trắng đầu cuối). Bắt: đếm byte; lệch một ở biên.
+func TestPiecesQty_GioiHan(t *testing.T) {
+	one := Piece{Kind: PieceLen, Length: MustDecimal("1"), Count: MustDecimal("1")}
+	many := func(n int) []Piece {
+		ps := make([]Piece, n)
+		for i := range ps {
+			ps[i] = one
+		}
+		return ps
+	}
+	if _, err := PiecesQty(many(MaxPieces)); err != nil {
+		t.Errorf("%d đoạn phải được: %v", MaxPieces, err)
+	}
+	if _, err := PiecesQty(many(MaxPieces + 1)); err == nil || !strings.Contains(err.Error(), "30") {
+		t.Errorf("%d đoạn phải bị từ chối, lời báo nêu 30: %v", MaxPieces+1, err)
+	}
+	label := func(n int) []Piece {
+		return []Piece{{Kind: PieceText, Label: "  " + strings.Repeat("ữ", n) + "  ", Count: MustDecimal("1")}}
+	}
+	if _, err := PiecesQty(label(MaxPieceLabel)); err != nil {
+		t.Errorf("chữ %d ký tự có dấu phải được: %v", MaxPieceLabel, err)
+	}
+	if _, err := PiecesQty(label(MaxPieceLabel + 1)); err == nil || !strings.Contains(err.Error(), "100") {
+		t.Errorf("chữ %d ký tự phải bị từ chối, lời báo nêu 100: %v", MaxPieceLabel+1, err)
+	}
+}
