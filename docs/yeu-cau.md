@@ -341,6 +341,9 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Hàng nào cho đổi trả (ghi 20/12/2026)? Ví dụ tôn đã cắt thì không trả, chưa cắt thì đổi sang tôn
   mỏng hơn được. Ghi theo nhóm hàng, từng mặt hàng, hay theo cách bán (bán theo mét = đã cắt)? Hiện máy
   không chặn, nhân viên quyết định (đặc tả 002 tiêu chí 6.13).
+- [ ] Ghi chuyến (ghi 21/12/2026): nhân viên quen ghi hết những gì khách đặt ra giấy hoặc ghi chú, không
+  lập đơn đặt; cơ chế đơn đặt, chia chuyến (GH-02, GH-03) cần làm lại cho hợp thói quen đó. Anh Dũng dời
+  việc này tới sau khi xong công nợ và khách hàng; tới đó hỏi lại cách nhân viên đang ghi.
 - [ ] Hoa hồng thầu/thợ: tỷ lệ bao nhiêu, tính trên nhóm hàng nào, trả khi nào? Thầu không dẫn khách có được không (nhật ký ghi: không trả)?
 - [x] Công nợ công trình giao nhiều đợt: tính theo hóa đơn hay theo đợt đã giao? Đã chốt 12/12/2026 cho GĐ1: theo đơn, đơn sơ trước; khách chọn trả đơn nào cũng được, mặc định trừ đơn cũ nhất trước (TC-03).
 - [x] Mức giảm giá tối đa thu ngân được tự cho, theo nhóm hàng? Trả lời 18/12/2026: là thiết lập; có

@@ -89,7 +89,9 @@ Mỗi hàm ghi tự chạy trong một giao dịch (`db.WithTx`), ghi nhật ký
 ## Màn hình bán hàng (đợt giao diện, 21/12/2026; câu chuyện 11)
 
 Thay các trang tạm (FR-087). Các `POST` ở trên giữ nguyên; gửi kèm `HX-Request` thì trả mảnh HTML thay
-vì `303`. Quyền như trên.
+vì `303`: sửa nháp trả mảnh nháp (lỗi dữ liệu: `422` kèm mảnh nháp và lời báo); thanh toán trả mảnh hóa
+đơn. Mảnh gốc là `<section class="doc" data-doc="draft|sale|return|return-new" data-id="…">`. Nháp đã xóa,
+hết hạn: `410`; không có: `404`. Quyền như trên.
 
 | Phương thức, địa chỉ | Quyền | Việc | Tiêu chí |
 | --- | --- | --- | --- |
@@ -97,9 +99,10 @@ vì `303`. Quyền như trên.
 | `GET /sell/draft/{id}` | sell | Mảnh nháp: dòng hàng, cột phải. Nháp đã thanh toán: mảnh hóa đơn; đã xóa, hết hạn: `410` kèm lời báo | 11.6, 11.16–11.28 |
 | `GET /sell/sale/{id}` | sell | Mảnh hóa đơn chỉ xem (11.10) | 11.7, 11.10 |
 | `GET /sell/return?order={id}` | sell | Mảnh phiếu đổi trả mới cho đơn (11.11); đơn đã hủy: `422` | 11.11 |
-| `GET /sell/open?code=` | sell | Tìm mã `BH…`, `TR…`; trả `{type, id}` hoặc `404` | 11.9 |
+| `GET /sell/returns/{id}` | sell | Mảnh phiếu đổi trả đã lưu, chỉ xem (thêm 21/12/2026: ô Mở đơn mở được `TR…`) | 11.7, 11.9 |
+| `GET /sell/open?code=` | sell | Tìm mã `BH…`, `TR…` (chữ hoa thường, bỏ số 0 đầu được: `bh12` = `BH000012`); trả JSON `{"type": "sale"\|"return", "id": …}` hoặc `404` | 11.9 |
 | `GET /sell/pick?q=&range=` | sell | Mảnh danh sách hóa đơn để đổi trả (11.12) | 11.12 |
-| `GET /sell/waiting` | sell | Mảnh "Nháp chờ": nháp chưa thanh toán, có "còn N ngày" | 11.4 |
+| `GET /sell/waiting?open=` | sell | Mảnh "Nháp chờ": nháp chưa thanh toán, có "còn N ngày"; bỏ các nháp trong `open` (mã cách dấu phẩy, đang mở ở máy này) | 11.4 |
 | `GET /sell/browse?groups=&attr=&q=&page=` | sell | Mảnh khung lọc: cây nhóm, thuộc tính, lưới hàng | 11.15 |
 | `GET /sell/product/{id}?line=` | sell | Mảnh khung chi tiết, kèm mẫu cùng họ | 11.23 |
 | `POST /drafts/{id}/lines/{line}/product` | như sửa dòng | Đổi mẫu: `product` (cùng họ) | 11.24 |
