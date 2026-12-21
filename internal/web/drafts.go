@@ -30,6 +30,10 @@ func (s *Server) draftRoutes() {
 	s.route("POST /drafts/{id}/delete", auth.PermSell, s.draftDelete)
 }
 
+// defaultChargeName là tên mặc định của khoản thu khác mới (docs/tai-lieu-chot/mau-in.md: xe của cửa hàng
+// là xe nội bộ, không ghi chữ thu tiền chở hàng).
+const defaultChargeName = "Phụ xe"
+
 func (s *Server) draftList(w http.ResponseWriter, r *http.Request) {
 	now := time.Now() // một đồng hồ cho cả lọc hết hạn và "còn N giờ"
 	ds, err := sales.ListDrafts(r.Context(), s.DB, now)
@@ -228,9 +232,12 @@ func (s *Server) draftUpdateOrder(w http.ResponseWriter, r *http.Request) {
 	}
 	names, amounts := f["charge_name"], f["charge_amount"]
 	for i := 0; i < max(len(names), len(amounts)); i++ {
-		name, amt := at(names, i), at(amounts, i)
-		if strings.TrimSpace(name) == "" && strings.TrimSpace(amt) == "" {
-			continue // dòng thu khác để trống
+		name, amt := strings.TrimSpace(at(names, i)), at(amounts, i)
+		if strings.TrimSpace(amt) == "" && (name == "" || name == defaultChargeName) {
+			continue // dòng thu khác để trống, hoặc ô "Phụ xe" điền sẵn chưa nhập tiền
+		}
+		if name == "" {
+			name = defaultChargeName // có tiền mà không tên: tên mặc định (mau-in.md)
 		}
 		v, err := parseMoney(amt)
 		switch {

@@ -181,6 +181,7 @@ type returnPrintData struct {
 	Debt     int64    // còn nợ của đơn gốc lúc in
 	QR       *printQR // nil: hết nợ, hoặc thiếu thông tin tài khoản
 	NewLines []printLine
+	printSign
 }
 
 // returnPrint: GET /returns/{id}/print phiếu đổi trả (tiêu chí 6.14; contracts/phieu-in.md "Phiếu đổi trả").
@@ -209,7 +210,8 @@ func (s *Server) returnPrint(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "đọc đơn gốc", err)
 		return
 	}
-	data := returnPrintData{R: ret, Cfg: cfg, Debt: o.Debt}
+	data := returnPrintData{R: ret, Cfg: cfg, Debt: o.Debt, printSign: printSign{Copies: printCopies(cfg.PrintCopies),
+		Confirm: returnConfirm(ret.RefundCash+ret.RefundTransfer, len(ret.NewLines) > 0, o.Debt), Signer: ret.CreatedByName}}
 	for _, l := range ret.NewLines {
 		data.NewLines = append(data.NewLines, newPrintLine(l.ProductCode, l.ProductName, l.UnitName, l.Note, l.Qty, l.ListPrice, l.UnitPrice, l.Amount))
 	}

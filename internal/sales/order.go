@@ -7,6 +7,7 @@ import (
 	"math/big"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -36,7 +37,7 @@ type LineInput struct {
 	draftList *int64
 }
 
-// ChargeInput là một khoản thu khác (vd phí giao).
+// ChargeInput là một khoản thu khác (vd phụ xe; tên khoản theo docs/tai-lieu-chot/mau-in.md).
 type ChargeInput struct {
 	Name   string
 	Amount int64
@@ -140,6 +141,20 @@ func inputErr(format string, args ...any) error {
 	return &InputError{Msg: fmt.Sprintf(format, args...)}
 }
 
+// Giới hạn ghi chú (FR-011, FR-013): đếm ký tự (chữ có dấu tính 1), sau khi bỏ khoảng trắng đầu cuối.
+const (
+	MaxLineNote  = 250
+	MaxOrderNote = 500
+)
+
+// checkNote trả lỗi nhập nếu note (đã bỏ khoảng trắng) dài quá max; what là tên ô trong lời báo.
+func checkNote(what, note string, max int) error {
+	if n := utf8.RuneCountInString(note); n > max {
+		return inputErr("%s dài %d ký tự, tối đa %d", what, n, max)
+	}
+	return nil
+}
+
 func lineErr(i int, format string, args ...any) error {
 	return &InputError{Msg: fmt.Sprintf("Dòng %d: ", i+1) + fmt.Sprintf(format, args...)}
 }
@@ -201,6 +216,9 @@ func build(ctx context.Context, tx pgx.Tx, in OrderInput) (*Order, error) {
 		return nil, inputErr("Đơn chưa có dòng hàng nào")
 	}
 	o := &Order{Note: strings.TrimSpace(in.Note)}
+	if err := checkNote("Ghi chú đơn", o.Note, MaxOrderNote); err != nil {
+		return nil, err
+	}
 	var err error
 	if o.Lines, o.GoodsTotal, err = buildLines(ctx, tx, in.Lines); err != nil {
 		return nil, err
@@ -293,6 +311,9 @@ func buildLine(i int, li LineInput, p *catalog.Product) (Line, error) {
 	}
 	l := Line{Position: i + 1, ProductID: p.ID, UnitID: li.UnitID, ProductCode: p.Code, ProductName: p.Name,
 		UnitName: p.BaseUnit, Note: strings.TrimSpace(li.Note)}
+	if n := utf8.RuneCountInString(l.Note); n > MaxLineNote {
+		return Line{}, lineErr(i, "ghi chú dài %d ký tự, tối đa %d", n, MaxLineNote)
+	}
 	if li.UnitID != 0 {
 		var found bool
 		for _, u := range p.Units {

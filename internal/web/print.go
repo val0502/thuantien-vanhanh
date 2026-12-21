@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"thuantien/internal/auth"
+	"thuantien/internal/money"
 	"thuantien/internal/sales"
 	"thuantien/internal/settings"
 	"thuantien/internal/vietqr"
@@ -53,6 +54,48 @@ type salePrintData struct {
 	Reprint   bool
 	Cancelled bool
 	QR        *printQR // nil: đủ trả, hoặc thiếu thông tin tài khoản
+	printSign
+}
+
+// printSign là phần chung của hóa đơn, phiếu đổi trả in nhiều liên có ký nhận (FR-053, FR-054).
+type printSign struct {
+	Copies  []string // tên các liên, theo thứ tự in
+	Confirm string   // câu xác nhận cuối phiếu
+	Signer  string   // tên tài khoản in dưới ô người bán
+}
+
+// lienNames là tên liên theo thứ tự (contracts/phieu-in.md "Liên").
+var lienNames = []string{"Liên 1: Lưu", "Liên 2: Giao khách", "Liên 3: Liên 3"}
+
+// printCopies trả tên n liên đầu (n theo thiết lập 1–3; ngoài khoảng thì kẹp lại).
+func printCopies(n int) []string {
+	n = max(1, min(n, len(lienNames)))
+	return lienNames[:n]
+}
+
+// saleConfirm là câu xác nhận của hóa đơn bán (tiêu chí 5.6); debt là còn nợ lúc in.
+func saleConfirm(debt int64) string {
+	s := "Khách hàng xác nhận đã nhận đủ hàng, đúng số lượng, quy cách và chất lượng như trên"
+	if debt > 0 {
+		s += "; xác nhận còn nợ " + money.Format(debt) + " đ"
+	}
+	return s + "."
+}
+
+// returnConfirm là câu xác nhận của phiếu đổi trả (tiêu chí 6.16; contracts/phieu-in.md): refunded là tiền
+// hoàn tiền mặt, chuyển khoản; debt là còn nợ đơn gốc lúc in.
+func returnConfirm(refunded int64, newGoods bool, debt int64) string {
+	s := "Khách hàng xác nhận đã trả lại hàng như trên"
+	if refunded > 0 {
+		s += ", đã nhận lại " + money.Format(refunded) + " đ"
+	}
+	if newGoods {
+		s += ", đã nhận đủ hàng mới, đúng số lượng, quy cách và chất lượng"
+	}
+	if debt > 0 {
+		s += "; xác nhận còn nợ " + money.Format(debt) + " đ"
+	}
+	return s + "."
 }
 
 func (s *Server) printRoutes() {
@@ -82,7 +125,8 @@ func (s *Server) salePrint(w http.ResponseWriter, r *http.Request) {
 	data := salePrintData{O: o, Cfg: cfg, Reprint: r.URL.Query().Get("reprint") == "1",
 		Cancelled: o.Status == sales.StatusCancelled,
 		Totals: printTotals{Goods: o.GoodsTotal, Disc: o.DiscountAmount, Charges: o.Charges,
-			Rounding: o.RoundingAdj, Due: o.AmountDue}}
+			Rounding: o.RoundingAdj, Due: o.AmountDue},
+		printSign: printSign{Copies: printCopies(cfg.PrintCopies), Confirm: saleConfirm(o.Debt), Signer: o.Seller}}
 	for _, l := range o.Lines {
 		data.Lines = append(data.Lines, newPrintLine(l.ProductCode, l.ProductName, l.UnitName, l.Note, l.Qty, l.ListPrice, l.UnitPrice, l.Amount))
 	}

@@ -538,14 +538,14 @@ Ghi chú khi làm (20/12/2026):
 - [x] T074 [US10] `internal/settings` hai khóa mới; `internal/sales/drafts.go` hạn nháp, coi quá hạn là đã
   xóa, `PurgeExpiredDrafts`; `cmd/thuantien` chạy lúc khởi động và mỗi giờ; phiếu tạm tính in "Giá có hiệu lực
   đến <ngày>"
-- [ ] T075 [P] [US5] Test `internal/web/print_test.go`, `browser_print_test.go` viết trước theo
+- [x] T075 [P] [US5] Test `internal/web/print_test.go`, `browser_print_test.go` viết trước theo
   contracts/phieu-in.md mục kiểm: 2 liên theo bộ, tên liên, câu xác nhận (có, không có nợ), hai ô ký, tên
   người bán dưới ô ký; tạm tính 1 bản không ký; không có nền màu (CSS phiếu in không có `background` khác
   trắng); đơn 28 dòng A4: mỗi liên đủ 28 mã, "Trang 1/2", khối cuối cùng trang với "Khách cần trả"
-- [ ] T076 [P] [US6] Test phiếu đổi trả in: tiêu chí 6.16 (2 liên, câu xác nhận theo trường hợp, ô ký)
-- [ ] T077 [US5] `templates/print_parts.html`, `print_sale.html`, `print_return.html`, `print_draft.html`,
+- [x] T076 [P] [US6] Test phiếu đổi trả in: tiêu chí 6.16 (2 liên, câu xác nhận theo trường hợp, ô ký)
+- [x] T077 [US5] `templates/print_parts.html`, `print_sale.html`, `print_return.html`, `print_draft.html`,
   `static/print.js`: dựng liên, chân trang, khối cuối liền, câu xác nhận, ô ký, chỉ đen trắng (theo bản vẽ 6)
-- [ ] T078 [US2] Test rồi sửa: khoản thu khác mới trên nháp có tên mặc định "Phụ xe" (trang tạm và màn
+- [x] T078 [US2] Test rồi sửa: khoản thu khác mới trên nháp có tên mặc định "Phụ xe" (trang tạm và màn
   hình); không chữ "phí giao", "phí vận chuyển" trong mọi mẫu in (test tìm chữ trong HTML in)
 - [ ] T079 Cả bộ test tuần tự, review theo superpowers:requesting-code-review, sửa theo review; in thử trên
   máy in A4 của cửa hàng cùng anh Dũng

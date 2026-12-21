@@ -20,6 +20,23 @@ td.code { white-space: nowrap; }
 .totals tr.key th, .totals tr.key td { font-weight: bold; }
 .qr { width: 32mm; height: 32mm; }
 .pay-qr { display: flex; gap: 8px; align-items: center; margin-top: 8px; break-inside: avoid; }
+/* Nhiều liên, sang trang, ký nhận (FR-053–FR-055; contracts/phieu-in.md). Không JS: mỗi liên sang trang
+   mới, đầu bảng lặp, dòng không cắt nhờ CSS; có JS (print.js): chia trang theo khổ, chân trang mỗi trang. */
+.copy { width: {{if eq .Paper "A5"}}128{{else}}190{{end}}mm; }
+.copy + .copy, .page + .page { break-before: page; }
+.lien { text-align: right; font-size: 11px; }
+.lien span { border: 1px solid #000; padding: 0 4px; }
+.end { break-inside: avoid; }
+.confirm { font-style: italic; margin: 10px 0 6px; }
+.sign-block, .sign { break-inside: avoid; }
+.sign { display: flex; text-align: center; }
+.sign > div { flex: 1; }
+.sign .space { height: 24mm; }
+/* Chừa 3mm dưới khổ trong lề (277mm A4, 190mm A5) để làm tròn điểm ảnh không đẩy ra trang trắng. Trang
+   có phần cao hơn cả trang (.tall) giãn ra, không cắt chữ. */
+.page { position: relative; height: {{if eq .Paper "A5"}}187{{else}}274{{end}}mm; overflow: hidden; }
+.page.tall { height: auto; overflow: visible; padding-bottom: 8mm; }
+.foot { position: absolute; left: 0; right: 0; bottom: 0; border-top: 1px solid #000; padding-top: 2px; font-size: 10px; }
 </style>
 <script src="/static/print.js" defer></script>{{end}}
 
@@ -44,6 +61,13 @@ td.code { white-space: nowrap; }
 {{end}}
 </tbody>
 </table>{{end}}
+
+{{/* Câu xác nhận và hai ô ký (FR-054); dot có Confirm, Signer. */}}
+{{define "print_sign"}}<div class="sign-block"><p class="confirm">{{.Confirm}}</p>
+<div class="sign">
+  <div><strong>Người mua hàng</strong><br>(ký, ghi rõ họ tên)<div class="space"></div></div>
+  <div><strong>Người bán hàng</strong><br>(ký, ghi rõ họ tên)<div class="space"></div><span data-seller>{{.Signer}}</span></div>
+</div></div>{{end}}
 
 {{define "print_goods"}}<tr><th>Tổng tiền hàng</th><td class="n">{{vnd .Goods}}</td></tr>
 {{if .Disc}}<tr><th>Giảm giá đơn</th><td class="n">{{vnd .Disc}}</td></tr>{{end}}

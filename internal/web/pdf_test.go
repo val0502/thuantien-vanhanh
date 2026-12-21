@@ -17,7 +17,17 @@ import (
 type pdfDoc struct {
 	Pages [][2]float64 // rộng, cao (điểm) từng trang
 	Text  string       // chữ mọi trang nối liền, theo thứ tự vẽ
+	// PageTexts: chữ từng trang theo thứ tự trang trong cây /Pages (dùng khi cần biết chữ nằm trang nào:
+	// liên, chân trang, khối cuối không bị tách; FR-053, FR-055). Rỗng nếu không đọc được cây trang.
+	PageTexts []string
 }
+
+var (
+	pdfPagesRe    = regexp.MustCompile(`/Type\s*/Pages\b`)
+	pdfKidsRe     = regexp.MustCompile(`/Kids\s*\[([^\]]*)\]`)
+	pdfRefRe      = regexp.MustCompile(`(\d+) 0 R`)
+	pdfContentsRe = regexp.MustCompile(`/Contents\s*(?:(\d+) 0 R|\[([^\]]*)\])`)
+)
 
 var (
 	pdfObjRe     = regexp.MustCompile(`(?s)(\d+) 0 obj\s*(.*?)endobj`)
@@ -83,11 +93,8 @@ func readPDF(t *testing.T, data []byte) pdfDoc {
 		}
 	}
 
-	var text strings.Builder
-	for id, s := range streams {
-		if !bytes.Contains(s, []byte("BT")) || strings.Contains(dicts[id], "/Subtype") {
-			continue
-		}
+	decode := func(s []byte) string {
+		var text strings.Builder
 		font := ""
 		for _, m := range pdfTokRe.FindAllSubmatch(s, -1) {
 			switch {
@@ -100,8 +107,56 @@ func readPDF(t *testing.T, data []byte) pdfDoc {
 				}
 			}
 		}
+		return text.String()
+	}
+	var text strings.Builder
+	for id, s := range streams {
+		if !bytes.Contains(s, []byte("BT")) || strings.Contains(dicts[id], "/Subtype") {
+			continue
+		}
+		text.WriteString(decode(s))
 	}
 	doc.Text = text.String()
+
+	// Chữ theo trang: đi cây /Pages từ gốc (không có /Parent), nút /Pages con đi tiếp theo thứ tự; mỗi trang
+	// đọc các dòng /Contents.
+	var walk func(id string)
+	walk = func(id string) {
+		d := dicts[id]
+		if pdfPagesRe.MatchString(d) {
+			if m := pdfKidsRe.FindStringSubmatch(d); m != nil {
+				for _, kid := range pdfRefRe.FindAllStringSubmatch(m[1], -1) {
+					walk(kid[1])
+				}
+			}
+			return
+		}
+		{
+			kid := []string{"", id}
+			var pt strings.Builder
+			if c := pdfContentsRe.FindStringSubmatch(dicts[kid[1]]); c != nil {
+				refs := []string{c[1]}
+				if c[1] == "" {
+					refs = nil
+					for _, r := range pdfRefRe.FindAllStringSubmatch(c[2], -1) {
+						refs = append(refs, r[1])
+					}
+				}
+				for _, r := range refs {
+					pt.WriteString(decode(streams[r]))
+				}
+			}
+			doc.PageTexts = append(doc.PageTexts, pt.String())
+		}
+	}
+	for id, d := range dicts {
+		if pdfPagesRe.MatchString(d) && !strings.Contains(d, "/Parent") {
+			walk(id)
+		}
+	}
+	if len(doc.PageTexts) != len(doc.Pages) {
+		doc.PageTexts = nil
+	}
 	return doc
 }
 

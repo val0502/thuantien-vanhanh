@@ -6,11 +6,20 @@
 <title>Hóa đơn {{$o.Code}}</title>
 </head>
 <body>
+{{range $lien := .Data.Copies}}<section class="copy" data-lien="{{$lien}}" data-code="{{$o.Code}}">
+<div class="lien"><span>{{$lien}}</span></div>
+{{template "sale_doc" $}}</section>
+{{end}}</body>
+</html>
+{{end}}
+
+{{define "sale_doc"}}{{$o := .Data.O}}{{$c := .Data.Cfg}}
 {{template "print_store" $c}}
 <h1>HÓA ĐƠN BÁN HÀNG{{if .Data.Reprint}}<span class="reprint">In lại</span>{{end}}</h1>
 {{if .Data.Cancelled}}<div class="cancelled">ĐÃ HỦY</div><p>Lý do hủy: {{$o.CancelReason}}</p>{{end}}
 <p>Mã đơn: <strong>{{$o.Code}}</strong> · {{vntime $o.CreatedAt}} · Người bán: {{$o.Seller}} · Khách lẻ</p>
 {{template "print_lines" .Data.Lines}}
+<div class="end">
 <table class="totals">
 {{template "print_goods" .Data.Totals}}
 {{if $o.CashGiven}}<tr><th>Tiền mặt</th><td class="n">{{vnd $o.CashGiven}}</td></tr>{{end}}
@@ -28,6 +37,6 @@
   Số tiền: {{vnd $o.Debt}}<br>Nội dung: {{$o.Code}}</div>
 </div>
 {{else}}<p>Chưa có thông tin tài khoản để tạo mã QR</p>{{end}}{{end}}
-</body>
-</html>
+{{if not .Data.Cancelled}}{{template "print_sign" .Data}}{{end}}
+</div>
 {{end}}

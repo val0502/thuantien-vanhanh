@@ -26,6 +26,11 @@ func TestTrinhDuyet_In(t *testing.T) {
 	if err := settings.Set(ctx, b.s.DB, owner, settings.KeyBankHolder, "CUA HANG THUAN TIEN"); err != nil {
 		t.Fatal(err)
 	}
+	// In 1 liên: test này kiểm khổ giấy, đủ mã hàng, không tràn lề (5.3). Nhiều liên, chân trang, khối cuối
+	// kiểm ở browser_print_copies_test.go (anh Dũng đồng ý 21/12/2026).
+	if err := settings.Set(ctx, b.s.DB, owner, settings.KeyPrintCopies, "1"); err != nil {
+		t.Fatal(err)
+	}
 	rows, err := b.s.DB.Query(ctx, `SELECT id, code FROM products WHERE status = 'active' ORDER BY code LIMIT 28`)
 	if err != nil {
 		t.Fatal(err)

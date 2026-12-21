@@ -399,6 +399,9 @@ func UpdateDraftLine(ctx context.Context, c db.Conn, actor *auth.User, now time.
 		if err := checkQty(in.Qty); err != nil {
 			return inputErr("%s", capitalize(err.Error()))
 		}
+		if err := checkNote("Ghi chú dòng", strings.TrimSpace(in.Note), MaxLineNote); err != nil {
+			return err
+		}
 		calc := Line{Qty: in.Qty, ListPrice: list}
 		// Chưa có giá lẻ mà chưa nhập giá bán: vẫn lưu, dòng báo phải nhập giá (computeTotals), Pay từ chối.
 		if err := priceLine(&calc, in.Price, in.Disc, in.DiscPct); err != nil && !errors.Is(err, errNoListPrice) {
@@ -434,6 +437,9 @@ func UpdateDraftOrder(ctx context.Context, c db.Conn, actor *auth.User, now time
 		}
 		charges, _, err := buildCharges(in.Charges)
 		if err != nil {
+			return err
+		}
+		if err := checkNote("Ghi chú đơn", strings.TrimSpace(in.Note), MaxOrderNote); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE sale_drafts SET discount_amount = $2, discount_pct = $3, note = $4 WHERE id = $1`,
