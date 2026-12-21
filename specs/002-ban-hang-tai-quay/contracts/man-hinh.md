@@ -85,3 +85,23 @@ Mọi địa chỉ chỉ đọc biểu mẫu rồi gọi hàm của gói, nên t
 
 Mỗi hàm ghi tự chạy trong một giao dịch (`db.WithTx`), ghi nhật ký cùng giao dịch, kiểm quyền bằng
 `auth.Can` bên trong (không chỉ ở route) để luật giá sàn, trả hàng theo thiết lập đúng ở mọi đường gọi.
+
+## Màn hình bán hàng (đợt giao diện, 21/12/2026; câu chuyện 11)
+
+Thay các trang tạm (FR-087). Các `POST` ở trên giữ nguyên; gửi kèm `HX-Request` thì trả mảnh HTML thay
+vì `303`. Quyền như trên.
+
+| Phương thức, địa chỉ | Quyền | Việc | Tiêu chí |
+| --- | --- | --- | --- |
+| `GET /sell` | sell | Trang bán hàng: thanh tab, dải bước, vùng làm việc; tab đọc từ `localStorage` | 11.1–11.3 |
+| `GET /sell/draft/{id}` | sell | Mảnh nháp: dòng hàng, cột phải. Nháp đã thanh toán: mảnh hóa đơn; đã xóa, hết hạn: `410` kèm lời báo | 11.6, 11.16–11.28 |
+| `GET /sell/sale/{id}` | sell | Mảnh hóa đơn chỉ xem (11.10) | 11.7, 11.10 |
+| `GET /sell/return?order={id}` | sell | Mảnh phiếu đổi trả mới cho đơn (11.11); đơn đã hủy: `422` | 11.11 |
+| `GET /sell/open?code=` | sell | Tìm mã `BH…`, `TR…`; trả `{type, id}` hoặc `404` | 11.9 |
+| `GET /sell/pick?q=&range=` | sell | Mảnh danh sách hóa đơn để đổi trả (11.12) | 11.12 |
+| `GET /sell/waiting` | sell | Mảnh "Nháp chờ": nháp chưa thanh toán, có "còn N ngày" | 11.4 |
+| `GET /sell/browse?groups=&attr=&q=&page=` | sell | Mảnh khung lọc: cây nhóm, thuộc tính, lưới hàng | 11.15 |
+| `GET /sell/product/{id}?line=` | sell | Mảnh khung chi tiết, kèm mẫu cùng họ | 11.23 |
+| `POST /drafts/{id}/lines/{line}/product` | như sửa dòng | Đổi mẫu: `product` (cùng họ) | 11.24 |
+| `POST /drafts/{id}/lines/{line}/pieces` | như sửa dòng | Thay cả danh sách đoạn quy cách (`kind`, `len`, `wid`, `hei`, `count`, `label` lặp); rỗng = bỏ quy cách | 11.20, 11.21 |
+| `POST /drafts/{id}/lines/{line}/unit` | như sửa dòng | Đổi đơn vị (11.18) | 11.18 |

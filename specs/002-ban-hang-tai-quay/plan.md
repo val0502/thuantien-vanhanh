@@ -141,6 +141,39 @@ internal/
 10. **Nghiệm thu**: SC-001 (lập lại hóa đơn KiotViet), SC-002 (28 dòng), SC-004 (gửi thẳng yêu cầu),
     SC-005 (tổng nợ); kiểm tay SC-003 theo quickstart.md.
 
+## Đợt giao diện và in (21/12/2026; câu chuyện 11, FR-053–055, FR-075, FR-080–087)
+
+**Không thêm thư viện.** Màn hình dùng htmx đã có và JavaScript thuần trong `static/sell.js` (như
+`app.js`, `print.js`). Lý do không dùng khung SPA: CLAUDE.md chốt HTML dựng ở máy chủ + htmx; phần chạy ở
+trình duyệt chỉ là khung nổi, phím tắt, nhớ tab, tính tạm khi gõ.
+
+**Cách dựng (đề xuất của tôi, anh Dũng sửa được):**
+- Một trang `GET /sell`. Danh sách tab đang mở lưu ở `localStorage` của trình duyệt, khóa theo mã tài
+  khoản (tiêu chí 11.2: "theo tài khoản trên máy đó"); không thêm bảng.
+- Mỗi chứng từ là một mảnh HTML do máy chủ dựng: `GET /sell/draft/{id}`, `/sell/sale/{id}`,
+  `/sell/return?order={id}`. Đổi tab là htmx tải mảnh vào vùng làm việc (mảnh đã tải giữ trong trang,
+  không tải lại khi quay lại tab, trừ khi chứng từ đổi).
+- Sửa nháp: htmx gửi đúng các địa chỉ `POST /drafts/...` đã có; có header `HX-Request` thì trả mảnh
+  (dòng vừa sửa + cột phải) thay vì chuyển trang. Máy chủ vẫn là nơi tính tiền; `sell.js` chỉ tính tạm để
+  số nhảy ngay khi gõ, rồi thay bằng số của máy chủ.
+- Thanh toán: `POST /drafts/{id}/pay` có `HX-Request` trả mảnh hóa đơn, tab đổi loại tại chỗ (11.8).
+- Phiếu đổi trả chưa lưu chỉ nằm trên trình duyệt (như đặc tả: đóng tab là bỏ); lưu gửi
+  `POST /sales/{id}/returns` như trang tạm.
+- Khung lọc dùng lại `catalog` (cây nhóm, thuộc tính) qua `GET /sell/browse?...` trả mảnh lưới hàng.
+- Khung chi tiết: `GET /sell/product/{id}` trả mảnh, có các mẫu cùng họ (`catalog` họ hàng của 001).
+  Đổi mẫu: `POST /drafts/{id}/lines/{line}/product` (FR-084).
+- Quy cách: bảng mới `line_pieces` (data-model.md), gửi cả danh sách đoạn mỗi lần lưu
+  (`POST /drafts/{id}/lines/{line}/pieces`); máy chủ tính lại số lượng = tổng đoạn.
+- Nháp hết hạn: hàm `sales.PurgeExpiredDrafts(ctx, c, now)` chạy khi máy chủ khởi động và mỗi giờ
+  (goroutine trong `cmd/thuantien`), xóa như xóa tay, ghi nhật ký bằng tài khoản hệ thống; mọi hàm đọc, sửa,
+  thanh toán nháp cũng coi nháp quá hạn là đã xóa, nên không phụ thuộc giờ chạy.
+- In nhiều liên, sang trang: trình duyệt in HTML; dựng sẵn `copies` bộ trang trong một trang in, mỗi bộ
+  `break-before: page`; dòng tên cột lặp nhờ `thead`; số trang "Trang i/n" theo từng liên tính bằng
+  `print.js` (đo chiều cao như bản vẽ 6) vì CSS `counter(pages)` không đếm riêng từng liên. Test PDF
+  bằng chromedp như đợt trước.
+- Trang tạm cũ (`/drafts/{id}`, `/sales/{id}`, trang trả hàng) chuyển hướng về `/sell` mở đúng tab
+  (FR-087); route `POST` giữ nguyên.
+
 ## Theo dõi độ phức tạp
 
 | Lệch | Vì sao cần | Cách đơn giản hơn bị loại vì |

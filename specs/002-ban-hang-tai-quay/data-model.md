@@ -83,6 +83,8 @@ Khóa và mặc định (FR-030; mặc định viết trong code `internal/setti
 | `sales.return_fee_pct` | 0–100, tối đa 2 chữ số lẻ | 0 |
 | `sales.return_who` | `owner` (chỉ chủ), `sellers` (mọi tài khoản bán hàng) | `owner` |
 | `print.paper` | `A4`, `A5` | `A4` |
+| `print.copies` | 1–3 (FR-053, 21/12/2026) | 2 |
+| `sales.draft_keep_days` | số ngày ≥ 1 (FR-075, 21/12/2026) | 7 |
 | `store.name`, `store.address`, `store.phone` | chữ | "Cửa hàng VLXD Thuận Tiến", "", "" |
 | `bank.name`, `bank.account`, `bank.holder` | chữ | "Sacombank", "0000000000" (TC-04), "" |
 
@@ -217,6 +219,26 @@ thanh toán đọc từ danh mục rồi chép vào `sale_lines` (FR-017).
 ### `sale_draft_charges`
 
 Như `sale_charges`, gắn `draft_id`; xóa cứng được khi sửa nháp.
+
+### `line_pieces` (quy cách, 00021, FR-083)
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| `id` | BIGSERIAL PK | |
+| `draft_line_id` | BIGINT NULL → `sale_draft_lines` ON DELETE CASCADE | Đoạn của dòng nháp |
+| `sale_line_id` | BIGINT NULL → `sale_lines` | Đoạn của dòng hóa đơn hoặc hàng mới của phiếu đổi trả |
+| `position` | INT | Thứ tự đoạn |
+| `kind` | TEXT | `len` (dài × số tấm), `area` (dài × rộng × số tấm), `vol` (dài × rộng × cao × số), `text` (chữ × số lượng) |
+| `length_m`, `width_m`, `height_m` | NUMERIC NULL > 0, ≤ 3 chữ số lẻ | Theo `kind` |
+| `count` | NUMERIC > 0 | Số tấm, số lượng (`text` cho số lẻ) |
+| `label` | TEXT NULL | Chữ quy cách khi `kind = 'text'` |
+
+`CHECK` đúng một trong `draft_line_id`, `sale_line_id`. Số lượng dòng = Σ (tích kích thước × `count`),
+làm tròn 3 chữ số lẻ; với `text` = Σ `count`. Thanh toán chép đoạn của dòng nháp sang dòng hóa đơn; đoạn
+của `sale_lines` không sửa, không xóa (trigger như dòng đơn). Phiếu cắt GĐ2 (SX-01) đọc bảng này.
+
+Kiểu đoạn suy từ tên đơn vị của dòng (`mét` → `len`, `m2` → `area`, `khối` → `vol`, còn lại `text`),
+luật đặt ở một hàm trong `internal/units` để anh Dũng đổi được sau ("Còn để mở" của đặc tả).
 
 ## Thu tiền
 

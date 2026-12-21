@@ -485,7 +485,7 @@ vì tính năng "giữ tiền cho đơn mới" không còn; phần "trừ tiền
   kê phiếu đổi trả, trang phiếu có link đơn gốc; `print_return.html` theo contracts/phieu-in.md (QR khi
   đơn gốc còn nợ). Test `internal/web/returns_test.go` viết trước: `TestUS6_DoiTraQuaWeb`,
   `TestUS6_AC14_PhieuIn`
-- [ ] T071 [US6] Cả bộ test tuần tự, review đợt sửa theo superpowers:requesting-code-review, sửa theo
+- [x] T071 [US6] Cả bộ test tuần tự, review đợt sửa theo superpowers:requesting-code-review, sửa theo
   review
 
 Ghi chú khi làm (20/12/2026):
@@ -525,6 +525,82 @@ Ghi chú khi làm (20/12/2026):
 
 ---
 
+## Phase 13: In 2 liên, ký nhận, sang trang; nháp hết hạn (đặc tả sửa 21/12/2026)
+
+**Mục tiêu**: FR-053–055 (tiêu chí 5.5–5.8, 6.16), FR-075 (10.10–10.13), FR-030 thêm `print.copies`,
+`sales.draft_keep_days`; thu khác mặc định "Phụ xe" (mau-in.md).
+
+- [ ] T072 [P] Test `internal/settings`: `print.copies` (1–3, mặc định 2), `sales.draft_keep_days` (≥ 1,
+  mặc định 7), đổi có nhật ký; trang `/settings/sales` có hai ô mới
+- [ ] T073 [P] [US10] Test `internal/sales/acceptance_us10_test.go` viết trước: 10.10–10.13 (hạn = lần sửa
+  cuối + số ngày; mở xem không gia hạn; quá hạn không mở, sửa, thanh toán được; `PurgeExpiredDrafts` xóa và
+  ghi nhật ký "hệ thống xóa nháp hết hạn"; đổi thiết lập tính lại hạn)
+- [ ] T074 [US10] `internal/settings` hai khóa mới; `internal/sales/drafts.go` hạn nháp, coi quá hạn là đã
+  xóa, `PurgeExpiredDrafts`; `cmd/thuantien` chạy lúc khởi động và mỗi giờ; phiếu tạm tính in "Giá có hiệu lực
+  đến <ngày>"
+- [ ] T075 [P] [US5] Test `internal/web/print_test.go`, `browser_print_test.go` viết trước theo
+  contracts/phieu-in.md mục kiểm: 2 liên theo bộ, tên liên, câu xác nhận (có, không có nợ), hai ô ký, tên
+  người bán dưới ô ký; tạm tính 1 bản không ký; không có nền màu (CSS phiếu in không có `background` khác
+  trắng); đơn 28 dòng A4: mỗi liên đủ 28 mã, "Trang 1/2", khối cuối cùng trang với "Khách cần trả"
+- [ ] T076 [P] [US6] Test phiếu đổi trả in: tiêu chí 6.16 (2 liên, câu xác nhận theo trường hợp, ô ký)
+- [ ] T077 [US5] `templates/print_parts.html`, `print_sale.html`, `print_return.html`, `print_draft.html`,
+  `static/print.js`: dựng liên, chân trang, khối cuối liền, câu xác nhận, ô ký, chỉ đen trắng (theo bản vẽ 6)
+- [ ] T078 [US2] Test rồi sửa: khoản thu khác mới trên nháp có tên mặc định "Phụ xe" (trang tạm và màn
+  hình); không chữ "phí giao", "phí vận chuyển" trong mọi mẫu in (test tìm chữ trong HTML in)
+- [ ] T079 Cả bộ test tuần tự, review theo superpowers:requesting-code-review, sửa theo review; in thử trên
+  máy in A4 của cửa hàng cùng anh Dũng
+
+---
+
+## Phase 14: Câu chuyện 11 - Màn hình bán hàng (P1, bản vẽ 5)
+
+**Mục tiêu**: thay trang tạm bằng màn hình bố cục B (FR-080–087). Quy tắc nhìn: giao-dien.md "Màn hình bán
+hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chromedp, Brave) viết trước, chạy thấy đỏ.
+
+### Nền
+
+- [ ] T080 Migration `00021_line_pieces.sql` theo data-model.md (`line_pieces`, trigger khóa đoạn của dòng
+  hóa đơn); hàm kiểu đoạn theo đơn vị trong `internal/units` (test trước)
+- [ ] T081 [P] Test `internal/sales` viết trước: quy cách nháp (thay danh sách đoạn, số lượng = tổng, 3 chữ
+  số lẻ, đoạn sai bị từ chối, bỏ quy cách giữ số lượng), thanh toán chép đoạn, phiếu đổi trả hàng mới có
+  đoạn, `sales.Get` trả đoạn (11.20–11.22, FR-083)
+- [ ] T082 [P] Test `internal/sales` viết trước: đổi mẫu (cùng họ, còn kinh doanh; giữ số lượng, quy cách,
+  ghi chú; giá lẻ mới, giảm 0; không có đơn vị thì về đơn vị cơ bản, khác kiểu bỏ quy cách) (11.24, FR-084);
+  đổi đơn vị (11.18)
+- [ ] T083 `internal/sales/drafts.go`: `SetPieces`, `ChangeProduct`, `ChangeUnit`; `Pay`, `CreateReturn`,
+  `Get` theo đoạn quy cách
+- [ ] T084 [P] Test `internal/web` viết trước: các route mới ở contracts/man-hinh.md (quyền, `HX-Request`
+  trả mảnh, `410` nháp hết hạn, `GET /sell/open` mã sai `404`), trang tạm cũ chuyển về `/sell` (FR-087)
+- [ ] T085 `internal/web/sell.go`, `templates/sell*.html`: trang `/sell` và các mảnh; route mới; menu
+  "Bán hàng" trỏ `/sell`
+
+### Trình duyệt (`static/sell.js`, `style.css` theo giao-dien.md)
+
+- [ ] T086 [P] Test trình duyệt: tab, nhãn loại, tên "Nháp N", F2, đóng tab giữ nháp trong "Nháp chờ", tải
+  lại trang còn tab, nháp tự lưu ghi giờ, mất mạng báo đỏ, thanh toán đổi tab tại chỗ, ô Mở đơn, dải bước
+  (11.1–11.10)
+- [ ] T087 Làm cho T086 xanh
+- [ ] T088 [P] Test trình duyệt: ô tìm (↑↓ Enter, ô trống lại, "đã có ở dòng N"), khung lọc (cây nhóm,
+  thuộc tính, bấm ô thêm hàng, số đã thêm) (11.13–11.15)
+- [ ] T089 Làm cho T088 xanh
+- [ ] T090 [P] Test trình duyệt: dòng hàng (−/+, không xuống 0, thùng rác, đổi đơn vị), khung giá (giảm tự
+  điền VND / %, cao hơn để trống, chữ dưới ô), khung quy cách (gõ nhanh `3.3x8 1.5x4`, đoạn sai, theo QC,
+  bỏ quy cách), ghi chú, khung chi tiết (tối nền, bấm ngoài đóng, đổi mẫu, nút viền đứt) (11.16–11.25)
+- [ ] T091 Làm cho T090 xanh
+- [ ] T092 [P] Test trình duyệt: cột phải (giảm đơn, thu khác "Phụ xe", ba tab trả tiền, "Khách trả đủ",
+  "để trống là bán nợ", tiền thối, còn nợ), nút cuối, hóa đơn chỉ xem (Thu nợ, Hủy mờ khi có phiếu đổi trả),
+  tab đổi trả (−/+ không quá còn trả được, hàng mới, chênh, lưu), khung chọn hóa đơn F7 (11.10–11.12,
+  11.26–11.28)
+- [ ] T093 Làm cho T092 xanh
+- [ ] T094 [P] Test trình duyệt: khung In (công tắc nhớ theo máy, tự mở hộp in), bảng phím tắt, F-phím,
+  Alt+1…9, Esc; đơn 3 dòng chỉ bằng bàn phím (11.29–11.31, SC-006)
+- [ ] T095 Làm cho T094 xanh
+- [ ] T096 Test `style_test.go`: màn hình chỉ dùng biến `--fs-*`, `--c-*` (như các trang khác)
+- [ ] T097 Cả bộ test tuần tự, `gofmt`, `go vet`; review cả phase theo superpowers:requesting-code-review;
+  sửa theo review; anh Dũng dùng thử trên máy cửa hàng, chỉnh theo ý anh (giao-dien.md ghi lại)
+
+---
+
 ## Phụ thuộc
 
 - Phase 1 → Phase 2 → mọi câu chuyện.
@@ -537,7 +613,10 @@ Ghi chú khi làm (20/12/2026):
 - US9 trước US5 (trang in mở từ trang xem đơn; hàm `Get` dùng chung).
 - US7 và US6 độc lập với nhau, trừ tiêu chí 7.3 (cần phiếu trả): test 7.3 tạo phiếu trả bằng SQL
   trong test nếu US6 chưa xong, đổi sang `CreateReturn` khi xong.
-- Phase 12 sau tất cả.
+- Phase 12 sau tất cả (trừ Phase 13, 14 thêm 21/12/2026).
+- Phase 13 trước Phase 14 (màn hình dùng thiết lập mới, nháp hết hạn trả `410`). Trong Phase 14: T080–T085
+  trước các việc trình duyệt; T086–T087 trước các cặp sau (cần trang và tab).
+- Release 0.2.0 sau Phase 14 và kiểm tay SC-003 (QR).
 
 ## Làm song song
 
