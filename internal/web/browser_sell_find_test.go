@@ -273,7 +273,10 @@ func TestTrinhDuyet_BanHang_KhungLocNhanh(t *testing.T) {
 	b.waitJS("cả danh mục", `B.cells().length === `+fmt.Sprint(sellBrowsePage)+` && document.querySelector('#work [data-browse-box] [data-page-next]')`)
 	b.run(chromedp.SendKeys(`#work [data-browse-box] input[name=q]`, "t"))
 	b.exec(`document.querySelector('#work [data-browse-box] [data-page-next]').click()`)
-	time.Sleep(900 * time.Millisecond)
+	// Chờ trang 2 về (máy chậm có thể quá 0,9 giây; anh Dũng duyệt đổi chờ cứng 21/12/2026), rồi quá lần chờ
+	// gõ (200ms): lần đó không được đè về trang 1.
+	b.waitJS("trang 2", `((document.querySelector('#work [data-browse-box] .browse-pager') || {}).textContent || '').indexOf('Trang 2/') >= 0`)
+	time.Sleep(400 * time.Millisecond)
 	if got := evalJS[string](b, `(document.querySelector('#work [data-browse-box] .browse-pager') || {}).textContent || ''`); !strings.Contains(got, "Trang 2/") {
 		t.Errorf("gõ rồi bấm trang sau: %q, muốn trang 2", strings.TrimSpace(got))
 	}
