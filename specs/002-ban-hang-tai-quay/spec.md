@@ -159,7 +159,7 @@ giá đã lưu, nhật ký.
 ### Câu chuyện 2 - Lập đơn bán tại quầy (Ưu tiên: P1)
 
 Thu ngân tìm hàng, chọn đơn vị, nhập số lượng; giá lẻ tự điền; giảm giá dòng hoặc đơn; thêm thu khác
-(phí giao); hệ thống tính tổng và làm tròn; lưu thành đơn có mã.
+(phụ xe); hệ thống tính tổng và làm tròn; lưu thành đơn có mã.
 
 Từ 18/12/2026 các bước trên làm trên **đơn nháp** (câu chuyện 10); "lưu đơn" trong các tiêu chí dưới
 đây nghĩa là **thanh toán** nháp thành hóa đơn. Các luật tính tiền, chép giá trị lúc lập áp như nhau.
@@ -178,7 +178,7 @@ dữ liệu đã lưu.
    200.000 đ, thành tiền 4.400.000 đ; dòng lưu cả giá lẻ lúc bán (209.000 đ) và giá bán (200.000 đ).
 4. **Khi** giảm theo phần trăm (vd 5%) trên dòng hoặc trên đơn, **thì** số tiền giảm tính ra đồng và
    lưu cả phần trăm lẫn số tiền.
-5. **Khi** đơn có tổng tiền hàng 1.234.567 đ, thu khác 50.000 đ (phí giao), **thì** khách cần trả
+5. **Khi** đơn có tổng tiền hàng 1.234.567 đ, thu khác 50.000 đ (phụ xe), **thì** khách cần trả
    1.284.500 đ (làm tròn xuống 100 đ), phần làm tròn 67 đ ghi trên đơn.
 6. **Khi** lưu đơn đầu tiên, **thì** mã đơn là `BH000001`; đơn sau `BH000002`; hai thu ngân lưu cùng
    lúc không bao giờ trùng mã.
@@ -298,7 +298,7 @@ kiểm tiền, công nợ đơn gốc, nhật ký.
    bị từ chối; đổi thành "mọi tài khoản bán hàng" thì nhân viên lập được (trong hạn).
 6. **Khi** thiết lập phí trả hàng 10% và trả 1.000.000 đ hàng, **thì** tiền trả 900.000 đ, phí
    100.000 đ ghi trên phiếu.
-7. **Khi** trả hàng, **thì** thu khác của đơn gốc (phí giao) không hoàn.
+7. **Khi** trả hàng, **thì** thu khác của đơn gốc (phụ xe) không hoàn.
 8. **Khi** đổi sang hàng rẻ hơn (trả 1.000.000 đ hàng, lấy 800.000 đ hàng mới, đơn gốc đã trả đủ),
    **thì** phiếu ghi chênh −200.000 đ, hoàn khách 200.000 đ.
 9. **Khi** đổi sang hàng đắt hơn (trả 1.000.000 đ, lấy 1.284.567 đ, làm tròn xuống 100 đ), **thì** khách
@@ -443,7 +443,8 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
   chú dòng. Giá bán tự điền bằng giá lẻ; thu ngân sửa giá bán trực tiếp hoặc qua giảm giá.
 - **FR-012**: Thành tiền dòng = số lượng × giá bán, làm tròn tới đồng gần nhất.
 - **FR-013**: Đơn MUST có: giảm theo đơn (số tiền hoặc phần trăm trên tổng tiền hàng), các khoản thu
-  khác (tên khoản, số tiền; vd phí giao), ghi chú đơn.
+  khác (tên khoản, số tiền; vd phụ xe; không dùng chữ "phí giao", "phí vận chuyển", xem
+  docs/tai-lieu-chot/mau-in.md), ghi chú đơn.
 - **FR-014**: Khách cần trả = làm tròn (tổng tiền hàng − giảm đơn + thu khác) theo thiết lập làm tròn
   (mặc định: xuống tới 100 đ). Phần làm tròn MUST ghi trên đơn.
 - **FR-015**: Mã đơn MUST theo dạng `BH` + 6 chữ số, tăng dần, không trùng, kể cả khi nhiều người lưu

@@ -172,7 +172,7 @@ cột hoặc bảng mới gắn `sale_lines.id`.
 | --- | --- | --- |
 | `id` | BIGSERIAL PK | |
 | `order_id` | BIGINT → `sale_orders` | |
-| `name` | TEXT ≠ '' | Vd "Phí giao" |
+| `name` | TEXT ≠ '' | Vd "Phụ xe" (không dùng "Phí giao", mau-in.md) |
 | `amount` | BIGINT > 0 | |
 
 ## Đơn nháp (câu chuyện 10)

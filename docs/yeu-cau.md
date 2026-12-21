@@ -171,7 +171,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | Mã | Yêu cầu | GĐ |
 | --- | --- | --- |
 | BH-01 | Tìm hàng gõ không dấu, theo mã, thuộc tính, kích thước (tìm cả phần dư) | 1 |
-| BH-02 | Hóa đơn bán: nhiều đơn vị tính, giảm giá theo dòng và theo đơn, thu khác (phí giao), nhiều hình thức trả | 1 |
+| BH-02 | Hóa đơn bán: nhiều đơn vị tính, giảm giá theo dòng và theo đơn, thu khác (phụ xe; không in chữ "phí giao", xem mau-in.md), nhiều hình thức trả | 1 |
 | BH-03 | Khách đứng tên hóa đơn (thường là chủ nhà) tách với người liên quan nội bộ: thầu, thợ, người dẫn khách, người trả tiền | 1 |
 | BH-04 | Công trình: địa chỉ, chủ nhà, thầu, thợ; một thầu nhiều công trình; tạo công trình ngay lúc bán | 1 |
 | BH-05 | Báo giá → đơn đặt → hóa đơn, theo mẫu đã chốt | 1 (đơn đặt) · 2 (báo giá) |
@@ -233,7 +233,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | GH-01 | Mỗi đơn có cách giao bắt buộc: khách tự lấy / xe nhà / xe lôi | 1 |
 | GH-02 | Chia đơn thành nhiều chuyến: hàng, số lượng, địa chỉ, ngày | 1 |
 | GH-03 | Mỗi chuyến ghi xe, tài xế, 0 đến nhiều phụ, giờ hẹn, người nhận, số điện thoại | 1 |
-| GH-04 | Phí giao: phần thu khách, phần trả xe lôi; gợi ý theo bảng phí | 1 |
+| GH-04 | Phí giao (in ra gọi là "phụ xe", xem mau-in.md): phần thu khách, phần trả xe lôi; gợi ý theo bảng phí | 1 |
 | GH-05 | Bảng điều phối theo ngày: chuyến chờ giao, gán xe và người, xe nào đang bận | 2 |
 | GH-06 | Tài xế xem chuyến trên điện thoại, bấm "đã giao", chụp ảnh | 2 |
 | GH-07 | Chi phí chuyến (xăng dầu, phí xe lôi) → chi phí một chuyến | 2 |

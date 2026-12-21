@@ -19,6 +19,16 @@ KiotViet. Hệ thống sẽ có sẵn mẫu mặc định; file này ghi những
 | Phiếu cắt | TODO | TODO | Chưa |
 | Nhãn thùng sơn | TODO | Tên khách, mã màu (SP-04) | Chưa |
 
+## Không in chữ "phí giao", "phí vận chuyển" (anh Dũng chốt 21/12/2026)
+
+Xe của cửa hàng là xe nội bộ, không phải xe kinh doanh vận tải (biển vàng); giấy tờ ghi thu phí giao
+hay phí vận chuyển có thể bị phạt khi công an kiểm tra. Vì vậy:
+
+- Khoản thu thêm khi giao gọi là **"Phụ xe"**: tên mặc định khi thêm "Thu khác" trên màn hình bán hàng.
+- Mọi mẫu in (hóa đơn, phiếu tạm tính, phiếu đổi trả, phiếu giao, báo giá…) **không** có chữ
+  "phí giao", "phí vận chuyển", "cước"; mẫu mặc định chỉ in tên khoản thu khác do thu ngân đặt.
+- Trong đặc tả, tài liệu, ví dụ: dùng "phụ xe". Bảng phí đặc tả #5 (GH-04) cũng đặt tên theo đây.
+
 ## Đã trả lời (18/12/2026, khi bắt đầu đặc tả bán hàng)
 
 - Máy in ở quầy hiện là **A4**. Có thể đổi về sau, nên **khổ giấy là thiết lập**, mặc định A4.
