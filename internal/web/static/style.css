@@ -502,3 +502,53 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .browse .cell .price { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .browse .cell .added { position: absolute; top: 4px; right: 4px; background: var(--c-primary); color: var(--c-nav-fg); border-radius: 10px; min-width: 20px; text-align: center; font-size: var(--fs-xs); padding: 0 5px; }
 .browse-pager { display: flex; gap: 8px; align-items: center; justify-content: center; padding-top: 8px; }
+
+/* Khung giá dòng (giao-dien.md mục 6: rộng 300px, nhãn trái 74px), ô ghi chú dòng. */
+.price-pop { position: fixed; z-index: 50; width: 300px; background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-menu); padding: 8px 10px; }
+.price-pop .pr { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+.price-pop .pr > span:first-child { width: 74px; flex: none; color: var(--c-muted); }
+.price-pop .v { flex: 1; display: flex; gap: 6px; align-items: center; justify-content: flex-end; font-variant-numeric: tabular-nums; }
+.price-pop input { width: 110px; text-align: right; }
+.price-pop .seg { display: flex; }
+.price-pop .seg button { border: 1px solid var(--c-line); background: var(--c-bg); padding: 3px 6px; cursor: pointer; font-size: var(--fs-sm); }
+.price-pop .seg button.on { background: var(--c-tint); border-color: var(--c-tint-line); }
+.ln-note-in { width: 100%; margin-top: 4px; font-style: italic; }
+
+/* Hộp quy cách (giao-dien.md mục 6: hộp giữa màn hình, nền phía sau tối mờ). */
+[data-qc-box].modal-bg { position: fixed; inset: 0; z-index: 60; background: var(--c-backdrop); display: flex; align-items: flex-start; justify-content: center; padding-top: 10vh; }
+[data-qc-box] .modal { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 16px 18px; width: 560px; max-height: 80vh; overflow: auto; }
+[data-qc-box] h3 { margin: 0 0 10px; font-size: var(--fs-md); }
+[data-qc-box] .qc-quick { display: flex; align-items: center; gap: 8px; }
+[data-qc-box] .qc-quick input { flex: 1; }
+[data-qc-box] .qc-help { color: var(--c-muted); font-size: var(--fs-xs); margin: 4px 0 10px; }
+.qct { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.qct th { font-size: var(--fs-xs); color: var(--c-muted); text-align: right; font-weight: 600; padding: 4px 6px; }
+.qct td { padding: 3px 6px; text-align: right; }
+.qct input { width: 90px; text-align: right; }
+.qct input.qc-label { width: 220px; text-align: left; }
+.qct [data-qc-del] { border: 0; background: none; color: var(--c-muted); cursor: pointer; }
+.qct [data-qc-del]:hover { color: var(--c-danger); }
+[data-qc-box] [data-qc-add] { margin: 6px 0; color: var(--c-link); }
+.qc-total { border-top: 1px solid var(--c-line); margin-top: 8px; padding-top: 8px; font-weight: 600; }
+[data-qc-box] .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+[data-qc-box] [data-qc-clear] { margin-right: auto; }
+
+/* Khung chi tiết (giao-dien.md mục 6: trượt từ phải, nửa màn hình, phía sau tối mờ; hai cột ảnh 180px | thông tin,
+   nhãn 110px, ngăn gạch đứt; giá trị thuộc tính là nút viền, đang dùng nền --c-tint, không khớp đủ viền đứt). */
+.detail-bg { position: fixed; inset: 0; z-index: 55; background: var(--c-backdrop); }
+.detail-bg .detail { position: absolute; top: 0; right: 0; bottom: 0; width: 50vw; background: var(--c-bg); box-shadow: var(--shadow-pop); padding: 16px 20px; overflow: auto; animation: dt-in .15s ease-out; }
+@keyframes dt-in { from { transform: translateX(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+.dt-head { display: flex; align-items: flex-start; gap: 12px; }
+.dt-head h3 { flex: 1; margin: 0 0 12px; font-size: var(--fs-lg); }
+.dt-x { border: 0; background: none; font-size: var(--fs-lg); color: var(--c-muted); cursor: pointer; }
+.dt-grid { display: grid; grid-template-columns: 180px 1fr; gap: 16px; }
+.dt-grid .img { width: 180px; height: 180px; background: var(--c-img-bg); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--c-muted); font-size: var(--fs-sm); overflow: hidden; }
+.dt-grid .img img { width: 100%; height: 100%; object-fit: cover; }
+.dt-row { display: grid; grid-template-columns: 110px 1fr; gap: 8px; padding: 7px 0; border-bottom: 1px dashed var(--c-line); }
+.dt-k { color: var(--c-muted); }
+.dt-step { width: 30px; border: 0; background: var(--c-bg-soft); color: var(--c-primary); cursor: pointer; border-radius: 4px; }
+.dt-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.dt-opts .var { border: 1px solid var(--c-line); background: var(--c-bg); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+.dt-opts .var.on { background: var(--c-tint); border-color: var(--c-primary); font-weight: 600; cursor: default; color: var(--c-text); }
+.dt-opts .var.near { border-style: dashed; }
+.dt-opts .var:not(.on):hover { border-color: var(--c-primary); }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -66,6 +67,7 @@ type sellLine struct {
 	Units     []sellUnit
 	Kind      units.PieceKind
 	PieceText []string
+	PieceData string // các đoạn (JSON) để khung quy cách mở lại
 	Family    bool
 }
 
@@ -77,6 +79,26 @@ type sellDraftData struct {
 	Error   string
 	Notice  string
 	Cfg     *settings.SalesConfig
+}
+
+// piecesJSON viết các đoạn cho khung quy cách: [{"len":"3,3","count":"8"}, …], số viết dấu phẩy.
+func piecesJSON(ps []units.Piece) string {
+	out := make([]map[string]string, len(ps))
+	for i, p := range ps {
+		m := map[string]string{}
+		for k, r := range map[string]*big.Rat{"len": p.Length, "wid": p.Width, "hei": p.Height, "count": p.Count} {
+			if r != nil {
+				s, _ := units.FormatDecimal(r)
+				m[k] = strings.Replace(s, ".", ",", 1)
+			}
+		}
+		if p.Label != "" {
+			m["label"] = p.Label
+		}
+		out[i] = m
+	}
+	b, _ := json.Marshal(out)
+	return string(b)
 }
 
 func pieceTexts(ps []units.Piece) []string {
@@ -129,7 +151,7 @@ func (s *Server) renderSellDraft(w http.ResponseWriter, r *http.Request, status 
 	u := currentUser(r)
 	data := sellDraftData{D: d, CanEdit: u.ID == d.CreatedBy || auth.Can(u, auth.PermAdmin), Error: msg, Notice: notice, Cfg: cfg}
 	for i, l := range d.Lines {
-		sl := sellLine{DraftLine: l, N: i + 1, Kind: units.PieceKindOf(l.UnitName), PieceText: pieceTexts(l.Pieces)}
+		sl := sellLine{DraftLine: l, N: i + 1, Kind: units.PieceKindOf(l.UnitName), PieceText: pieceTexts(l.Pieces), PieceData: piecesJSON(l.Pieces)}
 		if p := byID[l.ProductID]; p != nil {
 			sl.Attrs, sl.Family = p.Attributes, p.FamilyID != nil
 			sl.Units = append(sl.Units, sellUnit{Name: p.BaseUnit})
@@ -416,7 +438,17 @@ func (s *Server) sellBrowse(w http.ResponseWriter, r *http.Request) {
 	s.renderBlock(w, r, http.StatusOK, "sell", "sell_browse", "", d)
 }
 
-// sellProduct: GET /sell/product/{id}?line= khung chi tiết hàng, kèm mẫu cùng họ (AC 11.23). Làm đầy đủ ở T091.
+// sellProductData là khung chi tiết: hàng, hàng nút mẫu cùng họ, dòng nháp đang xem (nếu có).
+type sellProductData struct {
+	D       *catalog.Detail
+	Rows    []sellAttrRow
+	Line    *sellLine
+	DraftID int64
+	Edit    bool
+}
+
+// sellProduct: GET /sell/product/{id}?draft=&line= khung chi tiết hàng, kèm mẫu cùng họ (AC 11.23, 11.24).
+// Có draft, line: thêm giá bán, số lượng của dòng; dòng phải thuộc nháp và đang là hàng id.
 func (s *Server) sellProduct(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r, "id")
 	if !ok {
@@ -431,7 +463,131 @@ func (s *Server) sellProduct(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "đọc hàng", err)
 		return
 	}
-	s.renderBlock(w, r, http.StatusOK, "sell", "sell_product", "", d)
+	data := sellProductData{D: d, Rows: variantRows(d.Product, d.Family)}
+	if q := r.URL.Query(); q.Get("draft") != "" {
+		did, err1 := strconv.ParseInt(q.Get("draft"), 10, 64)
+		lid, err2 := strconv.ParseInt(q.Get("line"), 10, 64)
+		if err1 != nil || err2 != nil {
+			http.Error(w, "nháp, dòng sai", http.StatusUnprocessableEntity)
+			return
+		}
+		dr, err := sales.GetDraft(r.Context(), s.DB, did)
+		if errors.Is(err, sales.ErrDraftNotFound) {
+			http.NotFound(w, r)
+			return
+		}
+		if err != nil {
+			s.serverError(w, "đọc nháp", err)
+			return
+		}
+		for i, l := range dr.Lines {
+			if l.ID == lid && l.ProductID == id {
+				data.Line = &sellLine{DraftLine: l, N: i + 1, PieceText: pieceTexts(l.Pieces)}
+			}
+		}
+		if data.Line == nil {
+			http.NotFound(w, r)
+			return
+		}
+		u := currentUser(r)
+		data.DraftID, data.Edit = did, u.ID == dr.CreatedBy || auth.Can(u, auth.PermAdmin)
+	}
+	s.renderBlock(w, r, http.StatusOK, "sell", "sell_product", "", data)
+}
+
+// sellAttrRow là một hàng nút giá trị của một thuộc tính trong khung chi tiết (AC 11.23, 11.24).
+type sellAttrRow struct {
+	Name string
+	Opts []sellOpt
+}
+
+// sellOpt là một nút giá trị: Target là mẫu sẽ đổi sang; On là giá trị đang dùng; Near là không có mẫu
+// khớp đủ các thuộc tính còn lại (viền đứt).
+type sellOpt struct {
+	Value  string
+	Target int64
+	On     bool
+	Near   bool
+}
+
+// variantRows dựng các hàng nút giá trị cho hàng cur trong họ fam (fam theo thứ tự mã). Với mỗi giá trị v
+// của thuộc tính a: đích là mẫu đang bán có a = v, giống cur nhiều thuộc tính còn lại nhất, bằng nhau thì
+// mẫu đứng trước. Mẫu ngừng bán không là đích (trừ chính cur).
+func variantRows(cur *catalog.Product, fam []catalog.FamilyMember) []sellAttrRow {
+	if len(fam) == 0 {
+		return nil
+	}
+	val := func(as []catalog.Attr, id int64) (string, bool) {
+		for _, a := range as {
+			if a.AttributeID == id {
+				return a.Value, true
+			}
+		}
+		return "", false
+	}
+	var rows []sellAttrRow
+	for _, a := range cur.Attributes {
+		row := sellAttrRow{Name: a.Name}
+		idx := map[string]int{}
+		add := func(o sellOpt) {
+			if i, ok := idx[o.Value]; ok {
+				if o.On {
+					row.Opts[i] = o
+				}
+				return
+			}
+			idx[o.Value] = len(row.Opts)
+			row.Opts = append(row.Opts, o)
+		}
+		best := map[string]int{}
+		for _, m := range fam {
+			v, ok := val(m.Attributes, a.AttributeID)
+			if !ok {
+				continue
+			}
+			if m.ID == cur.ID {
+				add(sellOpt{Value: v, Target: cur.ID, On: true})
+				continue
+			}
+			if m.Status != catalog.StatusActive || v == a.Value {
+				continue
+			}
+			same, others := 0, 0
+			for _, o := range cur.Attributes {
+				if o.AttributeID == a.AttributeID {
+					continue
+				}
+				others++
+				if mv, ok := val(m.Attributes, o.AttributeID); ok && mv == o.Value {
+					same++
+				}
+			}
+			if i, ok := idx[v]; ok {
+				if same > best[v] {
+					best[v] = same
+					row.Opts[i].Target, row.Opts[i].Near = m.ID, same < others
+				}
+				continue
+			}
+			best[v] = same
+			add(sellOpt{Value: v, Target: m.ID, Near: same < others})
+		}
+		if _, ok := idx[a.Value]; !ok {
+			add(sellOpt{Value: a.Value, Target: cur.ID, On: true})
+		}
+		// Giá trị theo thứ tự xuất hiện đầu tiên trong họ (họ theo mã).
+		order := map[string]int{}
+		for _, m := range fam {
+			if v, ok := val(m.Attributes, a.AttributeID); ok {
+				if _, seen := order[v]; !seen {
+					order[v] = len(order)
+				}
+			}
+		}
+		sort.SliceStable(row.Opts, func(i, j int) bool { return order[row.Opts[i].Value] < order[row.Opts[j].Value] })
+		rows = append(rows, row)
+	}
+	return rows
 }
 
 // lineChangeNotice là lời báo sau khi đổi đơn vị, đổi mẫu (AC 11.18, 11.24).

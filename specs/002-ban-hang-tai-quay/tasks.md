@@ -600,10 +600,17 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
     không có thì bỏ, không lọc ngầm; thêm dòng mất kết quả thì đọc lại nháp trước khi gửi lại (không trùng
     dòng); báo "đã có" cả khi lần thêm trước đang lưu. Để sau: gộp truy vấn giá khung lọc (~72 truy vấn mỗi
     lần lọc, chạy máy cục bộ vẫn nhanh).
-- [ ] T090 [P] Test trình duyệt: dòng hàng (−/+, không xuống 0, thùng rác, đổi đơn vị), khung giá (giảm tự
+- [x] T090 [P] Test trình duyệt: dòng hàng (−/+, không xuống 0, thùng rác, đổi đơn vị), khung giá (giảm tự
   điền VND / %, cao hơn để trống, chữ dưới ô), khung quy cách (gõ nhanh `3.3x8 1.5x4`, đoạn sai, theo QC,
   bỏ quy cách), ghi chú, khung chi tiết (tối nền, bấm ngoài đóng, đổi mẫu, nút viền đứt) (11.16–11.25)
-- [ ] T091 Làm cho T090 xanh
+- [x] T091 Làm cho T090 xanh
+  Ghi chú (21/12/2026): browser_sell_line_test.go (DongHang, DongHangBien, QuyCach, QuyCachBien, ChiTiet,
+  DongHangSoat), sell_detail_test.go (chọn mẫu gần nhất, tham số /sell/product). Tự chọn: nút − chỉ chặn khi
+  kết quả ≤ 0 (1,5 − thành 0,5); Esc ở khung giá cũng lưu như Enter; xóa trống ô giá bán thì không đổi.
+  Sửa theo review: F9 / phím tắt khi khung giá mở (lưu trước), bấm ô giá dòng khác (lưu khung cũ), giảm gõ
+  sai (báo, giữ khung), F2 khi mở khung quy cách (chặn, báo), ô ghi chú mất khi nháp vẽ lại. Để sau: tổng
+  quy cách phía trình duyệt cộng số thực (chỉ xem trước, máy chủ tính đúng), xem trước giảm % làm tròn
+  theo số thực.
 - [ ] T092 [P] Test trình duyệt: cột phải (giảm đơn, thu khác "Phụ xe", ba tab trả tiền, "Khách trả đủ",
   "để trống là bán nợ", tiền thối, còn nợ), nút cuối, hóa đơn chỉ xem (Thu nợ, Hủy mờ khi có phiếu đổi trả),
   tab đổi trả (−/+ không quá còn trả được, hàng mới, chênh, lưu), khung chọn hóa đơn F7 (11.10–11.12,

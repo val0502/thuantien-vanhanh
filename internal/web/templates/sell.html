@@ -45,7 +45,7 @@
   <div class="lines" data-lines-box>
     <div class="ln ln-head"><span>#</span><span>Tên hàng</span><span>ĐVT</span><span class="r">Số lượng</span><span class="r">Giá bán</span><span class="r">Thành tiền</span><span></span></div>
     {{range .Lines}}{{$l := .}}
-    <div class="ln" data-line="{{.ID}}" data-product="{{.ProductID}}" data-kind="{{.Kind}}">
+    <div class="ln" data-line="{{.ID}}" data-product="{{.ProductID}}" data-kind="{{.Kind}}" data-unit-name="{{.UnitName}}" data-pieces="{{.PieceData}}" data-pieces-action="/drafts/{{$d.ID}}/lines/{{.ID}}/pieces">
       <span class="ln-n">{{.N}}</span>
       <div class="ln-name">
         <div class="nm">{{.ProductName}}</div>
@@ -66,8 +66,8 @@
         {{if .Pieces}}<input type="hidden" name="qty" value="{{qty .Qty}}"><button type="button" class="qty-qc" data-qc>{{qty .Qty}} 📐 theo QC</button>
         {{else}}<div class="qty"><button type="button" data-minus aria-label="Bớt 1"{{if not $edit}} disabled{{end}}>−</button><input name="qty" value="{{qty .Qty}}" aria-label="Số lượng" inputmode="decimal"{{if not $edit}} disabled{{end}}><button type="button" data-plus aria-label="Thêm 1"{{if not $edit}} disabled{{end}}>+</button></div>{{end}}
       </form>
-      <div class="ln-price r"><button type="button" class="pbtn" data-price data-list="{{if .ListPrice}}{{deref .ListPrice}}{{end}}"{{if not $edit}} disabled{{end}}>{{vnd .UnitPrice}}</button>
-        {{if not .ListPrice}}<small class="muted">chưa có giá lẻ</small>{{else if lt .UnitPrice (deref .ListPrice)}}<small class="muted">giảm {{vnd (subi (deref .ListPrice) .UnitPrice)}} · lẻ {{vnd (deref .ListPrice)}}</small>{{else if gt .UnitPrice (deref .ListPrice)}}<small class="ok">cao hơn lẻ {{vnd (deref .ListPrice)}}</small>{{end}}</div>
+      <div class="ln-price r"><button type="button" class="pbtn" data-price data-list="{{if .ListPrice}}{{deref .ListPrice}}{{end}}" data-unit-price="{{.UnitPrice}}"{{if .DiscPct}} data-pct="{{dec .DiscPct}}"{{end}}{{if not $edit}} disabled{{end}}>{{vnd .UnitPrice}}</button>
+        {{if not .ListPrice}}<small class="muted">chưa có giá lẻ</small>{{else if lt .UnitPrice (deref .ListPrice)}}<small class="muted">giảm {{if .DiscPct}}{{dec .DiscPct}}%{{else}}{{vnd (subi (deref .ListPrice) .UnitPrice)}}{{end}} · lẻ {{vnd (deref .ListPrice)}}</small>{{else if gt .UnitPrice (deref .ListPrice)}}<small class="ok">cao hơn lẻ {{vnd (deref .ListPrice)}}</small>{{end}}</div>
       <span class="ln-amt r">{{vnd .Amount}}</span>
       {{if $edit}}<form method="post" action="/drafts/{{$d.ID}}/lines/{{.ID}}/delete"><button type="submit" class="trash" title="Bỏ dòng" aria-label="Bỏ dòng {{.N}}">🗑</button></form>{{else}}<span></span>{{end}}
     </div>
@@ -78,7 +78,7 @@
 </div>
 <aside class="doc-right">
   <details class="cust"><summary>Khách và giao hàng: <b>Khách lẻ, tự lấy</b></summary>
-    <div class="later-box"><span class="later">Chừa chỗ</span> Khách, SĐT nhận, Địa chỉ giao, Cách giao, Hẹn giao, Tài xế, Người soạn, Người phụ, Bảng giá (đặc tả #5).</div>
+    <div class="later-box"><span class="later">Chừa chỗ</span> Khách, SĐT nhận, Địa chỉ giao, Cách giao, Hẹn giao, Xe (biển số), Tài xế, Người soạn, Người phụ, Bảng giá (đặc tả #5).</div>
   </details>
   <form class="money" method="post" action="/drafts/{{$d.ID}}" data-order-form>
     <div class="sec">Tiền</div>
@@ -217,8 +217,21 @@
 </div>{{end}}{{end}}
 
 {{/* Khung chi tiết hàng (AC 11.23). Đầy đủ ở T091. */}}
-{{define "sell_product"}}{{with .Data}}{{$p := .Product}}<div class="detail" data-detail-box data-product="{{$p.ID}}">
-<h3>{{$p.Name}}</h3><p><code>{{$p.Code}}</code> · {{$p.CategoryPath}}{{if $p.Brand}} · {{$p.Brand}}{{end}}</p>
-{{range .Units}}<p>{{.Sentence}}</p>{{end}}
-{{range .Family}}<button type="button" class="var" data-variant="{{.ID}}">{{.Attrs}}</button>{{end}}
-</div>{{end}}{{end}}
+{{define "sell_product"}}{{with .Data}}{{$p := .D.Product}}{{$x := .}}<div class="detail-bg" data-detail-box>
+<aside class="detail" data-product="{{$p.ID}}"{{with .Line}} data-line="{{.ID}}"{{end}}>
+  <div class="dt-head"><h3>{{$p.Name}}</h3><button type="button" class="dt-x" data-detail-close aria-label="Đóng">✕</button></div>
+  <div class="dt-grid">
+    <div class="img">{{with $p.Images}}<img src="/images/{{(index . 0).Key}}/l.jpg" alt="">{{else}}<span>Chưa có ảnh</span>{{end}}</div>
+    <div class="dt-info">
+      {{with .Line}}
+      <div class="dt-row" data-dt-row><span class="dt-k">Giá bán</span><span class="dt-v">{{vnd .UnitPrice}} / {{.UnitName}}</span></div>
+      <div class="dt-row" data-dt-row><span class="dt-k">Số lượng</span><span class="dt-v">{{if .Pieces}}{{qty .Qty}} {{.UnitName}} theo quy cách{{if $x.Edit}} <button type="button" class="link" data-dt-qc>Sửa quy cách</button>{{end}}{{else}}{{if $x.Edit}}<button type="button" class="dt-step" data-dt-minus>−</button> {{qty .Qty}} <button type="button" class="dt-step" data-dt-plus>+</button>{{else}}{{qty .Qty}}{{end}} {{.UnitName}}{{end}}</span></div>
+      {{end}}
+      <div class="dt-row" data-dt-row><span class="dt-k">Mã</span><span class="dt-v"><code>{{$p.Code}}</code></span></div>
+      <div class="dt-row" data-dt-row><span class="dt-k">Nhóm</span><span class="dt-v">{{$p.CategoryPath}}</span></div>
+      <div class="dt-row" data-dt-row><span class="dt-k">Thương hiệu</span><span class="dt-v">{{if $p.Brand}}{{$p.Brand}}{{else}}<span class="muted">chưa có</span>{{end}}</span></div>
+      <div class="dt-row" data-dt-row><span class="dt-k">Đơn vị</span><span class="dt-v">{{$p.BaseUnit}} (cơ bản){{range .D.Units}}<br>{{.Sentence}}{{end}}</span></div>
+      {{range .Rows}}<div class="dt-row" data-dt-row><span class="dt-k">{{.Name}}</span><span class="dt-v dt-opts">{{range .Opts}}<button type="button" class="var{{if .On}} on{{end}}{{if .Near}} near{{end}}" data-variant="{{.Target}}"{{if .Near}} title="Không có mẫu khớp đủ: sẽ đổi sang mẫu gần nhất"{{end}}{{if or .On (not $x.Edit) (not $x.Line)}} disabled{{end}}>{{.Value}}</button>{{end}}</span></div>{{end}}
+    </div>
+  </div>
+</aside></div>{{end}}{{end}}

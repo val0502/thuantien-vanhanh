@@ -103,6 +103,10 @@
   // show đặt mảnh html (đã tải) vào vùng làm việc cho tab đang mở; mảnh nói loại thật (nháp đã thanh toán
   // trả hóa đơn: tab đổi loại tại chỗ, 11.8).
   function show(html) {
+    var note = work.querySelector('[data-note-in]');
+    var noteKeep = note && { line: note.closest('[data-line]').dataset.line, value: note.value, focus: document.activeElement === note,
+      a: note.selectionStart, b: note.selectionEnd, key: work.dataset.key };
+    if (note) { note.dataset.dropping = '1'; note.remove(); } // gỡ để vẽ lại: focusout không được lưu ghi chú dở
     work.innerHTML = html;
     var doc = curDoc();
     var tab = cur();
@@ -111,6 +115,16 @@
     renderTabs();
     renderSteps();
     attachBrowse();
+    if (noteKeep && noteKeep.key === work.dataset.key) {
+      var row = work.querySelector('[data-line="' + noteKeep.line + '"]');
+      if (row && row.querySelector('.ln-acts')) {
+        openNote(row);
+        var inp = row.querySelector('[data-note-in]');
+        inp.value = noteKeep.value;
+        if (noteKeep.focus) inp.setSelectionRange(noteKeep.a, noteKeep.b); else inp.blur();
+      }
+    }
+    if (det) loadDetail();
   }
 
   // retype cho tab theo mảnh máy chủ trả (nháp đã thanh toán thành hóa đơn).
@@ -402,7 +416,7 @@
   // đè tab đang xem.
   function pay() {
     var key = cur() && tabKey(cur());
-    if (!key || cur().t !== 'draft') return;
+    if (!key || cur().t !== 'draft' || !settle()) return;
     var a = document.activeElement;
     if (a && a.form && a.form.matches('[data-order-form], [data-line-form]') && a.value !== a.defaultValue) {
       a.defaultValue = a.value;
@@ -624,6 +638,379 @@
     });
   }
 
+  // ---------- khung giá dòng (11.19) ----------
+  // Đơn giá (giá lẻ, chỉ xem), Giảm (VND hoặc %), Giá bán. Tính lại tại chỗ; đóng (Enter, Esc, bấm ra ngoài)
+  // thì gửi theo ô sửa sau cùng: sửa giá bán → price; sửa giảm → disc hoặc disc_pct; không sửa gì → không gửi.
+
+  var pp = null; // {el, line, list, mode, last}
+  function money(s) { var d = String(s).replace(/[^\d]/g, ''); return d === '' ? null : +d; }
+  function pctNum(s) { var v = parseFloat(String(s).replace(',', '.')); return isNaN(v) ? null : v; }
+  function pctText(v) { return String(Math.round(v * 100) / 100).replace('.', ','); }
+
+  function openPrice(btn) {
+    if (!closePrice(true)) return;
+    var row = btn.closest('[data-line]');
+    var list = btn.dataset.list === '' ? null : +btn.dataset.list;
+    var price = +btn.dataset.unitPrice;
+    var mode = btn.dataset.pct ? 'pct' : 'vnd';
+    var el = document.createElement('div');
+    el.className = 'price-pop';
+    el.setAttribute('data-price-pop', '');
+    el.innerHTML = '<div class="pr"><span>Đơn giá</span><span class="v" data-list-text>' + (list == null ? 'chưa có giá lẻ' : vnd(list)) + '</span></div>' +
+      '<div class="pr"><span>Giảm giá</span><span class="v"><input name="disc" inputmode="decimal" autocomplete="off"' + (list == null ? ' disabled' : '') + '>' +
+      '<span class="seg"><button type="button" data-mode="vnd">VND</button><button type="button" data-mode="pct">%</button></span></span></div>' +
+      '<div class="pr"><span>Giá bán</span><span class="v"><input name="sale" inputmode="numeric" autocomplete="off"></span></div>';
+    document.body.appendChild(el);
+    var r = btn.getBoundingClientRect();
+    el.style.top = Math.min(r.bottom + 4, innerHeight - el.offsetHeight - 8) + 'px';
+    el.style.left = Math.max(8, r.right - el.offsetWidth) + 'px';
+    pp = { el: el, line: row.dataset.line, key: tabKey(cur()), list: list, mode: mode, last: '' };
+    el.querySelector('[name=sale]').value = vnd(price);
+    if (btn.dataset.pct) el.querySelector('[name=disc]').value = btn.dataset.pct;
+    else if (list != null && price < list) el.querySelector('[name=disc]').value = vnd(list - price);
+    setMode(mode);
+    var first = el.querySelector(list == null ? '[name=sale]' : '[name=disc]');
+    first.focus();
+    first.select();
+  }
+
+  function setMode(m) {
+    if (pp.mode !== m && pp.last === 'disc') pp.last = 'sale';
+    pp.mode = m;
+    [].forEach.call(pp.el.querySelectorAll('[data-mode]'), function (b) { b.classList.toggle('on', b.dataset.mode === m); });
+    fromSale(); // ô giảm theo kiểu mới, giá bán giữ nguyên
+  }
+  function fromSale() {
+    var sale = money(pp.el.querySelector('[name=sale]').value);
+    var d = pp.el.querySelector('[name=disc]');
+    if (pp.list == null || sale == null || sale >= pp.list) { d.value = ''; return; }
+    d.value = pp.mode === 'pct' ? pctText((pp.list - sale) / pp.list * 100) : vnd(pp.list - sale);
+  }
+  function fromDisc() {
+    var v = pp.el.querySelector('[name=disc]').value;
+    var sale = pp.el.querySelector('[name=sale]');
+    if (v.trim() === '') { sale.value = vnd(pp.list); return; }
+    if (pp.mode === 'pct') {
+      var p = Math.min(Math.max(pctNum(v) || 0, 0), 100);
+      sale.value = vnd(pp.list - Math.round(pp.list * p / 100));
+    } else {
+      sale.value = vnd(pp.list - Math.min(money(v) || 0, pp.list));
+    }
+  }
+
+  var MONEY_RE = /^(\d{1,3}(\.\d{3})+|\d+)$/;
+  var PCT_RE = /^\d{1,3}([.,]\d{1,2})?$/;
+
+  // priceError: lời báo nếu ô vừa sửa gõ sai (khung giữ mở), rỗng nếu được.
+  function priceError(p) {
+    var sale = p.el.querySelector('[name=sale]').value.trim();
+    var disc = p.el.querySelector('[name=disc]').value.trim();
+    if (p.last === 'disc' && disc !== '') {
+      if (p.mode === 'pct') {
+        if (!PCT_RE.test(disc) || pctNum(disc) > 100) return ['disc', 'Giảm % không hợp lệ: số từ 0 tới 100, tối đa 2 chữ số lẻ'];
+      } else {
+        if (!MONEY_RE.test(disc)) return ['disc', 'Giảm giá không hợp lệ: chỉ gõ số đồng'];
+        if (money(disc) > p.list) return ['disc', 'Giảm ' + vnd(money(disc)) + ' lớn hơn giá lẻ ' + vnd(p.list)];
+      }
+    }
+    if (p.last === 'sale' && sale !== '' && !MONEY_RE.test(sale)) return ['sale', 'Giá bán không hợp lệ: chỉ gõ số đồng'];
+    return null;
+  }
+
+  // closePrice đóng khung; apply: gửi nếu có sửa. Gõ sai thì báo, giữ khung, trả false.
+  function closePrice(apply) {
+    if (!pp) return true;
+    var p = pp;
+    var bad = apply && p.last && priceError(p);
+    if (bad) {
+      toast(bad[1]);
+      var f = p.el.querySelector('[name=' + bad[0] + ']');
+      f.focus();
+      f.select();
+      return false;
+    }
+    pp = null;
+    p.el.remove();
+    if (!apply || !p.last || !cur() || tabKey(cur()) !== p.key) return true;
+    var row = work.querySelector('[data-line="' + p.line + '"]');
+    var form = row && row.querySelector('[data-line-form]');
+    if (!form) return true;
+    var sale = p.el.querySelector('[name=sale]').value.trim();
+    var disc = p.el.querySelector('[name=disc]').value.trim();
+    var vals = { price: '', disc: '', disc_pct: '' };
+    if (p.last === 'disc' && disc !== '') {
+      if (p.mode === 'pct') vals.disc_pct = disc; else vals.disc = String(money(disc));
+    } else if (p.last === 'sale' && sale !== '') {
+      if (money(sale) !== p.list) vals.price = String(money(sale));
+    } else if (p.last === 'sale') {
+      return true; // xóa trống ô giá bán: không đổi gì (xóa trống ô giảm: về giá lẻ)
+    }
+    Object.keys(vals).forEach(function (n) { form.querySelector('[name=' + n + ']').value = vals[n]; });
+    send(form, 'nofocus');
+    return true;
+  }
+
+  document.addEventListener('input', function (e) {
+    if (!pp || !pp.el.contains(e.target)) return;
+    if (e.target.name === 'sale') { pp.last = 'sale'; fromSale(); }
+    else if (e.target.name === 'disc') { pp.last = 'disc'; fromDisc(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!pp || qc) return;
+    if (e.key === 'Escape' || (e.key === 'Enter' && pp.el.contains(e.target))) { e.preventDefault(); e.stopPropagation(); closePrice(true); }
+  }, true);
+  document.addEventListener('click', function (e) {
+    var m = pp && pp.el.contains(e.target) && e.target.closest('[data-mode]');
+    if (m) { setMode(m.dataset.mode); pp.el.querySelector('[name=disc]').focus(); }
+  });
+  document.addEventListener('mousedown', function (e) {
+    if (!pp) return;
+    if (pp.el.contains(e.target)) {
+      if (e.target.closest('[data-mode]')) e.preventDefault(); // giữ con trỏ ở ô đang gõ
+      return;
+    }
+    if (e.target.closest('[data-price]')) return;
+    closePrice(true);
+  });
+
+  // ---------- ghi chú dòng (11.25) ----------
+  function openNote(row) {
+    if (row.querySelector('[data-note-in]')) { row.querySelector('[data-note-in]').focus(); return; }
+    var form = row.querySelector('[data-line-form]');
+    var shown = row.querySelector('.ln-note');
+    if (shown) shown.hidden = true;
+    var inp = document.createElement('input');
+    inp.setAttribute('data-note-in', '');
+    inp.className = 'ln-note-in';
+    inp.maxLength = 250;
+    inp.placeholder = 'Ghi chú dòng (in dưới tên hàng)';
+    inp.value = form.querySelector('[name=line_note]').value;
+    row.querySelector('.ln-acts').before(inp);
+    inp.focus();
+  }
+  function closeNote(inp, save) {
+    var row = inp.closest('[data-line]');
+    var form = row.querySelector('[data-line-form]');
+    var old = form.querySelector('[name=line_note]').value;
+    var v = inp.value.trim();
+    inp.dataset.dropping = '1';
+    inp.remove();
+    var shown = row.querySelector('.ln-note');
+    if (shown) shown.hidden = false;
+    if (save && v !== old) {
+      form.querySelector('[name=line_note]').value = v;
+      send(form, 'nofocus');
+    }
+  }
+  work.addEventListener('keydown', function (e) {
+    if (!e.target.matches('[data-note-in]')) return;
+    if (e.key === 'Enter') { e.preventDefault(); closeNote(e.target, true); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeNote(e.target, false); }
+  });
+  work.addEventListener('focusout', function (e) {
+    if (e.target.matches && e.target.matches('[data-note-in]') && e.target.isConnected && !e.target.dataset.dropping) closeNote(e.target, true);
+  });
+
+  // ---------- khung quy cách (11.20, 11.21) ----------
+  // Cột theo kiểu: mét Dài × Số tấm; m2 Dài × Rộng × Số tấm; khối Dài × Rộng × Cao × Số; đơn vị khác chữ ×
+  // Số lượng (không gõ nhanh). Xong gửi các đoạn đủ; máy chủ tính số lượng dòng và kiểm giới hạn.
+
+  var QC_COLS = {
+    len: [['len', 'Dài m'], ['count', 'Số tấm']],
+    area: [['len', 'Dài m'], ['wid', 'Rộng m'], ['count', 'Số tấm']],
+    vol: [['len', 'Dài m'], ['wid', 'Rộng m'], ['hei', 'Cao m'], ['count', 'Số']],
+    text: [['label', 'Quy cách'], ['count', 'Số lượng']]
+  };
+  var qc = null; // {el, kind, cols, unit, line, key, action, had}
+  function num(s) {
+    s = String(s).trim().replace(',', '.');
+    return /^\d+(\.\d+)?$/.test(s) ? +s : NaN;
+  }
+  function fq(n) { return qtyText(n); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function openQC(row) {
+    closeQC();
+    var kind = QC_COLS[row.dataset.kind] ? row.dataset.kind : 'text';
+    var pieces = [];
+    try { pieces = JSON.parse(row.dataset.pieces || '[]') || []; } catch (e) { pieces = []; }
+    qc = { kind: kind, cols: QC_COLS[kind], unit: row.dataset.unitName, line: row.dataset.line, key: tabKey(cur()),
+      action: row.dataset.piecesAction, had: pieces.length > 0 };
+    var el = document.createElement('div');
+    el.className = 'modal-bg';
+    el.setAttribute('data-qc-box', '');
+    var name = row.querySelector('.nm').textContent;
+    el.innerHTML = '<div class="modal wide" role="dialog" aria-label="Quy cách"><h3>Quy cách - ' + esc(name) + '</h3>' +
+      (kind === 'text' ? '' : '<div class="qc-quick">Gõ nhanh <input data-qc-quick autocomplete="off" placeholder="' +
+        { len: 'vd 3.3x8 1.5x4', area: 'vd 2x1.2x5 (dài x rộng x số tấm)', vol: 'vd 2x1x0.5x1' }[kind] + '"></div>' +
+        '<div class="qc-help">Mỗi đoạn cách nhau dấu cách; số lẻ dùng dấu chấm hoặc phẩy. Enter để thêm; ô trống Enter là Xong.</div>') +
+      '<table class="qct"><thead><tr><th></th>' + qc.cols.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') +
+      '<th>= ' + esc(qc.unit) + '</th></tr></thead><tbody data-qc-body></tbody></table>' +
+      '<button type="button" class="link" data-qc-add>+ Thêm đoạn</button>' +
+      '<div class="qc-total" data-qc-sum></div>' +
+      '<div class="row"><button type="button" class="btn btn-danger-line" data-qc-clear>Bỏ quy cách</button>' +
+      '<button type="button" class="btn" data-qc-cancel>Hủy</button><button type="button" class="btn btn-primary" data-qc-ok>Xong (Enter)</button></div></div>';
+    document.body.appendChild(el);
+    qc.el = el;
+    (pieces.length ? pieces : [{}]).forEach(addRow);
+    qcTotals();
+    (el.querySelector('[data-qc-quick]') || el.querySelector('[data-qc-row] input')).focus();
+  }
+
+  function addRow(p) {
+    var tr = document.createElement('tr');
+    tr.setAttribute('data-qc-row', '');
+    tr.innerHTML = '<td><button type="button" data-qc-del title="Bỏ đoạn">✕</button></td>' + qc.cols.map(function (c) {
+      return '<td><input name="' + c[0] + '" value="' + esc(p[c[0]] || '') + '"' + (c[0] === 'label' ? ' maxlength="100" class="qc-label"' : ' inputmode="decimal"') + ' autocomplete="off"></td>';
+    }).join('') + '<td class="sub" data-qc-sub></td>';
+    qc.el.querySelector('[data-qc-body]').appendChild(tr);
+    return tr;
+  }
+
+  // rowPiece: đoạn của hàng, hoặc null nếu trống hết, hoặc false nếu gõ dở / sai.
+  function rowPiece(tr) {
+    var p = {}, empty = true, ok = true;
+    qc.cols.forEach(function (c) {
+      var v = tr.querySelector('[name=' + c[0] + ']').value.trim();
+      if (v !== '') empty = false;
+      if (c[0] === 'label') { if (v === '') ok = false; p.label = v; }
+      else { var n = num(v); if (!(n > 0)) ok = false; p[c[0]] = n; }
+    });
+    return empty ? null : ok ? p : false;
+  }
+  function pieceQty(p) {
+    return qc.cols.reduce(function (q, c) { return c[0] === 'label' ? q : q * p[c[0]]; }, 1);
+  }
+
+  function qcTotals() {
+    var sum = 0, n = 0, count = 0;
+    [].forEach.call(qc.el.querySelectorAll('[data-qc-row]'), function (tr) {
+      var p = rowPiece(tr);
+      tr.querySelector('[data-qc-sub]').textContent = p ? fq(pieceQty(p)) : '';
+      if (p) { sum += pieceQty(p); n++; count += p.count; }
+    });
+    var more = !n ? '' : qc.kind === 'text' ? ' (' + n + ' dòng quy cách)' : ' (' + fq(count) + ' tấm, ' + n + ' đoạn)';
+    qc.el.querySelector('[data-qc-sum]').textContent = 'Số lượng điền vào dòng: ' + fq(sum) + ' ' + qc.unit + more;
+  }
+
+  function parseQuick() {
+    var inp = qc.el.querySelector('[data-qc-quick]');
+    var bad = [];
+    var want = qc.cols.length;
+    inp.value.trim().split(/\s+/).filter(Boolean).forEach(function (tok) {
+      var parts = tok.split(/[x×*]/i).map(num);
+      if (parts.length !== want || parts.some(function (v) { return !(v > 0); })) { bad.push(tok); return; }
+      [].forEach.call(qc.el.querySelectorAll('[data-qc-row]'), function (tr) { if (rowPiece(tr) === null) tr.remove(); });
+      var p = {};
+      qc.cols.forEach(function (c, j) { p[c[0]] = fq(parts[j]); });
+      addRow(p);
+    });
+    inp.value = bad.join(' ');
+    qcTotals();
+    if (bad.length) toast('Không hiểu: ' + bad.join(', ') + ' (cần ' + want + ' số nối bằng x, vd ' + inp.placeholder.replace(/^vd /, '').split(' ')[0] + ')');
+  }
+
+  function closeQC() { if (qc) { qc.el.remove(); qc = null; } }
+
+  // doneQC gửi các đoạn (pieces rỗng = bỏ quy cách).
+  function doneQC(clear) {
+    var ps = [];
+    if (!clear) {
+      var rows = qc.el.querySelectorAll('[data-qc-row]');
+      for (var i = 0; i < rows.length; i++) {
+        var p = rowPiece(rows[i]);
+        if (p === false) { toast('Đoạn ' + (i + 1) + ' chưa đủ hoặc sai số'); rows[i].querySelector('input').focus(); return; }
+        if (p) ps.push(rows[i]);
+      }
+      if (!ps.length && !qc.had) { closeQC(); return; }
+    }
+    var body = new URLSearchParams();
+    ps.forEach(function (tr) {
+      body.append('kind', qc.kind);
+      ['len', 'wid', 'hei', 'count', 'label'].forEach(function (k) {
+        var inp = tr.querySelector('[name=' + k + ']');
+        body.append(k, inp ? inp.value.trim() : '');
+      });
+    });
+    var job = { key: qc.key, action: qc.action, body: body, after: 'nofocus' };
+    var same = cur() && tabKey(cur()) === qc.key;
+    closeQC();
+    if (same) enqueue(job);
+  }
+
+  document.addEventListener('input', function (e) {
+    if (qc && qc.el.contains(e.target) && e.target.closest('[data-qc-row]')) qcTotals();
+  });
+  document.addEventListener('click', function (e) {
+    if (!qc || !qc.el.contains(e.target)) return;
+    var t = e.target;
+    if (t.closest('[data-qc-del]')) { t.closest('[data-qc-row]').remove(); qcTotals(); }
+    else if (t.closest('[data-qc-add]')) { addRow({}).querySelector('input').focus(); qcTotals(); }
+    else if (t.closest('[data-qc-cancel]')) closeQC();
+    else if (t.closest('[data-qc-clear]')) doneQC(true);
+    else if (t.closest('[data-qc-ok]')) doneQC(false);
+    else if (t === qc.el) closeQC();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (!qc) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeQC(); return; }
+    if (e.key !== 'Enter' || !qc.el.contains(e.target) || e.target.tagName === 'BUTTON') return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.target.matches('[data-qc-quick]') && e.target.value.trim()) parseQuick();
+    else doneQC(false);
+  }, true);
+
+  // ---------- khung chi tiết hàng (11.23, 11.24) ----------
+  // Mở theo một dòng; nháp vẽ lại (sau +/−, đổi mẫu) thì khung đọc lại theo hàng hiện tại của dòng.
+
+  var det = null; // {el, line, key}
+  var detSeq = 0;
+  function openDetail(row) {
+    det = { el: det && det.el, line: row.dataset.line, key: tabKey(cur()) };
+    loadDetail();
+  }
+  function loadDetail() {
+    var row = det && work.querySelector('[data-line="' + det.line + '"]');
+    var doc = curDoc();
+    if (!row || !doc || !cur() || tabKey(cur()) !== det.key) { closeDetail(); return; }
+    var seq = ++detSeq;
+    req('GET', '/sell/product/' + row.dataset.product + '?draft=' + doc.dataset.id + '&line=' + det.line).then(function (r) {
+      if (!r.ok) throw new Error('chi tiết ' + r.status);
+      return r.text();
+    }).then(function (html) {
+      if (!det || detSeq !== seq) return;
+      var wrap = document.createElement('div');
+      wrap.innerHTML = html;
+      var el = wrap.firstElementChild;
+      if (det.el) det.el.replaceWith(el); else document.body.appendChild(el);
+      det.el = el;
+    }).catch(function () { toast('Không mở được chi tiết hàng'); });
+  }
+  function closeDetail() { if (det && det.el) det.el.remove(); det = null; }
+  function detailRow() { return det && work.querySelector('[data-line="' + det.line + '"]'); }
+
+  document.addEventListener('click', function (e) {
+    if (!det || !det.el || !det.el.contains(e.target)) return;
+    var t = e.target;
+    var row = detailRow();
+    if (t === det.el || t.closest('[data-detail-close]')) { closeDetail(); return; }
+    if (!row) return;
+    if (t.closest('[data-dt-plus]')) row.querySelector('[data-plus]').click();
+    else if (t.closest('[data-dt-minus]')) row.querySelector('[data-minus]').click();
+    else if (t.closest('[data-dt-qc]')) openQC(row);
+    else {
+      var v = t.closest('[data-variant]');
+      if (!v || v.disabled) return;
+      var body = new URLSearchParams();
+      body.append('product', v.dataset.variant);
+      enqueue({ key: det.key, action: row.dataset.piecesAction.replace(/\/pieces$/, '/product'), body: body, after: 'nofocus' });
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && det && !qc && !pp) { e.preventDefault(); e.stopPropagation(); closeDetail(); }
+  }, true);
+
   // ---------- Nháp chờ (11.4) ----------
 
   function openIDs() {
@@ -658,6 +1045,14 @@
     if (os) { addTab({ t: 'sale', id: os.dataset.openSale, name: '' }); return; }
     var rt = t.closest('[data-return]');
     if (rt) { addTab({ t: 'return-new', id: rt.dataset['return'], code: curDoc().dataset.code, name: '' }); return; }
+    var pb = t.closest('[data-line] [data-price]');
+    if (pb && !pb.disabled) { if (pp && pp.line === pb.closest('[data-line]').dataset.line) closePrice(true); else openPrice(pb); return; }
+    var db = t.closest('[data-line] [data-detail]');
+    if (db) { openDetail(db.closest('[data-line]')); return; }
+    var qb = t.closest('[data-line] [data-qc]');
+    if (qb && !qb.disabled) { openQC(qb.closest('[data-line]')); return; }
+    var nb = t.closest('[data-line] [data-note]');
+    if (nb) { openNote(nb.closest('[data-line]')); return; }
     var hit = t.closest('[data-hit]');
     if (hit) { pickHit(hit.dataset.hit); return; }
     if (t.closest('[data-browse]')) { openBrowse(); return; }
@@ -750,13 +1145,19 @@
     var input = form.querySelector('input[name=qty]');
     var v = parseFloat(input.value.replace(/\./g, '').replace(',', '.')) || 0;
     if (btn.hasAttribute('data-minus')) {
-      if (v - 1 < 1) { toast('Muốn bỏ dòng thì bấm thùng rác'); return; }
+      if (v - 1 <= 0) { toast('Muốn bỏ dòng thì bấm thùng rác'); return; }
       v -= 1;
     } else {
       v += 1;
     }
-    input.value = String(Math.round(v * 1000) / 1000).replace('.', ',');
+    input.value = qtyText(v);
     send(form, 'nofocus');
+  }
+
+  // qtyText viết số lượng như máy chủ: tối đa 3 chữ số lẻ, dấu phẩy, nghìn ngăn bằng dấu chấm (1.234,5).
+  function qtyText(n) {
+    var p = String(Math.round(n * 1000) / 1000).split('.');
+    return vnd(p[0]) + (p[1] ? ',' + p[1] : '');
   }
 
   // ---------- phím tắt (11.30) ----------
@@ -765,7 +1166,20 @@
     return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
   }
 
+  // settle: trước khi chuyển tab, tạo nháp, thanh toán: lưu khung giá, ghi chú đang mở, đóng khung chi tiết.
+  // Khung quy cách đang mở hoặc khung giá gõ sai: báo, trả false (không làm tiếp).
+  function settle() {
+    if (qc) { toast('Đang mở khung quy cách: bấm Xong hoặc Hủy trước'); return false; }
+    if (!closePrice(true)) return false;
+    var note = work.querySelector('[data-note-in]');
+    if (note) closeNote(note, true);
+    closeDetail();
+    return true;
+  }
+
   document.addEventListener('keydown', function (e) {
+    var shortcut = (e.altKey && /^[1-9]$/.test(e.key)) || /^F(2|3|6|9)$/.test(e.key);
+    if (shortcut && !settle()) { e.preventDefault(); return; }
     if (e.altKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); open(+e.key - 1); return; }
     switch (e.key) {
       case 'F2': e.preventDefault(); newDraft(); return;

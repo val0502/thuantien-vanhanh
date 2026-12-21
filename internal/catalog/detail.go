@@ -29,11 +29,12 @@ type UnitLine struct {
 
 // FamilyMember là một hàng cùng loại; Attrs là giá trị thuộc tính để phân biệt (vd "20x40mm, 1.2mm").
 type FamilyMember struct {
-	ID     int64
-	Code   string
-	Name   string
-	Attrs  string
-	Status Status
+	ID         int64
+	Code       string
+	Name       string
+	Attrs      string
+	Attributes []Attr // theo thứ tự của hàng
+	Status     Status
 }
 
 // Ref là tham chiếu ngắn tới một hàng.
@@ -70,7 +71,7 @@ func GetDetail(ctx context.Context, c db.Conn, id int64) (*Detail, error) {
 			for _, a := range m.Attributes {
 				vals = append(vals, a.Value)
 			}
-			d.Family = append(d.Family, FamilyMember{ID: m.ID, Code: m.Code, Name: m.Name, Attrs: strings.Join(vals, ", "), Status: m.Status})
+			d.Family = append(d.Family, FamilyMember{ID: m.ID, Code: m.Code, Name: m.Name, Attrs: strings.Join(vals, ", "), Attributes: m.Attributes, Status: m.Status})
 		}
 	}
 	rows, err := c.Query(ctx, `SELECT p.id, p.code, p.name FROM product_recipes r JOIN products p ON p.id = r.product_id
