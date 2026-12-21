@@ -9,7 +9,7 @@ Quyền: xem research.md R11. Thiếu quyền: `403`, không ghi gì (như 001).
 
 | Phương thức, địa chỉ | Quyền | Việc | Tiêu chí |
 | --- | --- | --- | --- |
-| `GET /sales/products?q=` | sell | Tìm hàng để bán: như tìm danh mục (FR-010), chỉ hàng đang kinh doanh, tối đa 20 hàng; mỗi hàng kèm các đơn vị, giá lẻ, giá sàn. Trả mảnh HTML; `Accept: application/json` thì trả JSON (cho test và đợt giao diện) | 2.1 |
+| `GET /sales/products?q=` | sell | Tìm hàng để bán: như tìm danh mục (FR-010), chỉ hàng đang kinh doanh, tối đa 30 hàng (đặc tả 11.13); mỗi hàng kèm các đơn vị, giá lẻ, giá sàn. Trả mảnh HTML; `Accept: application/json` thì trả JSON (cho test và đợt giao diện) | 2.1 |
 | `GET /drafts` | sell | Danh sách nháp đang soạn: số nháp, người lập, lúc lập, lúc sửa, tổng (nhân viên thấy mọi nháp, chỉ sửa nháp mình) | 10.4 |
 | `POST /drafts` | sell | Tạo nháp trống, `303` tới `/drafts/{id}` | 10.1 |
 | `GET /drafts/{id}` | sell | Trang tạm soạn nháp: ô tìm hàng, bảng dòng, giảm đơn, thu khác, ghi chú, tổng; nút In tạm tính, Thanh toán, Xóa | 10.* |
