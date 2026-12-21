@@ -76,7 +76,7 @@ Khóa và mặc định (FR-030; mặc định viết trong code `internal/setti
 
 | Khóa | Giá trị | Mặc định |
 | --- | --- | --- |
-| `sales.rounding_step` | số đồng: 1, 100, 500, 1000 | 100 |
+| `sales.rounding_step` | số đồng: 1, 100, 500, 1000 | 1 (từ 21/12/2026; trước là 100) |
 | `sales.rounding_mode` | `down`, `up`, `nearest` | `down` |
 | `sales.staff_below_floor` | true/false | false |
 | `sales.return_days` | số ngày ≥ 0 | 7 |
@@ -220,7 +220,13 @@ thanh toán đọc từ danh mục rồi chép vào `sale_lines` (FR-017).
 
 Như `sale_charges`, gắn `draft_id`; xóa cứng được khi sửa nháp.
 
-### `line_pieces` (quy cách, 00021, FR-083)
+### Tài khoản `he_thong` (00021)
+
+Người làm của việc máy tự làm (nhật ký cần người làm): dòng `users` tên `he_thong`, `active = false`, mật
+khẩu băm `!` nên không đăng nhập được. Dùng cho xóa nháp hết hạn (FR-075): `sale_drafts.deleted_by` và
+nhật ký "Hệ thống xóa nháp hết hạn".
+
+### `line_pieces` (quy cách, 00022, FR-083)
 
 | Cột | Kiểu | Ghi chú |
 | --- | --- | --- |

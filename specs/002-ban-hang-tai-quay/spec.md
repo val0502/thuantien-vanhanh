@@ -43,7 +43,9 @@ Số đếm bằng script ngày 18/12/2026:
 - Khách: tạm thời mọi đơn là **khách lẻ**. Danh mục khách, chọn khách trên đơn, ghi chú "khách còn
   nợ X" khi chọn khách là đặc tả #5. Làm từng tính năng trước, nối lại sau, rồi mới cho nhân viên dùng.
 - Máy in ở quầy hiện là A4; **khổ giấy là thiết lập**.
-- **Làm tròn xuống tới 100 đồng**: phần lẻ vài trăm đồng bớt cho khách. Là thiết lập.
+- **Làm tròn xuống tới 100 đồng**: phần lẻ vài trăm đồng bớt cho khách. Là thiết lập. *(Sửa 21/12/2026: anh
+  Dũng đổi mặc định thành **1 đồng**, tức không làm tròn, tính đúng từng đồng như KiotViet; muốn làm tròn
+  thì chủ đổi trong thiết lập.)*
 - Giảm giá: là thiết lập. Có thiết lập cho thu ngân **bán dưới giá sàn** hay không, đặt cho mọi tài
   khoản hoặc cho từng mặt hàng (vd hàng muốn bán tháo). Giá sàn thuộc bảng giá.
 - Hình thức trả: **tiền mặt, chuyển khoản, hỗn hợp**. Khách trả 0 đồng hoặc trả thiếu là **bán nợ**,
@@ -139,6 +141,10 @@ Anh Dũng chọn theo đề xuất:
 
 Đợt này chưa có màn hình bán hàng. "Thu ngân lập đơn" trong các tiêu chí nghĩa là gửi yêu cầu lập đơn
 tới máy chủ (qua test, hoặc qua trang tạm đủ để kiểm); kết quả kiểm trên dữ liệu đã lưu và trang in.
+
+**Ví dụ tiền và làm tròn** (ghi 21/12/2026): các ví dụ ở câu chuyện 2, 4, 6, 8 viết với thiết lập làm tròn
+khách cần trả **xuống 100 đ** (chủ bật); mặc định từ 21/12/2026 là **1 đ, không làm tròn** (FR-030), khi đó
+vd 1.284.567 đ thì khách cần trả đúng 1.284.567 đ, không có dòng "Làm tròn".
 
 ### Câu chuyện 1 - Giá lẻ và giá sàn của hàng (Ưu tiên: P1)
 
@@ -621,7 +627,8 @@ phím cho một đơn.
   khác (tên khoản, số tiền; vd phụ xe; không dùng chữ "phí giao", "phí vận chuyển", xem
   docs/tai-lieu-chot/mau-in.md), ghi chú đơn.
 - **FR-014**: Khách cần trả = làm tròn (tổng tiền hàng − giảm đơn + thu khác) theo thiết lập làm tròn
-  (mặc định: xuống tới 100 đ). Phần làm tròn MUST ghi trên đơn.
+  (mặc định: tới 1 đ, tức không làm tròn; sửa 21/12/2026). Phần làm tròn khác 0 MUST ghi trên
+  đơn.
 - **FR-015**: Mã đơn MUST theo dạng `BH` + 6 chữ số, tăng dần, không trùng, kể cả khi nhiều người lưu
   cùng lúc; đơn hủy giữ mã.
 - **FR-016**: Đơn đã lưu MUST không sửa được (constitution IV); chỉ hủy, thu thêm, lập phiếu đổi trả.
@@ -679,7 +686,7 @@ phím cho một đơn.
 **Thiết lập**
 
 - **FR-030**: Các thiết lập bán hàng, giá trị mặc định:
-  - làm tròn khách cần trả: tới **100 đ**, **xuống**;
+  - làm tròn khách cần trả: tới **1 đ** (không làm tròn; anh Dũng đổi từ 100 đ ngày 21/12/2026), **xuống**;
   - thu ngân được bán dưới giá sàn: **không**;
   - số ngày được trả hàng: **7**;
   - số ngày giữ nháp không ai sửa (rồi tự xóa, FR-075): **7**;

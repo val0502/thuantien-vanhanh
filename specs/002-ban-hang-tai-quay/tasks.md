@@ -559,7 +559,7 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
 
 ### Nền
 
-- [ ] T080 Migration `00021_line_pieces.sql` theo data-model.md (`line_pieces`, trigger khóa đoạn của dòng
+- [ ] T080 Migration `00022_line_pieces.sql` theo data-model.md (`line_pieces`, trigger khóa đoạn của dòng
   hóa đơn); hàm kiểu đoạn theo đơn vị trong `internal/units` (test trước)
 - [ ] T081 [P] Test `internal/sales` viết trước: quy cách nháp (thay danh sách đoạn, số lượng = tổng, 3 chữ
   số lẻ, đoạn sai bị từ chối, bỏ quy cách giữ số lượng), thanh toán chép đoạn, phiếu đổi trả hàng mới có
