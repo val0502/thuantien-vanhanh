@@ -31,6 +31,7 @@ type LineInput struct {
 	Disc      *int64   // giảm trên đơn giá (đồng)
 	DiscPct   *big.Rat // giảm % trên giá lẻ
 	Note      string
+	Pieces    []units.Piece // quy cách (FR-083); có thì Qty phải bằng tổng các đoạn
 
 	// Thanh toán nháp (Pay): giá lẻ đã điền lúc thêm vào nháp thay cho giá lẻ hiện tại (FR-071).
 	fromDraft bool
@@ -120,7 +121,8 @@ type Line struct {
 	OrderDiscountShare int64
 	BelowFloor         bool
 	Note               string
-	ReturnedQty        *big.Rat // đã trả qua các phiếu đổi trả
+	ReturnedQty        *big.Rat      // đã trả qua các phiếu đổi trả
+	Pieces             []units.Piece // quy cách (FR-083), theo thứ tự
 
 	allowBelowFloor bool // hàng có dấu cho bán dưới giá sàn lúc lập (chỉ dùng khi kiểm, không lưu)
 }
@@ -329,6 +331,12 @@ func buildLine(i int, li LineInput, p *catalog.Product) (Line, error) {
 		return Line{}, lineErr(i, "%s", err)
 	}
 	l.Qty = new(big.Rat).Set(li.Qty)
+	if q, err := checkPieces(l.UnitName, li.Pieces); err != nil {
+		return Line{}, lineErr(i, "%s", err)
+	} else if q != nil && q.Cmp(l.Qty) != 0 {
+		return Line{}, lineErr(i, "số lượng khác tổng quy cách")
+	}
+	l.Pieces = li.Pieces
 	cell := p.Prices.Cell(p.BaseUnit, l.UnitName)
 	l.ListPrice, l.FloorPrice = cell.Price, cell.Floor
 	if li.fromDraft {
@@ -487,13 +495,17 @@ func insertLines(ctx context.Context, tx pgx.Tx, orderID int64, returnID *int64,
 			s := string(l.UnitBigSide)
 			bigSide = &s
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO sale_lines (order_id, return_id, position, product_id, product_unit_id,
+		var id int64
+		if err := tx.QueryRow(ctx, `INSERT INTO sale_lines (order_id, return_id, position, product_id, product_unit_id,
 				product_code, product_name, unit_name, unit_big_side, unit_factor, qty, list_price, floor_price, unit_price,
 				discount_pct, discount_per_unit, amount, order_discount_share, below_floor, note)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)`,
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING id`,
 			orderID, returnID, l.Position, l.ProductID, unitID, l.ProductCode, l.ProductName, l.UnitName, bigSide,
 			db.Dec(l.UnitFactor), db.Dec(l.Qty), l.ListPrice, l.FloorPrice, l.UnitPrice, db.Dec(l.DiscountPct),
-			l.DiscountPerUnit, l.Amount, l.OrderDiscountShare, l.BelowFloor, l.Note); err != nil {
+			l.DiscountPerUnit, l.Amount, l.OrderDiscountShare, l.BelowFloor, l.Note).Scan(&id); err != nil {
+			return err
+		}
+		if err := insertPieces(ctx, tx, "sale_line_id", id, l.Pieces); err != nil {
 			return err
 		}
 	}
@@ -578,5 +590,20 @@ func readLines(ctx context.Context, c db.Conn, cond string, arg int64) ([]Line, 
 		l.UnitBigSide, l.UnitFactor, l.Qty, l.DiscountPct, l.ReturnedQty = units.BigSide(bigSide), factor.Rat, qty.Rat, pct.Rat, returned.Rat
 		out = append(out, l)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	ids := make([]int64, len(out))
+	for i := range out {
+		ids[i] = out[i].ID
+	}
+	pieces, err := loadPieces(ctx, c, "sale_line_id", ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		out[i].Pieces = pieces[out[i].ID]
+	}
+	return out, nil
 }

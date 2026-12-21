@@ -16,6 +16,7 @@ import (
 	"thuantien/internal/db"
 	"thuantien/internal/money"
 	"thuantien/internal/settings"
+	"thuantien/internal/units"
 )
 
 // Đơn nháp (câu chuyện 10; FR-070–FR-074; data-model.md sale_drafts). Nháp không phải chứng từ: không
@@ -68,6 +69,7 @@ type DraftLine struct {
 	Disc        *int64   // giảm trên đơn giá; hoặc
 	DiscPct     *big.Rat // giảm %
 	Note        string
+	Pieces      []units.Piece // quy cách (FR-083); có thì Qty = tổng các đoạn
 	// Tính ra:
 	UnitPrice int64
 	Amount    int64
@@ -205,7 +207,22 @@ func loadDraftLines(ctx context.Context, c db.Conn, d *Draft) error {
 		}
 		d.Lines = append(d.Lines, l)
 	}
-	return rows.Err()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	rows.Close()
+	ids := make([]int64, len(d.Lines))
+	for i := range d.Lines {
+		ids[i] = d.Lines[i].ID
+	}
+	pieces, err := loadPieces(ctx, c, "draft_line_id", ids)
+	if err != nil {
+		return err
+	}
+	for i := range d.Lines {
+		d.Lines[i].Pieces = pieces[d.Lines[i].ID]
+	}
+	return nil
 }
 
 // computeTotals tính tiền từng dòng và các tổng bằng cùng hàm tính tiền với hóa đơn (priceLine,
@@ -401,6 +418,14 @@ func UpdateDraftLine(ctx context.Context, c db.Conn, actor *auth.User, now time.
 		}
 		if err := checkNote("Ghi chú dòng", strings.TrimSpace(in.Note), MaxLineNote); err != nil {
 			return err
+		}
+		var pieceQty db.Decimal
+		if err := tx.QueryRow(ctx, `SELECT CASE WHEN EXISTS (SELECT 1 FROM line_pieces WHERE draft_line_id = $1)
+			THEN qty END FROM sale_draft_lines WHERE id = $1`, lineID).Scan(&pieceQty); err != nil {
+			return err
+		}
+		if pieceQty.Rat != nil && pieceQty.Rat.Cmp(in.Qty) != 0 {
+			return inputErr("Số lượng theo quy cách: sửa quy cách, hoặc bỏ quy cách rồi sửa tay")
 		}
 		calc := Line{Qty: in.Qty, ListPrice: list}
 		// Chưa có giá lẻ mà chưa nhập giá bán: vẫn lưu, dòng báo phải nhập giá (computeTotals), Pay từ chối.

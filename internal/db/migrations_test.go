@@ -509,3 +509,42 @@ func TestMigrations_PhieuDoiTra(t *testing.T) {
 	expectFail(t, tx, "sửa dòng hàng mới", `UPDATE sale_lines SET qty = 2 WHERE id = $1`, nl)
 	expectFail(t, tx, "sửa phiếu đổi trả", `UPDATE sale_returns SET paid_cash = 0 WHERE id = $1`, ret)
 }
+
+// 00022, quy cách (data-model.md line_pieces, FR-083): đoạn thuộc đúng một dòng (nháp hoặc hóa đơn); kích
+// thước, số > 0, tối đa 3 chữ số lẻ; kiểu đúng bốn loại và có đủ cột của kiểu; đoạn của dòng nháp sửa, xóa
+// tự do (theo dòng nháp); đoạn của dòng hóa đơn không sửa, không xóa. Bắt: thiếu CHECK một-trong-hai; kiểu
+// len thiếu dài vẫn lưu; trigger khóa nhầm cả đoạn nháp.
+func TestMigrations_QuyCach(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	d := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
+	dl := mustID(t, tx, `INSERT INTO sale_draft_lines (draft_id, position, product_id, qty) VALUES ($1, 1, $2, 32.4) RETURNING id`, d, s.product)
+	ins := `INSERT INTO line_pieces (draft_line_id, sale_line_id, position, kind, length_m, width_m, height_m, count, label)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`
+	p1 := mustID(t, tx, ins, dl, nil, 1, "len", 3.3, nil, nil, 8, nil)
+	mustID(t, tx, ins, dl, nil, 2, "area", 2, 1.2, nil, 5, nil)
+	mustID(t, tx, ins, dl, nil, 3, "vol", 2, 1, 0.5, 1, nil)
+	mustID(t, tx, ins, dl, nil, 4, "text", nil, nil, nil, 2.5, "cắt 2m")
+	expectFail(t, tx, "không thuộc dòng nào", ins, nil, nil, 5, "len", 1, nil, nil, 1, nil)
+	expectFail(t, tx, "thuộc cả hai", ins, dl, s.line, 5, "len", 1, nil, nil, 1, nil)
+	expectFail(t, tx, "kiểu lạ", ins, dl, nil, 5, "weight", 1, nil, nil, 1, nil)
+	expectFail(t, tx, "len thiếu dài", ins, dl, nil, 5, "len", nil, nil, nil, 1, nil)
+	expectFail(t, tx, "area thiếu rộng", ins, dl, nil, 5, "area", 2, nil, nil, 1, nil)
+	expectFail(t, tx, "vol thiếu cao", ins, dl, nil, 5, "vol", 2, 1, nil, 1, nil)
+	expectFail(t, tx, "text thiếu chữ", ins, dl, nil, 5, "text", nil, nil, nil, 1, nil)
+	expectFail(t, tx, "dài 0", ins, dl, nil, 5, "len", 0, nil, nil, 1, nil)
+	expectFail(t, tx, "dài 4 chữ số lẻ", ins, dl, nil, 5, "len", 1.0001, nil, nil, 1, nil)
+	expectFail(t, tx, "số âm", ins, dl, nil, 5, "len", 1, nil, nil, -1, nil)
+	expectFail(t, tx, "trùng thứ tự", ins, dl, nil, 1, "len", 1, nil, nil, 1, nil)
+	mustExec(t, tx, `UPDATE line_pieces SET count = 9 WHERE id = $1`, p1) // nháp sửa tự do
+	mustExec(t, tx, `DELETE FROM sale_draft_lines WHERE id = $1`, dl)    // xóa dòng nháp kéo theo đoạn
+	var n int
+	if err := tx.QueryRow(context.Background(), `SELECT count(*) FROM line_pieces WHERE draft_line_id = $1`, dl).Scan(&n); err != nil || n != 0 {
+		t.Errorf("xóa dòng nháp còn %d đoạn, %v", n, err)
+	}
+	dp := mustID(t, tx, ins, mustID(t, tx, `INSERT INTO sale_draft_lines (draft_id, position, product_id, qty) VALUES ($1, 9, $2, 1) RETURNING id`, d, s.product), nil, 1, "len", 1, nil, nil, 1, nil)
+	expectFail(t, tx, "chuyển đoạn nháp sang dòng hóa đơn", `UPDATE line_pieces SET draft_line_id = NULL, sale_line_id = $2 WHERE id = $1`, dp, s.line)
+	sp := mustID(t, tx, ins, nil, s.line, 1, "len", 3.3, nil, nil, 8, nil)
+	expectFail(t, tx, "sửa đoạn của hóa đơn", `UPDATE line_pieces SET count = 9 WHERE id = $1`, sp)
+	expectFail(t, tx, "xóa đoạn của hóa đơn", `DELETE FROM line_pieces WHERE id = $1`, sp)
+}

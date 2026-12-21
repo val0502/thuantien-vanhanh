@@ -559,15 +559,15 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
 
 ### Nền
 
-- [ ] T080 Migration `00022_line_pieces.sql` theo data-model.md (`line_pieces`, trigger khóa đoạn của dòng
+- [x] T080 Migration `00022_line_pieces.sql` theo data-model.md (`line_pieces`, trigger khóa đoạn của dòng
   hóa đơn); hàm kiểu đoạn theo đơn vị trong `internal/units` (test trước)
-- [ ] T081 [P] Test `internal/sales` viết trước: quy cách nháp (thay danh sách đoạn, số lượng = tổng, 3 chữ
+- [x] T081 [P] Test `internal/sales` viết trước: quy cách nháp (thay danh sách đoạn, số lượng = tổng, 3 chữ
   số lẻ, đoạn sai bị từ chối, bỏ quy cách giữ số lượng), thanh toán chép đoạn, phiếu đổi trả hàng mới có
   đoạn, `sales.Get` trả đoạn (11.20–11.22, FR-083)
-- [ ] T082 [P] Test `internal/sales` viết trước: đổi mẫu (cùng họ, còn kinh doanh; giữ số lượng, quy cách,
+- [x] T082 [P] Test `internal/sales` viết trước: đổi mẫu (cùng họ, còn kinh doanh; giữ số lượng, quy cách,
   ghi chú; giá lẻ mới, giảm 0; không có đơn vị thì về đơn vị cơ bản, khác kiểu bỏ quy cách) (11.24, FR-084);
   đổi đơn vị (11.18)
-- [ ] T083 `internal/sales/drafts.go`: `SetPieces`, `ChangeProduct`, `ChangeUnit`; `Pay`, `CreateReturn`,
+- [x] T083 `internal/sales/drafts.go`: `SetPieces`, `ChangeProduct`, `ChangeUnit`; `Pay`, `CreateReturn`,
   `Get` theo đoạn quy cách
 - [ ] T084 [P] Test `internal/web` viết trước: các route mới ở contracts/man-hinh.md (quyền, `HX-Request`
   trả mảnh, `410` nháp hết hạn, `GET /sell/open` mã sai `404`), trang tạm cũ chuyển về `/sell` (FR-087)
