@@ -289,17 +289,131 @@ func (s *Server) sellPick(w http.ResponseWriter, r *http.Request) {
 	s.renderBlock(w, r, http.StatusOK, "sell", "sell_pick", "", list)
 }
 
-// sellBrowse: GET /sell/browse?q= khung lọc (AC 11.15). Làm đầy đủ ở T089.
+// sellBrowsePage: số ô hàng một trang của khung lọc.
+const sellBrowsePage = 24
+
+// sellBrowseCat: một nhóm trong cây của khung lọc. Locked: nhóm trên đã tick nên nhóm này đã gồm trong đó.
+type sellBrowseCat struct {
+	ID      int64
+	Name    string // tên riêng (phần cuối đường dẫn)
+	Depth   int
+	Checked bool
+	Locked  bool
+}
+
+type sellBrowseData struct {
+	Cats    []sellBrowseCat
+	Attrs   []catalog.AttributeOption
+	AttrSel map[string]bool // "mã:giá trị" đã tick
+	Q       string
+	Picked  bool // có chọn nhóm: mới bày thuộc tính
+	Res     *sales.BrowseResult
+	Prev    int // trang trước, 0 = không có
+	Next    int // trang sau, 0 = không có
+}
+
+// sellBrowse: GET /sell/browse?groups=&attr=&q=&page= khung lọc (AC 11.15): cây nhóm (tick nhóm lớn gồm nhóm
+// con), thuộc tính của các nhóm đã chọn, ô lọc chữ, lưới hàng đang bán chia trang. Tham số sai: 422.
 func (s *Server) sellBrowse(w http.ResponseWriter, r *http.Request) {
-	var hits []sales.SaleProduct
-	if q := strings.TrimSpace(r.URL.Query().Get("q")); q != "" {
-		var err error
-		if hits, err = sales.SearchProducts(r.Context(), s.DB, q); err != nil {
-			s.serverError(w, "tìm hàng", err)
+	q := r.URL.Query()
+	bq := sales.BrowseQuery{Text: strings.TrimSpace(q.Get("q")), Page: 1, Size: sellBrowsePage}
+	d := sellBrowseData{AttrSel: map[string]bool{}, Q: bq.Text}
+	bad := func(msg string) { http.Error(w, msg, http.StatusUnprocessableEntity) }
+	sel := map[int64]bool{}
+	for _, v := range q["groups"] {
+		id, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || id <= 0 {
+			bad("Nhóm hàng không đúng")
+			return
+		}
+		if !sel[id] {
+			sel[id] = true
+			bq.CategoryIDs = append(bq.CategoryIDs, id)
+		}
+	}
+	for _, v := range q["attr"] {
+		idS, val, ok := strings.Cut(v, ":")
+		id, err := strconv.ParseInt(idS, 10, 64)
+		if !ok || err != nil || val == "" {
+			bad("Thuộc tính không đúng")
+			return
+		}
+		if bq.Attrs == nil {
+			bq.Attrs = map[int64][]string{}
+		}
+		if !d.AttrSel[v] {
+			d.AttrSel[v] = true
+			bq.Attrs[id] = append(bq.Attrs[id], val)
+		}
+	}
+	if p := q.Get("page"); p != "" {
+		n, err := strconv.Atoi(p)
+		if err != nil || n < 1 {
+			bad("Trang không đúng")
+			return
+		}
+		bq.Page = n
+	}
+	ctx := r.Context()
+	opts, err := catalog.CategoryOptions(ctx, s.DB)
+	if err != nil {
+		s.serverError(w, "đọc nhóm hàng", err)
+		return
+	}
+	var chosen []string // đường dẫn các nhóm đã tick
+	for _, o := range opts {
+		if sel[o.ID] {
+			chosen = append(chosen, o.Name)
+		}
+	}
+	for _, o := range opts {
+		parts := strings.Split(o.Name, ">>")
+		c := sellBrowseCat{ID: o.ID, Name: parts[len(parts)-1], Depth: len(parts) - 1, Checked: sel[o.ID]}
+		for _, p := range chosen {
+			if strings.HasPrefix(o.Name, p+">>") {
+				c.Checked, c.Locked = true, true
+			}
+		}
+		d.Cats = append(d.Cats, c)
+	}
+	if len(bq.CategoryIDs) > 0 {
+		d.Picked = true
+		if d.Attrs, err = catalog.AttributeOptionsIn(ctx, s.DB, bq.CategoryIDs); err != nil {
+			s.serverError(w, "đọc thuộc tính", err)
 			return
 		}
 	}
-	s.renderBlock(w, r, http.StatusOK, "sell", "sell_browse", "", hits)
+	// Thuộc tính còn tick mà nhóm đang chọn không có (vừa bỏ tick, đổi nhóm): bỏ, không lọc ngầm thứ không bày.
+	shown := map[string]bool{}
+	for _, a := range d.Attrs {
+		for _, v := range a.Values {
+			shown[fmt.Sprintf("%d:%s", a.ID, v)] = true
+		}
+	}
+	bq.Attrs = nil
+	for k := range d.AttrSel {
+		if !shown[k] {
+			delete(d.AttrSel, k)
+			continue
+		}
+		idS, val, _ := strings.Cut(k, ":")
+		id, _ := strconv.ParseInt(idS, 10, 64)
+		if bq.Attrs == nil {
+			bq.Attrs = map[int64][]string{}
+		}
+		bq.Attrs[id] = append(bq.Attrs[id], val)
+	}
+	if d.Res, err = sales.Browse(ctx, s.DB, bq); err != nil {
+		s.serverError(w, "lọc hàng", err)
+		return
+	}
+	if d.Res.Page > 1 {
+		d.Prev = d.Res.Page - 1
+	}
+	if d.Res.Page < d.Res.Pages {
+		d.Next = d.Res.Page + 1
+	}
+	s.renderBlock(w, r, http.StatusOK, "sell", "sell_browse", "", d)
 }
 
 // sellProduct: GET /sell/product/{id}?line= khung chi tiết hàng, kèm mẫu cùng họ (AC 11.23). Làm đầy đủ ở T091.

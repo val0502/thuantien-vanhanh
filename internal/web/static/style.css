@@ -477,3 +477,28 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .sell .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--c-text); color: var(--c-bg); padding: 8px 16px; border-radius: 8px; box-shadow: var(--shadow-toast); z-index: 60; }
 .switch { display: flex; gap: 6px; align-items: center; }
 .tab.unsaved .tab-name::after { content: " ●"; color: var(--c-danger); } /* lần sửa của tab chưa lưu được */
+
+/* Ô tìm, khung lọc của màn hình bán hàng (tiêu chí 11.13–11.15). */
+.doc-left { position: relative; }
+.find-hits .hit { display: flex; gap: 8px; align-items: baseline; padding: 6px 10px; cursor: pointer; border-bottom: 1px solid var(--c-line-soft); }
+.find-hits .hit.on, .find-hits .hit:hover { background: var(--c-tint); }
+.find-hits .hit-price { margin-left: auto; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.find-hits .hit-none { padding: 8px 10px; margin: 0; }
+.browse-wrap { position: absolute; inset: -1px; z-index: 25; } /* phủ cả viền cột trái */
+.browse { position: absolute; inset: 0; display: flex; background: var(--c-bg); border-radius: 8px; }
+.browse-side { width: 260px; flex: none; overflow: auto; padding: 10px; border-right: 1px solid var(--c-line); }
+.browse-side input[name=q] { width: 100%; }
+.browse-tree label, .browse-attr label { display: block; padding: 2px 0; cursor: pointer; }
+.browse-tree .d1 { padding-left: 16px; } .browse-tree .d2 { padding-left: 32px; } .browse-tree .d3 { padding-left: 48px; }
+.browse-attr { max-height: 180px; overflow: auto; }
+.browse-main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 10px; }
+.browse-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.browse-grid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; align-content: start; }
+.browse .cell { position: relative; display: flex; flex-direction: column; gap: 2px; text-align: left; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-bg); padding: 6px; cursor: pointer; }
+.browse .cell:hover { border-color: var(--c-primary); }
+.browse .cell .img { height: 70px; background: var(--c-img-bg); border-radius: 4px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.browse .cell .img img { max-width: 100%; max-height: 100%; }
+.browse .cell code, .browse .cell .attrs { font-size: var(--fs-sm); color: var(--c-muted); }
+.browse .cell .price { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.browse .cell .added { position: absolute; top: 4px; right: 4px; background: var(--c-primary); color: var(--c-nav-fg); border-radius: 10px; min-width: 20px; text-align: center; font-size: var(--fs-xs); padding: 0 5px; }
+.browse-pager { display: flex; gap: 8px; align-items: center; justify-content: center; padding-top: 8px; }

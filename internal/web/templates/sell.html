@@ -38,7 +38,7 @@
 <div class="doc-left">
   {{template "sell_msgs" .}}
   <div class="find">
-    <input class="find-q" data-find placeholder="Tìm hàng: mã, tên, thuộc tính… (F3)" aria-label="Tìm hàng" autocomplete="off"{{if not $edit}} disabled{{end}}>
+    <input class="find-q" name="find" data-find placeholder="Tìm hàng: mã, tên, thuộc tính… (F3)" aria-label="Tìm hàng" autocomplete="off"{{if not $edit}} disabled{{end}}>
     <button type="button" class="btn" data-browse{{if not $edit}} disabled{{end}}>☰ Lọc</button>
     <div class="find-hits" data-hits hidden></div>
   </div>
@@ -189,10 +189,32 @@
 {{else}}<p class="muted">Không có hóa đơn khớp.</p>{{end}}
 </div>{{end}}
 
-{{/* Khung lọc hàng (AC 11.15). Đầy đủ ở T089. */}}
-{{define "sell_browse"}}<div class="browse" data-browse-grid>
-{{range .Data}}{{$h := .}}<button type="button" class="cell" data-add="{{.ID}}"><b>{{.Name}}</b><code>{{.Code}}</code></button>{{end}}
-</div>{{end}}
+{{/* Khung lọc hàng (AC 11.15): trái cây nhóm, thuộc tính của nhóm đã chọn, ô lọc chữ; phải lưới ô hàng chia
+     trang. sell.js gửi lại form khi tick, gõ; bấm ô thêm vào nháp, góc ô ghi số dòng của hàng đó trên nháp. */}}
+{{define "sell_browse"}}{{with .Data}}<div class="browse" data-browse-box>
+<form class="browse-side" data-browse-form action="/sell/browse">
+  <input name="q" value="{{.Q}}" placeholder="Lọc theo chữ: mã, tên, thuộc tính" aria-label="Lọc theo chữ" autocomplete="off">
+  <div class="sec">Nhóm hàng</div>
+  <div class="browse-tree">{{range .Cats}}
+    <label class="d{{.Depth}}"><input type="checkbox" name="groups" value="{{.ID}}"{{if .Checked}} checked{{end}}{{if .Locked}} disabled{{end}}> {{.Name}}</label>{{end}}
+  </div>
+  {{if .Picked}}{{$sel := .AttrSel}}{{range .Attrs}}{{$a := .}}<div class="sec">{{.Name}}</div>
+  <div class="browse-attr">{{range .Values}}{{$k := printf "%d:%s" $a.ID .}}<label><input type="checkbox" name="attr" value="{{$k}}"{{if index $sel $k}} checked{{end}}> {{.}}</label>{{end}}</div>{{end}}
+  {{else}}<p class="muted">Chọn nhóm hàng để lọc theo thuộc tính (màu, độ dày…).</p>{{end}}
+</form>
+<div class="browse-main">
+  <div class="browse-head"><span>{{.Res.Hits}} hàng</span><button type="button" class="btn" data-browse-done>Xong <kbd>Esc</kbd></button></div>
+  <div class="browse-grid">{{range .Res.Rows}}
+    <button type="button" class="cell" data-add="{{.ID}}"><span class="img{{if .Image}} has{{end}}">{{if .Image}}<img src="/images/{{.Image}}?size=thumb" alt="">{{end}}</span>
+      <b>{{.Name}}</b><code>{{.Code}}</code>{{if .Attrs}}<span class="attrs">{{.Attrs}}</span>{{end}}
+      <span class="price">{{range $i, $u := .Units}}{{if $i}} · {{end}}{{if $u.Price}}{{vnd (deref $u.Price)}}{{else}}chưa có giá{{end}}/{{$u.UnitName}}{{end}}</span>
+      <span class="added" data-added hidden></span></button>{{else}}
+    <p class="muted">Không có hàng khớp. Bỏ bớt lựa chọn hoặc gõ ít chữ hơn.</p>{{end}}
+  </div>
+  {{if gt .Res.Pages 1}}<div class="browse-pager">{{if .Prev}}<button type="button" class="btn" data-page="{{.Prev}}" data-page-prev="{{.Prev}}">‹ Trước</button>{{end}}
+    <span>Trang {{.Res.Page}}/{{.Res.Pages}}</span>{{if .Next}}<button type="button" class="btn" data-page="{{.Next}}" data-page-next="{{.Next}}">Sau ›</button>{{end}}</div>{{end}}
+</div>
+</div>{{end}}{{end}}
 
 {{/* Khung chi tiết hàng (AC 11.23). Đầy đủ ở T091. */}}
 {{define "sell_product"}}{{with .Data}}{{$p := .Product}}<div class="detail" data-detail-box data-product="{{$p.ID}}">

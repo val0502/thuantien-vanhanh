@@ -588,9 +588,18 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
   - Sửa theo review: chuyển tab giữa lúc lưu, mất mạng, thanh toán không đè tab đang xem và không bỏ lần
     sửa nào (tab chưa lưu có dấu ● đỏ); tải tab hỏng thì quay về tab cũ; thùng rác bỏ dòng tại chỗ; tab
     nhớ trong máy hỏng thì bỏ ngay (browser_sell_review_test.go).
-- [ ] T088 [P] Test trình duyệt: ô tìm (↑↓ Enter, ô trống lại, "đã có ở dòng N"), khung lọc (cây nhóm,
+- [x] T088 [P] Test trình duyệt: ô tìm (↑↓ Enter, ô trống lại, "đã có ở dòng N"), khung lọc (cây nhóm,
   thuộc tính, bấm ô thêm hàng, số đã thêm) (11.13–11.15)
-- [ ] T089 Làm cho T088 xanh
+- [x] T089 Làm cho T088 xanh
+  - Thêm khi làm (21/12/2026): ô tìm tối đa 30 hàng (SearchLimit 20 → 30 theo 11.13, hợp đồng sửa theo);
+    GET /sell/browse lọc nhóm (gồm nhóm con, nhóm con hiện tick khóa), thuộc tính chỉ của hàng đang bán trong
+    nhóm đã chọn (catalog.AttributeOptionsIn), 24 ô một trang, tham số sai 422 (sell_browse_test.go);
+    thao tác nhanh hơn máy chủ: bấm liền nhiều ô đủ dòng, kết quả tìm cũ không đè, gõ lúc khung đang tải
+    không mất chữ (browser_sell_find_test.go).
+  - Sửa theo review: Enter ngay sau khi gõ thêm thì thêm hàng của chữ mới; thuộc tính còn tick mà nhóm
+    không có thì bỏ, không lọc ngầm; thêm dòng mất kết quả thì đọc lại nháp trước khi gửi lại (không trùng
+    dòng); báo "đã có" cả khi lần thêm trước đang lưu. Để sau: gộp truy vấn giá khung lọc (~72 truy vấn mỗi
+    lần lọc, chạy máy cục bộ vẫn nhanh).
 - [ ] T090 [P] Test trình duyệt: dòng hàng (−/+, không xuống 0, thùng rác, đổi đơn vị), khung giá (giảm tự
   điền VND / %, cao hơn để trống, chữ dưới ô), khung quy cách (gõ nhanh `3.3x8 1.5x4`, đoạn sai, theo QC,
   bỏ quy cách), ghi chú, khung chi tiết (tối nền, bấm ngoài đóng, đổi mẫu, nút viền đứt) (11.16–11.25)
