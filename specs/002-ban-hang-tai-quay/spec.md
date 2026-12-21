@@ -297,7 +297,8 @@ cho đối soát tự động ở GĐ2).
 6. **Khi** in hóa đơn, **thì** cuối phiếu có câu "Khách hàng xác nhận đã nhận đủ hàng, đúng số lượng,
    quy cách và chất lượng như trên" và hai ô ký "Người mua hàng (ký, ghi rõ họ tên)", "Người bán hàng";
    đơn còn nợ thì câu xác nhận thêm "; xác nhận còn nợ <số còn nợ> đ" (để khách ký nhận nợ, và ký nhận
-   đủ hàng tốt để tránh khiếu nại về sau).
+   đủ hàng tốt để tránh khiếu nại về sau). Hóa đơn **đã hủy** in lại: không có câu xác nhận, không có ô ký
+   (anh Dũng chốt 21/12/2026), vẫn đủ số liên, chữ "ĐÃ HỦY" và lý do hủy.
 7. **Khi** đơn dài phải sang trang (vd đơn 28 dòng trên A4), **thì** không dòng hàng nào bị cắt đôi (tên,
    ghi chú của một dòng cùng một trang); trang sau in lại dòng tên cột; chân mỗi trang ghi "<mã đơn> ·
    Trang i/n · <liên>"; khối cuối (các tổng, đã trả, còn nợ, QR, câu xác nhận, hai ô ký) nằm liền trên
@@ -586,6 +587,8 @@ phím cho một đơn.
 
 - Số lượng 0 hoặc âm, giá bán âm, giảm nhiều hơn giá: không lưu được.
 - Đơn không có dòng nào: không lưu được.
+- Ghi chú dòng quá 250 ký tự, ghi chú đơn quá 500 ký tự (đếm ký tự, chữ có dấu tính 1): không lưu được (nháp,
+  đơn, hàng mới của phiếu đổi trả), lời báo ghi giới hạn và số ký tự đang có; ô nhập không cho gõ quá.
 - Cùng một hàng thêm hai lần với cùng đơn vị: giữ hai dòng (có thể khác ghi chú, vd hai kích thước
   cắt tôn).
 - Số lượng lẻ: mọi đơn vị cho tối đa 3 chữ số lẻ (vd 1,824 m2), nhiều hơn thì không lưu được (sửa
@@ -621,11 +624,13 @@ phím cho một đơn.
   cũ, thuộc tính) và chỉ ra hàng đang kinh doanh.
 - **FR-011**: Mỗi dòng đơn MUST có: hàng, đơn vị (một trong các đơn vị của hàng), số lượng (số thập
   phân dương, tối đa 3 chữ số lẻ), giá lẻ lúc bán, giá bán, giảm (số tiền trên đơn giá hoặc phần trăm), thành tiền, ghi
-  chú dòng. Giá bán tự điền bằng giá lẻ; thu ngân sửa giá bán trực tiếp hoặc qua giảm giá.
+  chú dòng. Giá bán tự điền bằng giá lẻ; thu ngân sửa giá bán trực tiếp hoặc qua giảm giá. Ghi chú dòng
+  MUST tối đa **250 ký tự** (anh Dũng chốt 21/12/2026; KiotViet dài nhất 196), để dòng in không dài quá
+  một trang (FR-055).
 - **FR-012**: Thành tiền dòng = số lượng × giá bán, làm tròn tới đồng gần nhất.
 - **FR-013**: Đơn MUST có: giảm theo đơn (số tiền hoặc phần trăm trên tổng tiền hàng), các khoản thu
   khác (tên khoản, số tiền; vd phụ xe; không dùng chữ "phí giao", "phí vận chuyển", xem
-  docs/tai-lieu-chot/mau-in.md), ghi chú đơn.
+  docs/tai-lieu-chot/mau-in.md), ghi chú đơn (tối đa **500 ký tự**, chốt 21/12/2026; KiotViet dài nhất 54).
 - **FR-014**: Khách cần trả = làm tròn (tổng tiền hàng − giảm đơn + thu khác) theo thiết lập làm tròn
   (mặc định: tới 1 đ, tức không làm tròn; sửa 21/12/2026). Phần làm tròn khác 0 MUST ghi trên
   đơn.

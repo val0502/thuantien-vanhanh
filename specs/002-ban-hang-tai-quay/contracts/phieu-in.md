@@ -44,7 +44,7 @@ Cuối phiếu (dòng nào bằng 0 thì không in, trừ "Khách cần trả"):
   "Nội dung: BH000001". Thiếu tên tài khoản trong thiết lập: không QR, in "Chưa có thông tin tài khoản
   để tạo mã QR".
 - Câu xác nhận: "Khách hàng xác nhận đã nhận đủ hàng, đúng số lượng, quy cách và chất lượng như trên";
-  còn nợ > 0 thêm "; xác nhận còn nợ <còn nợ> đ". Rồi hai ô ký.
+  còn nợ > 0 thêm "; xác nhận còn nợ <còn nợ> đ". Rồi hai ô ký. Đơn đã hủy: không câu xác nhận, không ô ký.
 
 ## Phiếu tạm tính (`/drafts/{id}/print`)
 
@@ -66,7 +66,10 @@ Như hóa đơn bán, khác:
   **Tiền hoàn khách**, cách hoàn: Trừ nợ đơn gốc; Tiền mặt; Chuyển khoản.
 - **Còn nợ của đơn gốc** (tính lúc in); còn nợ > 0 thì QR như hóa đơn bán, nội dung mã đơn gốc.
 - Lý do (nếu có).
-- Câu xác nhận theo tiêu chí 6.16, rồi hai ô ký.
+- Câu xác nhận theo tiêu chí 6.16, ghép theo thứ tự: "Khách hàng xác nhận đã trả lại hàng như trên"; có
+  hoàn tiền mặt hoặc chuyển khoản X: ", đã nhận lại X đ"; có hàng mới: ", đã nhận đủ hàng mới, đúng số
+  lượng, quy cách và chất lượng"; đơn gốc còn nợ sau phiếu Y > 0: "; xác nhận còn nợ Y đ"; rồi dấu chấm.
+  Rồi hai ô ký, tên người lập phiếu dưới ô người bán.
 
 ## Kiểm (test trình duyệt)
 
