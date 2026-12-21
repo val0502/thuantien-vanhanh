@@ -40,3 +40,4 @@ desktop.ini
 
 # Bộ cài phần mềm (không phải dữ liệu mẫu)
 *.msi
+.neon
