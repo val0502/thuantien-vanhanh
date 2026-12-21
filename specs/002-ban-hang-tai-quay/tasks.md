@@ -571,15 +571,23 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
   `Get` theo đoạn quy cách
 - [ ] T084 [P] Test `internal/web` viết trước: các route mới ở contracts/man-hinh.md (quyền, `HX-Request`
   trả mảnh, `410` nháp hết hạn, `GET /sell/open` mã sai `404`), trang tạm cũ chuyển về `/sell` (FR-087)
-- [ ] T085 `internal/web/sell.go`, `templates/sell*.html`: trang `/sell` và các mảnh; route mới; menu
+  - Phần route đã xong 21/12/2026 (sell_routes_test.go). Còn phần FR-087: làm cuối Phase 14, khi màn hình
+    đủ chức năng thay trang tạm; nhiều test web cũ đọc trang tạm, chuyển các test đó cần anh Dũng duyệt.
+- [x] T085 `internal/web/sell.go`, `templates/sell*.html`: trang `/sell` và các mảnh; route mới; menu
   "Bán hàng" trỏ `/sell`
 
 ### Trình duyệt (`static/sell.js`, `style.css` theo giao-dien.md)
 
-- [ ] T086 [P] Test trình duyệt: tab, nhãn loại, tên "Nháp N", F2, đóng tab giữ nháp trong "Nháp chờ", tải
+- [x] T086 [P] Test trình duyệt: tab, nhãn loại, tên "Nháp N", F2, đóng tab giữ nháp trong "Nháp chờ", tải
   lại trang còn tab, nháp tự lưu ghi giờ, mất mạng báo đỏ, thanh toán đổi tab tại chỗ, ô Mở đơn, dải bước
   (11.1–11.10)
-- [ ] T087 Làm cho T086 xanh
+- [x] T087 Làm cho T086 xanh
+  - Thêm khi làm (21/12/2026): mỗi lúc một lần lưu, sửa trong lúc chờ thì xếp hàng; kết quả về không xóa
+    chữ đang gõ ở ô khác; F9 gửi ô đang gõ dở và chờ lưu xong mới thanh toán (test LuuChongNhau,
+    LuuKhongXoaChuDangGo, ThanhToanSauKhiLuu).
+  - Sửa theo review: chuyển tab giữa lúc lưu, mất mạng, thanh toán không đè tab đang xem và không bỏ lần
+    sửa nào (tab chưa lưu có dấu ● đỏ); tải tab hỏng thì quay về tab cũ; thùng rác bỏ dòng tại chỗ; tab
+    nhớ trong máy hỏng thì bỏ ngay (browser_sell_review_test.go).
 - [ ] T088 [P] Test trình duyệt: ô tìm (↑↓ Enter, ô trống lại, "đã có ở dòng N"), khung lọc (cây nhóm,
   thuộc tính, bấm ô thêm hàng, số đã thêm) (11.13–11.15)
 - [ ] T089 Làm cho T088 xanh

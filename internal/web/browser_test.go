@@ -58,6 +58,15 @@ type browser struct {
 	ctx  context.Context
 	base string
 	s    *Server // máy chủ thử, để test tạo dữ liệu trực tiếp
+	mu   *sync.Mutex
+}
+
+// locked chạy fn khi máy chủ thử không xử lý yêu cầu nào: máy chủ và test dùng chung một giao dịch, trang
+// có thể đang gửi yêu cầu nền (tự lưu, Nháp chờ) lúc test đọc, ghi cơ sở dữ liệu.
+func (b *browser) locked(fn func()) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	fn()
 }
 
 // newBrowser mở máy chủ thử (danh mục mẫu thật nếu sample) và một trình duyệt chạy ngầm cỡ w×h, đã đăng
@@ -122,7 +131,7 @@ func newBrowserAs(t *testing.T, w, h int, sample bool, demo bool, user, pass str
 	}
 	ctx, cancelT := context.WithTimeout(bctx, 90*time.Second)
 	t.Cleanup(cancelT)
-	b := &browser{t: t, ctx: ctx, base: srv.URL, s: s}
+	b := &browser{t: t, ctx: ctx, base: srv.URL, s: s, mu: &mu}
 	b.run(chromedp.EmulateViewport(int64(w), int64(h)),
 		chromedp.Navigate(srv.URL+"/login"),
 		chromedp.SendKeys(chromedp.CSS(`input[name=username]`), user),
@@ -373,7 +382,11 @@ func TestTrinhDuyet_MenuBanPhim(t *testing.T) {
 	if !b.truthy(`window.HH`) {
 		t.Fatal("thiếu nhóm Hàng hóa ▾")
 	}
+	// Tab đi lần lượt các mục: logo → Bán hàng (trang /sell) → Hàng hóa ▾ (anh Dũng duyệt 21/12/2026 khi thêm
+	// mục Bán hàng đứng đầu).
 	b.run(chromedp.Focus(chromedp.CSS(`.nav-logo`)), chromedp.KeyEvent(kb.Tab))
+	b.waitJS("Tab tới Bán hàng", `document.activeElement && document.activeElement.getAttribute('href') === '/sell'`)
+	b.run(chromedp.KeyEvent(kb.Tab))
 	b.waitJS("Tab tới Hàng hóa", `document.activeElement === HH.querySelector('button')`)
 	b.run(chromedp.KeyEvent(kb.Enter))
 	b.waitJS("Enter mở danh sách", `HH.classList.contains('open') && HH.querySelector('button').getAttribute('aria-expanded') === 'true'`)

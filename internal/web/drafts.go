@@ -75,6 +75,10 @@ func (s *Server) draftNew(w http.ResponseWriter, r *http.Request) {
 		s.draftFail(w, r, 0, err)
 		return
 	}
+	if isHX(r) {
+		s.renderSellDraft(w, r, http.StatusOK, d.ID, "", "")
+		return
+	}
 	http.Redirect(w, r, fmt.Sprintf("/drafts/%d", d.ID), http.StatusSeeOther)
 }
 
@@ -95,8 +99,13 @@ func (s *Server) draftEdit(w http.ResponseWriter, r *http.Request) {
 	s.renderDraft(w, r, http.StatusOK, id, "")
 }
 
-// renderDraft vẽ trang soạn nháp id kèm lời báo msg. Nháp đã thanh toán: chuyển tới hóa đơn.
+// renderDraft vẽ trang soạn nháp id kèm lời báo msg. Nháp đã thanh toán: chuyển tới hóa đơn. Gọi từ
+// htmx (màn hình bán hàng): mảnh nháp.
 func (s *Server) renderDraft(w http.ResponseWriter, r *http.Request, status int, id int64, msg string) {
+	if isHX(r) {
+		s.renderSellDraft(w, r, status, id, msg, "")
+		return
+	}
 	d, err := sales.GetDraft(r.Context(), s.DB, id)
 	if errors.Is(err, sales.ErrDraftNotFound) || err == nil && d.Expired(time.Now()) { // hết hạn: như đã xóa (FR-075)
 		http.NotFound(w, r)
@@ -129,6 +138,8 @@ func (s *Server) draftFail(w http.ResponseWriter, r *http.Request, id int64, err
 	var ie *sales.InputError
 	var bf *sales.BelowFloorError
 	switch {
+	case isHX(r) && errors.Is(err, sales.ErrDraftGone):
+		s.sellGone(w, r, fmt.Sprintf("Nháp %d không còn (đã xóa hoặc quá hạn giữ nháp).", id))
 	case errors.Is(err, sales.ErrDraftNotFound), errors.Is(err, sales.ErrDraftLineNotFound):
 		http.NotFound(w, r)
 	case errors.As(err, &fe):
@@ -144,6 +155,10 @@ func (s *Server) draftFail(w http.ResponseWriter, r *http.Request, id int64, err
 func (s *Server) draftDone(w http.ResponseWriter, r *http.Request, id int64, err error) {
 	if err != nil {
 		s.draftFail(w, r, id, err)
+		return
+	}
+	if isHX(r) {
+		s.renderSellDraft(w, r, http.StatusOK, id, "", "")
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/drafts/%d", id), http.StatusSeeOther)
@@ -287,6 +302,10 @@ func (s *Server) draftPay(w http.ResponseWriter, r *http.Request) {
 	o, err := sales.Pay(r.Context(), s.DB, currentUser(r), time.Now(), id, p)
 	if err != nil {
 		s.draftFail(w, r, id, err)
+		return
+	}
+	if isHX(r) {
+		s.renderSellSale(w, r, http.StatusOK, o.ID, "")
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/sales/%d", o.ID), http.StatusSeeOther)

@@ -32,6 +32,9 @@ const (
 var (
 	// ErrDraftNotFound: không có nháp này, hoặc nháp đã xóa.
 	ErrDraftNotFound = errors.New("không có nháp này")
+	// ErrDraftGone: nháp có nhưng đã xóa (tay hoặc hết hạn); vẫn là ErrDraftNotFound (errors.Is) cho các chỗ
+	// không cần phân biệt. Màn hình bán hàng trả 410 thay vì 404 (contracts/man-hinh.md).
+	ErrDraftGone = fmt.Errorf("%w (đã xóa)", ErrDraftNotFound)
 	// ErrDraftLineNotFound: nháp không có dòng này.
 	ErrDraftLineNotFound = errors.New("nháp không có dòng này")
 )
@@ -134,6 +137,13 @@ func GetDraft(ctx context.Context, c db.Conn, id int64) (*Draft, error) {
 		FROM sale_drafts d JOIN users u ON u.id = d.created_by WHERE d.id = $1 AND d.status <> 'deleted'`, id).Scan(
 		&d.CreatedBy, &d.CreatedByName, &d.CreatedAt, &d.UpdatedAt, &d.Note, &d.OrderDisc, &pct, &d.Status, &d.OrderID)
 	if errors.Is(err, pgx.ErrNoRows) {
+		var exists bool
+		if err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM sale_drafts WHERE id = $1)`, id).Scan(&exists); err != nil {
+			return nil, err
+		}
+		if exists {
+			return nil, ErrDraftGone
+		}
 		return nil, ErrDraftNotFound
 	}
 	if err != nil {

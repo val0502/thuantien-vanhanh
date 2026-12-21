@@ -86,6 +86,7 @@ type Order struct {
 	ChangeGiven    int64 // tiền thối
 	Debt           int64 // còn nợ hiện tại (view sale_order_balances, FR-026)
 	Status         string
+	DraftID        *int64 // nháp đã thanh toán thành đơn này; nil = lập thẳng (dải bước, AC 11.7)
 	// Hủy (FR-044): nil/rỗng khi đơn chưa hủy. CancelRefund là tiền đã thu phải hoàn cho khách.
 	CancelledAt        *time.Time
 	CancelledByName    string
@@ -524,13 +525,13 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 			o.goods_total, o.discount_pct, o.discount_amount, o.charges_total, o.rounding_step, o.rounding_mode,
 			o.rounding_adj, o.amount_due, o.paid_cash, o.paid_transfer, o.cash_given, o.change_given, b.debt, o.status,
 			o.cancelled_at, COALESCE(cu.username, ''), COALESCE(o.cancel_reason, ''), COALESCE(o.cancel_refund, 0),
-			COALESCE(o.cancel_refund_method, '')
+			COALESCE(o.cancel_refund_method, ''), (SELECT d.id FROM sale_drafts d WHERE d.order_id = o.id)
 		FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN price_lists l ON l.id = o.price_list_id
 			JOIN sale_order_balances b ON b.order_id = o.id LEFT JOIN users cu ON cu.id = o.cancelled_by
 		WHERE o.id = $1`, id).Scan(&o.Code, &o.CreatedAt, &o.SellerID, &o.Seller, &o.CustomerID, &o.PriceList, &o.Note,
 		&o.GoodsTotal, &disc, &o.DiscountAmount, &o.ChargesTotal, &o.RoundingStep, &mode, &o.RoundingAdj, &o.AmountDue,
 		&o.PaidCash, &o.PaidTransfer, &o.CashGiven, &o.ChangeGiven, &o.Debt, &o.Status,
-		&o.CancelledAt, &o.CancelledByName, &o.CancelReason, &o.CancelRefund, &o.CancelRefundMethod)
+		&o.CancelledAt, &o.CancelledByName, &o.CancelReason, &o.CancelRefund, &o.CancelRefundMethod, &o.DraftID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

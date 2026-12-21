@@ -1,0 +1,202 @@
+{{/* Màn hình bán hàng (specs/002-ban-hang-tai-quay câu chuyện 11; giao-dien.md "Màn hình bán hàng"; bản vẽ 5).
+     Trang có thanh tab, dải bước, vùng làm việc; sell.js mở tab, tải mảnh chứng từ (các define sell_* bên
+     dưới) vào #work. Mảnh gốc: <section class="doc" data-doc=… data-id=…> (contracts/man-hinh.md). */}}
+{{define "content"}}
+<div id="sell" class="sell" data-user="{{.User.ID}}" data-copies="{{.Data.Cfg.PrintCopies}}" data-paper="{{.Data.Cfg.Paper}}">
+  <div id="tabs" class="sell-tabs" role="tablist" aria-label="Chứng từ đang mở">
+    <div class="tab-list" data-tab-list></div>
+    <button type="button" class="tab-new" data-new-draft title="Nháp mới">＋ Nháp mới <kbd>F2</kbd></button>
+    <div class="tab-tools">
+      <div class="tool-wrap"><button type="button" class="tool" data-waiting aria-haspopup="true">Nháp chờ (<span data-waiting-n>0</span>) ▾</button>
+        <div class="pop" data-waiting-pop hidden></div></div>
+      <span class="tool-sep"></span>
+      <form class="open-doc" data-open-doc><input name="code" placeholder="Mở đơn: BH…, TR…" aria-label="Mở đơn theo mã" autocomplete="off"><kbd>F6</kbd></form>
+      <span class="tool-sep"></span>
+      <button type="button" class="tool" data-pick title="Đổi trả: chọn hóa đơn">↩ Đổi trả <kbd>F7</kbd></button>
+      <div class="tool-wrap"><button type="button" class="tool" data-print-menu aria-haspopup="true" title="In">🖨 In</button>
+        <div class="pop" data-print-pop hidden>
+          <label class="switch"><input type="checkbox" data-autoprint> Thanh toán xong tự mở hộp in hóa đơn</label>
+          <p class="muted">Số liên: {{.Data.Cfg.PrintCopies}} · Khổ giấy: {{.Data.Cfg.Paper}} (thiết lập cửa hàng)</p>
+        </div></div>
+      <button type="button" class="tool" data-keys title="Phím tắt (?)">⌨</button>
+    </div>
+  </div>
+  <div id="steps" class="sell-steps" data-steps></div>
+  <div id="work" class="sell-work" aria-live="polite"></div>
+  <div class="toast" data-toast role="status" hidden></div>
+</div>
+<script src="/static/sell.js" defer></script>
+{{end}}
+
+{{define "sell_gone"}}<div class="doc-gone" data-gone>{{.Data}}</div>{{end}}
+
+{{define "sell_msgs"}}{{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}{{if .Notice}}<div class="doc-msg notice" role="status">{{.Notice}}</div>{{end}}{{end}}
+
+{{/* Mảnh nháp (AC 11.6, 11.13–11.28). */}}
+{{define "sell_draft"}}{{with .Data}}{{$d := .D}}{{$edit := .CanEdit}}
+<section class="doc" data-doc="draft" data-id="{{$d.ID}}" data-saved="{{vnclock $d.UpdatedAt}}" data-lines="{{len $d.Lines}}" data-due="{{$d.Totals.AmountDue}}">
+<div class="doc-left">
+  {{template "sell_msgs" .}}
+  <div class="find">
+    <input class="find-q" data-find placeholder="Tìm hàng: mã, tên, thuộc tính… (F3)" aria-label="Tìm hàng" autocomplete="off"{{if not $edit}} disabled{{end}}>
+    <button type="button" class="btn" data-browse{{if not $edit}} disabled{{end}}>☰ Lọc</button>
+    <div class="find-hits" data-hits hidden></div>
+  </div>
+  <div class="lines" data-lines-box>
+    <div class="ln ln-head"><span>#</span><span>Tên hàng</span><span>ĐVT</span><span class="r">Số lượng</span><span class="r">Giá bán</span><span class="r">Thành tiền</span><span></span></div>
+    {{range .Lines}}{{$l := .}}
+    <div class="ln" data-line="{{.ID}}" data-product="{{.ProductID}}" data-kind="{{.Kind}}">
+      <span class="ln-n">{{.N}}</span>
+      <div class="ln-name">
+        <div class="nm">{{.ProductName}}</div>
+        <div class="sub"><code>{{.ProductCode}}</code>{{range .Attrs}}<button type="button" class="attr" data-detail title="{{.Name}}">{{.Value}}</button>{{end}}</div>
+        {{if .PieceText}}<div class="qc" data-qc-text>{{range .PieceText}}<span>● {{.}}</span>{{end}}</div>{{end}}
+        {{if .Note}}<div class="ln-note">{{.Note}}</div>{{end}}
+        {{if .Problem}}<div class="ln-prob">{{.Problem}}</div>{{end}}
+        {{if $edit}}<div class="ln-acts"><button type="button" data-qc>📐 Quy cách</button> · <button type="button" data-detail>ⓘ Chi tiết</button> · <button type="button" data-note>✎ Ghi chú</button></div>{{end}}
+      </div>
+      <form class="ln-unit" method="post" action="/drafts/{{$d.ID}}/lines/{{.ID}}/unit">
+        <select name="unit" aria-label="Đơn vị"{{if not $edit}} disabled{{end}}>{{range .Units}}<option value="{{.ID}}"{{if eq .ID $l.UnitID}} selected{{end}}{{if .Sentence}} title="{{.Sentence}}"{{end}}>{{.Name}}</option>{{end}}</select>
+      </form>
+      <form class="ln-edit" method="post" action="/drafts/{{$d.ID}}/lines/{{.ID}}" data-line-form>
+        <input type="hidden" name="price" value="{{if .Price}}{{deref .Price}}{{end}}">
+        <input type="hidden" name="disc" value="{{if .Disc}}{{deref .Disc}}{{end}}">
+        <input type="hidden" name="disc_pct" value="{{dec .DiscPct}}">
+        <input type="hidden" name="line_note" value="{{.Note}}">
+        {{if .Pieces}}<input type="hidden" name="qty" value="{{qty .Qty}}"><button type="button" class="qty-qc" data-qc>{{qty .Qty}} 📐 theo QC</button>
+        {{else}}<div class="qty"><button type="button" data-minus aria-label="Bớt 1"{{if not $edit}} disabled{{end}}>−</button><input name="qty" value="{{qty .Qty}}" aria-label="Số lượng" inputmode="decimal"{{if not $edit}} disabled{{end}}><button type="button" data-plus aria-label="Thêm 1"{{if not $edit}} disabled{{end}}>+</button></div>{{end}}
+      </form>
+      <div class="ln-price r"><button type="button" class="pbtn" data-price data-list="{{if .ListPrice}}{{deref .ListPrice}}{{end}}"{{if not $edit}} disabled{{end}}>{{vnd .UnitPrice}}</button>
+        {{if not .ListPrice}}<small class="muted">chưa có giá lẻ</small>{{else if lt .UnitPrice (deref .ListPrice)}}<small class="muted">giảm {{vnd (subi (deref .ListPrice) .UnitPrice)}} · lẻ {{vnd (deref .ListPrice)}}</small>{{else if gt .UnitPrice (deref .ListPrice)}}<small class="ok">cao hơn lẻ {{vnd (deref .ListPrice)}}</small>{{end}}</div>
+      <span class="ln-amt r">{{vnd .Amount}}</span>
+      {{if $edit}}<form method="post" action="/drafts/{{$d.ID}}/lines/{{.ID}}/delete"><button type="submit" class="trash" title="Bỏ dòng" aria-label="Bỏ dòng {{.N}}">🗑</button></form>{{else}}<span></span>{{end}}
+    </div>
+    {{else}}
+    <p class="lines-empty">Chưa có hàng: gõ mã, tên ở ô tìm, hoặc bấm ☰ Lọc.</p>
+    {{end}}
+  </div>
+</div>
+<aside class="doc-right">
+  <details class="cust"><summary>Khách và giao hàng: <b>Khách lẻ, tự lấy</b></summary>
+    <div class="later-box"><span class="later">Chừa chỗ</span> Khách, SĐT nhận, Địa chỉ giao, Cách giao, Hẹn giao, Tài xế, Người soạn, Người phụ, Bảng giá (đặc tả #5).</div>
+  </details>
+  <form class="money" method="post" action="/drafts/{{$d.ID}}" data-order-form>
+    <div class="sec">Tiền</div>
+    <div class="row"><span>Tổng tiền hàng</span><b>{{vnd $d.Totals.GoodsTotal}}</b></div>
+    <div class="row"><span>Giảm đơn</span><span><input name="order_disc" value="{{if $d.OrderDisc}}{{vnd (deref $d.OrderDisc)}}{{end}}" aria-label="Giảm đơn (đồng)" inputmode="numeric"{{if not $edit}} disabled{{end}}> đ <input name="order_disc_pct" value="{{dec $d.OrderDiscPct}}" aria-label="Giảm đơn (%)" class="pct"{{if not $edit}} disabled{{end}}> %</span></div>
+    {{range $d.Charges}}<div class="row charge"><input name="charge_name" value="{{.Name}}" aria-label="Tên khoản thu"{{if not $edit}} disabled{{end}}><input name="charge_amount" value="{{vnd .Amount}}" aria-label="Số tiền" inputmode="numeric"{{if not $edit}} disabled{{end}}></div>{{end}}
+    {{if $edit}}<div class="row charge" data-new-charge hidden><input name="charge_name" value="Phụ xe" aria-label="Tên khoản thu"><input name="charge_amount" value="" aria-label="Số tiền" inputmode="numeric"></div>
+    <button type="button" class="link" data-add-charge>+ Thu khác (phụ xe…)</button>{{end}}
+    {{if $d.Totals.RoundingAdj}}<div class="row"><span>Làm tròn</span><span>{{vnd $d.Totals.RoundingAdj}}</span></div>{{end}}
+    <div class="row due"><span>Khách cần trả</span><b data-due-text>{{vnd $d.Totals.AmountDue}}</b></div>
+    <input type="hidden" name="note" value="{{$d.Note}}">
+  </form>
+  <form class="pay" method="post" action="/drafts/{{$d.ID}}/pay" data-pay-form>
+    <div class="paytabs" role="tablist"><button type="button" class="on" data-paytab="cash">Tiền mặt</button><button type="button" data-paytab="transfer">Chuyển khoản</button><button type="button" data-paytab="both">Cả hai</button></div>
+    <div class="row" data-pay="cash"><span>Tiền mặt khách đưa</span><input name="cash" aria-label="Tiền mặt khách đưa" inputmode="numeric"{{if not $edit}} disabled{{end}}></div>
+    <div class="row" data-pay="transfer" hidden><span>Chuyển khoản</span><input name="transfer" aria-label="Chuyển khoản" inputmode="numeric"{{if not $edit}} disabled{{end}}></div>
+    <div class="row" data-change hidden></div>
+    {{if $edit}}<p class="hint" data-full><button type="button" class="link" data-pay-full>Khách trả đủ {{vnd $d.Totals.AmountDue}}</button> · để trống là bán nợ</p>{{end}}
+    {{if $d.Totals.Problem}}<p class="ln-prob">{{$d.Totals.Problem}}</p>{{end}}
+    <div class="btns">
+      {{if $edit}}<button type="button" class="btn btn-danger-line" data-delete-draft>Xóa nháp</button>{{end}}
+      <a class="btn" href="/drafts/{{$d.ID}}/print" target="_blank" data-print-draft>In tạm tính <kbd>F8</kbd></a>
+      <button type="button" class="btn" disabled title="Đơn đặt: đặc tả #6">Lưu đơn đặt <span class="later">sau</span></button>
+    </div>
+    <button type="submit" class="btn-pay" data-pay-btn{{if or (not $d.Lines) (not $edit)}} disabled{{end}}>Thanh toán {{vnd $d.Totals.AmountDue}} <kbd>F9</kbd></button>
+  </form>
+</aside>
+</section>
+{{end}}{{end}}
+
+{{/* Mảnh hóa đơn chỉ xem (AC 11.10). Cột phải đầy đủ ở T092. */}}
+{{define "sell_sale"}}{{with .Data}}{{$o := .O}}
+<section class="doc" data-doc="sale" data-id="{{$o.ID}}" data-code="{{$o.Code}}"{{if $o.DraftID}} data-draft="{{deref $o.DraftID}}"{{end}}>
+<div class="doc-left">
+  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}
+  <div class="find"><input class="find-q" disabled placeholder="Hóa đơn chỉ xem" aria-label="Tìm hàng"></div>
+  <div class="lines">
+    <div class="ln ln-head"><span>#</span><span>Tên hàng</span><span>ĐVT</span><span class="r">Số lượng</span><span class="r">Giá bán</span><span class="r">Thành tiền</span><span></span></div>
+    {{range $o.Lines}}
+    <div class="ln" data-sale-line="{{.ID}}">
+      <span class="ln-n">{{.Position}}</span>
+      <div class="ln-name"><div class="nm">{{.ProductName}}</div><div class="sub"><code>{{.ProductCode}}</code></div>
+        {{if .Pieces}}<div class="qc">{{range .Pieces}}<span>● {{.Text}}</span>{{end}}</div>{{end}}
+        {{if .Note}}<div class="ln-note">{{.Note}}</div>{{end}}</div>
+      <span>{{.UnitName}}</span><span class="r">{{qty .Qty}}</span><span class="r">{{vnd .UnitPrice}}</span><span class="r">{{vnd .Amount}}</span><span></span>
+    </div>
+    {{end}}
+  </div>
+</div>
+<aside class="doc-right">
+  <div class="money">
+    <div class="sec">Hóa đơn {{$o.Code}}{{if eq $o.Status "cancelled"}} · ĐÃ HỦY{{end}}</div>
+    <div class="row"><span>Tổng tiền hàng</span><b>{{vnd $o.GoodsTotal}}</b></div>
+    {{if $o.DiscountAmount}}<div class="row"><span>Giảm đơn</span><span>{{vnd $o.DiscountAmount}}</span></div>{{end}}
+    {{range $o.Charges}}<div class="row"><span>{{.Name}}</span><span>{{vnd .Amount}}</span></div>{{end}}
+    {{if $o.RoundingAdj}}<div class="row"><span>Làm tròn</span><span>{{vnd $o.RoundingAdj}}</span></div>{{end}}
+    <div class="row due"><span>Khách cần trả</span><b>{{vnd $o.AmountDue}}</b></div>
+    <div class="row"><span>Tiền mặt</span><span>{{vnd $o.PaidCash}}</span></div>
+    <div class="row"><span>Chuyển khoản</span><span>{{vnd $o.PaidTransfer}}</span></div>
+    {{range $o.Receipts}}<div class="row"><span>Phiếu thu {{.Code}}</span><span>{{vnd .Amount}}</span></div>{{end}}
+    {{range $o.Returns}}<div class="row"><span>Đổi trả <button type="button" class="link" data-open-return="{{.ID}}">{{.Code}}</button></span><span>{{vnd .RefundTotal}}</span></div>{{end}}
+    <div class="row debt"><span>Còn nợ</span><b>{{vnd $o.Debt}}</b></div>
+  </div>
+  <div class="btns">
+    <a class="btn" href="/sales/{{$o.ID}}/print" target="_blank" data-print-sale>In hóa đơn</a>
+    {{if eq $o.Status "completed"}}<button type="button" class="btn" data-return="{{$o.ID}}">Đổi trả</button>{{end}}
+  </div>
+</aside>
+</section>
+{{end}}{{end}}
+
+{{/* Phiếu đổi trả đã lưu, chỉ xem. */}}
+{{define "sell_return"}}{{with .Data}}
+<section class="doc" data-doc="return" data-id="{{.ID}}" data-code="{{.Code}}" data-order="{{.OrderID}}" data-order-code="{{.OrderCode}}">
+<div class="doc-left"><div class="lines">
+  <div class="sec">Phiếu đổi trả {{.Code}} cho đơn {{.OrderCode}}</div>
+  {{range .Lines}}<div class="ln"><span></span><div class="ln-name"><div class="nm">{{.ProductName}}</div><div class="sub"><code>{{.ProductCode}}</code></div></div><span>{{.UnitName}}</span><span class="r">{{qty .Qty}}</span><span></span><span class="r">{{vnd .Amount}}</span><span></span></div>{{end}}
+  {{if .NewLines}}<div class="sec">Hàng mới</div>{{range .NewLines}}<div class="ln"><span></span><div class="ln-name"><div class="nm">{{.ProductName}}</div><div class="sub"><code>{{.ProductCode}}</code></div>{{if .Pieces}}<div class="qc">{{range .Pieces}}<span>● {{.Text}}</span>{{end}}</div>{{end}}</div><span>{{.UnitName}}</span><span class="r">{{qty .Qty}}</span><span class="r">{{vnd .UnitPrice}}</span><span class="r">{{vnd .Amount}}</span><span></span></div>{{end}}{{end}}
+</div></div>
+<aside class="doc-right"><div class="btns"><a class="btn" href="/returns/{{.ID}}/print" target="_blank">In phiếu đổi trả</a></div></aside>
+</section>
+{{end}}{{end}}
+
+{{/* Phiếu đổi trả mới cho đơn (AC 11.11). Đầy đủ ở T092. */}}
+{{define "sell_return_new"}}{{with .Data}}{{$o := .O}}
+<section class="doc" data-doc="return-new" data-id="" data-order="{{$o.ID}}" data-code="{{$o.Code}}">
+<form class="doc-left" method="post" action="/sales/{{$o.ID}}/returns" data-return-form>
+  <div class="sec">Đổi trả cho {{$o.Code}}</div>
+  <div class="lines">{{range .Lines}}
+    <div class="ln" data-ret-line="{{.ID}}"><span></span><div class="ln-name"><div class="nm">{{.ProductName}}</div><div class="sub"><code>{{.ProductCode}}</code> · đã bán {{qty .Qty}} {{.UnitName}}, đã trả {{qty .ReturnedQty}}</div></div>
+      <span>{{.UnitName}}</span><span class="r"><input type="hidden" name="line" value="{{.ID}}"><input name="qty" aria-label="Số trả" inputmode="decimal"></span><span></span><span></span><span></span></div>
+  {{end}}</div>
+  <div class="row"><span>Lý do</span><input name="reason" aria-label="Lý do"></div>
+  <button type="submit" class="btn-pay">Lưu phiếu đổi trả</button>
+</form>
+</section>
+{{end}}{{end}}
+
+{{/* "Nháp chờ" (AC 11.4). */}}
+{{define "sell_waiting"}}<div class="waiting" data-waiting-list data-n="{{len .Data}}">
+{{range .Data}}<button type="button" class="wait-row" data-draft="{{.ID}}"><b>Nháp {{.ID}}</b> · {{.CreatedByName}} · sửa {{vntime .UpdatedAt}} · {{len .Lines}} dòng{{if .Note}} · {{.Note}}{{end}} · <b>{{vnd .Totals.AmountDue}}</b> · <span class="{{if .Expiring}}expiring{{end}}">{{.Left}}</span></button>
+{{else}}<p class="muted">Không có nháp chờ.</p>{{end}}
+</div>{{end}}
+
+{{/* Chọn hóa đơn để đổi trả (AC 11.12). Đầy đủ ở T092. */}}
+{{define "sell_pick"}}<div class="pick" data-pick-list>
+{{range .Data.Rows}}<button type="button" class="pick-row{{if eq .Status "cancelled"}} off{{end}}" data-order="{{.ID}}"{{if eq .Status "cancelled"}} disabled{{end}}><b>{{.Code}}</b> · {{vntime .CreatedAt}} · {{vnd .AmountDue}}{{if .Debt}} · còn nợ {{vnd .Debt}}{{end}}</button>
+{{else}}<p class="muted">Không có hóa đơn khớp.</p>{{end}}
+</div>{{end}}
+
+{{/* Khung lọc hàng (AC 11.15). Đầy đủ ở T089. */}}
+{{define "sell_browse"}}<div class="browse" data-browse-grid>
+{{range .Data}}{{$h := .}}<button type="button" class="cell" data-add="{{.ID}}"><b>{{.Name}}</b><code>{{.Code}}</code></button>{{end}}
+</div>{{end}}
+
+{{/* Khung chi tiết hàng (AC 11.23). Đầy đủ ở T091. */}}
+{{define "sell_product"}}{{with .Data}}{{$p := .Product}}<div class="detail" data-detail-box data-product="{{$p.ID}}">
+<h3>{{$p.Name}}</h3><p><code>{{$p.Code}}</code> · {{$p.CategoryPath}}{{if $p.Brand}} · {{$p.Brand}}{{end}}</p>
+{{range .Units}}<p>{{.Sentence}}</p>{{end}}
+{{range .Family}}<button type="button" class="var" data-variant="{{.ID}}">{{.Attrs}}</button>{{end}}
+</div>{{end}}{{end}}

@@ -537,7 +537,7 @@ func TestMigrations_QuyCach(t *testing.T) {
 	expectFail(t, tx, "số âm", ins, dl, nil, 5, "len", 1, nil, nil, -1, nil)
 	expectFail(t, tx, "trùng thứ tự", ins, dl, nil, 1, "len", 1, nil, nil, 1, nil)
 	mustExec(t, tx, `UPDATE line_pieces SET count = 9 WHERE id = $1`, p1) // nháp sửa tự do
-	mustExec(t, tx, `DELETE FROM sale_draft_lines WHERE id = $1`, dl)    // xóa dòng nháp kéo theo đoạn
+	mustExec(t, tx, `DELETE FROM sale_draft_lines WHERE id = $1`, dl)     // xóa dòng nháp kéo theo đoạn
 	var n int
 	if err := tx.QueryRow(context.Background(), `SELECT count(*) FROM line_pieces WHERE draft_line_id = $1`, dl).Scan(&n); err != nil || n != 0 {
 		t.Errorf("xóa dòng nháp còn %d đoạn, %v", n, err)

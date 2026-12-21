@@ -2,7 +2,9 @@ package sales
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -162,4 +164,32 @@ func loadHistory(ctx context.Context, c db.Conn, o *Order) error {
 	}
 	sort.SliceStable(o.Log, func(i, j int) bool { return o.Log[i].At.Before(o.Log[j].At) })
 	return nil
+}
+
+// Loại chứng từ tìm theo mã (FindDoc).
+const (
+	DocSale   = "sale"
+	DocReturn = "return"
+)
+
+var docCodeRe = regexp.MustCompile(`^(BH|TR)?(\d{1,6})$`)
+
+// FindDoc tìm hóa đơn (BH…) hoặc phiếu đổi trả (TR…) theo mã gõ ở ô Mở đơn (AC 11.9): không phân biệt hoa
+// thường, bỏ khoảng trắng; bỏ số 0 đầu được (bh12 = BH000012); chỉ có số thì là hóa đơn. Không có: ErrNotFound.
+func FindDoc(ctx context.Context, c db.Conn, code string) (kind string, id int64, err error) {
+	m := docCodeRe.FindStringSubmatch(strings.ToUpper(strings.TrimSpace(code)))
+	if m == nil {
+		return "", 0, ErrNotFound
+	}
+	prefix, table := "BH", "sale_orders"
+	kind = DocSale
+	if m[1] == "TR" {
+		prefix, table, kind = "TR", "sale_returns", DocReturn
+	}
+	full := prefix + strings.Repeat("0", 6-len(m[2])) + m[2]
+	err = c.QueryRow(ctx, `SELECT id FROM `+table+` WHERE code = $1`, full).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", 0, ErrNotFound
+	}
+	return kind, id, err
 }
