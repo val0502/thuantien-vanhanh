@@ -80,7 +80,12 @@ không sửa, in hóa đơn. Ba điểm anh chốt:
 1. Phiếu tạm tính **không có mã QR** (chưa có mã đơn); QR chỉ trên hóa đơn.
 2. Giá trên nháp **giữ như lúc thêm** (như đã in cho khách); chủ đổi giá giữa chừng thì nháp không đổi
    theo. Lúc thanh toán chỉ kiểm lại giá sàn (theo giá sàn hiện tại).
-3. Nháp **không tự xóa**; danh sách nháp ghi ai lập, lập lúc nào; xóa tay.
+3. ~~Nháp **không tự xóa**~~ (đổi 21/12/2026, xem dưới); danh sách nháp ghi ai lập, lập lúc nào; xóa tay.
+
+**Nháp hết hạn (anh Dũng chốt 21/12/2026):** nháp không ai sửa quá **7 ngày** thì tự xóa, khớp với lệ cửa
+hàng "báo giá có hiệu lực 7 ngày". Tính từ **lần sửa gần nhất** (chỉ mở xem không tính); phiếu tạm tính in
+"Giá có hiệu lực đến <ngày>" đúng bằng lúc nháp sẽ bị xóa; danh sách nháp ghi "còn N ngày"; số ngày là
+thiết lập (mặc định 7); xóa tự động ghi nhật ký.
 
 Phiếu tạm tính dùng được như báo giá đơn giản khi khách hỏi giá rồi về. Báo giá chính thức (BH-05, có
 mã, hạn giữ giá) là GĐ2, sẽ dựng trên đơn nháp. Thông tin khách, giao hàng trên đơn vẫn là đặc tả #5.
@@ -385,7 +390,8 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
    lại tổng; không ghi nhật ký từng lần sửa nháp.
 3. **Khi** in tạm tính, **thì** phiếu có chữ "PHIẾU TẠM TÍNH - CHƯA THANH TOÁN", đủ dòng hàng và các
    tổng như hóa đơn (câu chuyện 5), không có mã đơn, không có QR, không có phần đã trả, còn nợ; in nhiều
-   lần được, nháp vẫn sửa được.
+   lần được, nháp vẫn sửa được. Phiếu ghi "Giá có hiệu lực đến <ngày giờ>" = lần sửa gần nhất + số ngày
+   giữ nháp (FR-075).
 4. **Khi** một thu ngân đang có nháp cho khách A, **thì** vẫn tạo được nháp khác cho khách B; danh sách
    nháp ghi người lập, lúc lập, lúc sửa gần nhất, tổng tiền.
 5. **Khi** chủ đổi giá lẻ `SH-3X6-12` sau khi nháp đã thêm hàng đó, **thì** giá trên nháp không đổi.
@@ -398,6 +404,14 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
    được, lời báo nêu dòng đó.
 9. **Khi** xóa nháp, **thì** nháp không còn; nhân viên xóa được nháp của mình, chủ xóa được mọi nháp.
    Nháp không giữ hàng, không ảnh hưởng tồn.
+10. **Khi** nháp sửa lần cuối lúc 10:00 ngày 1/12/2026 và thiết lập giữ nháp là 7 ngày, **thì** tới 09:59
+    ngày 8/12 nháp vẫn còn, thanh toán được; từ 10:00 ngày 8/12 nháp không còn trong danh sách, không mở,
+    không thanh toán được; nhật ký ghi "hệ thống xóa nháp hết hạn" kèm người lập, lúc sửa cuối, tổng tiền.
+11. **Khi** khách quay lại ngày 5/12 và thu ngân sửa nháp đó (vd đổi số lượng), **thì** hạn mới là 7 ngày
+    tính từ lần sửa ngày 5/12; chỉ mở xem, in tạm tính thì hạn không đổi.
+12. **Khi** xem danh sách nháp, **thì** mỗi nháp ghi "còn N ngày" (dưới 1 ngày: "còn N giờ", tô màu nhắc).
+13. **Khi** chủ đổi thiết lập giữ nháp từ 7 thành 10 ngày, **thì** hạn của mọi nháp chưa thanh toán tính
+    lại theo 10 ngày từ lần sửa gần nhất của từng nháp.
 
 ---
 
@@ -466,12 +480,18 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
   lẻ của nháp. Giá sàn không giữ trên nháp: lúc thanh toán đọc giá sàn hiện tại để kiểm và chép vào
   hóa đơn.
 - **FR-072**: Phiếu tạm tính MUST in được từ nháp theo FR-050 (khổ theo thiết lập), ghi "PHIẾU TẠM TÍNH -
-  CHƯA THANH TOÁN", không mã đơn, không QR, không phần thanh toán.
+  CHƯA THANH TOÁN", không mã đơn, không QR, không phần thanh toán; ghi "Giá có hiệu lực đến <ngày giờ>"
+  theo FR-075.
 - **FR-073**: Thanh toán nháp MUST tạo hóa đơn theo FR-010 đến FR-029 trong một giao dịch, kiểm lại hàng
   còn kinh doanh và giá sàn hiện tại, rồi đánh dấu nháp đã thanh toán (gắn mã đơn); một nháp chỉ ra
   tối đa một hóa đơn.
-- **FR-074**: Danh sách nháp chưa thanh toán: người lập, lúc lập, lúc sửa, tổng; không tự xóa. Người lập
-  sửa, xóa nháp của mình; chủ sửa, xóa mọi nháp.
+- **FR-074**: Danh sách nháp chưa thanh toán: người lập, lúc lập, lúc sửa, tổng, thời gian còn lại tới hạn
+  (FR-075). Người lập sửa, xóa nháp của mình; chủ sửa, xóa mọi nháp.
+- **FR-075**: Nháp chưa thanh toán có hạn = lần sửa gần nhất + số ngày giữ nháp (thiết lập FR-030). Lần
+  sửa = mọi thay đổi dữ liệu nháp ở FR-070; mở xem, in tạm tính không phải lần sửa. Hết hạn thì nháp MUST
+  bị xóa như xóa tay (không mở, không sửa, không thanh toán được nữa) và nhật ký MUST ghi một dòng "hệ
+  thống xóa nháp hết hạn" (người lập, lúc sửa cuối, tổng tiền). Đổi thiết lập thì hạn của mọi nháp chưa
+  thanh toán tính lại theo giá trị mới.
 
 **Giá sàn**
 
@@ -501,6 +521,7 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
   - làm tròn khách cần trả: tới **100 đ**, **xuống**;
   - thu ngân được bán dưới giá sàn: **không**;
   - số ngày được trả hàng: **7**;
+  - số ngày giữ nháp không ai sửa (rồi tự xóa, FR-075): **7**;
   - phí trả hàng: **0%**;
   - ai được trả hàng: **chỉ chủ** (hoặc: mọi tài khoản bán hàng);
   - khổ giấy in: **A4** (hoặc A5);
