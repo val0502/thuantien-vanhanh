@@ -48,6 +48,9 @@ jobs:
       - name: Test nhanh
         if: steps.mode.outputs.full == '0'
         run: go test -short -p 1 -timeout 20m ./...
+      - name: Phông Roboto (như Android; máy Linux không có Segoe UI, Roboto thì rơi về phông rộng hơn)
+        if: steps.mode.outputs.full == '1'
+        run: sudo apt-get update -q && sudo apt-get install -y -q fonts-roboto && fc-match system-ui
       - name: Cả bộ (có trình duyệt)
         if: steps.mode.outputs.full == '1'
         env:
