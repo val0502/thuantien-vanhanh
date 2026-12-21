@@ -1,0 +1,56 @@
+# Test trên GitHub (docs/superpowers/specs/2026-12-21-trien-khai-design.md mục 9). Repo riêng tư: 2.000 phút
+# miễn phí mỗi tháng, mức chi 0 USD nên hết phút thì dừng, không tính tiền.
+# - Commit feat/fix/refactor/db (đổi code thật) và pull request: cả bộ, có test trình duyệt.
+# - Commit khác (spec, chore, test, wip…): go vet + test nhanh (-short bỏ test trình duyệt).
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: thuantien_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/thuantien_test?sslmode=disable
+      TZ: Asia/Ho_Chi_Minh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Chọn cả bộ hay test nhanh
+        id: mode
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [ "${{ github.event_name }}" != "push" ] || printf '%s' "$MSG" | head -1 | grep -Eq '^(feat|fix|refactor|db)\('; then
+            echo "full=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=0" >> "$GITHUB_OUTPUT"
+          fi
+      - run: go vet ./...
+      - name: Test nhanh
+        if: steps.mode.outputs.full == '0'
+        run: go test -short -p 1 -timeout 20m ./...
+      - name: Cả bộ (có trình duyệt)
+        if: steps.mode.outputs.full == '1'
+        env:
+          REQUIRE_BROWSER: "1"
+          TEST_BROWSER: /usr/bin/google-chrome
+        run: go test -p 1 -timeout 45m ./...
