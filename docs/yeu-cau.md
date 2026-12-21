@@ -371,6 +371,10 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 
 **Hàng hóa, cắt hàng, hàng đặt**
 
+- [ ] Gia công trên dòng bán (chẻ 2/3/4, vòm 20/25/30, máng xối, bo đầu…; ghi 21/12/2026): anh Dũng có ý riêng,
+  hỏi lại khi làm chi tiết. Dữ liệu KiotViet 22/7–10/12/2026: 40 hóa đơn có cùng mã tôn ở 2 dòng (một dòng cắt
+  theo quy cách, một dòng ghi gia công), có đơn hai dòng khác giá (100.000 và 34.000). Cần biết gia công có tính
+  thêm tiền không, ghi ở đâu (đoạn quy cách, dòng riêng, hàng chế biến HH-04).
 - [ ] Tôn: khổ cuộn đang nhập là bao nhiêu, khách hay chẻ khổ nào? Phần dư nhỏ hơn bao nhiêu thì bỏ, không đưa vào kho?
 - [ ] Giá phần dư tính theo công thức nào cho sắt đoạn, tấm nano, poly (tôn lẻ đã có quy tắc theo tấc)?
 - [ ] Ngoài gạch, tôn cuộn, sơn pha, hàng nào cần quản lý theo lô? Lô cần ghi gì (số lô in trên thùng, tông màu, số cuộn)?
