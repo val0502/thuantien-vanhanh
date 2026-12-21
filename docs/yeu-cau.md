@@ -344,6 +344,10 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Ghi chuyến (ghi 21/12/2026): nhân viên quen ghi hết những gì khách đặt ra giấy hoặc ghi chú, không
   lập đơn đặt; cơ chế đơn đặt, chia chuyến (GH-02, GH-03) cần làm lại cho hợp thói quen đó. Anh Dũng dời
   việc này tới sau khi xong công nợ và khách hàng; tới đó hỏi lại cách nhân viên đang ghi.
+- [ ] Xe đi giao (ghi 21/12/2026): anh Dũng muốn ô giao hàng ở màn hình bán hàng có chọn xe theo biển số,
+  xe lấy từ một bảng xe riêng trong cơ sở dữ liệu (GH-03, GH-09). Còn hỏi khi viết đặc tả #5: bảng xe GĐ1
+  cần những trường nào (GH-09 đủ là GĐ2); xe lôi thuê ngoài có nằm trong bảng không; đơn chia nhiều
+  chuyến thì chọn xe theo đơn hay theo từng chuyến.
 - [ ] Hoa hồng thầu/thợ: tỷ lệ bao nhiêu, tính trên nhóm hàng nào, trả khi nào? Thầu không dẫn khách có được không (nhật ký ghi: không trả)?
 - [x] Công nợ công trình giao nhiều đợt: tính theo hóa đơn hay theo đợt đã giao? Đã chốt 12/12/2026 cho GĐ1: theo đơn, đơn sơ trước; khách chọn trả đơn nào cũng được, mặc định trừ đơn cũ nhất trước (TC-03).
 - [x] Mức giảm giá tối đa thu ngân được tự cho, theo nhóm hàng? Trả lời 18/12/2026: là thiết lập; có

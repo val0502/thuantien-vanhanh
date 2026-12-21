@@ -559,7 +559,7 @@ phím cho một đơn.
 *Cột phải*
 
 26. **Khi** xem ô "Khách và giao hàng", **thì** ô thu gọn ghi "Khách lẻ, tự lấy"; mở ra thấy các ô Khách,
-    SĐT nhận, Địa chỉ giao, Cách giao, Hẹn giao, Tài xế, Người soạn, Người phụ, Bảng giá đều mờ, nhãn
+    SĐT nhận, Địa chỉ giao, Cách giao, Hẹn giao, Xe (chọn theo biển số), Tài xế, Người soạn, Người phụ, Bảng giá đều mờ, nhãn
     "Chừa chỗ" (đặc tả #5; bảng giá theo khách: sau).
 27. **Khi** xem phần tiền của nháp, **thì** theo thứ tự: Tổng tiền hàng (tổng số lượng); Giảm đơn (chọn đ
     hoặc %); các khoản thu khác (tên, số tiền, ✕) và link "+ Thu khác (phụ xe…)" (khoản mới tên mặc định
