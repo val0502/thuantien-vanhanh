@@ -36,8 +36,9 @@ func TestUS8_AC1_MacDinh(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.RoundingStep != 100 || s.RoundingMode != money.Down {
-		t.Errorf("làm tròn mặc định = %d %s, muốn 100 down", s.RoundingStep, s.RoundingMode)
+	// Mặc định 1 đồng (không làm tròn) từ 21/12/2026; trước là 100.
+	if s.RoundingStep != 1 || s.RoundingMode != money.Down {
+		t.Errorf("làm tròn mặc định = %d %s, muốn 1 down", s.RoundingStep, s.RoundingMode)
 	}
 	if s.StaffBelowFloor {
 		t.Error("thu ngân được bán dưới giá sàn: mặc định phải là không")
@@ -54,8 +55,9 @@ func TestUS8_AC1_MacDinh(t *testing.T) {
 	if s.BankName != "Sacombank" || s.BankAccount != "0000000000" || s.BankHolder != "" {
 		t.Errorf("tài khoản mặc định = %q %q %q", s.BankName, s.BankAccount, s.BankHolder)
 	}
-	if len(settings.Keys()) != 13 {
-		t.Errorf("có %d thiết lập, muốn 13 (FR-030)", len(settings.Keys()))
+	// 15 từ 21/12/2026: thêm số liên (FR-053), số ngày giữ nháp (FR-075).
+	if len(settings.Keys()) != 15 {
+		t.Errorf("có %d thiết lập, muốn 15 (FR-030)", len(settings.Keys()))
 	}
 }
 
@@ -105,7 +107,7 @@ func TestUS8_AC2_DoiCoNhatKy(t *testing.T) {
 	for _, r := range rows {
 		if r.Field == settings.KeyRoundingStep {
 			found = true
-			if r.Action != audit.Update || r.OldText() != "100" || r.NewText() != "1.000" || r.ActorName != "chu_tl" {
+			if r.Action != audit.Update || r.OldText() != "1" || r.NewText() != "1.000" || r.ActorName != "chu_tl" {
 				t.Errorf("nhật ký bước làm tròn: %s %q → %q bởi %s", r.Action, r.OldText(), r.NewText(), r.ActorName)
 			}
 		}
@@ -181,7 +183,7 @@ func TestSettings_GiaTriSai(t *testing.T) {
 		}
 	}
 	s, _ := settings.Sales(ctx, tx)
-	if s.RoundingStep != 100 || s.Paper != settings.PaperA4 || s.ReturnDays != 7 {
+	if s.RoundingStep != 1 || s.Paper != settings.PaperA4 || s.ReturnDays != 7 {
 		t.Errorf("giá trị sai làm đổi thiết lập: %+v", s)
 	}
 	rows, _ := audit.List(ctx, tx, audit.Setting, settings.AuditEntityID)

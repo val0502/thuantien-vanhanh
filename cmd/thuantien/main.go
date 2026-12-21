@@ -121,6 +121,7 @@ func serve(ctx context.Context, url string, args []string) {
 		s.EnableDemoMenu()
 		log.Print("Chế độ thử menu: menu có trang ảo /demo/…")
 	}
+	go runEvery(ctx, time.Hour, purgeDrafts(pool, logger)) // nháp hết hạn (FR-075)
 	srv := &http.Server{Addr: *addr, Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("Đang chạy ở %s", listenURL(*addr))
 	log.Fatal(srv.ListenAndServe())

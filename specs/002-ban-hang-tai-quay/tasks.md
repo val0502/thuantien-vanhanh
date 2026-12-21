@@ -530,12 +530,12 @@ Ghi chú khi làm (20/12/2026):
 **Mục tiêu**: FR-053–055 (tiêu chí 5.5–5.8, 6.16), FR-075 (10.10–10.13), FR-030 thêm `print.copies`,
 `sales.draft_keep_days`; thu khác mặc định "Phụ xe" (mau-in.md).
 
-- [ ] T072 [P] Test `internal/settings`: `print.copies` (1–3, mặc định 2), `sales.draft_keep_days` (≥ 1,
+- [x] T072 [P] Test `internal/settings`: `print.copies` (1–3, mặc định 2), `sales.draft_keep_days` (≥ 1,
   mặc định 7), đổi có nhật ký; trang `/settings/sales` có hai ô mới
-- [ ] T073 [P] [US10] Test `internal/sales/acceptance_us10_test.go` viết trước: 10.10–10.13 (hạn = lần sửa
+- [x] T073 [P] [US10] Test `internal/sales/acceptance_us10_test.go` viết trước: 10.10–10.13 (hạn = lần sửa
   cuối + số ngày; mở xem không gia hạn; quá hạn không mở, sửa, thanh toán được; `PurgeExpiredDrafts` xóa và
   ghi nhật ký "hệ thống xóa nháp hết hạn"; đổi thiết lập tính lại hạn)
-- [ ] T074 [US10] `internal/settings` hai khóa mới; `internal/sales/drafts.go` hạn nháp, coi quá hạn là đã
+- [x] T074 [US10] `internal/settings` hai khóa mới; `internal/sales/drafts.go` hạn nháp, coi quá hạn là đã
   xóa, `PurgeExpiredDrafts`; `cmd/thuantien` chạy lúc khởi động và mỗi giờ; phiếu tạm tính in "Giá có hiệu lực
   đến <ngày>"
 - [ ] T075 [P] [US5] Test `internal/web/print_test.go`, `browser_print_test.go` viết trước theo

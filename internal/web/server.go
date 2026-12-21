@@ -219,6 +219,8 @@ var funcs = template.FuncMap{
 	"attrRow": func(d productListData, a catalog.AttributeOption) attrRowData { return attrRowData{D: d, A: a} },
 	// vntime viết thời điểm theo giờ Việt Nam: 03/02/2026 09:15.
 	"vntime": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006 15:04") },
+	// vnclock: giờ trước ngày, "15:04 02/01/2006" (hạn giá trên phiếu tạm tính).
+	"vnclock": func(t time.Time) string { return t.In(vnZone).Format("15:04 02/01/2006") },
 	// num viết số nguyên có dấu chấm ngăn hàng nghìn: 2.356.
 	"num": formatInt,
 	// vndate: ngày theo giờ Việt Nam: 03/02/2026.

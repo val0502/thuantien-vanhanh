@@ -48,6 +48,7 @@ func TestUS2_AC3_GiamTrenDonGia(t *testing.T) {
 // 2.4: giảm 5% trên dòng và 5% trên đơn: lưu cả phần trăm lẫn số tiền (ra đồng).
 func TestUS2_AC4_GiamPhanTram(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	ln := f.line("SH-3X6-12", "cây", "2")
 	ln.DiscPct = rat("5")
 	o := f.mustCreate(f.staff, sales.OrderInput{Lines: []sales.LineInput{ln}, OrderDiscPct: rat("5")})
@@ -71,6 +72,7 @@ func TestUS2_AC4_GiamPhanTram(t *testing.T) {
 // 2.5: tiền hàng 1.234.567 + phí giao 50.000 → khách cần trả 1.284.500, làm tròn −67.
 func TestUS2_AC5_LamTronTongDon(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	ln := f.line("TON-DASV-SLP-3D", "mét", "1")
 	ln.Price = i64(1234567)
 	o := f.mustCreate(f.staff, sales.OrderInput{Lines: []sales.LineInput{ln},

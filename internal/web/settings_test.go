@@ -98,7 +98,7 @@ func TestUS8_GiaTriSaiKhongDoiGi(t *testing.T) {
 		t.Errorf("phải giữ chữ đã gõ trong ô lỗi")
 	}
 	cfg, _ := settings.Sales(context.Background(), s.DB)
-	if cfg.Paper != settings.PaperA4 || cfg.RoundingStep != 100 {
+	if cfg.Paper != settings.PaperA4 || cfg.RoundingStep != 1 {
 		t.Errorf("thiết lập bị đổi dù có ô sai: %+v", cfg)
 	}
 }

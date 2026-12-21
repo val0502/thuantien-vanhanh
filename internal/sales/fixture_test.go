@@ -13,6 +13,7 @@ import (
 	"thuantien/internal/catalog"
 	"thuantien/internal/pricing"
 	"thuantien/internal/sales"
+	"thuantien/internal/settings"
 	"thuantien/internal/testkit"
 	"thuantien/internal/units"
 )
@@ -38,6 +39,15 @@ func newFx(t *testing.T) *fx {
 		t.Fatal(err)
 	}
 	return f
+}
+
+// round100 bật làm tròn khách cần trả xuống 100 đ: các ví dụ tiền của câu chuyện 2, 4, 6, 8 viết với thiết
+// lập này (mặc định là 1 đ từ 21/12/2026; anh Dũng đồng ý sửa phần chuẩn bị của các test đó).
+func (f *fx) round100() {
+	f.t.Helper()
+	if err := settings.Set(f.ctx, f.tx, f.owner, settings.KeyRoundingStep, "100"); err != nil {
+		f.t.Fatal(err)
+	}
 }
 
 func (f *fx) product(code string) *catalog.Product {

@@ -30,6 +30,8 @@ const (
 	KeyReturnFeePct  = "sales.return_fee_pct"
 	KeyReturnWho     = "sales.return_who"
 	KeyPaper         = "print.paper"
+	KeyPrintCopies   = "print.copies"
+	KeyDraftKeepDays = "sales.draft_keep_days"
 	KeyStoreName     = "store.name"
 	KeyStoreAddress  = "store.address"
 	KeyStorePhone    = "store.phone"
@@ -62,6 +64,8 @@ type SalesConfig struct {
 	ReturnFeePct    *big.Rat
 	ReturnWho       string
 	Paper           string
+	PrintCopies     int // số liên khi in hóa đơn, phiếu đổi trả (FR-053)
+	DraftKeepDays   int // nháp không sửa quá số ngày này thì bị xóa (FR-075)
 	StoreName       string
 	StoreAddress    string
 	StorePhone      string
@@ -82,7 +86,7 @@ type def struct {
 }
 
 var defs = []def{
-	{KeyRoundingStep, "Làm tròn khách cần trả tới (đồng)", "100", parseStep, intText,
+	{KeyRoundingStep, "Làm tròn khách cần trả tới (đồng)", "1", parseStep, intText,
 		func(s *SalesConfig, v string) { s.RoundingStep, _ = strconv.ParseInt(v, 10, 64) }},
 	{KeyRoundingMode, "Kiểu làm tròn", string(money.Down), oneOf(string(money.Down), string(money.Up), string(money.Nearest)), modeText,
 		func(s *SalesConfig, v string) { s.RoundingMode = money.Mode(v) }},
@@ -96,6 +100,10 @@ var defs = []def{
 		func(s *SalesConfig, v string) { s.ReturnWho = v }},
 	{KeyPaper, "Khổ giấy in", PaperA4, oneOf(PaperA4, PaperA5), plainText,
 		func(s *SalesConfig, v string) { s.Paper = v }},
+	{KeyPrintCopies, "Số liên khi in hóa đơn, phiếu đổi trả", "2", oneOf("1", "2", "3"), plainText,
+		func(s *SalesConfig, v string) { s.PrintCopies, _ = strconv.Atoi(v) }},
+	{KeyDraftKeepDays, "Số ngày giữ nháp không ai sửa", "7", parseKeepDays, plainText,
+		func(s *SalesConfig, v string) { s.DraftKeepDays, _ = strconv.Atoi(v) }},
 	{KeyStoreName, "Tên cửa hàng", "Cửa hàng VLXD Thuận Tiến", parseText(true), plainText,
 		func(s *SalesConfig, v string) { s.StoreName = v }},
 	{KeyStoreAddress, "Địa chỉ cửa hàng", "", parseText(false), plainText,
@@ -138,6 +146,7 @@ var options = map[string][]string{
 	KeyStaffBelowFlr: {"false", "true"},
 	KeyReturnWho:     {ReturnOwner, ReturnSellers},
 	KeyPaper:         {PaperA4, PaperA5},
+	KeyPrintCopies:   {"1", "2", "3"},
 }
 
 // Keys trả mọi khóa theo thứ tự hiển thị.
@@ -310,6 +319,18 @@ func parseDays(s string) (string, error) {
 }
 
 var pctRe = regexp.MustCompile(`^[0-9]+([.,][0-9]{1,2})?$`)
+
+// parseKeepDays: số ngày giữ nháp, ít nhất 1 (0 ngày thì nháp vừa lập đã hết hạn).
+func parseKeepDays(s string) (string, error) {
+	v, err := parseDays(s)
+	if err != nil {
+		return "", err
+	}
+	if v == "0" {
+		return "", errors.New("ít nhất 1 ngày")
+	}
+	return v, nil
+}
 
 func parsePct(s string) (string, error) {
 	s = strings.TrimSpace(s)

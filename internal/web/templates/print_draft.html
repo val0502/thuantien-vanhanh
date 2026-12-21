@@ -14,6 +14,7 @@
 {{template "print_goods" .Data.Totals}}
 </table>
 {{if $d.Note}}<p>Ghi chú: {{$d.Note}}</p>{{end}}
+<p>Giá có hiệu lực đến {{vnclock $d.ExpiresAt}}</p>
 </body>
 </html>
 {{end}}

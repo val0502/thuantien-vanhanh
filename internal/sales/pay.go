@@ -23,7 +23,7 @@ type Payment struct {
 func Pay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, draftID int64, p Payment) (*Order, error) {
 	var orderID int64
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
-		ld, err := lockDraft(ctx, tx, actor, draftID, "thanh toán nháp")
+		ld, err := lockDraft(ctx, tx, actor, now, draftID, "thanh toán nháp")
 		if err != nil {
 			return err
 		}

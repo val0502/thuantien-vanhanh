@@ -40,6 +40,7 @@ func findDebt(l *sales.DebtList, code string) *sales.DebtRow {
 // 4.1: cần trả 1.284.500, đưa 1.300.000 tiền mặt → đã trả 1.284.500 tiền mặt, thối 15.500, nợ 0.
 func TestUS4_AC1_TienThoi(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	o := f.mustCreate(f.staff, due1284500(f, 1300000, 0))
 	got := f.get(o.ID)
 	if got.AmountDue != 1284500 || got.PaidCash != 1284500 || got.PaidTransfer != 0 || got.CashGiven != 1300000 ||
@@ -55,6 +56,7 @@ func TestUS4_AC1_TienThoi(t *testing.T) {
 // 4.2: 1.000.000 tiền mặt + 284.500 chuyển khoản → hỗn hợp, từng khoản đúng, nợ 0.
 func TestUS4_AC2_HonHop(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	o := f.mustCreate(f.staff, due1284500(f, 1000000, 284500))
 	got := f.get(o.ID)
 	if got.PaidCash != 1000000 || got.PaidTransfer != 284500 || got.ChangeGiven != 0 || got.Debt != 0 {
@@ -78,6 +80,7 @@ func TestUS4_AC2_HonHop(t *testing.T) {
 // 4.3: chuyển khoản nhiều hơn số cần trả: không lưu được, không ghi gì. Số âm cũng bị từ chối.
 func TestUS4_AC3_ChuyenKhoanVuot(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	before := f.state()
 	_, err := f.create(f.staff, due1284500(f, 0, 1284501))
 	wantInputErr(t, err, "chuyển khoản vượt cần trả")
@@ -93,6 +96,7 @@ func TestUS4_AC3_ChuyenKhoanVuot(t *testing.T) {
 // 4.4: trả 0 hoặc 500.000 → lưu được, nợ 1.284.500 / 784.500, có trong danh sách đơn còn nợ.
 func TestUS4_AC4_BanNo(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	o0 := f.mustCreate(f.staff, due1284500(f, 0, 0))
 	o5 := f.mustCreate(f.staff, due1284500(f, 500000, 0))
 	if g := f.get(o0.ID); g.Debt != 1284500 || g.PaymentMethod() != sales.PayNone {
@@ -113,6 +117,7 @@ func TestUS4_AC4_BanNo(t *testing.T) {
 // 4.5: danh sách nợ có mã đơn, ngày, người bán, cần trả, đã trả, còn nợ, tổng còn nợ; lọc theo ngày.
 func TestUS4_AC5_DanhSachNo(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	day := func(d int) time.Time { return time.Date(2026, 12, d, 0, 0, 0, 0, time.Local) }
 	f.now = day(15).Add(23*time.Hour + 59*time.Minute) // cuối ngày 15
 	a := f.mustCreate(f.staff, due1284500(f, 500000, 0))
@@ -158,6 +163,7 @@ func TestUS4_AC5_DanhSachNo(t *testing.T) {
 // 4.6: thu thêm 300.000 cho đơn nợ 784.500 → phiếu TN000001, nợ 484.500; thu quá nợ bị từ chối.
 func TestUS4_AC6_PhieuThu(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	o := f.mustCreate(f.staff, due1284500(f, 500000, 0))
 	rc, err := sales.AddReceipt(f.ctx, f.tx, f.staff, f.now, o.ID, sales.ReceiptInput{Method: sales.MethodCash, Amount: 300000})
 	if err != nil {
@@ -200,6 +206,7 @@ func TestUS4_AC6_PhieuThu(t *testing.T) {
 // 4.7: đơn trả đủ (qua phiếu thu) thì ra khỏi danh sách nợ; thu thêm nữa bị từ chối.
 func TestUS4_AC7_TraDuRaKhoiDanhSach(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	o := f.mustCreate(f.staff, due1284500(f, 500000, 0))
 	for _, amt := range []int64{300000, 484500} {
 		if _, err := sales.AddReceipt(f.ctx, f.tx, f.staff, f.now, o.ID, sales.ReceiptInput{Method: sales.MethodTransfer, Amount: amt}); err != nil {

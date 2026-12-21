@@ -3,15 +3,16 @@
 <p class="note">Trang tạm để kiểm (câu chuyện 10). Mọi người bán thấy mọi nháp; chỉ người lập hoặc chủ sửa, xóa được.</p>
 <form method="post" action="/drafts"><button type="submit">+ Nháp mới</button></form>
 <table class="drafts">
-<thead><tr><th>Nháp</th><th>Người lập</th><th>Lúc lập</th><th>Lúc sửa</th><th>Số dòng</th><th>Khách cần trả</th></tr></thead>
+<thead><tr><th>Nháp</th><th>Người lập</th><th>Lúc lập</th><th>Lúc sửa</th><th>Số dòng</th><th>Khách cần trả</th><th>Hạn</th></tr></thead>
 <tbody>
 {{range .Data}}
 <tr>
   <td><a href="/drafts/{{.ID}}">Nháp #{{.ID}}</a></td><td>{{.CreatedByName}}</td>
   <td>{{vntime .CreatedAt}}</td><td>{{vntime .UpdatedAt}}</td><td>{{len .Lines}}</td><td>{{vnd .Totals.AmountDue}}</td>
+  <td{{if .Expiring}} class="expiring"{{end}}>{{.Left}}</td>
 </tr>
 {{else}}
-<tr><td colspan="6">Chưa có nháp nào.</td></tr>
+<tr><td colspan="7">Chưa có nháp nào.</td></tr>
 {{end}}
 </tbody>
 </table>

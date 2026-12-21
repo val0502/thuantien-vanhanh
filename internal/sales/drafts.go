@@ -46,7 +46,8 @@ type Draft struct {
 	OrderDisc     *int64   // giảm đơn bằng đồng; hoặc
 	OrderDiscPct  *big.Rat // giảm đơn %
 	Status        string
-	OrderID       *int64 // hóa đơn tạo ra khi thanh toán
+	OrderID       *int64    // hóa đơn tạo ra khi thanh toán
+	ExpiresAt     time.Time // nháp đang soạn: lúc bị xóa nếu không ai sửa (FR-075)
 	Lines         []DraftLine
 	Charges       []Charge
 	Totals        DraftTotals
@@ -154,7 +155,18 @@ func GetDraft(ctx context.Context, c db.Conn, id int64) (*Draft, error) {
 	if err != nil {
 		return nil, err
 	}
+	d.ExpiresAt = draftExpiry(d.UpdatedAt, cfg.DraftKeepDays)
 	return d, d.computeTotals(cfg)
+}
+
+// draftExpiry: hạn của nháp sửa lần cuối lúc updated = lần sửa + số ngày giữ nháp (FR-075).
+func draftExpiry(updated time.Time, keepDays int) time.Time {
+	return updated.AddDate(0, 0, keepDays)
+}
+
+// Expired: nháp đang soạn đã quá hạn lúc now (coi như đã xóa dù chưa dọn, FR-075).
+func (d *Draft) Expired(now time.Time) bool {
+	return d.Status == DraftOpen && !now.Before(d.ExpiresAt)
 }
 
 // loadDraftLines đọc các dòng nháp, kèm mã, tên, đơn vị, trạng thái hàng hiện tại.
@@ -246,8 +258,9 @@ func (d *Draft) computeTotals(cfg *settings.SalesConfig) error {
 	return nil
 }
 
-// ListDrafts trả các nháp đang soạn, sửa gần nhất trước (FR-074). Mọi người bán đều xem được.
-func ListDrafts(ctx context.Context, c db.Conn) ([]*Draft, error) {
+// ListDrafts trả các nháp đang soạn chưa hết hạn lúc now, sửa gần nhất trước (FR-074, FR-075). Mọi người
+// bán đều xem được.
+func ListDrafts(ctx context.Context, c db.Conn, now time.Time) ([]*Draft, error) {
 	rows, err := c.Query(ctx, `SELECT id FROM sale_drafts WHERE status = 'open' ORDER BY updated_at DESC, id DESC`)
 	if err != nil {
 		return nil, err
@@ -262,7 +275,9 @@ func ListDrafts(ctx context.Context, c db.Conn) ([]*Draft, error) {
 		if err != nil {
 			return nil, err
 		}
-		out = append(out, d)
+		if !d.Expired(now) {
+			out = append(out, d)
+		}
 	}
 	return out, nil
 }
@@ -274,19 +289,30 @@ type lockedDraft struct {
 	orderID       *int64
 }
 
-// lockDraft khóa nháp id (FOR UPDATE) và kiểm actor là người lập hoặc chủ. Nháp đã xóa: ErrDraftNotFound.
-func lockDraft(ctx context.Context, tx pgx.Tx, actor *auth.User, id int64, action string) (*lockedDraft, error) {
+// lockDraft khóa nháp id (FOR UPDATE) và kiểm actor là người lập hoặc chủ. Nháp đã xóa hoặc đang soạn mà
+// hết hạn lúc now (FR-075): ErrDraftNotFound.
+func lockDraft(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, id int64, action string) (*lockedDraft, error) {
 	if err := auth.Require(actor, auth.PermSell, action); err != nil {
 		return nil, err
 	}
 	d := &lockedDraft{id: id}
-	err := tx.QueryRow(ctx, `SELECT created_by, status, order_id FROM sale_drafts WHERE id = $1 FOR UPDATE`, id).Scan(
-		&d.createdBy, &d.status, &d.orderID)
+	var updated time.Time
+	err := tx.QueryRow(ctx, `SELECT created_by, status, order_id, updated_at FROM sale_drafts WHERE id = $1 FOR UPDATE`, id).Scan(
+		&d.createdBy, &d.status, &d.orderID, &updated)
 	if errors.Is(err, pgx.ErrNoRows) || err == nil && d.status == DraftDeleted {
 		return nil, ErrDraftNotFound
 	}
 	if err != nil {
 		return nil, err
+	}
+	if d.status == DraftOpen {
+		cfg, err := settings.Sales(ctx, tx)
+		if err != nil {
+			return nil, err
+		}
+		if !now.Before(draftExpiry(updated, cfg.DraftKeepDays)) {
+			return nil, ErrDraftNotFound
+		}
 	}
 	// Chủ sửa, xóa mọi nháp (FR-074). Chưa có quyền riêng cho việc này: dùng quyền của chủ "Sửa thiết lập"
 	// tới khi đặc tả phân quyền (#2) gán theo chức vụ.
@@ -300,7 +326,7 @@ func lockDraft(ctx context.Context, tx pgx.Tx, actor *auth.User, id int64, actio
 func editDraft(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, action string,
 	fn func(tx pgx.Tx, d *lockedDraft) error) error {
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
-		d, err := lockDraft(ctx, tx, actor, id, action)
+		d, err := lockDraft(ctx, tx, actor, now, id, action)
 		if err != nil {
 			return err
 		}
@@ -430,7 +456,7 @@ func UpdateDraftOrder(ctx context.Context, c db.Conn, actor *auth.User, now time
 // DeleteDraft xóa nháp (đánh dấu đã xóa, giữ dòng), ghi nhật ký. Nháp đã thanh toán không xóa được.
 func DeleteDraft(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, draftID int64) error {
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
-		ld, err := lockDraft(ctx, tx, actor, draftID, "xóa nháp")
+		ld, err := lockDraft(ctx, tx, actor, now, draftID, "xóa nháp")
 		if err != nil {
 			return err
 		}
@@ -451,6 +477,57 @@ func DeleteDraft(ctx context.Context, c db.Conn, actor *auth.User, now time.Time
 				"created_by": d.CreatedBy, "lines": len(d.Lines), "amount_due": d.Totals.AmountDue,
 			})})
 	})
+}
+
+// vnZone: giờ Việt Nam để ghi giờ trong nhật ký.
+var vnZone = time.FixedZone("ICT", 7*3600)
+
+// PurgeExpiredDrafts xóa mọi nháp đang soạn đã hết hạn lúc now (FR-075), như xóa tay, người làm là tài
+// khoản "he_thong"; mỗi nháp một dòng nhật ký "Hệ thống xóa nháp hết hạn". Trả số nháp đã xóa. Máy chủ gọi
+// lúc khởi động và mỗi giờ; trước khi dọn, nháp hết hạn đã không mở, sửa, thanh toán được (lockDraft).
+func PurgeExpiredDrafts(ctx context.Context, c db.Conn, now time.Time) (int, error) {
+	n := 0
+	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		cfg, err := settings.Sales(ctx, tx)
+		if err != nil {
+			return err
+		}
+		var sys int64
+		if err := tx.QueryRow(ctx, `SELECT id FROM users WHERE username = $1`, auth.SystemUsername).Scan(&sys); err != nil {
+			return fmt.Errorf("tài khoản he_thong: %w", err)
+		}
+		rows, err := tx.Query(ctx, `SELECT id FROM sale_drafts WHERE status = 'open' AND updated_at <= $1 ORDER BY id FOR UPDATE`,
+			now.AddDate(0, 0, -cfg.DraftKeepDays))
+		if err != nil {
+			return err
+		}
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			d, err := GetDraft(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			if _, err := tx.Exec(ctx, `UPDATE sale_drafts SET status = 'deleted', deleted_at = $2, deleted_by = $3 WHERE id = $1`,
+				id, now, sys); err != nil {
+				return err
+			}
+			text := fmt.Sprintf("Hệ thống xóa nháp hết hạn: Nháp #%d của %s, sửa lần cuối %s, %d dòng, tổng %s", id,
+				d.CreatedByName, d.UpdatedAt.In(vnZone).Format("02/01/2006 15:04"), len(d.Lines), money.Format(d.Totals.AmountDue))
+			if err := audit.Record(ctx, tx, audit.Entry{ActorID: sys, Action: audit.Delete, EntityType: audit.SaleDraft,
+				EntityID: id, Old: audit.Snapshot(text, map[string]any{
+					"created_by": d.CreatedBy, "updated_at": d.UpdatedAt, "lines": len(d.Lines), "amount_due": d.Totals.AmountDue,
+					"expired": true,
+				})}); err != nil {
+				return err
+			}
+			n++
+		}
+		return nil
+	})
+	return n, err
 }
 
 // capitalize viết hoa chữ đầu của lời báo.

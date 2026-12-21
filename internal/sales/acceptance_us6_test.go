@@ -258,6 +258,7 @@ func TestUS6_AC8_DoiReHon(t *testing.T) {
 // trả thiếu thì phần thiếu cộng vào nợ đơn gốc, thu bằng phiếu thu của đơn gốc.
 func TestUS6_AC9_DoiDatHon(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	o := sh22(f, 4400000, nil)
 	r := f.mustRet(f.owner, o, "5", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("1", 1284567)}, Cash: 200000})
 	if r.Diff() != 284567 || r.ExtraDue != 284500 || r.ExtraRoundingAdj != -67 || r.PaidCash != 200000 || r.CashGiven != 200000 ||
@@ -304,6 +305,7 @@ func TestUS6_AC10_GiaSan(t *testing.T) {
 // phần chặn −67 ở phiếu cuối.
 func TestUS6_AC11_ChanTongTra(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	ln := f.line("SH-3X6-12", "cây", "3")
 	ln.Price = i64(428189) // 3 × 428.189 = 1.284.567
 	o := f.mustCreate(f.staff, sales.OrderInput{Lines: []sales.LineInput{ln}, Cash: 1284500})

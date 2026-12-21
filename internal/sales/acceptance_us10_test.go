@@ -71,7 +71,7 @@ func wantForbidden(t *testing.T, err error, what string) {
 
 func inDrafts(t *testing.T, f *fx, id int64) bool {
 	t.Helper()
-	ds, err := sales.ListDrafts(f.ctx, f.tx)
+	ds, err := sales.ListDrafts(f.ctx, f.tx, f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestUS10_AC4_NhieuNhap(t *testing.T) {
 	b := f.newDraft(f.staff)
 	f.now = start.Add(10 * time.Minute)
 	f.addLine(f.staff, a.ID, "SH-3X6-12", "cây", "1")
-	ds, err := sales.ListDrafts(f.ctx, f.tx)
+	ds, err := sales.ListDrafts(f.ctx, f.tx, f.now)
 	if err != nil {
 		t.Fatal(err)
 	}

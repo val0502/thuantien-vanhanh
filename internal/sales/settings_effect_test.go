@@ -12,6 +12,7 @@ import (
 // lưu; đơn đã lưu giữ số cũ (FR-031, constitution XIII).
 func TestUS8_AC2_DonCu(t *testing.T) {
 	f := newFx(t)
+	f.round100()
 	ln := f.line("TON-DASV-SLP-3D", "mét", "1")
 	ln.Price = i64(1234567)
 	in := sales.OrderInput{Lines: []sales.LineInput{ln}}

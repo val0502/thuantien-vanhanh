@@ -31,12 +31,38 @@ func (s *Server) draftRoutes() {
 }
 
 func (s *Server) draftList(w http.ResponseWriter, r *http.Request) {
-	ds, err := sales.ListDrafts(r.Context(), s.DB)
+	now := time.Now() // một đồng hồ cho cả lọc hết hạn và "còn N giờ"
+	ds, err := sales.ListDrafts(r.Context(), s.DB, now)
 	if err != nil {
 		s.serverError(w, "đọc danh sách nháp", err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "draft_list", "Đơn nháp", ds)
+	rows := make([]draftListRow, len(ds))
+	for i, d := range ds {
+		rows[i] = draftListRow{Draft: d}
+		rows[i].Left, rows[i].Expiring = timeLeft(d.ExpiresAt.Sub(now))
+	}
+	s.render(w, r, http.StatusOK, "draft_list", "Đơn nháp", rows)
+}
+
+// draftListRow là một nháp trong danh sách, kèm thời gian còn lại tới hạn (FR-074, tiêu chí 10.12).
+type draftListRow struct {
+	*sales.Draft
+	Left     string // "còn 3 ngày", "còn 5 giờ"
+	Expiring bool   // còn dưới 1 ngày: tô màu nhắc
+}
+
+// timeLeft viết thời gian còn lại: từ 1 ngày trở lên tính ngày (làm tròn xuống), dưới 1 ngày tính giờ
+// (làm tròn lên, ít nhất 1 giờ).
+func timeLeft(d time.Duration) (string, bool) {
+	if d >= 24*time.Hour {
+		return fmt.Sprintf("còn %d ngày", int(d/(24*time.Hour))), false
+	}
+	h := int((d + time.Hour - 1) / time.Hour)
+	if h < 1 {
+		h = 1
+	}
+	return fmt.Sprintf("còn %d giờ", h), true
 }
 
 func (s *Server) draftNew(w http.ResponseWriter, r *http.Request) {
@@ -68,7 +94,7 @@ func (s *Server) draftEdit(w http.ResponseWriter, r *http.Request) {
 // renderDraft vẽ trang soạn nháp id kèm lời báo msg. Nháp đã thanh toán: chuyển tới hóa đơn.
 func (s *Server) renderDraft(w http.ResponseWriter, r *http.Request, status int, id int64, msg string) {
 	d, err := sales.GetDraft(r.Context(), s.DB, id)
-	if errors.Is(err, sales.ErrDraftNotFound) {
+	if errors.Is(err, sales.ErrDraftNotFound) || err == nil && d.Expired(time.Now()) { // hết hạn: như đã xóa (FR-075)
 		http.NotFound(w, r)
 		return
 	}
@@ -287,7 +313,7 @@ func (s *Server) draftPrint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d, err := sales.GetDraft(r.Context(), s.DB, id)
-	if errors.Is(err, sales.ErrDraftNotFound) {
+	if errors.Is(err, sales.ErrDraftNotFound) || err == nil && d.Expired(time.Now()) { // hết hạn: như đã xóa (FR-075)
 		http.NotFound(w, r)
 		return
 	}
