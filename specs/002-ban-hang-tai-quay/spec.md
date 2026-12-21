@@ -272,6 +272,18 @@ cho đối soát tự động ở GĐ2).
    đơn 28 dòng in được, sang trang không mất dòng.
 4. **Khi** in lại một đơn cũ, **thì** phiếu giống lần in đầu, ngoài số còn nợ và QR theo số còn nợ
    hiện tại, có chữ "In lại".
+5. **Khi** in hóa đơn với thiết lập số liên là 2 (mặc định; anh Dũng chốt 21/12/2026, như hóa đơn viết
+   tay hiện nay), **thì** ra 2 bản giống nhau, góc trên bản 1 ghi "Liên 1: Lưu", bản 2 ghi "Liên 2: Giao
+   khách"; in hết các trang của liên 1 rồi tới liên 2, mỗi liên bắt đầu ở trang mới.
+6. **Khi** in hóa đơn, **thì** cuối phiếu có câu "Khách hàng xác nhận đã nhận đủ hàng, đúng số lượng,
+   quy cách và chất lượng như trên" và hai ô ký "Người mua hàng (ký, ghi rõ họ tên)", "Người bán hàng";
+   đơn còn nợ thì câu xác nhận thêm "; xác nhận còn nợ <số còn nợ> đ" (để khách ký nhận nợ, và ký nhận
+   đủ hàng tốt để tránh khiếu nại về sau).
+7. **Khi** đơn dài phải sang trang (vd đơn 28 dòng trên A4), **thì** không dòng hàng nào bị cắt đôi (tên,
+   ghi chú của một dòng cùng một trang); trang sau in lại dòng tên cột; chân mỗi trang ghi "<mã đơn> ·
+   Trang i/n · <liên>"; khối cuối (các tổng, đã trả, còn nợ, QR, câu xác nhận, hai ô ký) nằm liền trên
+   trang cuối, không bị tách.
+8. **Khi** in phiếu tạm tính, **thì** chỉ in 1 bản, không có câu xác nhận và ô ký (chưa phải chứng từ).
 
 ---
 
@@ -320,6 +332,10 @@ kiểm tiền, công nợ đơn gốc, nhật ký.
     trả thêm hoặc tiền hoàn và cách hoàn, còn nợ của đơn gốc (có QR nếu còn nợ, FR-051).
 15. Máy không chặn trả hàng theo mặt hàng: nhân viên quyết định hàng nào cho đổi trả (vd tôn đã cắt
     không nhận trả). Hàng nào cho đổi trả là câu hỏi mở (docs/yeu-cau.md).
+16. **Khi** in phiếu đổi trả, **thì** in theo số liên như hóa đơn bán (FR-053); cuối phiếu có câu "Khách
+    hàng xác nhận đã trả lại hàng như trên và đã nhận <số tiền hoàn / hàng mới> như trên" (có hàng mới:
+    "đã nhận đủ hàng mới, đúng số lượng, quy cách và chất lượng"; khách trả thêm còn thiếu: thêm "; xác
+    nhận còn nợ <số còn nợ đơn gốc> đ") và hai ô ký như hóa đơn bán.
 
 ---
 
@@ -525,6 +541,7 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
   - phí trả hàng: **0%**;
   - ai được trả hàng: **chỉ chủ** (hoặc: mọi tài khoản bán hàng);
   - khổ giấy in: **A4** (hoặc A5);
+  - số liên khi in hóa đơn bán, phiếu đổi trả: **2** (1 đến 3; FR-053);
   - thông tin cửa hàng in trên phiếu: tên, địa chỉ, điện thoại;
   - tài khoản nhận chuyển khoản: ngân hàng, số tài khoản, tên tài khoản (mặc định tài khoản Sacombank
     ghi ở TC-04).
@@ -560,6 +577,14 @@ Thu ngân soạn đơn trên nháp, in tạm tính cho khách xem, khách đồn
 - **FR-051**: Hóa đơn còn nợ MUST có mã QR theo chuẩn VietQR: ngân hàng, số tài khoản, tên tài khoản
   theo thiết lập, số tiền = còn nợ, nội dung = mã đơn (TC-02).
 - **FR-052**: In lại MUST ghi "In lại"; số còn nợ và QR theo lúc in lại.
+- **FR-053**: Hóa đơn bán và phiếu đổi trả MUST in theo số liên trong thiết lập (mặc định 2): mỗi liên một
+  bộ trang đủ nội dung, ghi tên liên ("Liên 1: Lưu", "Liên 2: Giao khách", "Liên 3: Liên 3"), in theo bộ
+  (hết liên 1 rồi liên 2). Phiếu tạm tính luôn 1 bản.
+- **FR-054**: Hóa đơn bán và phiếu đổi trả MUST có câu xác nhận và hai ô ký (Người mua hàng, Người bán
+  hàng) ở cuối, theo tiêu chí 5.6 và 6.16. Phiếu in chỉ dùng chữ đen trên nền trắng (không tô nền), để in
+  được cả trên máy in kim về sau.
+- **FR-055**: Phiếu nhiều trang MUST theo tiêu chí 5.7: không cắt dòng, lặp dòng tên cột, chân trang có mã
+  phiếu, số trang, tên liên; khối cuối không bị tách.
 
 **Xem đơn, nhật ký, quyền**
 
