@@ -550,7 +550,8 @@ phím cho một đơn.
 24. **Khi** bấm một giá trị khác trong khung chi tiết (vd màu A803 thay 394), **thì** dòng đổi sang mẫu
     trong họ có giá trị đó và giống nhiều thuộc tính còn lại nhất; giữ số lượng, quy cách, ghi chú; giá lẻ,
     giá bán theo mẫu mới, giảm về 0; mẫu mới không có đơn vị đang bán thì về đơn vị cơ bản (khác kiểu thì
-    bỏ quy cách, báo). Giá trị không có mẫu khớp đủ các thuộc tính còn lại thì nút viền đứt, rê chuột thấy
+    bỏ quy cách, báo); về đơn vị cơ bản thì cũng báo (vd "3 cuộn" thành "3 mét", anh Dũng chốt 21/12/2026).
+    Giá trị không có mẫu khớp đủ các thuộc tính còn lại thì nút viền đứt, rê chuột thấy
     "sẽ đổi sang mẫu gần nhất".
 25. **Khi** bấm "✎ Ghi chú", **thì** hiện ô ghi chú dòng dưới tên (in dưới tên hàng); ghi chú trống thì ô
     ẩn lại khi mở lại nháp.
@@ -767,7 +768,8 @@ phím cho một đơn.
   kiểu của đơn vị (mét: dài, số tấm; m²: dài, rộng, số tấm; khối: dài, rộng, cao; đơn vị khác: chữ, số
   lượng); có quy cách thì số lượng dòng MUST bằng tổng các đoạn (tối đa 3 chữ số lẻ). Quy cách lưu theo
   từng đoạn (không gộp thành chữ) để phiếu cắt GĐ2 (SX-01) dùng lại; chép từ nháp sang hóa đơn khi thanh
-  toán; in dưới tên hàng.
+  toán; in dưới tên hàng. Mỗi dòng MUST tối đa **30 đoạn**; chữ quy cách (đơn vị khác) tối đa **100 ký
+  tự** mỗi đoạn (anh Dũng chốt 21/12/2026, để dòng in không dài quá trang).
 - **FR-084**: Đổi mẫu trong khung chi tiết MUST chỉ đổi sang hàng cùng họ, còn kinh doanh; giữ số lượng,
   quy cách, ghi chú theo tiêu chí 11.24; giá lẻ lấy lúc đổi (như thêm hàng mới, FR-071).
 - **FR-085**: Phím tắt theo tiêu chí 11.30, không chiếm phím của trình duyệt (Ctrl+N, Ctrl+T, Ctrl+W, F5,
