@@ -41,6 +41,11 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Bán hàng", Pages: []menuPage{
 				{Label: "Bán hàng", Path: "/sell", Prefix: "/sell", Perm: auth.PermSell},
 			}},
+			// Đơn hàng: một trang, link thẳng; đơn còn nợ là lọc "Còn nợ" của trang này, không có mục riêng
+			// (FR-088, anh Dũng 22/12/2026). Prefix "/sales/" để trang xem đơn, thu nợ, đổi trả đánh dấu nhóm.
+			{Label: "Đơn hàng", Pages: []menuPage{
+				{Label: "Đơn hàng", Path: "/sales", Prefix: "/sales/", Perm: auth.PermSell},
+			}},
 			{Label: "Hàng hóa", Pages: []menuPage{
 				{Label: "Danh mục hàng hóa", Path: "/products", Perm: auth.PermView},
 				{Label: "Nhóm, thương hiệu, đơn vị", Path: "/lists/categories", Prefix: "/lists/", Perm: auth.PermView},
@@ -49,6 +54,7 @@ func siteMenu(demo bool) menuDef {
 		},
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
+			{Label: "Thiết lập bán hàng", Path: "/settings/sales", Perm: auth.PermAdmin},
 		},
 	}
 	if demo {
@@ -149,10 +155,10 @@ func withDemo(m menuDef) menuDef {
 		if g.Label == "Hàng hóa" {
 			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Bảng giá", "bang-gia"))
 		}
-		groups = append(groups, g)
-		if g.Label == "Bán hàng" {
-			groups = append(groups, orders)
+		if g.Label == "Đơn hàng" { // nhóm thật: gộp trang ảo vào sau trang thật, không thêm nhóm trùng tên
+			g.Pages = append(append([]menuPage(nil), g.Pages...), orders.Pages...)
 		}
+		groups = append(groups, g)
 	}
 	groups = append(groups,
 		menuGroup{Label: "Kho", Pages: []menuPage{demoPage("Nhập hàng", "nhap-hang"), demoPage("Kiểm kho", "kiem-kho"), demoPage("Nhà cung cấp", "nha-cung-cap")}},

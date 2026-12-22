@@ -631,11 +631,11 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
 vẽ 7; thanh menu có Bán hàng, Đơn hàng, Thiết lập bán hàng. Làm trước T092 để anh Dũng dùng trên máy chạy
 thử sớm.
 
-- [ ] T098 [P] Test `internal/web/menu_test.go`: menu chủ = Bán hàng, Đơn hàng (link thẳng), Hàng hóa ▾;
+- [x] T098 [P] Test `internal/web/menu_test.go`: menu chủ = Bán hàng, Đơn hàng (link thẳng), Hàng hóa ▾;
   ⚙ có Thiết lập bán hàng, Nhật ký đăng nhập; nhân viên không thấy Thiết lập bán hàng, Hàng đã xóa;
   không có mục "Đơn còn nợ"; trang `/sales/{id}` đánh dấu Đơn hàng đang mở (FR-088). Test menu cũ ghim
   theo giao-dien.md sửa theo giao-dien.md mới (giao-dien.md đổi cùng đặc tả)
-- [ ] T099 Làm cho T098 xanh (`internal/web/menu.go`)
+- [x] T099 Làm cho T098 xanh (`internal/web/menu.go`)
 - [ ] T100 [P] Test `internal/sales/list_test.go` (dữ liệu: đơn ở tháng trước, tháng này, hôm nay; đơn
   hủy; đơn còn nợ; đơn trả tiền mặt, chuyển khoản, hỗn hợp; đơn có giao; đơn có phiếu đổi trả; nháp;
   hai người bán): mặc định chỉ hóa đơn chưa hủy trong tháng (9.3, 9.5); mã đơn `12`/`bh12`/`000012`

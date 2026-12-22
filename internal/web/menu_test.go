@@ -91,7 +91,8 @@ func TestThanhMenu_Chu(t *testing.T) {
 		`<a href="/products" class="on" aria-current="page">Danh mục hàng hóa</a>`,
 		`<a href="/lists/categories">Nhóm, thương hiệu, đơn vị</a>`,
 		`<a href="/products/deleted">Hàng đã xóa</a>`,
-		`data-nav-settings`, `<a href="/admin/login-log">Nhật ký đăng nhập</a>`,
+		`data-nav-settings`, `<a href="/admin/login-log">Nhật ký đăng nhập</a>`, `<a href="/settings/sales">Thiết lập bán hàng</a>`,
+		`<a href="/sales">Đơn hàng</a>`,
 		`data-nav-account`, `class="avatar"`, `<b>chu</b>`, `Chủ cửa hàng`,
 		`action="/logout"`, `Đăng xuất`,
 		`data-nav-drawer-toggle`, `id="nav-drawer"`,
@@ -110,12 +111,12 @@ func TestThanhMenu_NhanVien(t *testing.T) {
 	_, _, staff := newTestServer(t)
 	_, body := get(staff, "/products", nil)
 	h := header(t, body)
-	for _, no := range []string{"/products/deleted", "data-nav-settings", "/admin/login-log"} {
+	for _, no := range []string{"/products/deleted", "data-nav-settings", "/admin/login-log", "/settings/sales"} {
 		if strings.Contains(h, no) {
 			t.Errorf("nhân viên thấy %s", no)
 		}
 	}
-	for _, want := range []string{`<a href="/lists/categories">`, `Nhân viên`, `action="/logout"`} {
+	for _, want := range []string{`<a href="/lists/categories">`, `<a href="/sales">Đơn hàng</a>`, `Nhân viên`, `action="/logout"`} {
 		if !strings.Contains(h, want) {
 			t.Errorf("thiếu %s", want)
 		}
