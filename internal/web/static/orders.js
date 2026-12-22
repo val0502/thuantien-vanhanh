@@ -8,7 +8,7 @@
   // (máy chủ trả no-store, form autocomplete=off: thanh lọc đúng như lúc đó). Không dùng lịch sử của htmx:
   // nó chỉ tải lại khi có ảnh chụp, lần Quay lại thứ hai có khi bỏ qua.
   form.addEventListener('htmx:afterRequest', function (e) {
-    if (!e.detail.successful || !e.detail.xhr.responseURL) return;
+    if (!e.detail.successful || !e.detail.xhr.responseURL || e.detail.xhr.getResponseHeader('X-Orders-Error')) return;
     var u = new URL(e.detail.xhr.responseURL), now = location.pathname + location.search;
     u.searchParams.delete('page');
     var next = u.pathname + (u.search || '');

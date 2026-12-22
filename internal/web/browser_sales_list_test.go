@@ -245,3 +245,28 @@ func TestTrinhDuyet_DonHang_MoDong(t *testing.T) {
 	b.exec(`fetch('/sales/debts').then(function (r) { window.__debts = r.status; })`)
 	b.waitJS("/sales/debts vẫn mở được", `window.__debts === 200`)
 }
+
+// Review T104: dòng nháp đã bị xóa (bán xong, hết hạn) sau khi trang Đơn hàng nạp: màn hình bán hàng báo, mở
+// nháp mới, không đứng trống.
+func TestTrinhDuyet_DonHang_NhapKhongCon(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	b.open("/sell?mo=draft-999999")
+	b.exec(sellJS)
+	b.waitJS("màn hình bán hàng sẵn sàng, có nháp mới", `document.querySelector('#sell').dataset.ready === '1' && /^draft:\d+$/.test(S.doc()) && S.doc() !== 'draft:999999' && location.search === ''`)
+	if b.truthy(`JSON.stringify(localStorage).indexOf('999999') >= 0`) {
+		t.Error("nháp không còn không được nằm lại trong danh sách tab")
+	}
+}
+
+// Review T104: lọc bị báo lỗi (thiếu đến ngày) thì không ghi địa chỉ lỗi vào lịch sử.
+func TestTrinhDuyet_DonHang_LoiKhongGhiLichSu(t *testing.T) {
+	f := newOrdFx(t)
+	b := f.b
+	f.wait("mặc định", f.codes(f.paid, f.debt))
+	n := evalJS[int](b, `history.length`)
+	b.exec(`var c = document.querySelector('input[name=code]'); c.value = 'abc'; c.dispatchEvent(new Event('input', {bubbles: true}))`)
+	b.waitJS("mã sai dạng", `O.idle() && O.hint().indexOf('Mã đơn chỉ nhận số') === 0`)
+	if got := evalJS[int](b, `history.length`); got != n || evalJS[string](b, `location.search`) != "" {
+		t.Errorf("lọc lỗi đã ghi lịch sử: %d → %d, địa chỉ %s", n, got, evalJS[string](b, `location.search`))
+	}
+}

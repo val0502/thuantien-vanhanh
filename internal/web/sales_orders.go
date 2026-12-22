@@ -95,13 +95,17 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 		dq.Kind = v
 	}
 	d.Preset = sales.TimeMonth
+	var errs []error
 	if v := q.Get("time"); v != "" && v != sales.TimeRange {
-		d.Preset = v
+		if timeLabel(v) == "" {
+			errs = append(errs, errors.New("Mốc thời gian "+strconv.Quote(v)+" sai"))
+		} else {
+			d.Preset = v
+		}
 	}
 	d.Range = q.Get("tmode") == "range" || q.Get("time") == sales.TimeRange
 	d.From, d.To = q.Get("from"), q.Get("to")
 	dq.Time = d.Preset
-	var errs []error
 	if d.Range {
 		dq.Time = sales.TimeRange
 		f, err1 := parseDay(d.From)
@@ -190,6 +194,9 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 	// trang cùng địa chỉ; trình duyệt cũng không điền lại ô tick cũ.
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Add("Vary", "HX-Request")
+	if d.Error != "" {
+		w.Header().Set("X-Orders-Error", "1") // orders.js: không ghi địa chỉ lỗi vào lịch sử
+	}
 	if r.Header.Get("HX-Request") == "true" {
 		// htmx không thay phần bảng khi mã lỗi; lỗi ghi trong phần bảng, trả 200.
 		s.renderBlock(w, r, http.StatusOK, "sale_orders", "orders_rows", "Đơn hàng", d)
