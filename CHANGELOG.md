@@ -9,6 +9,8 @@ Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
 - Trang Hàng hóa: chọn nhiều hàng thì thanh "Đã chọn N hàng" không còn làm bảng tụt xuống khi chữ
   rộng hơn thường (phông khác, phóng to trình duyệt); thanh nút giữ nguyên chiều cao [HH-01]
+- Trang Hàng hóa: chữ rộng hoặc phóng to trình duyệt thì nút "Cột ▾" không còn rớt xuống dòng riêng,
+  khung chọn cột không còn bị thanh lọc che, bấm được [HH-01]
 
 ## [0.1.0] - 2026-12-18
 
