@@ -21,6 +21,7 @@ Quyền: xem research.md R11. Thiếu quyền: `403`, không ghi gì (như 001).
 | `POST /drafts/{id}/pay` | như trên | Thanh toán: `cash`, `transfer`. Được: `303` tới `/sales/{id}`; nháp đã thanh toán thì chuyển tới hóa đơn đã có, không tạo thêm | 2.*, 3.*, 4.1–4.4, 10.6–10.8 |
 | `POST /drafts/{id}/delete` | người lập hoặc chủ | Xóa nháp | 10.9 |
 | `GET /sales?code=&from=&to=&seller=&status=&product=&page=` | sell | Danh sách đơn, mới nhất trước; `status` = `completed`, `cancelled`, `debt` | 9.1 |
+| `GET /sales?kind=&time=&from=&to=&code=&item=&cust=&note=&pay=&method=&status=&seller=&ship=&page=` | sell | Trang Đơn hàng (bản vẽ 7). `kind` = `sale` (mặc định), `draft`, `return`, `all`; `time` = `today`, `yday`, `week`, `lweek`, `7d`, `month` (mặc định), `lmonth`, `30d`, `year`, `any`, `range` (dùng `from`, `to`); `pay` lặp: `debt`, `paid`; `method` lặp: `cash`, `transfer`, `mixed`; `status` lặp: `completed` (mặc định), `cancelled`, `returned`; `ship` lặp: `yes`, `no`. `code` có chữ thì bỏ qua `time`. Tham số cũ của dòng trên vẫn nhận | 9.3–9.11 |
 | `GET /sales/{id}` | sell | Xem đơn: dòng, khoản trả, phiếu thu, phiếu đổi trả, trạng thái, nhật ký | 9.2 |
 | `GET /sales/{id}/print?reprint=1` | sell | Trang in hóa đơn (contracts/phieu-in.md). `reprint=1`: có chữ "In lại" | 5.* |
 | `GET /sales/debts?from=&to=` | sell | Danh sách đơn còn nợ, tổng còn nợ | 4.5, 4.7 |

@@ -136,6 +136,10 @@ Anh Dũng chọn theo đề xuất:
   sách thì thêm vào ô tìm của màn hình bán hàng.
 - **Sửa đơn chưa giao** (ghi 20/12/2026): anh Dũng nói hàng chưa cắt, chưa trả tiền thì sửa đơn. Đơn bán
   ở đây đã giao ngay nên không sửa (SC-004); đơn chưa giao thuộc đặc tả #6 (đơn hàng), hỏi lại khi tới.
+  Ghi thêm 22/12/2026: anh Dũng nói sửa đơn cũ là **hủy đơn cũ, lập đơn mới thay thế** với nội dung đã
+  sửa, **giữ ngày bán cũ**, chỉ ngày cập nhật trong hệ thống khác. Chưa chốt đưa vào đặc tả này hay #6, ai
+  được sửa, mã đơn mới, tiền đã trả và phiếu thu chuyển thế nào (câu hỏi mở ở docs/yeu-cau.md). Danh sách
+  đơn đã chuẩn bị cho việc này: mặc định ẩn đơn đã hủy (tiêu chí 9.5).
 
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
@@ -402,10 +406,43 @@ Tìm lại đơn đã bán để in lại, thu nợ, trả hàng.
 
 **Tiêu chí nghiệm thu**:
 
+Trang **Đơn hàng** (link thẳng trên thanh menu, `/sales`), theo bản vẽ 7
+(docs/tai-lieu-chot/giao-dien/ban-ve-7-danh-sach-don.html, anh Dũng duyệt 22/12/2026). Các ô tìm và các mục
+lọc là **AND**: ô trống, mục không chọn thì bỏ qua.
+
 1. **Khi** tìm theo mã đơn, khoảng ngày, người bán, trạng thái (hoàn thành, đã hủy, còn nợ), hoặc mã
    hàng có trong đơn, **thì** ra đúng các đơn đó, mới nhất trước.
 2. **Khi** xem một đơn, **thì** thấy đủ dòng, các khoản trả, các phiếu thu, phiếu đổi trả, trạng thái,
    nhật ký.
+3. **Khi** mở trang Đơn hàng, **thì** mặc định: Loại = Hóa đơn, Thời gian = Tháng này, Trạng thái =
+   Hoàn thành; mới nhất trước, 50 đơn một trang. Địa chỉ trang giữ mọi lựa chọn (gửi link, Quay lại về
+   đúng chỗ).
+4. **Khi** gõ vào ô tìm chính, **thì** tìm theo mã đơn, nhận `12`, `bh12`, `000012` (như khung đổi trả,
+   tiêu chí 11.12); mã có chữ khác số, tiền tố thì báo "Mã đơn chỉ nhận số, có thể kèm bh/tr ở đầu". **Khi**
+   ô mã đơn có chữ, **thì** bỏ qua Thời gian (mã là duy nhất: đơn tháng trước vẫn ra) và dưới ô tìm ghi
+   "Đang tìm theo mã đơn: bỏ qua Thời gian"; các mục lọc khác vẫn áp dụng.
+5. **Khi** để Trạng thái mặc định, **thì** đơn đã hủy không hiện. Tick "Đã hủy" thì hiện, chữ gạch,
+   mờ. Trạng thái chọn nhiều: Hoàn thành (chưa hủy), Đã hủy, Có đổi trả; "Về mặc định" đưa về Hoàn thành.
+6. **Khi** bấm nút ☰ cạnh ô tìm, **thì** mở khung thêm các ô: Mã đơn (cùng ô với ô chính), Hàng (mã,
+   tên), Khách (mã; tên, số điện thoại khi có phần khách hàng), Ghi chú-giao hàng (ghi chú đơn, người
+   nhận, số điện thoại giao). Enter ở ô nào cũng tìm, Esc đóng khung. Ô nào (trừ mã đơn) có chữ thì
+   dưới ô tìm hiện nhãn "Hàng: …" có ×, nút ☰ đổi màu; bấm × bỏ đúng ô đó.
+7. **Khi** gõ nhiều chữ trong một ô, **thì** đơn phải khớp đủ các chữ, không dấu (`ton 4 dem` ra đơn có
+   một hàng chứa đủ "tôn", "4", "dem"; hai chữ nằm ở hai hàng khác nhau thì không khớp); phần khớp tô
+   vàng trong cột Hàng.
+8. **Khi** chọn ở thanh lọc trái, **thì** danh sách lọc ngay. Các mục: Loại (ô chọn một: Hóa đơn, Nháp,
+   Phiếu đổi trả, Tất cả); Thời gian (hai dòng như KiotViet: chấm tròn trên là mốc có sẵn, bấm ô mở danh
+   sách Hôm nay, Hôm qua, Tuần này, Tuần trước, 7 ngày qua, Tháng này, Tháng trước, 30 ngày qua, Năm nay,
+   Toàn thời gian; chấm dưới là khoảng ngày tự chọn, bấm ô mở khung từ ngày-đến ngày); Thanh toán (chọn
+   nhiều: Còn nợ, Đã trả đủ; cách trả Tiền mặt, Chuyển khoản, Hỗn hợp); Trạng thái (tiêu chí 9.5);
+   Người bán (ô chọn); Giao hàng (Có giao, Không giao). "Bỏ lọc" đưa mọi thứ về mặc định.
+9. **Khi** xem danh sách, **thì** mỗi dòng: mã đơn, lúc bán, khách (mã; không có thì "khách lẻ"),
+   người bán, các hàng (tên), khách cần trả, đã trả, còn nợ (đỏ), có giao, nhãn Đã hủy / Đổi trả / Có
+   đổi trả. Trên bảng luôn có dòng tổng của **mọi đơn khớp** (không chỉ trang đang xem): số đơn, khách
+   cần trả, đã trả, còn nợ; đơn hủy và nháp không cộng tiền.
+10. **Khi** Loại = Nháp, **thì** dòng nháp ghi "Nháp" thay mã, lúc sửa cuối; bấm mở lại ở màn hình bán
+    hàng. Dòng hóa đơn, phiếu đổi trả bấm mở trang xem đơn, phiếu.
+11. **Khi** không có đơn khớp, **thì** ghi "Không có đơn khớp. Thử bỏ bớt ô tìm hoặc mục lọc."
 
 ---
 
@@ -686,7 +723,8 @@ phím cho một đơn.
 - **FR-027**: Phiếu thu MUST gắn đúng một đơn, mã `TN` + 6 chữ số, hình thức tiền mặt hoặc chuyển khoản,
   số tiền ≤ còn nợ (kể cả khi nhiều người thu cùng lúc), ghi người thu, thời gian.
 - **FR-028**: Danh sách đơn còn nợ MUST cho xem mã đơn, ngày, người bán, khách cần trả, đã trả, còn
-  nợ, tổng còn nợ; lọc theo khoảng ngày.
+  nợ, tổng còn nợ; lọc theo khoảng ngày. (Đổi 22/12/2026: là trang Đơn hàng với lọc Thanh toán = Còn
+  nợ, không có trang, mục menu riêng; tổng còn nợ ở dòng tổng, tiêu chí 9.9.)
 - **FR-029**: Nhân viên và chủ MUST lập đơn, thu tiền, lập phiếu thu được.
 
 **Thiết lập**
@@ -746,7 +784,8 @@ phím cho một đơn.
 
 **Xem đơn, nhật ký, quyền**
 
-- **FR-060**: Tìm đơn theo mã đơn, khoảng ngày, người bán, trạng thái, mã hàng; mới nhất trước.
+- **FR-060**: Tìm đơn theo mã đơn, khoảng ngày, người bán, trạng thái, mã hàng; mới nhất trước. (Mở
+  rộng 22/12/2026: trang Đơn hàng theo tiêu chí 9.3–9.11 và bản vẽ 7.)
 - **FR-061**: Mọi lần lưu đơn, phiếu thu, phiếu đổi trả, hủy đơn, sửa giá, đổi thiết lập MUST ghi nhật ký
   (QT-02).
 - **FR-062**: Quyền kiểm ở máy chủ, không chỉ ẩn nút: nhân viên lập đơn, thu tiền, xem đơn; chủ thêm
@@ -778,6 +817,9 @@ phím cho một đơn.
   thiết lập cửa hàng; số liên, khổ giấy vẫn là thiết lập cửa hàng (FR-030).
 - **FR-087**: Các trang tạm của đợt trước (lập nháp, xem đơn, trả hàng) MUST được thay bằng màn hình này;
   trang in giữ nguyên địa chỉ.
+- **FR-088** (22/12/2026): Thanh menu MUST có **Bán hàng** (`/sell`), rồi **Đơn hàng** (`/sales`, link
+  thẳng), rồi **Hàng hóa ▾**; nút ⚙ Thiết lập có thêm **Thiết lập bán hàng** (chỉ chủ). Lọc theo quyền như
+  menu hiện có. Không có mục "Đơn còn nợ" riêng.
 
 ### Thực thể chính
 

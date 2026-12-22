@@ -73,8 +73,9 @@ Nhìn vào là biết thanh điều hướng: nền màu `--c-nav`, cao 48px, ch
    - Trang tài khoản không có quyền vào thì không hiện; nhóm không còn trang nào thì không hiện.
    - Nhóm chứa trang đang mở: chữ đậm, có vạch `--c-nav-on` bên dưới; trang đang mở trong danh sách
      thả xuống in đậm.
-   - Thứ tự hôm nay (21/12/2026): **Bán hàng** (một trang `/sell`, bấm vào thẳng) đứng đầu, rồi
-     **Hàng hóa ▾**. Chế độ thử menu thêm trang ảo vào nhóm Bán hàng (thành ▾) và nhóm Đơn hàng ngay sau.
+   - Thứ tự (sửa 22/12/2026): **Bán hàng** (một trang `/sell`, bấm vào thẳng), **Đơn hàng** (một
+     trang `/sales`, bấm vào thẳng; không có mục "Đơn còn nợ" riêng, anh Dũng 22/12/2026), rồi
+     **Hàng hóa ▾**; ⚙ Thiết lập có thêm Thiết lập bán hàng (chỉ chủ). Chế độ thử menu thêm trang ảo vào nhóm Bán hàng (thành ▾) và nhóm Đơn hàng ngay sau.
    - Ví dụ: "Hàng hóa" hôm nay có Danh mục hàng hóa, Nhóm-thương hiệu-đơn vị, Hàng đã xóa nên là
      danh sách thả xuống; về sau thêm Bảng giá, Nhập hàng… vào nhóm phù hợp.
 3. **Không đủ chỗ:** mục cuối dãy dồn vào nút **Thêm ▾** đứng cuối dãy mục. Trong danh sách của
@@ -203,6 +204,23 @@ Tên hàng co giãn, ĐVT 14mm, SL 14mm, Đơn giá 20mm, Giảm 15mm, Thành ti
 chân trang "<mã> · Trang i/n · <liên>" và giờ in; trang sau ghi "(tiếp theo trang trước)". Khối cuối: QR
 và thông tin chuyển khoản bên trái, bảng tiền 72mm bên phải; câu xác nhận nghiêng; hai ô ký cao 24mm.
 Luật ở mau-in.md và contracts/phieu-in.md của đặc tả 002.
+
+## Danh sách đơn (bản vẽ 7, anh Dũng duyệt 22/12/2026)
+
+Bản vẽ: [giao-dien/ban-ve-7-danh-sach-don.html](giao-dien/ban-ve-7-danh-sach-don.html). Tiêu chí: đặc tả
+002 câu chuyện 9 (9.3–9.11). Bố cục như trang Hàng hóa: thanh lọc trái, thanh nút trên bảng (ô tìm, Xuất
+Excel), dòng tổng, bảng, phân trang.
+
+1. **Ô tìm chính** tìm mã đơn; nút ☰ cạnh ô mở khung thêm ô Hàng, Khách, Ghi chú-giao hàng (kiểu khung
+   tìm của KiotViet). Ô có chữ thì nhãn có × dưới ô tìm, nút ☰ nền màu nhấn.
+2. **Thanh lọc:** mục **chọn một** dùng ô chọn (Loại, Người bán) hoặc chấm tròn (Thời gian); mục **chọn
+   nhiều** dùng nút viên thuốc có ✓ (Thanh toán, Cách trả, Trạng thái, Giao hàng), đang chọn nền
+   `--c-primary` chữ trắng (anh Dũng 22/12/2026: chọn một thì không làm dạng nút như chọn nhiều).
+3. **Thời gian** hai dòng như KiotViet: chấm tròn + ô "Tháng này ›" (bấm mở danh sách mốc chia nhóm Theo
+   ngày, Theo tuần, Theo tháng, Khác; khung nổi ra ngoài thanh lọc, không bị cắt), chấm tròn + ô "Tùy
+   chỉnh 📅" (bấm mở khung từ ngày-đến ngày, nút Hủy, Áp dụng; áp dụng xong ô ghi khoảng đã chọn).
+4. **Dòng tổng** trên bảng: số đơn, khách cần trả, đã trả, còn nợ (số đỏ).
+5. **Đơn đã hủy** (khi tick Đã hủy): chữ gạch, mờ, nhãn đỏ "Đã hủy".
 
 ## Chưa chốt
 

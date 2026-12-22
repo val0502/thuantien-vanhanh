@@ -329,6 +329,10 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 
 **Vấn đề và mục tiêu**
 
+- [ ] **Sửa đơn cũ** (ghi 22/12/2026): anh nói sửa = hủy đơn cũ, lập đơn mới thay thế, giữ ngày bán cũ, chỉ
+  ngày cập nhật khác. Còn hỏi: đưa vào đặc tả bán hàng (#4) trước khi dùng thật hay để đặc tả đơn hàng (#6);
+  ai được sửa; đơn mới mã mới hay giữ mã cũ kèm đuôi; tiền đã trả, phiếu thu chuyển sang đơn mới thế nào;
+  đơn đã có phiếu đổi trả có sửa được không.
 - [ ] Phân việc giao hàng hiện mất khoảng bao nhiêu giờ mỗi ngày, gồm những việc gì (gọi khách, xếp xe, gọi tài xế, xếp hàng lên xe…)? (điền M3)
 - [x] Đã chốt 12/12/2026: ưu tiên bán hàng → hàng hóa, tồn kho → điều phối giao hàng. Dự báo tồn kho làm sau.
 - [ ] Ai là người quản lý sẽ dùng hệ thống: đã có người dự kiến chưa? Ba có dùng không?
