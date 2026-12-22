@@ -18,6 +18,9 @@ import (
 func TestUS9_DanhSachDonQuaWeb(t *testing.T) {
 	s, _, staff := newTestServer(t)
 	loadSmall(t, s)
+	// Giờ cố định (anh Dũng đồng ý 22/12/2026): trang Đơn hàng mặc định "Tháng này", giờ thật sang tháng 1
+	// thì các đơn 15–16/12 rơi ra ngoài.
+	s.Now = func() time.Time { return time.Date(2026, 12, 22, 10, 0, 0, 0, vnZone) }
 	a := debtOrder(t, s, time.Date(2026, 12, 15, 9, 0, 0, 0, vnZone), 300000, 300000)
 	b := debtOrder(t, s, time.Date(2026, 12, 16, 9, 0, 0, 0, vnZone), 500000, 100000)
 
