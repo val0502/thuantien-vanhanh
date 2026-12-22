@@ -35,6 +35,17 @@ func TestTrinhDuyet_ThanhChonKhongDayBang(t *testing.T) {
 			b.exec(selJS + selbarJS + tc.js)
 			top := evalJS[float64](b, `P.top()`)
 			b.exec(`P.cols = P.visible(document.querySelector('[data-colmenu] > summary'))`)
+			// Cột ▾ (nếu có) vẫn dùng được: khung mở ra nằm gọn trong phần danh sách, không chui dưới thanh lọc
+			// (chữ rộng từng đẩy Cột ▾ xuống dòng riêng sát mép trái, khung mở sang trái, bấm không tới).
+			if b.truthy(`P.cols`) {
+				b.exec(`document.querySelector('[data-colmenu]').open = true`)
+				if !b.truthy(`(function () { var p = document.querySelector('[data-colmenu] .colmenu-pop').getBoundingClientRect(), l = document.querySelector('.list-pane').getBoundingClientRect(); return p.left >= l.left && p.right <= l.right; })()`) {
+					t.Errorf("khung Cột ▾ tràn khỏi phần danh sách: khung %s, danh sách %s",
+						evalJS[string](b, `JSON.stringify(document.querySelector('[data-colmenu] .colmenu-pop').getBoundingClientRect())`),
+						evalJS[string](b, `JSON.stringify(document.querySelector('.list-pane').getBoundingClientRect())`))
+				}
+				b.exec(`document.querySelector('[data-colmenu]').open = false`)
+			}
 
 			b.exec(`P.boxes()[0].click()`)
 			b.waitJS("Đã chọn 1", `P.shown() && P.text() === 'Đã chọn 1 hàng'`)
