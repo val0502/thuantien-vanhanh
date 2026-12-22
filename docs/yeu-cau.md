@@ -266,6 +266,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | QT-06 | Báo cáo ngày gửi Zalo: đơn, chuyến, tiền, cảnh báo | 2 |
 | QT-07 | Màn hình thiết lập cho quản trị viên (bảng giá, làm tròn, mẫu in, quyền…); mỗi thiết lập có giá trị mặc định; đổi thiết lập có nhật ký (ai, từ giá trị nào sang giá trị nào, lúc nào) | 1 |
 | QT-08 | Quyền chi tiết bật/tắt theo chức vụ và quyền riêng từng tài khoản: xem giá vốn, xem lãi, xem lương và hồ sơ, giảm giá vượt mức, cho nợ, điều chỉnh tồn, sửa thiết lập. Kiểm quyền ở máy chủ | 1 |
+| QT-09 | API và MCP cho toàn hệ thống (anh Dũng chốt 22/12/2026): mọi phần (hàng hóa, bán hàng, khách hàng, công nợ, kho, giao hàng, nhân sự, báo cáo, thiết lập) có API có bảo mật và công cụ MCP để AI agent (Claude hoặc bên thứ ba) đọc và làm việc thay người, vd agent chuyên quản lý danh mục hàng. Mỗi agent một tài khoản, khóa riêng, thu hồi được; quyền theo từng phần, cùng hệ thống quyền với nhân viên (QT-01, QT-08), kiểm ở máy chủ; mọi việc ghi nhật ký đứng tên agent; giới hạn số lần gọi. Mặc định: đọc tự do; ghi chờ người duyệt (theo lô, xem cũ → mới rồi áp dụng); việc dính tiền (hóa đơn, phiếu thu, hủy đơn, lương) agent chỉ soạn, người xác nhận; từng đặc tả quyết riêng. Làm phần nền (tài khoản agent, khóa, máy chủ MCP) sau phân quyền và tài khoản nhân viên, rồi tới các phần đã xong (hàng hóa, bán hàng trước) | 1 |
 
 ### L. Mở rộng sau
 

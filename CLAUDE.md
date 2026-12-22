@@ -36,7 +36,8 @@ Thuận Tiến (Châu Phú, An Giang). Sẽ thay KiotViet. Chủ dự án: anh D
 5. Phát hiện hành vi cần đổi -> sửa đặc tả trước, rồi kế hoạch, việc, code.
    Không sửa code để lệch khỏi đặc tả.
 6. Không bao giờ xóa hoặc sửa test để cho test qua. Test sai thì báo anh Dũng.
-7. Git theo mục "Git" bên dưới.
+7. Mỗi đặc tả có mục "API và MCP" (QT-09, chốt 22/12/2026): AI agent được đọc, làm gì; việc nào chờ duyệt.
+8. Git theo mục "Git" bên dưới.
 
 ## Git
 - Không làm trên main. Mỗi tính năng một nhánh; sửa lỗi fix/..., lỗi gấp hotfix/... từ tag đang chạy.

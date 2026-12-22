@@ -103,6 +103,19 @@
 - **[Entity 1]**: [What it represents, key attributes without implementation]
 - **[Entity 2]**: [What it represents, relationships to other entities]
 
+## API và MCP *(mandatory, QT-09)*
+
+<!--
+  AI agent (Claude hoặc bên thứ ba) dùng phần này qua API và công cụ MCP. Ghi cho từng việc:
+  agent được đọc gì; được làm gì; làm ngay hay chờ người duyệt (mặc định: đọc tự do, ghi chờ duyệt,
+  việc dính tiền agent chỉ soạn, người xác nhận). Chưa mở cho agent thì ghi "chưa mở" và lý do.
+-->
+
+- **Đọc**: [vd danh sách, chi tiết…]
+- **Ghi ngay**: [việc agent làm được không cần duyệt, hoặc "không có"]
+- **Ghi chờ duyệt**: [việc agent soạn, người duyệt mới có hiệu lực]
+- **Không mở**: [việc agent không được làm, lý do]
+
 ## Success Criteria *(mandatory)*
 
 <!--
