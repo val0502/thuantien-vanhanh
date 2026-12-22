@@ -636,7 +636,7 @@ thử sớm.
   không có mục "Đơn còn nợ"; trang `/sales/{id}` đánh dấu Đơn hàng đang mở (FR-088). Test menu cũ ghim
   theo giao-dien.md sửa theo giao-dien.md mới (giao-dien.md đổi cùng đặc tả)
 - [x] T099 Làm cho T098 xanh (`internal/web/menu.go`)
-- [ ] T100 [P] Test `internal/sales/list_test.go` (dữ liệu: đơn ở tháng trước, tháng này, hôm nay; đơn
+- [x] T100 [P] Test `internal/sales/list_test.go` (dữ liệu: đơn ở tháng trước, tháng này, hôm nay; đơn
   hủy; đơn còn nợ; đơn trả tiền mặt, chuyển khoản, hỗn hợp; đơn có giao; đơn có phiếu đổi trả; nháp;
   hai người bán): mặc định chỉ hóa đơn chưa hủy trong tháng (9.3, 9.5); mã đơn `12`/`bh12`/`000012`
   ra đơn tháng trước dù lọc tháng này, mã `abc` báo lỗi (9.4); `ton 4 dem` khớp đơn có một hàng đủ chữ,
@@ -644,8 +644,11 @@ thử sớm.
   dòng tổng tính trên mọi đơn khớp, bỏ đơn hủy, nháp, đúng SC-005 khi có phiếu thu, phiếu đổi trả (9.9);
   mốc Tuần này, Tuần trước theo tuần bắt đầu thứ Hai, giờ Việt Nam (biên: 23:59 Chủ nhật, 00:00 thứ Hai);
   tham số cũ (`status=debt`, `product=`) vẫn chạy (contracts/man-hinh.md)
-- [ ] T101 Làm cho T100 xanh (`internal/sales/list.go`: `ListQuery` mở rộng, một câu truy vấn đếm và
-  cộng tổng)
+- [x] T101 Làm cho T100 xanh (`internal/sales/list.go`: `ListQuery` mở rộng, một câu truy vấn đếm và
+  cộng tổng). Ghi chú 22/12/2026: thêm `SearchDocs`/`DocQuery` riêng (giữ `List` cũ cho tham số cũ);
+  migration `00023_vn_fold.sql` (hàm bỏ dấu trong câu truy vấn, test so với `textnorm.Fold` trên cả danh mục
+  mẫu). Phiếu đổi trả tính như hoàn thành; nháp bỏ qua trạng thái; chọn Thanh toán/Cách trả thì chỉ còn
+  hóa đơn; dòng tổng chỉ cộng tiền hóa đơn chưa hủy. Thử 6 cách viết sai, test bắt cả 6
 - [ ] T102 [P] Test trình duyệt `internal/web/browser_sales_list_test.go`: thanh lọc lọc ngay, địa chỉ
   giữ lựa chọn, Quay lại về đúng chỗ (9.3, 9.8); khung ☰: Enter tìm, Esc đóng, nhãn × bỏ đúng ô, nút ☰
   đổi màu (9.6); khung mốc thời gian nổi ra ngoài thanh lọc, chọn mốc thì ô đổi chữ; Tùy chỉnh: Hủy
