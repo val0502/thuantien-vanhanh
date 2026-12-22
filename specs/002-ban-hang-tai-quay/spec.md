@@ -443,6 +443,10 @@ lọc là **AND**: ô trống, mục không chọn thì bỏ qua.
 10. **Khi** Loại = Nháp, **thì** dòng nháp ghi "Nháp" thay mã, lúc sửa cuối; bấm mở lại ở màn hình bán
     hàng. Dòng hóa đơn, phiếu đổi trả bấm mở trang xem đơn, phiếu.
 11. **Khi** không có đơn khớp, **thì** ghi "Không có đơn khớp. Thử bỏ bớt ô tìm hoặc mục lọc."
+12. **Chưa có dữ liệu thì chưa hiện** (anh Dũng 22/12/2026): ô Khách, cột Khách hiện khi làm phần khách
+    hàng (đặc tả #5; tới đó mọi đơn là khách lẻ); mục lọc Giao hàng và phần người nhận, số điện thoại giao
+    của ô Ghi chú hiện khi ô giao hàng lưu vào đơn; Loại "Đơn đặt" hiện khi làm phần đơn đặt. Tới đó ô Ghi
+    chú chỉ tìm trong ghi chú đơn.
 
 ---
 
