@@ -213,7 +213,8 @@ tr.sel > td { background: var(--c-tint-soft); }
 .selbar [data-sel-all][hidden] { display: inline !important; visibility: hidden; }
 .bar-acts { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .bar-swap > .selbar { flex-wrap: wrap; gap: .4rem .8rem; padding: .3rem .6rem; border: 1px solid var(--c-tint-line); border-radius: 6px; }
-.selbar [data-sel-count] { font-weight: 600; }
+.selbar [data-sel-count] { font-weight: 600; display: inline-flex; flex-direction: column; }
+.selbar [data-sel-count]::after { content: attr(data-max); height: 0; overflow: hidden; visibility: hidden; }
 .selbar-acts { margin-left: auto; display: flex; gap: .5rem; }
 /* Nút "Cột ▾" (mục 4) */
 .colmenu { position: relative; display: inline-block; }

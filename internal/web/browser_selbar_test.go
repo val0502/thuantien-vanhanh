@@ -16,15 +16,23 @@ P.acts = function () { return P.toolbar().querySelector('a[href="/catalog/import
 P.visible = function (el) { return !!el && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getClientRects().length > 0; };
 P.inBar = function (el) { var a = el.getBoundingClientRect(), b = P.toolbar().getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom; };`
 
+// Chữ rộng hơn (phông khác máy: Linux không có Segoe UI, lỗi thấy ở GitHub 21/12/2026) và phóng to 125%
+// (cửa sổ 1280 còn 1024 điểm ảnh) cũng không được làm thanh nút đổi chiều cao. Giãn chữ thay vì đổi phông
+// để máy nào cũng rộng như nhau.
+const wideTextJS = `;(function () { var st = document.createElement('style'); st.textContent = '* { letter-spacing: .08em !important; }'; document.head.appendChild(st); })();`
+
 func TestTrinhDuyet_ThanhChonKhongDayBang(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		w, h int
-	}{{"máy tính", 1280, 900}, {"điện thoại", 390, 800}} {
+		js   string
+	}{{"máy tính", 1280, 900, ""}, {"điện thoại", 390, 800, ""},
+		{"máy tính chữ rộng", 1280, 900, wideTextJS}, {"phóng to 125%", 1024, 720, ""},
+		{"điện thoại chữ rộng", 390, 800, wideTextJS}} {
 		t.Run(tc.name, func(t *testing.T) {
 			b := newBrowser(t, tc.w, tc.h, true, false)
 			b.open("/products")
-			b.exec(selJS + selbarJS)
+			b.exec(selJS + selbarJS + tc.js)
 			top := evalJS[float64](b, `P.top()`)
 			b.exec(`P.cols = P.visible(document.querySelector('[data-colmenu] > summary'))`)
 
