@@ -625,6 +625,40 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
 
 ---
 
+## Phase 15: Trang Đơn hàng, thanh menu (đặc tả sửa 22/12/2026, bản vẽ 7)
+
+**Mục tiêu**: tiêu chí 9.3–9.11, FR-088. Trang `/sales` (trang tạm hiện có) thành trang Đơn hàng theo bản
+vẽ 7; thanh menu có Bán hàng, Đơn hàng, Thiết lập bán hàng. Làm trước T092 để anh Dũng dùng trên máy chạy
+thử sớm.
+
+- [ ] T098 [P] Test `internal/web/menu_test.go`: menu chủ = Bán hàng, Đơn hàng (link thẳng), Hàng hóa ▾;
+  ⚙ có Thiết lập bán hàng, Nhật ký đăng nhập; nhân viên không thấy Thiết lập bán hàng, Hàng đã xóa;
+  không có mục "Đơn còn nợ"; trang `/sales/{id}` đánh dấu Đơn hàng đang mở (FR-088). Test menu cũ ghim
+  theo giao-dien.md sửa theo giao-dien.md mới (giao-dien.md đổi cùng đặc tả)
+- [ ] T099 Làm cho T098 xanh (`internal/web/menu.go`)
+- [ ] T100 [P] Test `internal/sales/list_test.go` (dữ liệu: đơn ở tháng trước, tháng này, hôm nay; đơn
+  hủy; đơn còn nợ; đơn trả tiền mặt, chuyển khoản, hỗn hợp; đơn có giao; đơn có phiếu đổi trả; nháp;
+  hai người bán): mặc định chỉ hóa đơn chưa hủy trong tháng (9.3, 9.5); mã đơn `12`/`bh12`/`000012`
+  ra đơn tháng trước dù lọc tháng này, mã `abc` báo lỗi (9.4); `ton 4 dem` khớp đơn có một hàng đủ chữ,
+  không khớp đơn có "tôn" ở hàng này, "dem" ở hàng khác (9.7); mỗi mục lọc riêng và kết hợp AND (9.8);
+  dòng tổng tính trên mọi đơn khớp, bỏ đơn hủy, nháp, đúng SC-005 khi có phiếu thu, phiếu đổi trả (9.9);
+  mốc Tuần này, Tuần trước theo tuần bắt đầu thứ Hai, giờ Việt Nam (biên: 23:59 Chủ nhật, 00:00 thứ Hai);
+  tham số cũ (`status=debt`, `product=`) vẫn chạy (contracts/man-hinh.md)
+- [ ] T101 Làm cho T100 xanh (`internal/sales/list.go`: `ListQuery` mở rộng, một câu truy vấn đếm và
+  cộng tổng)
+- [ ] T102 [P] Test trình duyệt `internal/web/browser_sales_list_test.go`: thanh lọc lọc ngay, địa chỉ
+  giữ lựa chọn, Quay lại về đúng chỗ (9.3, 9.8); khung ☰: Enter tìm, Esc đóng, nhãn × bỏ đúng ô, nút ☰
+  đổi màu (9.6); khung mốc thời gian nổi ra ngoài thanh lọc, chọn mốc thì ô đổi chữ; Tùy chỉnh: Hủy
+  không đổi gì, Áp dụng thì lọc và ô ghi khoảng; dòng gợi ý khi tìm mã (9.4); tô vàng phần khớp (9.7);
+  bấm dòng nháp mở màn hình bán hàng, dòng hóa đơn mở trang xem đơn (9.10); không có đơn (9.11);
+  `/sales/debts` vẫn mở được
+- [ ] T103 Làm cho T102 xanh (`templates/sales_list.html`, `static/sales.js` nếu cần, CSS theo biến
+  `--fs-*`, `--c-*`)
+- [ ] T104 Cả bộ test tuần tự; review theo superpowers:requesting-code-review; sửa theo review; đưa lên
+  máy chạy thử cho anh Dũng xem
+
+---
+
 ## Phụ thuộc
 
 - Phase 1 → Phase 2 → mọi câu chuyện.
