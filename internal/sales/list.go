@@ -85,6 +85,7 @@ type DocRow struct {
 	Cancelled bool
 	HasReturn bool
 	OrderCode string // phiếu đổi trả: mã hóa đơn gốc
+	OrderID   int64  // phiếu đổi trả: hóa đơn gốc
 }
 
 // DocList là một trang kết quả và dòng tổng của mọi dòng khớp (tiền chỉ cộng hóa đơn chưa hủy).
@@ -392,7 +393,7 @@ func searchReturns(ctx context.Context, c db.Conn, q DocQuery, code string, from
 	if err := c.QueryRow(ctx, "SELECT count(*) "+from_, b.args...).Scan(&n); err != nil {
 		return nil, 0, err
 	}
-	rows, err := c.Query(ctx, `SELECT r.id, r.code, r.created_at, u.username, r.extra_due, r.paid_cash + r.paid_transfer, o.code,
+	rows, err := c.Query(ctx, `SELECT r.id, r.code, r.created_at, u.username, r.extra_due, r.paid_cash + r.paid_transfer, o.code, o.id,
 			ARRAY(SELECT x.product_name FROM (`+returnItems+`) x ORDER BY x.position) `+
 		from_+fmt.Sprintf(" ORDER BY r.created_at DESC, r.id DESC LIMIT %d", limit), b.args...)
 	if err != nil {
@@ -400,7 +401,7 @@ func searchReturns(ctx context.Context, c db.Conn, q DocQuery, code string, from
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (DocRow, error) {
 		d := DocRow{Kind: KindReturn}
-		err := r.Scan(&d.ID, &d.Code, &d.At, &d.Seller, &d.AmountDue, &d.Paid, &d.OrderCode, &d.Items)
+		err := r.Scan(&d.ID, &d.Code, &d.At, &d.Seller, &d.AmountDue, &d.Paid, &d.OrderCode, &d.OrderID, &d.Items)
 		d.Debt = d.AmountDue - d.Paid
 		return d, err
 	})

@@ -1202,6 +1202,10 @@
 
   function start() {
     var ready = function () { root.dataset.ready = '1'; };
+    // /sell?mo=draft-12: mở nháp 12 (bấm dòng nháp ở trang Đơn hàng, tiêu chí 9.10); địa chỉ về /sell.
+    var mo = /^draft-(\d+)$/.exec(new URLSearchParams(location.search).get('mo') || '');
+    if (location.search) history.replaceState(null, '', '/sell');
+    if (mo) { addTab({ t: 'draft', id: mo[1], name: '' }, true).then(function () { store(); ready(); }); return; }
     if (!state.tabs.length) { newDraft().then(ready); return; }
     if (state.on >= state.tabs.length) state.on = 0;
     open(state.on, true).then(ready);

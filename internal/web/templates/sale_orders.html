@@ -1,0 +1,122 @@
+{{define "content"}}
+{{with .Data}}{{$d := .}}
+{{/* Trang Đơn hàng (bản vẽ 7, giao-dien.md "Danh sách đơn", tiêu chí 9.3–9.12). Một form bọc thanh lọc và ô
+     tìm; đổi lựa chọn là lọc ngay (htmx thay phần bảng, địa chỉ giữ lựa chọn). Ô trong khung ☰, khung mốc
+     thời gian, khung khoảng ngày chỉ gửi khi bấm Tìm / chọn mốc / Áp dụng (orders.js). f=1: form đã gửi
+     (không tick trạng thái nào = không lọc trạng thái). */}}
+<form class="catalog orders" method="get" action="/sales" autocomplete="off" hx-get="/sales" hx-target="#order-rows" hx-swap="outerHTML"
+  hx-trigger="change, input changed delay:300ms from:input[name=code], orders-search">
+<input type="hidden" name="f" value="1">
+<aside class="filters" id="filters">
+  <div class="f-head"><strong>Bộ lọc</strong> <a href="/sales" data-clear-all>Bỏ lọc</a></div>
+
+  <section class="fsec"><div class="fsec-head"><h3>Loại</h3></div>
+    <select name="kind" aria-label="Loại">
+      <option value="sale"{{if eq .Q.Kind "sale"}} selected{{end}}>Hóa đơn</option>
+      <option value="draft"{{if eq .Q.Kind "draft"}} selected{{end}}>Nháp</option>
+      <option value="return"{{if eq .Q.Kind "return"}} selected{{end}}>Phiếu đổi trả</option>
+      <option value="all"{{if eq .Q.Kind "all"}} selected{{end}}>Tất cả</option>
+    </select>
+    <p class="f-later">Đơn đặt: thêm khi làm phần đơn đặt</p>
+  </section>
+
+  <section class="fsec"><div class="fsec-head"><h3>Thời gian</h3></div>
+    <input type="hidden" name="time" value="{{.Preset}}">
+    <div class="trow{{if not .Range}} on{{end}}">
+      <input type="radio" name="tmode" value="preset"{{if not .Range}} checked{{end}} aria-label="Theo mốc có sẵn">
+      <button type="button" class="tbox" data-time-box aria-haspopup="true"><span>{{.TimeLabel}}</span><span class="ic" aria-hidden="true">›</span></button>
+      <div class="tpop" data-time-pop hidden>
+        {{range .TimeGroups}}<div class="tgrp"><div class="tgl">{{.Label}}</div><div class="tgo">{{range .Opts}}<button type="button" data-t="{{.Value}}"{{if eq .Value $d.Preset}} class="on"{{end}}>{{.Label}}</button>{{end}}</div></div>
+        {{end}}
+      </div>
+    </div>
+    <div class="trow{{if .Range}} on{{end}}">
+      <input type="radio" name="tmode" value="range"{{if .Range}} checked{{end}} aria-label="Khoảng ngày tự chọn">
+      <button type="button" class="tbox" data-range-box aria-haspopup="true"><span>{{if .RangeLabel}}{{.RangeLabel}}{{else}}Tùy chỉnh{{end}}</span><span class="ic" aria-hidden="true">📅</span></button>
+      <div class="tpop" data-range-pop hidden>
+        <div class="tgl">Từ ngày – đến ngày</div>
+        <div class="tdates"><input type="date" name="from" value="{{.From}}" aria-label="Từ ngày"><input type="date" name="to" value="{{.To}}" aria-label="Đến ngày"></div>
+        <div class="tfoot"><button type="button" class="btn" data-range-cancel>Hủy</button><button type="button" class="btn primary" data-range-ok>Áp dụng</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fsec"><div class="fsec-head"><h3>Thanh toán</h3></div>
+    <div class="pills">
+      <label class="pill"><input type="checkbox" name="pay" value="debt"{{if .Has .Q.Pay "debt"}} checked{{end}}>Còn nợ</label>
+      <label class="pill"><input type="checkbox" name="pay" value="paid"{{if .Has .Q.Pay "paid"}} checked{{end}}>Đã trả đủ</label>
+    </div>
+    <div class="f-sub">Cách trả</div>
+    <div class="pills">
+      <label class="pill"><input type="checkbox" name="method" value="cash"{{if .Has .Q.Method "cash"}} checked{{end}}>Tiền mặt</label>
+      <label class="pill"><input type="checkbox" name="method" value="transfer"{{if .Has .Q.Method "transfer"}} checked{{end}}>Chuyển khoản</label>
+      <label class="pill"><input type="checkbox" name="method" value="mixed"{{if .Has .Q.Method "mixed"}} checked{{end}}>Hỗn hợp</label>
+    </div>
+  </section>
+
+  <section class="fsec"><div class="fsec-head"><h3>Trạng thái</h3></div>
+    <div class="pills">
+      <label class="pill"><input type="checkbox" name="status" value="completed"{{if .Has .Q.Status "completed"}} checked{{end}}>Hoàn thành</label>
+      <label class="pill"><input type="checkbox" name="status" value="cancelled"{{if .Has .Q.Status "cancelled"}} checked{{end}}>Đã hủy</label>
+      <label class="pill"><input type="checkbox" name="status" value="returned"{{if .Has .Q.Status "returned"}} checked{{end}}>Có đổi trả</label>
+    </div>
+  </section>
+
+  <section class="fsec"><div class="fsec-head"><h3>Người bán</h3></div>
+    <select name="seller" aria-label="Người bán"><option value="">Tất cả</option>{{range .Sellers}}<option{{if eq . $d.Q.Seller}} selected{{end}}>{{.}}</option>{{end}}</select>
+  </section>
+</aside>
+
+<section class="list-pane">
+  <div class="bar">
+    <button type="button" class="filters-toggle" data-toggle-filters aria-controls="filters">Bộ lọc</button>
+    <div class="osearch">
+      <div class="osearch-in">
+        <input type="search" name="code" value="{{.Q.Code}}" placeholder="Tìm mã đơn (12, bh12, 000012)" aria-label="Mã đơn" autocomplete="off" autofocus>
+        <button type="button" class="adv-toggle{{if .Chips}} has{{end}}" data-adv-toggle title="Tìm theo hàng, ghi chú" aria-haspopup="true">☰</button>
+      </div>
+      <div class="adv" data-adv hidden>
+        <label>Mã đơn <input type="search" data-adv-code value="{{.Q.Code}}" placeholder="12, bh12, 000012" autocomplete="off"></label>
+        <label>Hàng <input type="search" name="item" value="{{.Q.Item}}" placeholder="Mã, tên hàng (gõ không dấu)" autocomplete="off"></label>
+        <label>Ghi chú <input type="search" name="note" value="{{.Q.Note}}" placeholder="Ghi chú đơn" autocomplete="off"></label>
+        <div class="adv-foot"><button type="button" class="btn" data-adv-clear>Xóa các ô</button><button type="button" class="btn primary" data-adv-go>Tìm</button></div>
+      </div>
+    </div>
+  </div>
+  {{template "orders_rows" $}}
+</section>
+</form>
+<script src="/static/orders.js" defer></script>
+{{end}}
+{{end}}
+
+{{/* Phần bảng: nhãn ô tìm, dòng gợi ý, dòng tổng, bảng, trang. htmx thay cả khối này. */}}
+{{define "orders_rows"}}{{with .Data}}{{$d := .}}
+<div id="order-rows" class="order-rows">
+  <div class="ochips" data-chips>{{range .Chips}}<span class="chip"><span>{{.Label}}: {{.Value}}</span><button type="button" data-chip-x="{{.Key}}" title="Bỏ" aria-label="Bỏ {{.Label}}">×</button></span>{{end}}</div>
+  <div class="ohint" data-hint>{{.Hint}}</div>
+  {{if and .Error (ne .Error .Hint)}}<div class="error">{{.Error}}</div>{{end}}
+  {{with .List}}
+  <div class="osum" data-sum><span><b>{{num .Count}}</b> đơn</span><span>Khách cần trả <b>{{vnd .AmountDue}}</b></span><span>Đã trả <b>{{vnd .Paid}}</b></span><span class="odebt">Còn nợ <b>{{vnd .Debt}}</b></span></div>
+  <div class="table-scroll">
+  <table class="order-list">
+    <thead><tr><th>Mã đơn</th><th>Lúc</th><th>Người bán</th><th>Hàng</th><th class="num">Khách cần trả</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th></th></tr></thead>
+    <tbody>
+    {{range .Rows}}
+    {{if eq .Kind "draft"}}
+    <tr data-href="/sell?mo=draft-{{.ID}}"><td><span class="otag draft">Nháp</span></td><td>{{orderWhen .At}}</td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{vnd .AmountDue}}</td><td></td><td></td><td></td></tr>
+    {{else if eq .Kind "return"}}
+    <tr data-href="/sales/{{.OrderID}}" data-code="{{.Code}}"><td><a href="/sales/{{.OrderID}}">{{.Code}}</a></td><td>{{orderWhen .At}}</td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{if .AmountDue}}{{vnd .AmountDue}}{{end}}</td><td class="num">{{if .AmountDue}}{{vnd .Paid}}{{end}}</td><td class="num{{if .Debt}} odebt-c{{end}}">{{if .Debt}}{{vnd .Debt}}{{end}}</td><td><span class="otag ret">Đổi trả · {{.OrderCode}}</span></td></tr>
+    {{else}}
+    <tr data-href="/sales/{{.ID}}" data-code="{{.Code}}"{{if .Cancelled}} class="ocancel"{{end}}><td><a href="/sales/{{.ID}}">{{.Code}}</a></td><td>{{orderWhen .At}}</td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{vnd .AmountDue}}</td><td class="num">{{vnd .Paid}}</td><td class="num{{if and .Debt (not .Cancelled)}} odebt-c{{end}}">{{if .Debt}}{{vnd .Debt}}{{end}}</td><td>{{if .Cancelled}}<span class="otag cancel">Đã hủy</span>{{else if .HasReturn}}<span class="otag ret">Có đổi trả</span>{{end}}</td></tr>
+    {{end}}
+    {{else}}
+    <tr><td colspan="8" class="oempty">Không có đơn khớp. Thử bỏ bớt ô tìm hoặc mục lọc.</td></tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  <div class="pager opager"><span>Mới nhất trước</span><span>{{if $d.PrevURL}}<a href="{{$d.PrevURL}}">← Trang trước</a> {{end}}Trang {{$d.Page}}/{{$d.Pages}}{{if $d.NextURL}} <a href="{{$d.NextURL}}">Trang sau →</a>{{end}}</span></div>
+  {{end}}
+</div>
+{{end}}{{end}}

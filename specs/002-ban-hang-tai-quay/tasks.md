@@ -649,14 +649,15 @@ thử sớm.
   migration `00023_vn_fold.sql` (hàm bỏ dấu trong câu truy vấn, test so với `textnorm.Fold` trên cả danh mục
   mẫu). Phiếu đổi trả tính như hoàn thành; nháp bỏ qua trạng thái; chọn Thanh toán/Cách trả thì chỉ còn
   hóa đơn; dòng tổng chỉ cộng tiền hóa đơn chưa hủy. Thử 6 cách viết sai, test bắt cả 6
-- [ ] T102 [P] Test trình duyệt `internal/web/browser_sales_list_test.go`: thanh lọc lọc ngay, địa chỉ
+- [x] T102 [P] Test trình duyệt `internal/web/browser_sales_list_test.go`: thanh lọc lọc ngay, địa chỉ
   giữ lựa chọn, Quay lại về đúng chỗ (9.3, 9.8); khung ☰: Enter tìm, Esc đóng, nhãn × bỏ đúng ô, nút ☰
   đổi màu (9.6); khung mốc thời gian nổi ra ngoài thanh lọc, chọn mốc thì ô đổi chữ; Tùy chỉnh: Hủy
   không đổi gì, Áp dụng thì lọc và ô ghi khoảng; dòng gợi ý khi tìm mã (9.4); tô vàng phần khớp (9.7);
   bấm dòng nháp mở màn hình bán hàng, dòng hóa đơn mở trang xem đơn (9.10); không có đơn (9.11);
   `/sales/debts` vẫn mở được
-- [ ] T103 Làm cho T102 xanh (`templates/sales_list.html`, `static/sales.js` nếu cần, CSS theo biến
-  `--fs-*`, `--c-*`)
+- [x] T103 Làm cho T102 xanh (`templates/sales_list.html`, `static/sales.js` nếu cần, CSS theo biến
+  `--fs-*`, `--c-*`). Làm: `templates/sale_orders.html`, `static/orders.js`, `sales_orders.go`; dòng nháp
+  mở bằng `/sell?mo=draft-<số>` (sell.js); địa chỉ cũ của trang tạm vẫn ra trang tạm (9.1)
 - [ ] T104 Cả bộ test tuần tự; review theo superpowers:requesting-code-review; sửa theo review; đưa lên
   máy chạy thử cho anh Dũng xem
 

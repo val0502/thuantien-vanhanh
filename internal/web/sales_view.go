@@ -33,6 +33,10 @@ var saleStatusOpts = [][2]string{{"", "Mọi trạng thái"}, {sales.StatusCompl
 // saleList: GET /sales?code=&from=&to=&seller=&status=&product=&page= (tiêu chí 9.1).
 func (s *Server) saleList(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	if !isLegacySaleList(q) {
+		s.saleOrders(w, r)
+		return
+	}
 	d := saleListData{Q: q, StatusOpts: saleStatusOpts, Page: 1}
 	from, err1 := parseDay(q.Get("from"))
 	to, err2 := parseDay(q.Get("to"))

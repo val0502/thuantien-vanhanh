@@ -46,6 +46,9 @@
   --c-tag-mto: #fff1d6;   --c-tag-mto-fg: #8a5a00;
   --c-tag-proc: #dff3e4;  --c-tag-proc-fg: #1d6b35;
   --c-tag-off: #f3e1e1;   --c-tag-off-fg: #8a1f1f;
+  --c-tag-ret: #e8eefc;   --c-tag-ret-fg: #2b4ea2;
+  --c-mark: #ffe9a8;      /* phần khớp ô tìm được tô */
+  --c-hint-fg: #8a5a00;   /* dòng gợi ý dưới ô tìm */
   /* Bóng, nền mờ */
   --shadow-menu: 0 4px 14px rgba(0, 0, 0, .12);
   --shadow-pop: 0 20px 60px rgba(0, 0, 0, .35);
@@ -556,3 +559,69 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .dt-opts .var.on { background: var(--c-tint); border-color: var(--c-primary); font-weight: 600; cursor: default; color: var(--c-text); }
 .dt-opts .var.near { border-style: dashed; }
 .dt-opts .var:not(.on):hover { border-color: var(--c-primary); }
+
+/* Trang Đơn hàng (bản vẽ 7, giao-dien.md "Danh sách đơn", tiêu chí 9.3–9.11). Bố cục chung với trang Hàng
+   hóa (.catalog): thanh lọc trái, thanh nút, bảng cuộn. */
+.orders .f-later { margin: .3rem 0 0; color: var(--c-muted); font-size: var(--fs-xs); }
+.orders .f-sub { margin: .5rem 0 .3rem; color: var(--c-muted); font-size: var(--fs-xs); }
+/* Chọn nhiều: nút viên thuốc có ✓; ô tick ẩn, cả nhãn là nút (giao-dien.md "Danh sách đơn" mục 2). */
+.pills { display: flex; flex-wrap: wrap; gap: .35rem; }
+.filters label.pill { position: relative; gap: .25rem; padding: .2rem .7rem; border: 1px solid var(--c-input); border-radius: 999px; background: var(--c-bg); user-select: none; }
+.filters label.pill:hover { border-color: var(--c-input-hover); }
+.pill > input { position: absolute; opacity: 0; pointer-events: none; }
+.filters label.pill:has(input:checked) { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-bg); }
+.pill:has(input:checked)::before { content: "✓"; font-size: var(--fs-xs); }
+.pill:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--c-tint-line); }
+/* Thời gian hai dòng (mục 3): chấm tròn + ô; khung mốc, khung khoảng ngày nổi ra ngoài thanh lọc (orders.js). */
+.trow { display: flex; align-items: center; gap: .45rem; margin-bottom: .4rem; }
+.trow > input[type=radio] { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--c-primary); cursor: pointer; }
+.tbox { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: .3rem; padding: .35rem .6rem; border: 1px solid var(--c-input); border-radius: 7px; background: var(--c-bg); color: var(--c-text); text-align: left; cursor: pointer; font: inherit; }
+.tbox > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tbox:hover { border-color: var(--c-input-hover); }
+.trow.on .tbox { border-color: var(--c-primary); }
+.tbox .ic { color: var(--c-muted); }
+.tpop { z-index: 40; width: 23rem; padding: .5rem .65rem .65rem; background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 10px; box-shadow: var(--shadow-menu); font-size: var(--fs-md); }
+.tgrp { display: grid; grid-template-columns: 5rem 1fr; gap: .4rem; padding: .35rem 0; border-bottom: 1px solid var(--c-line-soft); align-items: start; }
+.tgrp:last-child { border-bottom: 0; }
+.tgl { color: var(--c-muted); font-size: var(--fs-sm); padding-top: .25rem; }
+.tgo { display: flex; flex-wrap: wrap; gap: .3rem; }
+.tgo button { padding: .2rem .55rem; border: 1px solid var(--c-line); border-radius: 6px; background: var(--c-bg); cursor: pointer; font: inherit; }
+.tgo button:hover { border-color: var(--c-input-hover); }
+.tgo button.on { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-bg); }
+.tdates { display: flex; gap: .3rem; margin: .35rem 0 .55rem; }
+.tdates input { width: 50%; padding: .3rem; }
+.tfoot { display: flex; justify-content: flex-end; gap: .4rem; }
+/* Ô tìm mã đơn + nút ☰ mở khung ô Hàng, Ghi chú (mục 1). */
+.osearch { position: relative; flex: 1 1 260px; max-width: 36rem; }
+.osearch-in { display: flex; align-items: center; gap: .3rem; padding: 0 .25rem 0 0; border: 1px solid var(--c-input); border-radius: 8px; background: var(--c-bg); }
+.osearch-in:focus-within { border-color: var(--c-primary); box-shadow: 0 0 0 2px var(--c-tint); }
+.osearch-in input { flex: 1; min-width: 0; border: 0; outline: 0; padding: .45rem .6rem; background: none; }
+.adv-toggle { flex: none; width: 2rem; height: 1.8rem; border: 0; border-radius: 6px; background: var(--c-tag); color: var(--c-text-2); cursor: pointer; }
+.adv-toggle.has { background: var(--c-primary); color: var(--c-bg); }
+.adv { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30; padding: .75rem; background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 10px; box-shadow: var(--shadow-menu); }
+.adv label { display: block; margin-bottom: .55rem; color: var(--c-muted); font-size: var(--fs-sm); }
+.adv label input { display: block; width: 100%; margin-top: .15rem; padding: .4rem .6rem; font-size: var(--fs-base); color: var(--c-text); }
+.adv-foot { display: flex; justify-content: flex-end; gap: .4rem; padding-top: .55rem; border-top: 1px solid var(--c-line-soft); }
+.order-rows { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ochips { display: flex; flex-wrap: wrap; gap: .25rem; padding: .4rem 1rem 0; }
+.ochips:empty { display: none; }
+.ochips .chip > button { border: 0; background: none; padding: 0 .35rem; color: var(--c-muted); cursor: pointer; }
+.ochips .chip > button:hover { color: var(--c-danger); }
+.ohint { padding: .35rem 1rem 0; color: var(--c-hint-fg); font-size: var(--fs-sm); }
+.ohint:empty { display: none; }
+.osum { flex: none; display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; padding: .5rem 1rem; border-bottom: 1px solid var(--c-line); color: var(--c-text-2); font-size: var(--fs-md); }
+.osum b { color: var(--c-text); }
+.osum .odebt b, .odebt-c { color: var(--c-danger); font-weight: 600; }
+.order-list td { white-space: nowrap; }
+.order-list td.oitems { white-space: normal; min-width: 14rem; color: var(--c-text-2); }
+.order-list tr[data-href] { cursor: pointer; }
+.order-list tr[data-href]:hover > td { background: var(--c-tint-soft); }
+.order-list mark { background: var(--c-mark); color: inherit; padding: 0 1px; border-radius: 2px; }
+.order-list tr.ocancel > td { color: var(--c-disabled); text-decoration: line-through; }
+.order-list tr.ocancel .otag { text-decoration: none; }
+.otag { display: inline-block; padding: 0 .45rem; border-radius: 999px; background: var(--c-tag); font-size: var(--fs-xs); }
+.otag.draft { background: var(--c-tag-mto); color: var(--c-tag-mto-fg); }
+.otag.ret { background: var(--c-tag-ret); color: var(--c-tag-ret-fg); }
+.otag.cancel { background: var(--c-tag-off); color: var(--c-tag-off-fg); }
+.oempty { padding: 2rem; text-align: center; color: var(--c-muted); }
+.opager { display: flex; justify-content: space-between; padding: .5rem 1rem; border-top: 1px solid var(--c-line); color: var(--c-muted); font-size: var(--fs-md); }

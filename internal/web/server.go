@@ -237,6 +237,9 @@ var funcs = template.FuncMap{
 	// vnd: số tiền đồng (int64) có dấu chấm ngăn nghìn: 1.284.500.
 	"vnd": money.Format,
 	"sub": func(a, b int) int { return a - b },
+	// orderItems, orderWhen: dòng của trang Đơn hàng (sales_orders.go).
+	"orderItems": orderItems,
+	"orderWhen":  orderWhen,
 	// subi, deref: số tiền int64 (phiếu in: giảm = giá lẻ − giá bán).
 	"subi":  func(a, b int64) int64 { return a - b },
 	"deref": func(p *int64) int64 { return *p },
