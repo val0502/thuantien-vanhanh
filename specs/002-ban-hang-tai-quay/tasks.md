@@ -658,8 +658,8 @@ thử sớm.
 - [x] T103 Làm cho T102 xanh (`templates/sales_list.html`, `static/sales.js` nếu cần, CSS theo biến
   `--fs-*`, `--c-*`). Làm: `templates/sale_orders.html`, `static/orders.js`, `sales_orders.go`; dòng nháp
   mở bằng `/sell?mo=draft-<số>` (sell.js); địa chỉ cũ của trang tạm vẫn ra trang tạm (9.1)
-- [ ] T104 Cả bộ test tuần tự; review theo superpowers:requesting-code-review; sửa theo review; đưa lên
-  máy chạy thử cho anh Dũng xem
+- [x] T104 Cả bộ test tuần tự; review theo superpowers:requesting-code-review; sửa theo review; đưa lên
+  máy chạy thử cho anh Dũng xem (22/12/2026, bản e3ab7f7; 3 điểm review chờ anh Dũng quyết)
 
 ---
 
