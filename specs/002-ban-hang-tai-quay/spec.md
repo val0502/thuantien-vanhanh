@@ -419,10 +419,14 @@ lọc là **AND**: ô trống, mục không chọn thì bỏ qua.
    đúng chỗ).
 4. **Khi** gõ vào ô tìm chính, **thì** tìm theo mã đơn, nhận `12`, `bh12`, `000012` (như khung đổi trả,
    tiêu chí 11.12); mã có chữ khác số, tiền tố thì báo "Mã đơn chỉ nhận số, có thể kèm bh/tr ở đầu". **Khi**
-   ô mã đơn có chữ, **thì** bỏ qua Thời gian (mã là duy nhất: đơn tháng trước vẫn ra) và dưới ô tìm ghi
-   "Đang tìm theo mã đơn: bỏ qua Thời gian"; các mục lọc khác vẫn áp dụng.
+   ô mã đơn có chữ, **thì** bỏ qua Thời gian, Loại, Trạng thái (mã là duy nhất: đơn tháng trước, đơn đã
+   hủy vẫn ra; `12`, `bh12` tìm hóa đơn, `tr12` tìm phiếu đổi trả, Loại đang chọn là gì cũng vậy) và dưới
+   ô tìm ghi "Đang tìm theo mã đơn: bỏ qua Thời gian, Loại, Trạng thái"; các mục lọc khác (Thanh toán,
+   Người bán, ô Hàng, Ghi chú) vẫn áp dụng (anh Dũng 22/12/2026).
 5. **Khi** để Trạng thái mặc định, **thì** đơn đã hủy không hiện. Tick "Đã hủy" thì hiện, chữ gạch,
    mờ. Trạng thái chọn nhiều: Hoàn thành (chưa hủy), Đã hủy, Có đổi trả; "Về mặc định" đưa về Hoàn thành.
+   Nháp không có trạng thái: có tick Trạng thái mà không tick Hoàn thành thì nháp không hiện (anh Dũng
+   22/12/2026).
 6. **Khi** bấm nút ☰ cạnh ô tìm, **thì** mở khung thêm các ô: Mã đơn (cùng ô với ô chính), Hàng (mã,
    tên), Khách (mã; tên, số điện thoại khi có phần khách hàng), Ghi chú-giao hàng (ghi chú đơn, người
    nhận, số điện thoại giao). Enter ở ô nào cũng tìm, Esc đóng khung. Ô nào (trừ mã đơn) có chữ thì
@@ -439,7 +443,9 @@ lọc là **AND**: ô trống, mục không chọn thì bỏ qua.
 9. **Khi** xem danh sách, **thì** mỗi dòng: mã đơn, lúc bán, khách (mã; không có thì "khách lẻ"),
    người bán, các hàng (tên), khách cần trả, đã trả, còn nợ (đỏ), có giao, nhãn Đã hủy / Đổi trả / Có
    đổi trả. Trên bảng luôn có dòng tổng của **mọi đơn khớp** (không chỉ trang đang xem): số đơn, khách
-   cần trả, đã trả, còn nợ; đơn hủy và nháp không cộng tiền.
+   cần trả, đã trả, còn nợ; đơn hủy và nháp không cộng tiền. Số đơn đếm mọi dòng khớp (như bảng, số
+   trang); tiền chỉ cộng hóa đơn: Loại = Nháp hoặc Phiếu đổi trả thì dòng tổng chỉ ghi số đơn, Loại = Tất
+   cả thì ghi thêm "tiền chỉ tính hóa đơn" (anh Dũng 22/12/2026).
 10. **Khi** Loại = Nháp, **thì** dòng nháp ghi "Nháp" thay mã, lúc sửa cuối; bấm mở lại ở màn hình bán
     hàng. Dòng hóa đơn, phiếu đổi trả bấm mở trang xem đơn, phiếu.
 11. **Khi** không có đơn khớp, **thì** ghi "Không có đơn khớp. Thử bỏ bớt ô tìm hoặc mục lọc."

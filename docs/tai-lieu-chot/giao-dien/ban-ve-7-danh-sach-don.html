@@ -228,7 +228,7 @@
   <h2>Cách chạy (đề xuất, anh Dũng đồng ý hướng 22/12/2026)</h2>
   <ul>
     <li><b>Ô tìm chính</b> tìm mã đơn, nhận <code>12</code>, <code>bh12</code>, <code>000012</code> (như khung đổi trả F7). Gõ ô chính và ô "Mã đơn" trong khung ☰ là cùng một ô.</li>
-    <li><b>Mã đơn có chữ thì bỏ qua Thời gian</b> (mã là duy nhất; đơn tháng trước vẫn ra). Dòng vàng dưới ô tìm báo điều đó. Các mục lọc khác vẫn áp dụng.</li>
+    <li><b>Mã đơn có chữ thì bỏ qua Thời gian, Loại, Trạng thái</b> (mã là duy nhất; đơn tháng trước, đơn đã hủy vẫn ra; sửa 22/12/2026). Dòng vàng dưới ô tìm báo điều đó. Các mục lọc khác vẫn áp dụng.</li>
     <li><b>Khung ☰</b>: ô Hàng, Khách, Ghi chú. Ô nào có chữ thì hiện <b>nhãn có ×</b> dưới ô tìm, nút ☰ đổi màu, để không quên đang tìm gì; bấm × bỏ đúng ô đó. Enter ở bất kỳ ô nào là tìm; Esc đóng khung.</li>
     <li><b>Nhiều chữ trong một ô</b> là AND, gõ không dấu: <code>ton 4 dem</code> ra đơn có một hàng chứa đủ "tôn", "4", "dem". Phần khớp được tô vàng trong cột Hàng.</li>
     <li><b>Không có trang, mục menu "Đơn còn nợ" riêng</b> (anh Dũng 22/12/2026): xem đơn nợ thì tick Thanh toán = Còn nợ (chọn Thời gian = Toàn thời gian nếu cần). Dòng tổng phía trên luôn có: số đơn, khách cần trả, đã trả, <b>tổng còn nợ</b> của mọi đơn khớp (không chỉ trang đang xem).</li>
@@ -340,7 +340,7 @@
     $("#chips").innerHTML = ["item", "cust", "note"].filter(function (k) { return S[k]; }).map(function (k) {
       return '<span class="chip">' + names[k] + ": " + S[k].replace(/</g, "&lt;") + ' <button data-x="' + k + '" title="Bỏ">×</button></span>';
     }).join("");
-    $("#hint").textContent = S.code ? (cn === null ? "Mã đơn chỉ nhận số, có thể kèm bh/tr ở đầu." : "Đang tìm theo mã đơn: bỏ qua Thời gian.") : "";
+    $("#hint").textContent = S.code ? (cn === null ? "Mã đơn chỉ nhận số, có thể kèm bh/tr ở đầu." : "Đang tìm theo mã đơn: bỏ qua Thời gian, Loại, Trạng thái.") : "";
     $("#tog").classList.toggle("has", !!(S.item || S.cust || S.note));
   }
 

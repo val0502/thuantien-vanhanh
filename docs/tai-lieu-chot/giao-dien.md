@@ -219,7 +219,8 @@ Excel), dòng tổng, bảng, phân trang.
 3. **Thời gian** hai dòng như KiotViet: chấm tròn + ô "Tháng này ›" (bấm mở danh sách mốc chia nhóm Theo
    ngày, Theo tuần, Theo tháng, Khác; khung nổi ra ngoài thanh lọc, không bị cắt), chấm tròn + ô "Tùy
    chỉnh 📅" (bấm mở khung từ ngày-đến ngày, nút Hủy, Áp dụng; áp dụng xong ô ghi khoảng đã chọn).
-4. **Dòng tổng** trên bảng: số đơn, khách cần trả, đã trả, còn nợ (số đỏ).
+4. **Dòng tổng** trên bảng: số đơn, khách cần trả, đã trả, còn nợ (số đỏ). Tiền chỉ cộng hóa đơn: Loại Nháp, Phiếu đổi
+   trả chỉ ghi số đơn; Loại Tất cả ghi thêm "tiền chỉ tính hóa đơn" (tiêu chí 9.9).
 5. **Đơn đã hủy** (khi tick Đã hủy): chữ gạch, mờ, nhãn đỏ "Đã hủy".
 
 ## Chưa chốt
