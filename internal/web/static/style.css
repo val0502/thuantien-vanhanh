@@ -209,11 +209,15 @@ tr.sel > td { background: var(--c-tint-soft); }
 .bar-swap { display: grid; align-items: center; justify-items: end; }
 .bar-swap > * { grid-area: 1 / 1; }
 .bar-swap > [hidden] { display: flex !important; visibility: hidden; }
+/* Máy tính: cụm chừa chỗ cho Cột ▾ cùng dòng (chữ rộng, phóng to từng đẩy Cột ▾ xuống dòng riêng sát mép
+   trái, khung chọn cột chui dưới thanh lọc); hẹp quá thì cụm tự xuống dòng bên trong, hai cụm như nhau. */
+@media (min-width: 601px) { .list-pane > .bar .bar-swap { min-width: 0; max-width: calc(100% - 7rem); } }
 /* "Chọn cả M hàng đang lọc" đã chọn đủ thì ẩn nhưng giữ chỗ, cụm không co lại. */
 .selbar [data-sel-all][hidden] { display: inline !important; visibility: hidden; }
 .bar-acts { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .bar-swap > .selbar { flex-wrap: wrap; gap: .4rem .8rem; padding: .3rem .6rem; border: 1px solid var(--c-tint-line); border-radius: 6px; }
-.selbar [data-sel-count] { font-weight: 600; }
+.selbar [data-sel-count] { font-weight: 600; display: inline-flex; flex-direction: column; }
+.selbar [data-sel-count]::after { content: attr(data-max); height: 0; overflow: hidden; visibility: hidden; }
 .selbar-acts { margin-left: auto; display: flex; gap: .5rem; }
 /* Nút "Cột ▾" (mục 4) */
 .colmenu { position: relative; display: inline-block; }

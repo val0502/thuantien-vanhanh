@@ -624,9 +624,13 @@
       }
     }
     bar.hidden = !picking;
-    bar.querySelector("[data-sel-count]").textContent = "Đã chọn " + fmtNum(selIds.size) + " hàng";
     var pager = document.querySelector("#rows [data-total]");
     var total = pager ? parseInt(pager.dataset.total, 10) : 0;
+    // Giữ sẵn chỗ cho chữ dài nhất ("Đã chọn <tổng đang lọc> hàng", CSS ::after) để chọn thêm không làm
+    // cụm rộng ra, đẩy Cột ▾ xuống dòng và bảng nhích (mục 8; lỗi thấy khi chữ rộng, 22/12/2026).
+    var count = bar.querySelector("[data-sel-count]");
+    count.textContent = "Đã chọn " + fmtNum(selIds.size) + " hàng";
+    count.dataset.max = "Đã chọn " + fmtNum(Math.max(total, selIds.size)) + " hàng";
     var more = bar.querySelector("[data-sel-all]");
     more.textContent = "Chọn cả " + fmtNum(total) + " hàng đang lọc";
     more.hidden = selIds.size >= total;
