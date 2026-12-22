@@ -401,7 +401,7 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .sell { display: flex; flex-direction: column; height: calc(100vh - 48px); background: var(--c-bg-soft); padding: 8px 12px 12px; gap: 6px; }
 .sell kbd { font-family: var(--font-mono, monospace); font-size: var(--fs-xs); border: 1px solid var(--c-line); border-radius: 4px; padding: 0 4px; color: var(--c-muted); background: var(--c-bg); }
 .sell-tabs { display: flex; align-items: flex-end; gap: 4px; }
-.tab-list { display: flex; gap: 4px; min-width: 0; overflow-x: auto; }
+.tab-list { display: flex; gap: 4px; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-bottom: 1px; margin-bottom: -1px; }
 .tab { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 10px; border: 1px solid var(--c-line); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--c-bg-soft); cursor: pointer; white-space: nowrap; }
 .tab.on { background: var(--c-bg); position: relative; top: 1px; }
 .tab-kind { font-size: var(--fs-xs); font-weight: 700; border-radius: 10px; padding: 1px 7px; background: var(--c-tag); }
@@ -462,6 +462,7 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .doc-right .sec, .doc-left .sec { font-size: var(--fs-sm); text-transform: uppercase; color: var(--c-muted); font-weight: 600; margin: 8px 0 4px; }
 .doc-right .row { display: flex; justify-content: space-between; align-items: center; min-height: 36px; gap: 8px; }
 .doc-right .row input { width: 140px; text-align: right; }
+.doc-right .row[data-pay] + .row[data-pay] { margin-top: 10px; }
 .doc-right .row input.pct { width: 56px; }
 .doc-right .row.charge input[name=charge_name] { width: 150px; text-align: left; }
 .doc-right .due { font-size: var(--fs-lg); }
