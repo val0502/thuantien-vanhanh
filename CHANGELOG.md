@@ -3,6 +3,13 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.1.1] - 2026-12-22
+
+### Sửa
+
+- Trang Hàng hóa: chọn nhiều hàng thì thanh "Đã chọn N hàng" không còn làm bảng tụt xuống khi chữ
+  rộng hơn thường (phông khác, phóng to trình duyệt); thanh nút giữ nguyên chiều cao [HH-01]
+
 ## [0.1.0] - 2026-12-18
 
 Bản đầu tiên: danh mục hàng hóa (đặc tả specs/001-danh-muc-hang-hoa). Dùng để kiểm, chưa bán hàng.
