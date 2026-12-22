@@ -144,7 +144,7 @@ func TestTrinhDuyet_DonHang_Tim(t *testing.T) {
 	f.wait("mặc định", f.codes(f.paid, f.debt))
 	b.run(chromedp.SendKeys(`input[name=code]`, "bh"+strings.TrimLeft(f.old.Code[2:], "0")))
 	f.wait("mã đơn tháng trước", f.codes(f.old))
-	if got := evalJS[string](b, `O.hint()`); got != "Đang tìm theo mã đơn: bỏ qua Thời gian" {
+	if got := evalJS[string](b, `O.hint()`); got != "Đang tìm theo mã đơn: bỏ qua Thời gian, Loại, Trạng thái" {
 		t.Errorf("gợi ý mã đơn: %q", got)
 	}
 	b.exec(`var c = document.querySelector('input[name=code]'); c.value = 'abc'; c.dispatchEvent(new Event('input', {bubbles: true}))`)

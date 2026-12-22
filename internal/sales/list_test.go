@@ -146,16 +146,26 @@ func TestUS9_AC4_MaDon(t *testing.T) {
 	q := sales.DefaultDocQuery()
 	q.Code, q.Seller = "1", f.owner.Username
 	f.want("mã 1 + người bán chủ (đơn của nhân viên)", q)
+	// Có mã thì bỏ qua Trạng thái, Loại (sửa 22/12/2026): mã là duy nhất, tiền tố chọn loại.
 	q = sales.DefaultDocQuery()
 	q.Code = f.cx.Code
-	f.want("mã đơn đã hủy, trạng thái mặc định", q)
-	q.Status = []string{sales.StatusCancelled}
-	f.want("mã đơn đã hủy, tick Đã hủy", q, f.cx)
-	q = sales.DefaultDocQuery()
-	q.Kind, q.Code = sales.KindReturn, "tr1"
-	if got := docCodes(f.search(q)); got != f.ret.Code {
-		t.Errorf("phiếu đổi trả tr1: %q, muốn %q", got, f.ret.Code)
+	f.want("mã đơn đã hủy, trạng thái mặc định", q, f.cx)
+	q.Status = []string{sales.StatusReturned}
+	f.want("mã đơn đã hủy, tick Có đổi trả", q, f.cx)
+	q.Status = nil
+	f.want("mã đơn đã hủy, không tick trạng thái", q, f.cx)
+	for _, kind := range []string{sales.KindSale, sales.KindReturn, sales.KindDraft, sales.KindAll} {
+		q = sales.DefaultDocQuery()
+		q.Kind, q.Code = kind, "tr1"
+		if got := docCodes(f.search(q)); got != f.ret.Code {
+			t.Errorf("phiếu đổi trả tr1, Loại %s: %q, muốn %q", kind, got, f.ret.Code)
+		}
+		q.Code = "1"
+		f.want("mã 1, Loại "+kind, q, f.a)
 	}
+	q = sales.DefaultDocQuery()
+	q.Code, q.Pay = f.a.Code, []string{sales.PayDebt}
+	f.want("mã đơn trả đủ + Còn nợ: các mục lọc khác vẫn áp dụng", q)
 	for _, bad := range []string{"abc", "bh", "12a", "bh-12"} {
 		q := sales.DefaultDocQuery()
 		q.Code = bad
@@ -297,6 +307,25 @@ func TestUS9_AC10_Loai(t *testing.T) {
 	q.Item = f.tonName
 	if got, want := docCodes(f.search(q)), "nháp"; got != want {
 		t.Errorf("tất cả hôm nay, hàng tôn: %q, muốn %q", got, want)
+	}
+	// 9.5 (sửa 22/12/2026): có tick Trạng thái mà không tick Hoàn thành thì không có nháp.
+	q = sales.DefaultDocQuery()
+	q.Kind, q.Time = sales.KindAll, sales.TimeToday
+	for _, c := range []struct {
+		st    []string
+		draft bool
+	}{
+		{nil, true},
+		{[]string{sales.StatusCompleted}, true},
+		{[]string{sales.StatusCancelled, sales.StatusCompleted}, true},
+		{[]string{sales.StatusCancelled}, false},
+		{[]string{sales.StatusReturned}, false},
+		{[]string{sales.StatusCancelled, sales.StatusReturned}, false},
+	} {
+		q.Status = c.st
+		if got := strings.Contains(docCodes(f.search(q)), "nháp"); got != c.draft {
+			t.Errorf("Tất cả, Trạng thái %v: có nháp %v, muốn %v", c.st, got, c.draft)
+		}
 	}
 	q = sales.DefaultDocQuery()
 	q.Kind = "don-dat"

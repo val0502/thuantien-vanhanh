@@ -112,6 +112,7 @@ func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*Doc
 			codePrefix = "BH"
 		}
 		codeFull = fmt.Sprintf("%s%06d", codePrefix, n)
+		q.Status = nil // mã là duy nhất: bỏ qua Trạng thái, Loại (tiêu chí 9.4); tiền tố chọn loại
 	}
 	var from, to time.Time
 	if codeFull == "" {
@@ -130,17 +131,19 @@ func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*Doc
 	onlySales := len(q.Pay) > 0 || len(q.Method) > 0
 	wantSales := q.Kind == KindSale || q.Kind == KindAll
 	wantReturns := (q.Kind == KindReturn || q.Kind == KindAll) && !onlySales &&
-		(len(q.Status) == 0 || has(q.Status, StatusCompleted) || has(q.Status, StatusReturned)) &&
-		(codeFull == "" || codePrefix == "TR")
-	wantDrafts := (q.Kind == KindDraft || q.Kind == KindAll) && !onlySales && codeFull == ""
-	if codeFull != "" && codePrefix == "TR" {
-		wantSales = false
+		(len(q.Status) == 0 || has(q.Status, StatusCompleted) || has(q.Status, StatusReturned))
+	// Nháp không có trạng thái: chỉ hiện khi không lọc trạng thái hoặc có Hoàn thành (tiêu chí 9.5).
+	wantDrafts := (q.Kind == KindDraft || q.Kind == KindAll) && !onlySales &&
+		(len(q.Status) == 0 || has(q.Status, StatusCompleted))
+	if codeFull != "" {
+		wantSales, wantDrafts = codePrefix == "BH", false
+		wantReturns = codePrefix == "TR" && !onlySales
 	}
 
 	l := &DocList{}
 	var rows []DocRow
 	if wantSales {
-		sr, err := searchSales(ctx, c, q, codeFull, from, to, l, size, page, q.Kind == KindSale)
+		sr, err := searchSales(ctx, c, q, codeFull, from, to, l, size, page, !wantReturns && !wantDrafts)
 		if err != nil {
 			return nil, err
 		}
@@ -162,7 +165,7 @@ func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*Doc
 		l.Count += len(dr)
 		rows = append(rows, dr...)
 	}
-	if q.Kind == KindSale {
+	if wantSales && !wantReturns && !wantDrafts {
 		l.Rows = rows // đã chia trang trong câu truy vấn
 		return l, nil
 	}

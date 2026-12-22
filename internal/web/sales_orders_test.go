@@ -64,3 +64,40 @@ func TestDonHang_TrangCuTrangMoi(t *testing.T) {
 		t.Error("mốc sai: ô mốc phải về Tháng này")
 	}
 }
+
+// 9.9 (sửa 22/12/2026): tiền chỉ cộng hóa đơn. Loại Nháp, Phiếu đổi trả: dòng tổng chỉ có số đơn; Loại Tất
+// cả: ghi thêm "tiền chỉ tính hóa đơn"; Loại Hóa đơn: không ghi.
+func TestDonHang_DongTongTheoLoai(t *testing.T) {
+	s, _, staff := newTestServer(t)
+	loadSmall(t, s)
+	s.Now = func() time.Time { return time.Date(2026, 12, 22, 10, 0, 0, 0, vnZone) }
+	debtOrder(t, s, time.Date(2026, 12, 16, 9, 0, 0, 0, vnZone), 500000, 100000)
+	sum := func(kind string) string {
+		_, body := get(staff, "/sales", url.Values{"kind": {kind}})
+		i := strings.Index(body, "data-sum")
+		if i < 0 {
+			t.Fatalf("Loại %s: không có dòng tổng", kind)
+		}
+		return body[i : i+strings.Index(body[i:], "</div>")]
+	}
+	for _, c := range []struct {
+		kind          string
+		money, onlyBH bool
+	}{
+		{"sale", true, false},
+		{"all", true, true},
+		{"draft", false, false},
+		{"return", false, false},
+	} {
+		got := sum(c.kind)
+		if strings.Contains(got, "Khách cần trả") != c.money || strings.Contains(got, "Còn nợ") != c.money {
+			t.Errorf("Loại %s: dòng tổng có tiền %v, muốn %v: %s", c.kind, !c.money, c.money, got)
+		}
+		if strings.Contains(got, "tiền chỉ tính hóa đơn") != c.onlyBH {
+			t.Errorf("Loại %s: ghi chú tiền chỉ tính hóa đơn phải %v: %s", c.kind, c.onlyBH, got)
+		}
+		if !strings.Contains(got, " đơn") {
+			t.Errorf("Loại %s: dòng tổng thiếu số đơn: %s", c.kind, got)
+		}
+	}
+}

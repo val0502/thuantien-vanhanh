@@ -139,7 +139,7 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if strings.TrimSpace(dq.Code) != "" {
-		d.Hint = "Đang tìm theo mã đơn: bỏ qua Thời gian"
+		d.Hint = "Đang tìm theo mã đơn: bỏ qua Thời gian, Loại, Trạng thái"
 	}
 	rows, err := s.DB.Query(r.Context(), `SELECT username FROM users WHERE username <> 'he_thong' ORDER BY username`)
 	if err == nil {
