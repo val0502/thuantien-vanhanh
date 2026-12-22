@@ -182,13 +182,42 @@ Manager, Cloud Scheduler, Cloud Logging nằm trong phần miễn phí ở mức
 vài nghìn đồng; Neon theo gói anh Dũng chọn. Đặt ngân sách Google Cloud 250.000 đồng/tháng, báo email ở
 40% và 80%.
 
+### 12. Tự đưa lên staging (CI/CD, thêm 22/12/2026)
+
+Anh Dũng muốn: merge vào main thì test tự chạy, xanh thì tự lên staging, không tốn thêm tiền.
+
+- **Khi nào lên staging:**
+  - Mỗi lần có commit mới trên main (tức là merge pull request): chạy cả bộ test; xanh thì tự đưa lên
+    staging, đỏ thì không đưa, GitHub gửi email báo đỏ.
+  - Nút chạy tay "Đưa lên staging" trên GitHub, chọn một nhánh: chạy cả bộ test của nhánh đó, xanh thì đưa
+    lên. Dùng khi anh muốn thử một phần chưa release. Staging giữ bản nhánh đó tới lần merge main kế tiếp.
+- **Cách khác đã xem:** nhánh tính năng cứ xanh là tự lên staging. Không chọn: làm hai nhánh cùng lúc thì
+  staging nhảy qua lại.
+- **Phút test (đổi mục 9):** push lên nhánh tính năng chỉ chạy `go vet` và test nhanh; cả bộ chạy khi mở
+  hoặc cập nhật pull request, khi có commit mới trên main, và khi bấm nút chạy tay. Ước dưới 1.000
+  phút/tháng (2.000 miễn phí). Quy tắc "không commit khi test đỏ" giữ nguyên: phần liên quan chạy trên máy
+  trước mỗi commit.
+- **Đưa lên làm gì:** đóng gói bằng Cloud Build (ảnh gắn mã commit), `gcloud run deploy thuantien-staging
+  --image …` giữ nguyên cấu hình hiện có, rồi mở `/login` phải trả 200; không được thì báo đỏ. Hai lần
+  đưa lên không chạy chồng nhau (xếp hàng).
+- **GitHub vào Google Cloud:** Workload Identity Federation như mục 8, chỉ nhận repo
+  `val0502/thuantien-vanhanh`. Tài khoản dịch vụ riêng cho việc đưa lên, chỉ có quyền: đóng gói, ghi
+  kho ảnh đóng gói, đưa bản lên dịch vụ `thuantien-staging`. Không đọc được bí mật, không đụng production.
+- **Chi phí:** GitHub Actions trong 2.000 phút miễn phí; Cloud Build khoảng 2 phút mỗi lần, trong phần
+  miễn phí; Artifact Registry đặt luật dọn giữ 10 bản gần nhất (dưới 0,5 GB miễn phí); Workload Identity
+  Federation miễn phí.
+- **Lưu ý:** GitHub chỉ nhận cách chạy mới khi file cấu hình nằm trên main. Main hiện chưa có; tới lúc
+  release 0.2.0 (bán hàng) thì có. Trước đó tôi vẫn đưa lên staging bằng tay như hiện nay.
+- **Không làm lúc này:** tự lên production khi gắn tag (production chưa có, làm ở bước 2–3).
+
 ## Làm theo bước
 
 1. **Ngay** (trong lúc làm xe, nhân viên, khách hàng, công nợ): Dockerfile; staging (Cloud Run, bucket
    ảnh, bí mật, tài khoản dịch vụ); ngân sách và báo động; test trên GitHub.
 2. **Trước ngày dùng thật**: production; sao lưu hằng ngày; diễn tập khôi phục; tài khoản thật; nhập danh
    mục thật; hướng dẫn 1 trang (yêu cầu mục 9 "Triển khai và đào tạo").
-3. **Sau**: GitHub tự đưa lên staging khi push lên nhánh tính năng, và lên production khi gắn tag release.
+3. **Sau**: GitHub tự đưa lên staging (đổi 22/12/2026: khi merge vào main, xem mục 12), và lên production
+   khi gắn tag release.
 
 ## Anh Dũng đã chốt
 
