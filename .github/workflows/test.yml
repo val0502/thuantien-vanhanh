@@ -15,8 +15,10 @@ on:
         type: boolean
         default: true
 
+# Push mới trên cùng nhánh hủy lần test cũ (đỡ tốn phút). Khi staging.yml gọi (đưa lên staging), mỗi lần
+# chạy một nhóm riêng: lần merge sau không hủy test của lần trước (review 23/12/2026).
 concurrency:
-  group: test-${{ github.workflow }}-${{ github.ref }}
+  group: test-${{ github.workflow }}-${{ github.ref }}${{ github.workflow == 'staging' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
