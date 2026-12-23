@@ -634,6 +634,9 @@ main:has(> .sell) { padding: 0; max-width: none; }
 /* Khung chọn hóa đơn để đổi trả (11.12). */
 [data-pick-box].modal-bg { position: fixed; inset: 0; z-index: 60; background: var(--c-backdrop); display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; }
 [data-pick-box][hidden] { display: none; }
+.keys-modal { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 14px 16px; width: 420px; }
+.keys-table td { padding: 4px 8px; }
+.keys-table td:first-child { white-space: nowrap; }
 .pick-modal { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 14px 16px; width: 640px; max-height: 80vh; display: flex; flex-direction: column; gap: 8px; }
 .pick-head { display: flex; justify-content: space-between; align-items: center; }
 .pick-modal [data-pick-q] { width: 100%; }

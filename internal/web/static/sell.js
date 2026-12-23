@@ -452,6 +452,7 @@
             if (i >= 0 && doc) { retype(state.tabs[i], doc); renderTabs(); }
             if (r.ok) toast('Đã thanh toán ' + (doc ? doc.dataset.code : ''));
           }
+          autoPrint(r, html);
           refreshWaiting();
         });
       }).catch(function () {
@@ -461,6 +462,28 @@
       });
     };
     attempt();
+  }
+
+  // ---------- in, phím tắt (11.29, 11.30) ----------
+
+  // Công tắc tự in nhớ theo máy (không theo tài khoản), mặc định tắt.
+  var AUTOPRINT = 'sell.autoprint';
+  var autoBox = root.querySelector('[data-autoprint]');
+  autoBox.checked = localStorage.getItem(AUTOPRINT) === '1';
+  autoBox.addEventListener('change', function () { localStorage.setItem(AUTOPRINT, autoBox.checked ? '1' : '0'); });
+
+  // autoPrint: thanh toán xong (mảnh trả về là hóa đơn) mà công tắc bật thì mở trang in; trang in tự mở hộp in.
+  function autoPrint(r, html) {
+    if (!r.ok || !autoBox.checked) return;
+    var tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    var doc = tmp.querySelector('.doc[data-doc="sale"]');
+    if (doc && doc.dataset.id) window.open('/sales/' + doc.dataset.id + '/print', '_blank');
+  }
+
+  var keysBox = root.querySelector('[data-keys-box]');
+  function typing(el) {
+    return !!el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable);
   }
 
   work.addEventListener('submit', function (e) {
@@ -586,6 +609,11 @@
       else if (open && hits[hitOn]) pickHit(hits[hitOn].id);
     }
     else if (e.key === 'Escape' && open) { e.stopPropagation(); findSeq++; renderHits(false); }
+    else if (e.key === 'Tab' && !e.shiftKey && !e.target.value.trim()) {
+      // 11.31: thêm hàng xong (ô tìm trống), Tab tới ô số lượng của dòng vừa thêm (dòng cuối).
+      var ls = work.querySelectorAll('.doc:not([hidden]) [data-line] input[name=qty]');
+      if (ls.length) { e.preventDefault(); ls[ls.length - 1].focus(); ls[ls.length - 1].select(); }
+    }
   });
 
   // Khung lọc: một khối giữ qua các lần nháp tải lại (đặt lại vào cột trái mảnh mới).
@@ -1044,6 +1072,8 @@
     if (t.closest('[data-waiting]')) { waitingPop.hidden = !waitingPop.hidden; if (!waitingPop.hidden) refreshWaiting(); return; }
     var w = t.closest('[data-waiting-pop] [data-draft]');
     if (w) { waitingPop.hidden = true; addTab({ t: 'draft', id: w.dataset.draft, name: '' }, true); return; }
+    if (t.closest('[data-keys]')) { keysBox.hidden = false; return; }
+    if (t.closest('[data-keys-x]') || t === keysBox) { keysBox.hidden = true; return; }
     if (t.closest('[data-print-menu]')) { var pp = root.querySelector('[data-print-pop]'); pp.hidden = !pp.hidden; return; }
     var or = t.closest('[data-open-return]');
     if (or) { addTab({ t: 'return', id: or.dataset.openReturn, name: '' }); return; }
@@ -1450,7 +1480,8 @@
   }
 
   document.addEventListener('keydown', function (e) {
-    var shortcut = (e.altKey && /^[1-9]$/.test(e.key)) || /^F(2|3|6|7|9)$/.test(e.key);
+    if (e.key === '?' && !typing(e.target)) { e.preventDefault(); keysBox.hidden = false; return; }
+    var shortcut = (e.altKey && /^[1-9]$/.test(e.key)) || /^F(2|3|6|7|8|9)$/.test(e.key);
     if (shortcut && !settle()) { e.preventDefault(); return; }
     if (e.altKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); open(+e.key - 1); return; }
     switch (e.key) {
@@ -1458,8 +1489,26 @@
       case 'F3': e.preventDefault(); focusSearch(); return;
       case 'F6': e.preventDefault(); root.querySelector('[data-open-doc] input').focus(); return;
       case 'F7': e.preventDefault(); openPick(); return;
-      case 'F9': e.preventDefault(); pay(); return;
+      case 'F8': {
+        e.preventDefault();
+        var pd = work.querySelector('.doc:not([hidden]) [data-print-draft]');
+        if (pd) window.open(pd.getAttribute('href'), '_blank');
+        return;
+      }
+      case 'F9': {
+        e.preventDefault();
+        // 11.32: ô tiền đang hiện còn trống và con trỏ ở chỗ khác: tới ô đó để gõ tiền (F9 lần nữa = bán nợ).
+        var pf = cur() && cur().t === 'draft' && work.querySelector('.doc:not([hidden]) [data-pay-form]');
+        var ins = pf ? [].filter.call(pf.querySelectorAll('input[name=cash], input[name=transfer]'), function (el) {
+          return !el.closest('[data-pay][hidden]');
+        }) : [];
+        var empty = ins.length && ins.every(function (el) { return !el.value.trim(); });
+        if (empty && ins.indexOf(document.activeElement) < 0 && settle()) { ins[0].focus(); return; }
+        pay();
+        return;
+      }
       case 'Escape':
+        if (!keysBox.hidden) { keysBox.hidden = true; return; }
         if (browse.open) { closeBrowse(); focusSearch(); return; }
         waitingPop.hidden = true;
         root.querySelector('[data-print-pop]').hidden = true;

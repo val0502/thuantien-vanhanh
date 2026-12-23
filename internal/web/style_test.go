@@ -51,3 +51,26 @@ func TestStyle_DanhSachDienThoaiAnTrenMayTinh(t *testing.T) {
 		t.Fatal("style.css thiếu luật ẩn .nav-drawer khi rộng hơn 600px")
 	}
 }
+
+// T096: màn hình Bán hàng (sell.html, sell.js) không gõ thẳng màu, cỡ chữ, font trong style=… hoặc el.style
+// (chỉ được đặt vị trí, kích thước); màu, chữ lấy từ lớp trong style.css.
+func TestStyle_BanHangKhongGoThang(t *testing.T) {
+	bad := regexp.MustCompile(`(?i)(style\s*=\s*"[^"]*(color|font|background)|\.style\.(color|font|background)|\.style\.cssText|#[0-9a-f]{3,8}\b\s*[;'"]|rgba?\()`)
+	for _, f := range []string{"templates/sell.html", "static/sell.js"} {
+		var b []byte
+		var err error
+		if strings.HasPrefix(f, "static/") {
+			b, err = staticFS.ReadFile(f)
+		} else {
+			b, err = templateFS.ReadFile(f)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(b), "\n") {
+			if bad.MatchString(line) {
+				t.Errorf("%s:%d gõ thẳng màu/chữ: %s", f, i+1, strings.TrimSpace(line))
+			}
+		}
+	}
+}
