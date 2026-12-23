@@ -143,7 +143,8 @@ Lý do: làm nhỏ, kiểm bằng số thật thì sai sót lộ sớm, khi còn
 ### XII. Luật nghiệp vụ lấy từ tài liệu đã chốt
 
 - Luật nghiệp vụ (quy tắc giá, mẫu chứng từ, nội quy, phiếu lương, phân quyền) MUST lấy từ tài
-  liệu đã chốt trong `docs/tai-lieu-chot/`; đặc tả MUST dẫn nguồn. File ghi CHƯA CHỐT là
+  liệu đã chốt trong `docs/tai-lieu-chot/` hoặc `docs/noi-bo/` (tài liệu nội bộ, git bỏ qua; sửa
+  23/12/2026); đặc tả MUST dẫn nguồn. File ghi CHƯA CHỐT là
   placeholder, không phải luật.
 - KHÔNG tự đặt luật nghiệp vụ. Thiếu, mơ hồ hoặc mâu thuẫn MUST hỏi anh Dũng, rồi ghi câu trả lời
   vào đặc tả.
@@ -212,4 +213,4 @@ lại phụ thuộc một người (nguyên tắc IX).
   MUST kiểm đúng các nguyên tắc này. Vi phạm có chủ đích MUST ghi lý do trong kế hoạch (mục độ
   phức tạp) và được anh Dũng chấp nhận.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-22
+**Version**: 1.1.1 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-23

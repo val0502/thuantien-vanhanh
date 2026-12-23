@@ -8,6 +8,9 @@
 # Dữ liệu nhạy cảm (lương, CCCD, hợp đồng, khách hàng thật)
 docs/du-lieu-nhay-cam/
 
+# Tài liệu nội bộ của cửa hàng (lương, nội quy, phí giao, quy tắc giá): chỉ trên máy, sao lưu riêng
+docs/noi-bo/
+
 # Phụ thuộc và bản build
 node_modules/
 dist/

@@ -68,7 +68,7 @@ Dũng đã chấp nhận** (bảng "Theo dõi độ phức tạp").
 | IX | Đơn giản | Một thư viện mới có lý do (R9); không dịch vụ mới; in qua trình duyệt, không tạo PDF ở máy chủ |
 | X | Bảo mật | 5 quyền mới trong `auth` (R11), kiểm cả ở route lẫn trong hàm `sales`; test gửi thẳng yêu cầu (SC-004). **Lệch có chủ đích**: nhân viên bán nợ không cần duyệt (xem bảng dưới) |
 | XI | Phát hành nhỏ | Bản 0.2.0; nghiệm thu bằng file hóa đơn KiotViet (SC-001) |
-| XII | Luật từ tài liệu chốt | Làm tròn, khổ giấy: docs/tai-lieu-chot/quy-tac-gia.md, mau-in.md (ghi 18/12/2026); các luật còn lại anh Dũng duyệt trong đặc tả. Không tự đặt luật mới; hai chỗ đặc tả chưa rõ (R2, R4) anh Dũng đã quyết 18/12/2026 |
+| XII | Luật từ tài liệu chốt | Làm tròn, khổ giấy: docs/noi-bo/quy-tac-gia.md, docs/tai-lieu-chot/mau-in.md (ghi 18/12/2026); các luật còn lại anh Dũng duyệt trong đặc tả. Không tự đặt luật mới; hai chỗ đặc tả chưa rõ (R2, R4) anh Dũng đã quyết 18/12/2026 |
 | XIII | Cấu hình được | 13 thiết lập ở FR-030 (data-model.md `settings`), mặc định có sẵn, đổi có nhật ký, đơn lưu bản chụp thiết lập ảnh hưởng con số |
 
 ## Quyết định khi duyệt kế hoạch

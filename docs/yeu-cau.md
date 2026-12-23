@@ -222,7 +222,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | TC-01 | Sổ quỹ tách tiền mặt và ngân hàng; mọi khoản chi có phiếu và loại (xăng theo xe, sửa xe, lương, hoa hồng, trả NCC) | 1 |
 | TC-02 | Mã QR VietQR trên hóa đơn, nội dung chuyển khoản = mã đơn | 1 |
 | TC-03 | Công nợ khách theo khách, theo công trình, theo đợt giao. GĐ1 (chốt 12/12/2026): nợ tính theo đơn; khách trả tiền thì chọn trả đơn nào cũng được, không chọn thì trừ vào đơn cũ nhất trước | 1 (theo đơn) · 2 (theo công trình) |
-| TC-04 | Đối soát chuyển khoản tự động: tiền vào đúng tài khoản Sacombank 0000000000, nội dung có mã đơn, đủ tiền → đơn tự chuyển "đã thanh toán". Lệch tiền hoặc sai cú pháp → danh sách chờ xử lý | 2 |
+| TC-04 | Đối soát chuyển khoản tự động: tiền vào đúng tài khoản ngân hàng của cửa hàng (thiết lập trong hệ thống), nội dung có mã đơn, đủ tiền → đơn tự chuyển "đã thanh toán". Lệch tiền hoặc sai cú pháp → danh sách chờ xử lý | 2 |
 | TC-05 | Hạn mức nợ theo khách; người bán không tự duyệt nợ | 2 |
 | TC-06 | Hoa hồng thầu/thợ theo công trình, tính trên tiền đã thu; chủ duyệt trước khi chi | 2 |
 
@@ -359,6 +359,11 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
     thì chỉ ghi thầu vào các đơn sau, đơn trước không tính. Chọn khách thì ô Thầu (như địa chỉ giao) tự điền
     theo đơn gần nhất của khách, sửa được.
   - Bán nợ phải chọn khách: ô Khách trống là khách lẻ, khách lẻ không được nợ (máy không cho thanh toán thiếu).
+  - Thanh toán có bước xem trước (anh Dũng đề xuất 23/12/2026, làm ở 5a): F9 hiện hóa đơn xem trước, chưa
+    lưu, có QR theo tiền chuyển khoản hoặc còn nợ; thu ngân kiểm tiền rồi bấm Hoàn thành (F9/Enter) hoặc Hủy
+    (Esc, về màn hình như cũ). Lần xem trước đầu tiên giữ sẵn mã BH cho nháp, Hủy rồi xem lại dùng đúng mã đó;
+    dãy số hóa đơn nhảy cóc khi nháp đã giữ mã bị xóa: chấp nhận. Khách chuyển khoản lúc nhận hàng hoặc vài
+    ngày sau: lập phiếu thu chuyển khoản (đã có), QR trên hóa đơn in.
 
 - [ ] Lương tài xế và phụ: cố định theo ngày công, hay có thêm khoản theo chuyến? Theo chuyến thì tính theo số chuyến, khoảng cách, hay tải nặng?
 - [ ] Bảng phí giao thu khách: theo cách giao, khoảng cách, hay giá trị đơn? Đơn bao nhiêu thì miễn phí?
@@ -378,7 +383,7 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Công nợ công trình giao nhiều đợt: tính theo hóa đơn hay theo đợt đã giao? Đã chốt 12/12/2026 cho GĐ1: theo đơn, đơn sơ trước; khách chọn trả đơn nào cũng được, mặc định trừ đơn cũ nhất trước (TC-03).
 - [x] Mức giảm giá tối đa thu ngân được tự cho, theo nhóm hàng? Trả lời 18/12/2026: là thiết lập; có
   thiết lập cho phép thu ngân bán dưới giá sàn hay không, cho mọi tài khoản hoặc cho từng mặt hàng (bán
-  tháo). Giá sàn thuộc bảng giá. Xem docs/tai-lieu-chot/quy-tac-gia.md.
+  tháo). Giá sàn thuộc bảng giá. Xem docs/noi-bo/quy-tac-gia.md.
 
 **Kỹ thuật và nguồn lực**
 

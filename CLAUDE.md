@@ -17,11 +17,15 @@ Thuận Tiến (Châu Phú, An Giang). Sẽ thay KiotViet. Chủ dự án: anh D
 - Dữ liệu mẫu thật: docs/du-lieu-mau/ (file xuất KiotViet đã ẩn danh; danh mục và phần còn
   thiếu ghi trong docs/du-lieu-mau/README.md).
 - Dữ liệu nhạy cảm gốc: docs/du-lieu-nhay-cam/ (git bỏ qua, chỉ nằm trên máy).
-- Tài liệu nghiệp vụ đã chốt (quy tắc giá, mẫu in, nội quy, lương, phí giao):
-  docs/tai-lieu-chot/. File có trạng thái CHƯA CHỐT là placeholder: không lấy làm luật,
-  gặp thì hỏi anh Dũng rồi ghi câu trả lời vào đó.
+- Tài liệu nghiệp vụ đã chốt (mẫu in, phân quyền, giao diện, triển khai): docs/tai-lieu-chot/.
+  Tài liệu nội bộ (quy tắc giá, nội quy, lương, phí giao): docs/noi-bo/ (git bỏ qua, chỉ trên máy;
+  thư mục làm việc khác phải chép sang). File có trạng thái CHƯA CHỐT là placeholder: không lấy
+  làm luật, gặp thì hỏi anh Dũng rồi ghi câu trả lời vào đó.
+- Repo phải giữ sạch để sau này công khai được: không đưa số tài khoản, số liệu lương, nội quy, quy
+  tắc giá vào repo. Số liệu hệ thống dùng (tài khoản ngân hàng, bảng phí…) là thiết lập trong cơ sở
+  dữ liệu, không làm giá trị mặc định trong code.
 - Câu hỏi chưa trả lời: docs/yeu-cau.md, mục "Câu hỏi mở cho anh Dũng" (danh sách chung;
-  chi tiết trong từng file docs/tai-lieu-chot/). Làm tới phần nào thì nhắc anh Dũng các câu của
+  chi tiết trong từng file docs/tai-lieu-chot/, docs/noi-bo/). Làm tới phần nào thì nhắc anh Dũng các câu của
   phần đó trước khi viết đặc tả. Anh trả lời xong: ghi vào tài liệu, đánh dấu [x] kèm ngày.
 - Nguyên tắc dự án: constitution của Spec Kit (.specify/memory/constitution.md). Đọc trước khi làm;
   file này mâu thuẫn với constitution thì constitution thắng.
