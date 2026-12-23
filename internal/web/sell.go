@@ -129,6 +129,11 @@ func (s *Server) renderSellDraft(w http.ResponseWriter, r *http.Request, status 
 		return
 	}
 	if d.Status == sales.DraftPaid && d.OrderID != nil {
+		if msg != "" { // sửa nháp đã thanh toán (máy khác, hoặc F9 rồi sửa ngay): báo, không im lặng bỏ
+			s.renderSellSale(w, r, http.StatusUnprocessableEntity, *d.OrderID,
+				"Nháp đã thanh toán thành hóa đơn: phần vừa sửa không lưu. Muốn đổi thì lập phiếu đổi trả.")
+			return
+		}
 		s.renderSellSale(w, r, http.StatusOK, *d.OrderID, "")
 		return
 	}

@@ -197,3 +197,31 @@ func TestTrinhDuyet_BanHang_F9OTrong(t *testing.T) {
 		}
 	})
 }
+
+// 11.33, FR-011, FR-013: ô ghi chú dòng không cho gõ quá 250 ký tự, ô ghi chú đơn quá 500; ghi chú đơn rời ô
+// là lưu vào nháp.
+func TestTrinhDuyet_BanHang_GhiChu(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	id := sellDraftWithLine(t, b)
+	b.exec(payJS)
+	b.exec(`P.d().querySelector('[data-line] [data-note]').click()`)
+	b.waitJS("ô ghi chú dòng", `!!P.d().querySelector('[data-note-in]')`)
+	b.run(chromedp.SendKeys(`#work [data-note-in]`, strings.Repeat("ạ", 260)))
+	if n := evalJS[int](b, `[...P.d().querySelector('[data-note-in]').value].length`); n != 250 {
+		t.Errorf("ghi chú dòng gõ được %d ký tự, muốn tối đa 250", n)
+	}
+	note := `#work .doc:not([hidden]) input[name=note]`
+	b.run(chromedp.SendKeys(note, strings.Repeat("b", 510)))
+	if n := evalJS[int](b, `P.d().querySelector('input[name=note]').value.length`); n != 500 {
+		t.Errorf("ghi chú đơn gõ được %d ký tự, muốn tối đa 500", n)
+	}
+	b.typeIn(note, "giao chiều, gọi trước")
+	b.key(kb.Tab)
+	time.Sleep(800 * time.Millisecond)
+	b.locked(func() {
+		d, err := sales.GetDraft(context.Background(), b.s.DB, id)
+		if err != nil || d.Note != "giao chiều, gọi trước" {
+			t.Errorf("ghi chú đơn đã lưu = %q (%v)", d.Note, err)
+		}
+	})
+}

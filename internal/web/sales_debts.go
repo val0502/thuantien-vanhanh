@@ -74,7 +74,7 @@ func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 			s.renderSellSale(w, r, http.StatusUnprocessableEntity, id, msg)
 			return
 		}
-		if fromOrder {
+		if fromOrder || r.PostForm.Get("back") == "orders" {
 			s.renderSale(w, r, http.StatusUnprocessableEntity, id, msg)
 			return
 		}
@@ -105,6 +105,8 @@ func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "lập phiếu thu", err)
 	case fromSell:
 		s.renderSellSaleNote(w, r, http.StatusOK, id, "", "Đã lập phiếu thu")
+	case r.PostForm.Get("back") == "orders":
+		s.renderSaleDetail(w, r, http.StatusOK, id, "", "Đã lập phiếu thu")
 	case fromOrder:
 		s.saved(w, r, "Đã lập phiếu thu", fmt.Sprintf("/sales/%d", id))
 	default:

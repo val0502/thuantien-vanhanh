@@ -33,25 +33,25 @@ func TestUS10_NhapHetHan_Web(t *testing.T) {
 	if !strings.Contains(body, want) {
 		t.Errorf("phiếu tạm tính thiếu %q", want)
 	}
-	if _, list := get(staff, "/drafts", nil); !strings.Contains(list, "còn 3 ngày") {
+	if _, list := get(staff, "/sell/waiting", nil); !strings.Contains(list, "còn 3 ngày") {
 		t.Error("danh sách nháp thiếu \"còn 3 ngày\"")
 	}
 	// Còn dưới 1 ngày: "còn N giờ", tô màu nhắc.
 	last = time.Now().Add(-(6*24 + 21) * time.Hour) // còn 3 giờ
 	setUpdated(last)
-	if _, list := get(staff, "/drafts", nil); !strings.Contains(list, "còn 3 giờ") || !strings.Contains(list, `class="expiring"`) {
+	if _, list := get(staff, "/sell/waiting", nil); !strings.Contains(list, "còn 3 giờ") || !strings.Contains(list, `class="expiring"`) {
 		t.Error("danh sách nháp thiếu \"còn 3 giờ\" tô màu (class expiring)")
 	}
 
 	// Quá 7 ngày: không mở, không in, không trong danh sách, không thanh toán.
 	setUpdated(time.Now().AddDate(0, 0, -8))
-	if code, _ := get(staff, path, nil); code != http.StatusNotFound {
-		t.Errorf("mở nháp hết hạn: %d, muốn 404", code)
+	if code, _ := get(staff, sellDraftPath(path), nil); code != http.StatusGone {
+		t.Errorf("mở nháp hết hạn: %d, muốn 410", code)
 	}
 	if code, _ := get(staff, path+"/print", nil); code != http.StatusNotFound {
 		t.Errorf("in nháp hết hạn: %d, muốn 404", code)
 	}
-	if _, list := get(staff, "/drafts", nil); strings.Contains(list, `href="`+path+`"`) {
+	if _, list := get(staff, "/sell/waiting", nil); strings.Contains(list, `data-draft="`+id+`"`) {
 		t.Error("nháp hết hạn vẫn trong danh sách")
 	}
 	if rec := staff.do("POST", path+"/pay", url.Values{"cash": {"240.000"}}); rec.Code == http.StatusSeeOther {

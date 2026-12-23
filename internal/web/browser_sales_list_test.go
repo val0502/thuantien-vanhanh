@@ -228,13 +228,14 @@ func TestTrinhDuyet_DonHang_ThoiGian(t *testing.T) {
 	f.wait("chấm tròn trên: về mốc Tháng trước", f.codes(f.old))
 }
 
-// 9.10: dòng hóa đơn mở trang xem đơn; dòng nháp mở nháp ở màn hình bán hàng. /sales/debts vẫn mở được.
+// 9.10 (sửa 22/12/2026): dòng hóa đơn mở khung chi tiết ngay trên trang Đơn hàng; dòng nháp mở nháp ở màn
+// hình bán hàng. /sales/debts vẫn mở được.
 func TestTrinhDuyet_DonHang_MoDong(t *testing.T) {
 	f := newOrdFx(t)
 	b := f.b
 	f.wait("mặc định", f.codes(f.paid, f.debt))
 	b.run(chromedp.Click(chromedp.CSS(fmt.Sprintf(`#order-rows tr[data-code=%q] td:nth-child(2)`, f.debt.Code))))
-	b.waitJS("mở trang xem đơn", fmt.Sprintf(`location.pathname === '/sales/%d'`, f.debt.ID))
+	b.waitJS("mở khung chi tiết đơn", fmt.Sprintf(`location.pathname === '/sales' && new URLSearchParams(location.search).get('xem') === 'sale-%d' && !!document.querySelector('[data-detail-box]:not([hidden]) [data-detail="sale-%d"]')`, f.debt.ID, f.debt.ID))
 	b.open("/sales?kind=draft&time=today")
 	b.exec(ordJS)
 	f.wait("nháp", "nháp")

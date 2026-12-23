@@ -51,9 +51,12 @@ func TestTrinhDuyet_BanHang_CotPhai(t *testing.T) {
 	b.payOpen(t)
 	cash, transfer := `#work .doc:not([hidden]) input[name=cash]`, `#work .doc:not([hidden]) input[name=transfer]`
 
-	// Thứ tự lúc đầu: tổng tiền hàng, giảm đơn, link thu khác, khách cần trả, ô tiền mặt.
+	// Thứ tự lúc đầu: tổng tiền hàng, giảm đơn, link thu khác, khách cần trả, ô ghi chú đơn (11.33, trống), ô tiền mặt.
 	got := strings.Join(evalJS[[]string](b, `P.rows()`), " | ")
-	want := "Tổng tiền hàng 74.000 | Giảm đơn đ % [][] | + Thu khác (phụ xe…) | Khách cần trả 74.000 | Tiền mặt khách đưa []"
+	want := "Tổng tiền hàng 74.000 | Giảm đơn đ % [][] | + Thu khác (phụ xe…) | Khách cần trả 74.000 | [] | Tiền mặt khách đưa []"
+	if ph := evalJS[string](b, `P.d().querySelector('.doc-right .order-note input[name=note]').placeholder`); ph != "Ghi chú đơn (in trên hóa đơn)" {
+		t.Errorf("ô sau Khách cần trả phải là ghi chú đơn: placeholder %q", ph)
+	}
 	if got != want {
 		t.Errorf("cột phải lúc đầu:\n %s\nmuốn\n %s", got, want)
 	}

@@ -43,6 +43,9 @@ func draftWithPrice(t *testing.T) (*Server, *client, *client, int64) {
 	return s, owner, staff, id
 }
 
+// sellDraftPath: /drafts/{id} → /sell/draft/{id} (mảnh nháp; trang tạm bỏ theo FR-087).
+func sellDraftPath(path string) string { return "/sell/draft/" + strings.TrimPrefix(path, "/drafts/") }
+
 func draftOf(t *testing.T, s *Server, path string) *sales.Draft {
 	t.Helper()
 	var id int64
@@ -68,7 +71,8 @@ func TestUS10_NhapQuaWeb(t *testing.T) {
 	}
 	line := fmt.Sprintf("%s/lines/%d", path, d.Lines[0].ID)
 
-	code, body := get(staff, path, nil)
+	// FR-087: trang tạm bỏ; mảnh nháp của màn hình Bán hàng.
+	code, body := get(staff, sellDraftPath(path), nil)
 	if code != http.StatusOK {
 		t.Fatalf("GET nháp: %d", code)
 	}
@@ -113,9 +117,9 @@ func TestUS10_NhapQuaWeb(t *testing.T) {
 		t.Errorf("thu khác thiếu số tiền: %d, muốn 422", rec.Code)
 	}
 
-	// Danh sách nháp.
-	code, body = get(staff, "/drafts", nil)
-	if code != http.StatusOK || !strings.Contains(body, "Nháp #"+strings.TrimPrefix(path, "/drafts/")) ||
+	// Danh sách nháp (FR-087: "Nháp chờ" của màn hình Bán hàng).
+	code, body = get(staff, "/sell/waiting", nil)
+	if code != http.StatusOK || !strings.Contains(body, "Nháp "+strings.TrimPrefix(path, "/drafts/")+"</b>") ||
 		!strings.Contains(body, "thungan") || !strings.Contains(body, "2.279.900") {
 		t.Errorf("danh sách nháp: %d\n%s", code, body)
 	}
@@ -151,12 +155,12 @@ func TestUS10_NhapQuaWeb(t *testing.T) {
 	if err != nil || o.AmountDue != 187600 || o.PaidCash != 187600 || o.ChangeGiven != 12400 || o.Seller != "thungan" {
 		t.Errorf("hóa đơn = %+v, %v", o, err)
 	}
-	if _, body := get(staff, "/drafts", nil); strings.Contains(body, "Nháp #"+strings.TrimPrefix(path, "/drafts/")+"<") {
+	if _, body := get(staff, "/sell/waiting", nil); strings.Contains(body, "Nháp "+strings.TrimPrefix(path, "/drafts/")+"</b>") {
 		t.Error("nháp đã thanh toán vẫn trong danh sách")
 	}
-	// Mở lại nháp đã thanh toán: chuyển tới hóa đơn.
-	if rec := staff.do("GET", path, nil); rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != loc {
-		t.Errorf("mở nháp đã thanh toán: %d %s", rec.Code, rec.Header().Get("Location"))
+	// Mở lại nháp đã thanh toán: mảnh hóa đơn đó.
+	if code, body := get(staff, sellDraftPath(path), nil); code != http.StatusOK || !strings.Contains(body, `data-doc="sale" data-id="`+strings.TrimPrefix(loc, "/sales/")+`"`) {
+		t.Errorf("mở nháp đã thanh toán: %d, muốn mảnh hóa đơn %s", code, loc)
 	}
 }
 
@@ -220,7 +224,7 @@ func TestUS10_QuyenNhapQuaWeb(t *testing.T) {
 		t.Errorf("bị từ chối mà nháp vẫn đổi: %+v", d)
 	}
 	// Nhân viên vẫn xem được nháp người khác.
-	if code, _ := get(staff, op, nil); code != http.StatusOK {
+	if code, _ := get(staff, sellDraftPath(op), nil); code != http.StatusOK {
 		t.Errorf("nhân viên xem nháp của chủ: %d", code)
 	}
 
@@ -228,14 +232,14 @@ func TestUS10_QuyenNhapQuaWeb(t *testing.T) {
 	if rec := owner.do("POST", sp+"/delete", nil); rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/drafts" {
 		t.Errorf("chủ xóa nháp nhân viên: %d %s", rec.Code, rec.Header().Get("Location"))
 	}
-	if code, _ := get(staff, sp, nil); code != http.StatusNotFound {
-		t.Errorf("nháp đã xóa: %d, muốn 404", code)
+	if code, _ := get(staff, sellDraftPath(sp), nil); code != http.StatusGone {
+		t.Errorf("nháp đã xóa: %d, muốn 410", code)
 	}
-	if code, _ := get(staff, "/drafts/987654321", nil); code != http.StatusNotFound {
-		t.Errorf("nháp không có: %d, muốn 404", code)
+	if code, _ := get(staff, "/sell/draft/987654321", nil); code != http.StatusGone && code != http.StatusNotFound {
+		t.Errorf("nháp không có: %d, muốn 410 hoặc 404", code)
 	}
-	if _, body := get(staff, "/", nil); !strings.Contains(body, `href="/drafts"`) {
-		t.Error("trang chính thiếu liên kết /drafts")
+	if _, body := get(staff, "/", nil); !strings.Contains(body, `href="/sell"`) {
+		t.Error("trang chính thiếu liên kết /sell")
 	}
 	anon := &client{t: t, srv: s}
 	if rec := anon.do("GET", "/drafts", nil); rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != "/login" {

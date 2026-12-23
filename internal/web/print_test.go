@@ -140,13 +140,13 @@ func TestUS5_AC4(t *testing.T) {
 	}
 }
 
-// Trang xem đơn mở được trang in: in và in lại.
+// Khung chi tiết đơn mở được trang in lại (tiêu chí 9.14: nút In là "In lại"; in lần đầu ở màn hình bán hàng).
 func TestUS5_NutInTrenTrangDon(t *testing.T) {
 	s, _, staff := newTestServer(t)
 	loadSmall(t, s)
 	o := debtOrder(t, s, time.Date(2026, 12, 16, 9, 0, 0, 0, vnZone), 500000, 100000)
-	_, body := get(staff, fmt.Sprintf("/sales/%d", o.ID), nil)
-	for _, w := range []string{fmt.Sprintf(`href="/sales/%d/print"`, o.ID), fmt.Sprintf(`href="/sales/%d/print?reprint=1"`, o.ID)} {
+	_, body := get(staff, fmt.Sprintf("/sales/%d", o.ID), nil, hxReq, "true")
+	for _, w := range []string{fmt.Sprintf(`href="/sales/%d/print?reprint=1"`, o.ID)} {
 		if !strings.Contains(body, w) {
 			t.Errorf("trang đơn thiếu %s", w)
 		}

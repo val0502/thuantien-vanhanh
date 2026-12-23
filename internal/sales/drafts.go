@@ -317,7 +317,7 @@ type lockedDraft struct {
 }
 
 // lockDraft khóa nháp id (FOR UPDATE) và kiểm actor là người lập hoặc chủ. Nháp đã xóa hoặc đang soạn mà
-// hết hạn lúc now (FR-075): ErrDraftNotFound.
+// hết hạn lúc now (FR-075): ErrDraftGone (là ErrDraftNotFound theo errors.Is); không có: ErrDraftNotFound.
 func lockDraft(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, id int64, action string) (*lockedDraft, error) {
 	if err := auth.Require(actor, auth.PermSell, action); err != nil {
 		return nil, err
@@ -326,8 +326,11 @@ func lockDraft(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, 
 	var updated time.Time
 	err := tx.QueryRow(ctx, `SELECT created_by, status, order_id, updated_at FROM sale_drafts WHERE id = $1 FOR UPDATE`, id).Scan(
 		&d.createdBy, &d.status, &d.orderID, &updated)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && d.status == DraftDeleted {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrDraftNotFound
+	}
+	if err == nil && d.status == DraftDeleted {
+		return nil, ErrDraftGone // vẫn errors.Is ErrDraftNotFound; màn hình bán hàng trả 410
 	}
 	if err != nil {
 		return nil, err
@@ -338,7 +341,7 @@ func lockDraft(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, 
 			return nil, err
 		}
 		if !now.Before(draftExpiry(updated, cfg.DraftKeepDays)) {
-			return nil, ErrDraftNotFound
+			return nil, ErrDraftGone
 		}
 	}
 	// Chủ sửa, xóa mọi nháp (FR-074). Chưa có quyền riêng cho việc này: dùng quyền của chủ "Sửa thiết lập"

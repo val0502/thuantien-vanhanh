@@ -25,7 +25,7 @@ func TestUS10_ThuKhacMacDinhPhuXe(t *testing.T) {
 	path := newDraftWeb(t, staff)
 	id := draftIDOf(t, path)
 
-	_, page := get(staff, path, nil)
+	_, page := get(staff, sellDraftPath(path), nil)
 	if !strings.Contains(page, `name="charge_name" value="Phụ xe"`) {
 		t.Error("ô thu khác mới phải điền sẵn \"Phụ xe\"")
 	}
@@ -48,7 +48,7 @@ func TestUS10_ThuKhacMacDinhPhuXe(t *testing.T) {
 
 	// Nháp đã có khoản Phụ xe: trang hiện khoản đó và một ô Phụ xe mới; gửi lại cả hai (ô mới chưa có tiền)
 	// không sinh khoản trùng.
-	_, page = get(staff, path, nil)
+	_, page = get(staff, sellDraftPath(path), nil)
 	if n := strings.Count(page, `value="Phụ xe"`); n != 2 {
 		t.Errorf("nháp có Phụ xe: %d ô Phụ xe, muốn 2 (khoản đã có + ô mới)", n)
 	}
@@ -120,11 +120,11 @@ func TestUS10_GhiChuMaxlength(t *testing.T) {
 	_, _, staff, pid := draftWithPrice(t)
 	path := newDraftWeb(t, staff)
 	staff.do("POST", path+"/lines", url.Values{"product": {itoa(pid)}, "unit": {"0"}, "qty": {"1"}})
-	_, page := get(staff, path, nil)
-	for _, w := range []string{`name="line_note" maxlength="250"`, `name="note" maxlength="500"`} {
-		if !strings.Contains(page, w) {
-			t.Errorf("trang nháp thiếu %s", w)
-		}
+	_, page := get(staff, sellDraftPath(path), nil)
+	// Ô ghi chú đơn trong mảnh nháp (11.33). Ô ghi chú dòng do sell.js tạo khi bấm ✎: kiểm ở
+	// TestTrinhDuyet_BanHang_GhiChu (FR-087: trang tạm có cả hai ô đã bỏ).
+	if !regexp.MustCompile(`<input[^>]*name="note"[^>]*maxlength="500"|<input[^>]*maxlength="500"[^>]*name="note"`).MatchString(page) {
+		t.Error("mảnh nháp thiếu ô ghi chú đơn giới hạn 500 ký tự")
 	}
 }
 

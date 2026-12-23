@@ -22,6 +22,7 @@ func (s *Server) returnRoutes() {
 	s.route("GET /sales/{id}/return", auth.PermSell, s.saleReturnForm)
 	s.route("POST /sales/{id}/returns", auth.PermSell, s.saleReturnCreate)
 	s.route("GET /returns/{id}/print", auth.PermSell, s.returnPrint)
+	s.route("GET /returns/{id}", auth.PermSell, s.returnView)
 }
 
 type saleReturnData struct {
@@ -36,7 +37,7 @@ func (s *Server) saleReturnForm(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.renderReturnForm(w, r, http.StatusOK, id, "")
+	http.Redirect(w, r, fmt.Sprintf("/sell?mo=return-%d", id), http.StatusSeeOther) // FR-087: tab đổi trả
 }
 
 func (s *Server) renderReturnForm(w http.ResponseWriter, r *http.Request, status int, id int64, msg string) {

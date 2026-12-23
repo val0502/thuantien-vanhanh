@@ -163,6 +163,15 @@
     return fetch(url, { method: method, body: body, headers: { 'HX-Request': 'true' }, credentials: 'same-origin' });
   }
 
+  // keepReturnForm: rời tab phiếu đổi trả chưa lưu thì nhớ các ô đã chọn vào tab (giữ qua tải lại trang).
+  function keepReturnForm() {
+    var f = work.querySelector('[data-return-form]');
+    var i = indexOfKey(work.dataset.key || '');
+    if (!f || i < 0 || state.tabs[i].t !== 'return-new') return;
+    state.tabs[i].form = new URLSearchParams(new FormData(f)).toString();
+    store();
+  }
+
   // open mở tab i: tải mảnh mới từ máy chủ. Chứng từ không còn (410) hoặc không có (404): bỏ tab, báo.
   // Tải hỏng (mạng, máy chủ): quay về tab đang hiện nếu còn, không thì báo trong vùng làm việc. Bấm nhanh
   // nhiều tab thì chỉ lần bấm cuối được hiện (openSeq).
@@ -170,6 +179,7 @@
   function open(i, focusFind) {
     if (i < 0 || i >= state.tabs.length) return Promise.resolve();
     var seq = ++openSeq;
+    keepReturnForm();
     closeBrowse();
     state.on = i;
     store();
@@ -186,7 +196,8 @@
       renderSteps();
       toast(msg);
     };
-    return req('GET', fragURL(tab)).then(function (r) {
+    var kept = tab.t === 'return-new' && tab.form; // phiếu đổi trả đang lập dở: tính lại với số đã chọn
+    return req(kept ? 'POST' : 'GET', fragURL(tab), kept ? new URLSearchParams(tab.form) : undefined).then(function (r) {
       return r.text().then(function (html) {
         if (seq !== openSeq) return;
         if (r.status === 410 || r.status === 404 || r.status === 422) {
@@ -288,6 +299,11 @@
     pump();
   }
 
+  // rejected[key]: có lần lưu của tab key bị máy chủ từ chối từ lúc F9 được nhấn.
+  var rejected = {};
+  // toLogin: hết phiên đăng nhập (401): về trang đăng nhập (máy chủ gửi HX-Redirect).
+  function toLogin(r) { location.href = r.headers.get('HX-Redirect') || '/login'; }
+
   function pending(key) {
     return (inflight && inflight.key === key) || queue.some(function (j) { return j.key === key; });
   }
@@ -304,10 +320,22 @@
       return r.text().then(function (html) {
         inflight = null;
         failed = false;
+        if (r.status === 401) { toLogin(r); return; }
         if (r.status === 410) { gone(job.key, html); pump(); return; }
+        if (!r.ok) rejected[job.key] = true; // F9 đang chờ lần lưu này thì thôi (review phase)
+        if (!r.ok && r.status !== 422) {
+          // 403, 404, 500…: không nhét trang lỗi vào vùng làm việc; báo, giữ chữ đã gõ trên màn hình.
+          toast('Chưa lưu được (mã lỗi ' + r.status + '). Thử lại, hoặc tải lại trang');
+          renderTabs();
+          pump();
+          return;
+        }
         var later = queue.some(function (j) { return j.key === job.key; });
         if (!later && cur() && tabKey(cur()) === job.key && work.dataset.key === job.key) {
-          var keep = job.after === 'nofocus' ? null : focusPath();
+          // nofocus: không đưa con trỏ về ô của dòng; người dùng đã sang ô ngoài dòng (ghi chú đơn, tiền khách
+          // đưa…) thì vẫn giữ ở đó, kẻo phím gõ tiếp bị mất (lỗi tìm ra khi làm 11.33).
+          var fp = focusPath();
+          var keep = job.after === 'nofocus' ? (fp && !fp.line ? fp : null) : fp;
           var typed = typedFields(job.action);
           if (r.ok) savedAt[job.key] = clock();
           show(html);
@@ -426,10 +454,24 @@
     }
     var cash = work.querySelector('[data-pay-form]');
     var body = cash && payBody(cash);
+    var due0 = curDoc() && curDoc().dataset.due;
+    var waited = false;
+    rejected[key] = false;
     var attempt = function () {
       if (!cur() || tabKey(cur()) !== key) { toast('Chưa thanh toán: đã sang tab khác'); return; }
       if (unsaved(key)) { toast('Nháp chưa lưu được (mất mạng?): chưa thanh toán'); return; }
-      if (pending(key)) { setTimeout(attempt, 100); return; }
+      if (pending(key)) { waited = true; setTimeout(attempt, 100); return; }
+      if (rejected[key]) { toast('Chưa thanh toán: phần vừa sửa không lưu được, xem lời báo'); return; }
+      var doc = curDoc();
+      if (waited && doc && doc.dataset.due !== due0 && body) {
+        // Tổng đổi trong lúc chờ lưu (vd bấm "Khách trả đủ" rồi +1): tiền đã nhập không còn khớp thì dừng.
+        var num = function (v) { return parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; };
+        var given = num(body.get('cash')) + num(body.get('transfer'));
+        if (given && given !== +doc.dataset.due) {
+          toast('Tổng tiền vừa đổi thành ' + vnd(+doc.dataset.due) + ': kiểm tiền khách đưa rồi nhấn F9 lần nữa');
+          return;
+        }
+      }
       var form = work.querySelector('[data-pay-form]');
       var btn = form && form.querySelector('[data-pay-btn]');
       if (!btn || btn.disabled) return;
@@ -441,7 +483,14 @@
       btn.disabled = true;
       req('POST', form.getAttribute('action'), send2).then(function (r) {
         return r.text().then(function (html) {
+          if (r.status === 401) { toLogin(r); return; }
           if (r.status === 410) { gone(key, html); return; }
+          if (!r.ok && r.status !== 422) {
+            var b3 = work.querySelector('[data-pay-btn]');
+            if (b3 && work.dataset.key === key) b3.disabled = false;
+            toast('Chưa thanh toán được (mã lỗi ' + r.status + ')');
+            return;
+          }
           if (cur() && tabKey(cur()) === key && work.dataset.key === key) {
             show(html);
           } else {
@@ -610,11 +659,36 @@
     }
     else if (e.key === 'Escape' && open) { e.stopPropagation(); findSeq++; renderHits(false); }
     else if (e.key === 'Tab' && !e.shiftKey && !e.target.value.trim()) {
-      // 11.31: thêm hàng xong (ô tìm trống), Tab tới ô số lượng của dòng vừa thêm (dòng cuối).
+      // 11.31: thêm hàng xong (ô tìm trống), Tab tới ô số lượng của dòng vừa thêm (dòng cuối). Dòng còn đang
+      // lưu thì chờ lưu xong; phím gõ trong lúc chờ để dành, đặt vào ô số lượng đó (review phase).
+      var k4 = cur() && tabKey(cur());
+      if (k4 && pending(k4)) { e.preventDefault(); waitQty = { key: k4, buf: '' }; waitLastQty(); return; }
       var ls = work.querySelectorAll('.doc:not([hidden]) [data-line] input[name=qty]');
       if (ls.length) { e.preventDefault(); ls[ls.length - 1].focus(); ls[ls.length - 1].select(); }
     }
   });
+
+  var waitQty = null;
+  function waitLastQty() {
+    if (!waitQty) return;
+    if (!cur() || tabKey(cur()) !== waitQty.key) { waitQty = null; return; }
+    if (pending(waitQty.key)) { setTimeout(waitLastQty, 50); return; }
+    var ls = work.querySelectorAll('.doc:not([hidden]) [data-line] input[name=qty]');
+    var w = waitQty;
+    waitQty = null;
+    if (!ls.length) return;
+    var el = ls[ls.length - 1];
+    el.focus();
+    if (w.buf) {
+      el.value = w.buf; // đặt bằng code thì không có sự kiện change: gửi lưu ngay; gõ tiếp thì lưu như thường
+      if (el.form) send(el.form);
+    } else el.select();
+  }
+  document.addEventListener('keydown', function (e) {
+    if (!waitQty || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key.length === 1) { e.preventDefault(); e.stopPropagation(); waitQty.buf += e.key; }
+    else if (e.key === 'Backspace') { e.preventDefault(); e.stopPropagation(); waitQty.buf = waitQty.buf.slice(0, -1); }
+  }, true);
 
   // Khung lọc: một khối giữ qua các lần nháp tải lại (đặt lại vào cột trái mảnh mới).
   var browse = { el: null, open: false, seq: 0, timer: 0 };
@@ -1525,9 +1599,14 @@
   function start() {
     var ready = function () { root.dataset.ready = '1'; };
     // /sell?mo=draft-12: mở nháp 12 (bấm dòng nháp ở trang Đơn hàng, tiêu chí 9.10); địa chỉ về /sell.
-    var mo = /^draft-(\d+)$/.exec(new URLSearchParams(location.search).get('mo') || '');
+    // /sell?mo=return-5: mở tab đổi trả cho đơn 5 (nút Đổi trả trong khung chi tiết, tiêu chí 9.14).
+    var mo = /^(draft|return)-(\d+)$/.exec(new URLSearchParams(location.search).get('mo') || '');
     if (location.search) history.replaceState(null, '', '/sell');
-    if (mo) { addTab({ t: 'draft', id: mo[1], name: '' }, true).then(function () { store(); ready(); }); return; }
+    if (mo) {
+      var t = mo[1] === 'draft' ? { t: 'draft', id: mo[2], name: '' } : { t: 'return-new', id: mo[2], code: '', name: '' };
+      addTab(t, true).then(function () { store(); ready(); });
+      return;
+    }
     if (!state.tabs.length) { newDraft().then(ready); return; }
     if (state.on >= state.tabs.length) state.on = 0;
     open(state.on, true).then(ready);

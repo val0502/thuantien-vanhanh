@@ -634,6 +634,19 @@ main:has(> .sell) { padding: 0; max-width: none; }
 /* Khung chọn hóa đơn để đổi trả (11.12). */
 [data-pick-box].modal-bg { position: fixed; inset: 0; z-index: 60; background: var(--c-backdrop); display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; }
 [data-pick-box][hidden] { display: none; }
+[data-keys-box].modal-bg, [data-detail-box].modal-bg { position: fixed; inset: 0; z-index: 60; background: var(--c-backdrop); display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; }
+.odetail { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 14px 16px; width: min(860px, 94vw); max-height: 84vh; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.odetail-head { display: flex; align-items: center; gap: 6px; }
+.odetail-head .tab-x { margin-left: auto; }
+.odetail-lines { width: 100%; border-collapse: collapse; }
+.odetail-lines th, .odetail-lines td { padding: 4px 6px; border-bottom: 1px solid var(--c-line-soft); text-align: left; vertical-align: top; }
+.odetail-lines .num { text-align: right; white-space: nowrap; }
+.odetail-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.odetail .money .row, .odetail-docs .row { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.odetail-cancel { color: var(--c-danger); }
+.odetail-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; background: var(--c-tint); border-radius: 6px; }
+.order-list tr.on td { background: var(--c-tint); }
+.doc-right .row.order-note input { width: 100%; }
 .keys-modal { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 14px 16px; width: 420px; }
 .keys-table td { padding: 4px 8px; }
 .keys-table td:first-child { white-space: nowrap; }

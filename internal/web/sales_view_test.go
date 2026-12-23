@@ -72,18 +72,19 @@ func TestUS9_XemDonQuaWeb(t *testing.T) {
 		t.Errorf("thu quá nợ từ trang đơn: %d %s", rec.Code, body)
 	}
 
-	code, body := get(staff, path, nil)
+	// FR-087: xem đơn = khung chi tiết (9.13). Ô Khách ẩn tới đặc tả #5 (9.12); phiếu thu ghi mã, lúc, tiền, cách trả.
+	code, body := get(staff, path, nil, hxReq, "true")
 	if code != http.StatusOK {
 		t.Fatalf("GET %s: %d", path, code)
 	}
-	for _, want := range []string{o.Code, "16/12/2026 09:00", "chu", "Khách lẻ", "Hoàn thành", "SH-2X4-12", "500.000",
-		"Tiền mặt", "100.000", "TN000001", "thungan", "Chuyển khoản", "150.000", "Còn nợ", "250.000", "Nhật ký",
+	for _, want := range []string{o.Code, "16/12/2026 09:00", "chu", "Hoàn thành", "SH-2X4-12", "500.000",
+		"Tiền mặt", "100.000", "TN000001", "Chuyển khoản", "150.000", "Còn nợ", "250.000", "Nhật ký",
 		`action="` + path + `/receipts"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("trang đơn thiếu %q", want)
 		}
 	}
-	if code, _ := get(staff, "/sales/987654321", nil); code != http.StatusNotFound {
+	if code, _ := get(staff, "/sales/987654321", nil, hxReq, "true"); code != http.StatusNotFound {
 		t.Errorf("đơn không có: %d, muốn 404", code)
 	}
 	if code, _ := get(staff, "/sales/abc", nil); code != http.StatusNotFound {
@@ -102,13 +103,13 @@ func TestUS7_HuyDonQuaWeb(t *testing.T) {
 	path := fmt.Sprintf("/sales/%d", o.ID)
 
 	// Nhân viên: không thấy ô hủy, gửi thẳng thì 403.
-	if _, body := get(staff, path, nil); strings.Contains(body, `action="`+path+`/cancel"`) {
+	if _, body := get(staff, path, nil, hxReq, "true"); strings.Contains(body, `action="`+path+`/cancel"`) {
 		t.Error("nhân viên thấy ô hủy đơn")
 	}
 	if rec := staff.do("POST", path+"/cancel", url.Values{"reason": {"lập sai"}, "refund_method": {"cash"}}); rec.Code != http.StatusForbidden {
 		t.Errorf("nhân viên hủy: %d, muốn 403", rec.Code)
 	}
-	if _, body := get(owner, path, nil); !strings.Contains(body, `action="`+path+`/cancel"`) {
+	if _, body := get(owner, path, nil, hxReq, "true"); !strings.Contains(body, `action="`+path+`/cancel"`) {
 		t.Error("chủ không thấy ô hủy đơn")
 	}
 	// Thiếu lý do, thiếu hình thức hoàn: 422 trên trang đơn.
@@ -129,7 +130,7 @@ func TestUS7_HuyDonQuaWeb(t *testing.T) {
 	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != path {
 		t.Fatalf("chủ hủy: %d %s %s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
 	}
-	_, body := get(owner, path, nil)
+	_, body := get(owner, path, nil, hxReq, "true")
 	for _, w := range []string{"Đã hủy", "lập sai hàng", "Phải hoàn", "100.000", "Tiền mặt"} {
 		if !strings.Contains(body, w) {
 			t.Errorf("trang đơn hủy thiếu %q", w)

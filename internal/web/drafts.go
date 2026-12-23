@@ -35,25 +35,7 @@ func (s *Server) draftRoutes() {
 const defaultChargeName = "Phụ xe"
 
 func (s *Server) draftList(w http.ResponseWriter, r *http.Request) {
-	now := time.Now() // một đồng hồ cho cả lọc hết hạn và "còn N giờ"
-	ds, err := sales.ListDrafts(r.Context(), s.DB, now)
-	if err != nil {
-		s.serverError(w, "đọc danh sách nháp", err)
-		return
-	}
-	rows := make([]draftListRow, len(ds))
-	for i, d := range ds {
-		rows[i] = draftListRow{Draft: d}
-		rows[i].Left, rows[i].Expiring = timeLeft(d.ExpiresAt.Sub(now))
-	}
-	s.render(w, r, http.StatusOK, "draft_list", "Đơn nháp", rows)
-}
-
-// draftListRow là một nháp trong danh sách, kèm thời gian còn lại tới hạn (FR-074, tiêu chí 10.12).
-type draftListRow struct {
-	*sales.Draft
-	Left     string // "còn 3 ngày", "còn 5 giờ"
-	Expiring bool   // còn dưới 1 ngày: tô màu nhắc
+	http.Redirect(w, r, "/sell", http.StatusSeeOther) // FR-087: danh sách nháp ở "Nháp chờ" của màn hình Bán hàng
 }
 
 // timeLeft viết thời gian còn lại: từ 1 ngày trở lên tính ngày (làm tròn xuống), dưới 1 ngày tính giờ
@@ -82,53 +64,18 @@ func (s *Server) draftNew(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, fmt.Sprintf("/drafts/%d", d.ID), http.StatusSeeOther)
 }
 
-// draftEditData là trang soạn nháp: nháp, kết quả tìm hàng để thêm, lời báo, có được sửa không.
-type draftEditData struct {
-	D       *sales.Draft
-	Q       string
-	Hits    []sales.SaleProduct
-	Error   string
-	CanEdit bool
-}
-
 func (s *Server) draftEdit(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r, "id")
 	if !ok {
 		return
 	}
-	s.renderDraft(w, r, http.StatusOK, id, "")
+	http.Redirect(w, r, fmt.Sprintf("/sell?mo=draft-%d", id), http.StatusSeeOther) // FR-087: mở tab nháp đó
 }
 
-// renderDraft vẽ trang soạn nháp id kèm lời báo msg. Nháp đã thanh toán: chuyển tới hóa đơn. Gọi từ
-// htmx (màn hình bán hàng): mảnh nháp.
+// renderDraft: kết quả, lỗi của việc trên nháp là mảnh nháp của màn hình Bán hàng (FR-087: trang soạn nháp
+// tạm đã bỏ). Nháp đã thanh toán: mảnh hóa đơn.
 func (s *Server) renderDraft(w http.ResponseWriter, r *http.Request, status int, id int64, msg string) {
-	if isHX(r) {
-		s.renderSellDraft(w, r, status, id, msg, "")
-		return
-	}
-	d, err := sales.GetDraft(r.Context(), s.DB, id)
-	if errors.Is(err, sales.ErrDraftNotFound) || err == nil && d.Expired(time.Now()) { // hết hạn: như đã xóa (FR-075)
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		s.serverError(w, "đọc nháp", err)
-		return
-	}
-	if d.Status == sales.DraftPaid {
-		http.Redirect(w, r, fmt.Sprintf("/sales/%d", *d.OrderID), http.StatusSeeOther)
-		return
-	}
-	u := currentUser(r)
-	data := draftEditData{D: d, Error: msg, CanEdit: u.ID == d.CreatedBy || auth.Can(u, auth.PermAdmin)}
-	if q := strings.TrimSpace(r.URL.Query().Get("q")); q != "" && r.Method == http.MethodGet {
-		data.Q = q
-		if data.Hits, err = sales.SearchProducts(r.Context(), s.DB, q); err != nil {
-			s.serverError(w, "tìm hàng để bán", err)
-			return
-		}
-	}
-	s.render(w, r, status, "draft_edit", fmt.Sprintf("Nháp #%d", d.ID), data)
+	s.renderSellDraft(w, r, status, id, msg, "")
 }
 
 // draftFail trả lời lỗi của một việc trên nháp id: không có nháp 404; không quyền 403; dữ liệu sai, dưới

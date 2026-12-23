@@ -87,26 +87,10 @@ type saleViewData struct {
 	Error string
 }
 
-// saleView: GET /sales/{id} (tiêu chí 9.2).
-func (s *Server) saleView(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
-	if !ok {
-		return
-	}
-	s.renderSale(w, r, http.StatusOK, id, "")
-}
-
+// renderSale: lỗi, kết quả của việc trên đơn (không từ màn hình bán hàng) trả về mảnh khung chi tiết
+// (FR-087: trang xem đơn tạm đã bỏ).
 func (s *Server) renderSale(w http.ResponseWriter, r *http.Request, status int, id int64, msg string) {
-	o, err := sales.Get(r.Context(), s.DB, id)
-	if errors.Is(err, sales.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		s.serverError(w, "đọc đơn", err)
-		return
-	}
-	s.render(w, r, status, "sale_view", "Đơn "+o.Code, saleViewData{O: o, Error: msg})
+	s.renderSaleDetail(w, r, status, id, msg, "")
 }
 
 // saleCancel: POST /sales/{id}/cancel hủy đơn (tiêu chí 7.1–7.4): reason, refund_method khi đã thu tiền.
@@ -134,6 +118,8 @@ func (s *Server) saleCancel(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "hủy đơn", err)
 	case fromSell:
 		s.renderSellSaleNote(w, r, http.StatusOK, id, "", "Đã hủy đơn")
+	case r.PostForm.Get("back") == "orders":
+		s.renderSaleDetail(w, r, http.StatusOK, id, "", "Đã hủy đơn")
 	default:
 		s.saved(w, r, "Đã hủy đơn", fmt.Sprintf("/sales/%d", id))
 	}

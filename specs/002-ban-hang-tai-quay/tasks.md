@@ -631,6 +631,10 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
 - [x] T096 Test `style_test.go`: màn hình chỉ dùng biến `--fs-*`, `--c-*` (như các trang khác)
 - [ ] T097 Cả bộ test tuần tự, `gofmt`, `go vet`; review cả phase theo superpowers:requesting-code-review;
   sửa theo review; anh Dũng dùng thử trên máy cửa hàng, chỉnh theo ý anh (giao-dien.md ghi lại)
+  - 23/12/2026: review phase xong, sửa 6 điểm có test đỏ trước (browser_sell_phase_test.go, sell_routes_test.go).
+    Còn chờ anh Dũng dùng thử. Việc nhỏ để sau: popup giá mở lại khi bấm ngoài, lời báo 410 lặp cho việc đang
+    chờ, 422 của tab ẩn mất lời báo, 422 khi thanh toán mất số tiền đã gõ, GET cũ khi đổi tab nhanh A→B→A, lỗi
+    500 khi mở báo "mất mạng", F9 báo hai lần.
 
 ---
 
@@ -677,20 +681,21 @@ thử sớm.
 **Mục tiêu**: tiêu chí 9.10, 9.13, 9.14, FR-087. Bấm dòng trên trang Đơn hàng hiện khung chi tiết; địa chỉ
 trang tạm cũ chuyển về màn hình mới. Làm trước khi release 0.2.0.
 
-- [ ] T105 [P] Test `internal/web/sales_detail_test.go` viết trước: `GET /sales/{id}`, `GET /returns/{id}` có
+- [x] T105 [P] Test `internal/web/sales_detail_test.go` viết trước: `GET /sales/{id}`, `GET /returns/{id}` có
   `HX-Request` trả mảnh khung (đủ các phần 9.13; đơn hủy; nút theo quyền 9.14: nhân viên không có Hủy, Hủy
   mờ khi có phiếu đổi trả, Thu nợ chỉ khi còn nợ); không có `HX-Request` thì `303` về `/sales?xem=…`;
   mã không có `404`; `/drafts`, `/drafts/{id}`, `/sales/{id}/return` chuyển `303` đúng địa chỉ (FR-087);
   Thu nợ, Hủy với `back=orders` trả lại mảnh khung (lỗi `422` giữ số đã gõ)
-- [ ] T106 Chuyển các test web cũ đọc trang tạm (drafts_test, drafts_charge_test, drafts_expiry_test,
+- [x] T106 Chuyển các test web cũ đọc trang tạm (drafts_test, drafts_charge_test, drafts_expiry_test,
   permission_sales_test, sales_view_test, returns_test, print_test, menu_tree_test) sang route mới; giữ ý
   từng test (luật tính tiền, quyền, hết hạn), không bỏ test nào (anh Dũng duyệt 23/12/2026)
-- [ ] T107 Làm cho T105, T106 xanh: mảnh khung, chuyển hướng, `back=orders`; `/sell?mo=return-{id}` mở tab
+- [x] T107 Làm cho T105, T106 xanh: mảnh khung, chuyển hướng, `back=orders`; `/sell?mo=return-{id}` mở tab
   đổi trả; xóa template, handler trang tạm không còn dùng
-- [ ] T108 [P] Test trình duyệt `browser_sales_detail_test.go`: bấm dòng mở khung, Esc/✕/bấm ngoài đóng,
+- [x] T108 [P] Test trình duyệt `browser_sales_detail_test.go`: bấm dòng mở khung, Esc/✕/bấm ngoài đóng,
   địa chỉ có `xem=` (tải lại vẫn mở), ↑↓ sang đơn kế, sang khung phiếu đổi trả và về đơn gốc, Thu nợ xong
   dòng trong danh sách cập nhật, Đổi trả mở tab trình duyệt mới đúng địa chỉ
-- [ ] T109 Làm cho T108 xanh (`static/sales.js`, CSS theo biến)
+- [x] T109 Làm cho T108 xanh (làm ở `static/orders.js` có sẵn của trang Đơn hàng, không tách file mới; CSS theo
+  biến, class `.odetail*` để không đè `.detail` của bảng hàng)
 - [ ] T110 Cả bộ test tuần tự; review theo superpowers:requesting-code-review; sửa theo review; đưa lên
   staging
 

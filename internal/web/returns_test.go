@@ -37,12 +37,13 @@ func TestUS6_TraHangQuaWeb(t *testing.T) {
 	path := fmt.Sprintf("/sales/%d", o.ID)
 	line := fmt.Sprint(o.Lines[0].ID)
 
-	if _, body := get(owner, path, nil); !strings.Contains(body, `href="`+path+`/return"`) {
-		t.Error("trang đơn thiếu link trả hàng")
+	// FR-087: khung chi tiết đơn có nút Đổi trả (màn hình bán hàng); phiếu lập trên mảnh đổi trả của /sell.
+	if _, body := get(owner, path, nil, hxReq, "true"); !strings.Contains(body, fmt.Sprintf(`href="/sell?mo=return-%d"`, o.ID)) {
+		t.Error("khung đơn thiếu nút đổi trả")
 	}
-	code, body := get(owner, path+"/return", nil)
+	code, body := get(owner, fmt.Sprintf("/sell/return?order=%d", o.ID), nil, hxReq, "true")
 	if code != http.StatusOK {
-		t.Fatalf("GET trang trả hàng: %d", code)
+		t.Fatalf("GET mảnh trả hàng: %d", code)
 	}
 	for _, w := range []string{o.Code, "SH-2X4-12", `name="line" value="` + line + `"`, `name="qty"`, "10", `action="` + path + `/returns"`} {
 		if !strings.Contains(body, w) {
@@ -69,8 +70,11 @@ func TestUS6_TraHangQuaWeb(t *testing.T) {
 		t.Fatalf("đơn có %d phiếu trả, muốn 1", len(got.Returns))
 	}
 	rpath := fmt.Sprintf("/returns/%d/print", got.Returns[0].ID)
-	if _, body := get(owner, path, nil); !strings.Contains(body, "TR000001") || !strings.Contains(body, `href="`+rpath+`"`) {
-		t.Error("trang đơn thiếu phiếu trả và link in")
+	if _, body := get(owner, path, nil, hxReq, "true"); !strings.Contains(body, "TR000001") || !strings.Contains(body, fmt.Sprintf(`data-xem="return-%d"`, got.Returns[0].ID)) {
+		t.Error("khung đơn thiếu phiếu trả")
+	}
+	if _, body := get(owner, fmt.Sprintf("/returns/%d", got.Returns[0].ID), nil, hxReq, "true"); !strings.Contains(body, `href="`+rpath+`"`) {
+		t.Error("khung phiếu trả thiếu link in")
 	}
 
 	// 6.9: phiếu in đủ trường.
@@ -104,8 +108,15 @@ func TestUS6_DoiTraQuaWeb(t *testing.T) {
 	o := order10(t, s, 1000000)
 	path := fmt.Sprintf("/sales/%d", o.ID)
 	line := fmt.Sprint(o.Lines[0].ID)
-	if _, body := get(owner, path+"/return", nil); !strings.Contains(body, `name="new_code"`) || !strings.Contains(body, `name="cash"`) {
-		t.Error("trang đổi trả thiếu ô hàng mới, ô khách trả thêm")
+	// Mảnh đổi trả: có ô tìm hàng mới; chọn hàng mới đắt hơn hàng trả thì có ô tiền khách trả thêm.
+	retURL := fmt.Sprintf("/sell/return?order=%d", o.ID)
+	if _, body := get(owner, retURL, nil, hxReq, "true"); !strings.Contains(body, `data-find`) {
+		t.Error("mảnh đổi trả thiếu ô tìm hàng mới")
+	}
+	rec := owner.do("POST", retURL, url.Values{"line": {line}, "qty": {"2"}, "new_code": {"SH-2X4-12"}, "new_unit": {""},
+		"new_qty": {"5"}, "new_price": {"100.000"}}, hxReq, "true")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `name="cash"`) {
+		t.Errorf("đổi sang hàng đắt hơn: %d, thiếu ô khách trả thêm", rec.Code)
 	}
 	for _, form := range []url.Values{
 		{"line": {line}, "qty": {"2"}, "new_code": {"KHONG-CO"}, "new_unit": {""}, "new_qty": {"1"}, "new_price": {""}},
@@ -116,7 +127,7 @@ func TestUS6_DoiTraQuaWeb(t *testing.T) {
 			t.Errorf("hàng mới sai %v: %d, muốn 422", form, rec.Code)
 		}
 	}
-	rec := owner.do("POST", path+"/returns", url.Values{"line": {line}, "qty": {"2"}, "cash": {"100.000"},
+	rec = owner.do("POST", path+"/returns", url.Values{"line": {line}, "qty": {"2"}, "cash": {"100.000"},
 		"new_code": {"SH-2X4-12", ""}, "new_unit": {"", ""}, "new_qty": {"5", ""}, "new_price": {"100.000", ""}})
 	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != path {
 		t.Fatalf("lập phiếu đổi: %d %s %s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
@@ -126,12 +137,12 @@ func TestUS6_DoiTraQuaWeb(t *testing.T) {
 		t.Fatalf("đơn gốc nợ %d, %d phiếu; muốn 200.000, 1", got.Debt, len(got.Returns))
 	}
 	ret, _ := sales.GetReturn(context.Background(), s.DB, got.Returns[0].ID)
-	if _, body := get(owner, path, nil); !strings.Contains(body, "TR000001") || !strings.Contains(body, "trả thêm 300.000") {
-		t.Error("trang đơn thiếu phiếu đổi trả và số khách trả thêm")
+	if _, body := get(owner, path, nil, hxReq, "true"); !strings.Contains(body, "TR000001") || !strings.Contains(body, "trả thêm 300.000") {
+		t.Error("khung đơn thiếu phiếu đổi trả và số khách trả thêm")
 	}
-	// Hàng mới hiện trong trang đổi trả để trả tiếp (6.12).
-	if _, body := get(owner, path+"/return", nil); !strings.Contains(body, `name="line" value="`+fmt.Sprint(ret.NewLines[0].ID)+`"`) {
-		t.Error("trang đổi trả thiếu hàng mới của phiếu trước")
+	// Hàng mới hiện trong mảnh đổi trả để trả tiếp (6.12).
+	if _, body := get(owner, retURL, nil, hxReq, "true"); !strings.Contains(body, `name="line" value="`+fmt.Sprint(ret.NewLines[0].ID)+`"`) {
+		t.Error("mảnh đổi trả thiếu hàng mới của phiếu trước")
 	}
 
 	setSetting(t, s, settings.KeyBankHolder, "CUA HANG THUAN TIEN")

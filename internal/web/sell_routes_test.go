@@ -132,6 +132,33 @@ func TestUS11_Sell_ManhNhap(t *testing.T) {
 			t.Errorf("nháp %s: %d %q; muốn 410 và lời báo nêu Nháp %d", name, code, body, id)
 		}
 	}
+	// Review phase 23/12/2026: sửa, thanh toán nháp đã xóa, hết hạn (gửi kèm HX-Request) cũng 410 kèm lời báo,
+	// không 404 (màn hình đóng tab, báo; 404 thì vùng làm việc hiện "404 page not found").
+	pid = productID(t, s, "SH-2X4-12")
+	for name, id := range map[string]int64{"đã xóa": gone, "hết hạn": old} {
+		p := fmt.Sprintf("/drafts/%d", id)
+		for _, c := range []struct {
+			path string
+			form url.Values
+		}{{p, url.Values{"note": {"x"}}}, {p + "/lines", url.Values{"product": {fmt.Sprint(pid)}, "unit": {"0"}, "qty": {"1"}}},
+			{p + "/pay", url.Values{"cash": {"1"}}}} {
+			rec := staff.do("POST", c.path, c.form, hxSell...)
+			if rec.Code != http.StatusGone || !strings.Contains(rec.Body.String(), fmt.Sprintf("Nháp %d", id)) {
+				t.Errorf("POST %s (nháp %s): %d; muốn 410 và lời báo", c.path, name, rec.Code)
+			}
+		}
+	}
+	// Review phase: sửa nháp vừa thanh toán (máy khác, hoặc F9 rồi sửa ngay): trả mảnh hóa đơn kèm lời báo
+	// phần sửa không lưu, mã 422 (không im lặng bỏ).
+	paidPath := newDraftWeb(t, staff)
+	staff.do("POST", paidPath+"/lines", url.Values{"product": {fmt.Sprint(pid)}, "unit": {"0"}, "qty": {"1"}})
+	if rec := staff.do("POST", paidPath+"/pay", url.Values{"cash": {"1.000.000"}}, hxSell...); rec.Code != http.StatusOK {
+		t.Fatalf("thanh toán: %d", rec.Code)
+	}
+	rec := staff.do("POST", paidPath, url.Values{"note": {"sửa muộn"}}, hxSell...)
+	if b := rec.Body.String(); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(b, `data-doc="sale"`) || !strings.Contains(b, "không lưu") {
+		t.Errorf("sửa nháp đã thanh toán: %d; muốn 422, mảnh hóa đơn, lời báo phần sửa không lưu", rec.Code)
+	}
 	for _, p := range []string{"/sell/draft/999999", "/sell/draft/abc", "/sell/sale/999999", "/sell/returns/999999"} {
 		if code, _ := get(staff, p, nil, hxSell...); code != http.StatusNotFound {
 			t.Errorf("GET %s: %d, muốn 404", p, code)

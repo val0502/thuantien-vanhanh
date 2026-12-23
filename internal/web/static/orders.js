@@ -160,10 +160,118 @@
       search();
       return;
     }
-    // Bấm dòng: mở đơn (link trong ô mã vẫn chạy như link).
+    // Bấm dòng hóa đơn, phiếu đổi trả: khung chi tiết (9.13); dòng nháp: sang màn hình bán hàng.
     var tr = e.target.closest('#order-rows tr[data-href]');
+    if (tr && tr.dataset.xem && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); openDetail(tr.dataset.xem); return; }
     if (tr && !e.target.closest('a')) { location.href = tr.dataset.href; }
   });
+
+  // ---------- khung chi tiết (9.13, 9.14) ----------
+  var box = document.querySelector('[data-detail-box]');
+  var toastEl = document.querySelector('[data-toast]');
+  var detailSeq = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { toastEl.hidden = true; }, 4000);
+  }
+  function hx(method, url, body) {
+    return fetch(url, { method: method, body: body, headers: { 'HX-Request': 'true' }, credentials: 'same-origin' });
+  }
+  function current() { var d = box.querySelector('[data-detail]'); return d ? d.dataset.detail : ''; }
+  function setXem(xem) {
+    var u = new URL(location.href);
+    if (xem) u.searchParams.set('xem', xem); else u.searchParams.delete('xem');
+    history.replaceState(history.state, '', u.pathname + u.search);
+  }
+  function markRow() {
+    var x = current();
+    form.querySelectorAll('#order-rows tr[data-xem]').forEach(function (r) { r.classList.toggle('on', r.dataset.xem === x); });
+  }
+  function put(html) {
+    box.innerHTML = html;
+    box.hidden = false;
+    setXem(current());
+    markRow();
+  }
+  function openDetail(xem) {
+    var m = /^(sale|return)-(\d+)$/.exec(xem);
+    if (!m) return;
+    var seq = ++detailSeq;
+    hx('GET', (m[1] === 'sale' ? '/sales/' : '/returns/') + m[2]).then(function (r) {
+      if (r.status === 401) { location.href = '/login'; return; }
+      return r.text().then(function (html) {
+        if (seq !== detailSeq) return;
+        if (!r.ok) { toast(r.status === 404 ? 'Không còn chứng từ này' : 'Không mở được (mã lỗi ' + r.status + ')'); return; }
+        put(html);
+      });
+    }).catch(function () { toast('Không mở được (mất mạng?)'); });
+  }
+  function closeDetail() {
+    detailSeq++;
+    box.hidden = true;
+    box.innerHTML = '';
+    setXem('');
+    markRow();
+  }
+  // refreshRows: Thu nợ, Hủy xong thì bảng cập nhật (còn nợ, nhãn Đã hủy).
+  function refreshRows() { htmx.trigger(form, 'orders-search'); }
+  form.addEventListener('htmx:afterSwap', markRow);
+
+  box.addEventListener('click', function (e) {
+    if (e.target === box || e.target.closest('[data-detail-x]')) { closeDetail(); return; }
+    var x = e.target.closest('[data-xem]');
+    if (x) { openDetail(x.dataset.xem); return; }
+    var act = e.target.closest('[data-detail-act]');
+    if (act) {
+      box.querySelectorAll('[data-detail-form]').forEach(function (f) { f.hidden = f.dataset.detailForm !== act.dataset.detailAct; });
+      var f = box.querySelector('[data-detail-form="' + act.dataset.detailAct + '"]');
+      var first = f && f.querySelector('input:not([type=hidden]), select');
+      if (first) first.focus();
+    }
+  });
+  box.addEventListener('submit', function (e) {
+    var f = e.target.closest('[data-detail-form]');
+    if (!f) return;
+    e.preventDefault();
+    var kind = f.dataset.detailForm;
+    var typed = {};
+    [].forEach.call(f.elements, function (el) { if (el.name) typed[el.name] = el.value; });
+    var btn = f.querySelector('[type=submit]');
+    btn.disabled = true;
+    hx('POST', f.getAttribute('action'), new URLSearchParams(new FormData(f))).then(function (r) {
+      if (r.status === 401) { location.href = '/login'; return; }
+      return r.text().then(function (html) {
+        if (r.ok || r.status === 422) {
+          put(html);
+          if (r.ok) { refreshRows(); return; }
+          // Lỗi nhập: khung nhỏ còn mở, giữ số đã gõ.
+          var nf = box.querySelector('[data-detail-form="' + kind + '"]');
+          if (nf) {
+            nf.hidden = false;
+            [].forEach.call(nf.elements, function (el) { if (el.name && el.type !== 'hidden' && typed[el.name] != null) el.value = typed[el.name]; });
+          }
+          return;
+        }
+        btn.disabled = false;
+        toast(r.status === 403 ? 'Không có quyền làm việc này' : 'Chưa lưu được (mã lỗi ' + r.status + ')');
+      });
+    }).catch(function () { btn.disabled = false; toast('Chưa lưu được (mất mạng?), thử lại'); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (box.hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeDetail(); return; }
+    var t = e.target;
+    if (t && box.contains(t) && /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) return; // đang gõ trong khung nhỏ
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      var rows = [].slice.call(form.querySelectorAll('#order-rows tr[data-xem]'));
+      var i = rows.map(function (r) { return r.dataset.xem; }).indexOf(current());
+      var j = i + (e.key === 'ArrowDown' ? 1 : -1);
+      if (i >= 0 && j >= 0 && j < rows.length) { e.preventDefault(); openDetail(rows[j].dataset.xem); }
+    }
+  }, true);
+  if (!box.hidden) markRow();
 
   document.addEventListener('click', function () { closePops(); closeAdv(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePops(); });

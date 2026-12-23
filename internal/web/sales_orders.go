@@ -44,6 +44,7 @@ func timeLabel(v string) string {
 type orderChip struct{ Key, Label, Value string }
 
 type orderPageData struct {
+	Detail     template.HTML // khung chi tiết mở sẵn (xem=, tiêu chí 9.13)
 	Q          sales.DocQuery
 	Preset     string // mốc của chấm tròn trên (giữ cả khi đang dùng khoảng ngày)
 	Range      bool
@@ -202,6 +203,7 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 		s.renderBlock(w, r, http.StatusOK, "sale_orders", "orders_rows", "Đơn hàng", d)
 		return
 	}
+	d.Detail = s.detailHTML(r, r.URL.Query().Get("xem"))
 	s.render(w, r, status, "sale_orders", "Đơn hàng", d)
 }
 

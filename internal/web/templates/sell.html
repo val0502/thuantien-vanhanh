@@ -115,7 +115,7 @@
     <button type="button" class="link" data-add-charge>+ Thu khác (phụ xe…)</button>{{end}}
     {{if $d.Totals.RoundingAdj}}<div class="row"><span>Làm tròn</span><span>{{vnd $d.Totals.RoundingAdj}}</span></div>{{end}}
     <div class="row due"><span>Khách cần trả</span><b data-due-text>{{vnd $d.Totals.AmountDue}}</b></div>
-    <input type="hidden" name="note" value="{{$d.Note}}">
+    <div class="row order-note"><input name="note" value="{{$d.Note}}" maxlength="500" placeholder="Ghi chú đơn (in trên hóa đơn)" aria-label="Ghi chú đơn" autocomplete="off"{{if not $edit}} disabled{{end}}></div>
   </form>
   <form class="pay" method="post" action="/drafts/{{$d.ID}}/pay" data-pay-form>
     <div class="paytabs" role="tablist"><button type="button" class="on" data-paytab="cash">Tiền mặt</button><button type="button" data-paytab="transfer">Chuyển khoản</button><button type="button" data-paytab="both">Cả hai</button></div>
