@@ -340,6 +340,26 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 
 **Luật nghiệp vụ cần chốt**
 
+- [x] Khách trên đơn (đặc tả #5a; trả lời 23/12/2026):
+  - Trùng số điện thoại: cho phép, lọc lại sau khi có dữ liệu.
+  - Nhân viên được tạo khách, tạo ngay ở màn hình bán hàng (khách mới tới đặt hàng luôn).
+  - Hóa đơn luôn đứng tên khách (chủ nhà); áp thành nội quy. Thầu tự kêu đồ, tự xây thì thầu là khách.
+  - Một khách nhiều công trình; một thầu nhiều công trình của nhiều khách. Chọn khách thì địa chỉ giao tự
+    điền theo lần giao gần nhất, sửa tay được.
+  - Thầu bảo lãnh mà khách trả, hoặc thầu kêu đồ, thu tiền khách rồi trả cửa hàng: đơn cần ghi thầu nào và
+    vai trò của thầu; ai chịu nợ tùy người trả tiền.
+  - Không có đơn khách trả một phần, thầu trả một phần: mỗi đơn một người chịu nợ (thầu đứng ra thay thì
+    thầu chịu nợ).
+  - Gộp thầu và thợ làm một (tính chất như nhau). Khách tự tới mua mà biết thầu của khách thì vẫn ghi thầu
+    vào đơn (vai trò "khách tự kêu"), để biết mối kết nối.
+  - Sửa cùng ngày, thay các ý về vai trò ở trên: chỉ có hai loại, **khách** và **thầu** (thợ gộp vào thầu).
+    Thầu đứng ra kêu đồ thì thầu là khách của đơn đó (đứng tên, chịu nợ). Thầu dẫn khách tới thì thầu bảo
+    đảm cho đơn. Khách tự tìm tới thì không có thầu. Người chịu nợ luôn là khách của đơn.
+  - Ô Thầu trên đơn chỉ có một nghĩa: thầu dẫn khách, bảo đảm cho đơn (cách A). Quen thầu của khách sau đó
+    thì chỉ ghi thầu vào các đơn sau, đơn trước không tính. Chọn khách thì ô Thầu (như địa chỉ giao) tự điền
+    theo đơn gần nhất của khách, sửa được.
+  - Bán nợ phải chọn khách: ô Khách trống là khách lẻ, khách lẻ không được nợ (máy không cho thanh toán thiếu).
+
 - [ ] Lương tài xế và phụ: cố định theo ngày công, hay có thêm khoản theo chuyến? Theo chuyến thì tính theo số chuyến, khoảng cách, hay tải nặng?
 - [ ] Bảng phí giao thu khách: theo cách giao, khoảng cách, hay giá trị đơn? Đơn bao nhiêu thì miễn phí?
 - [ ] Xe lôi: cửa hàng trả hay khách trả? Mức trả cố định hay thỏa thuận từng chuyến?
