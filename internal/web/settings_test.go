@@ -36,7 +36,7 @@ func TestUS8_AC1_TrangThietLap(t *testing.T) {
 			t.Fatalf("GET /settings/sales: %d", rec.Code)
 		}
 		body := rec.Body.String()
-		for _, want := range []string{"Làm tròn khách cần trả tới", "Khổ giấy in", "A4", "Tên tài khoản", "0000000000",
+		for _, want := range []string{"Làm tròn khách cần trả tới", "Khổ giấy in", "A4", "Tên tài khoản", "Số tài khoản",
 			"Cửa hàng VLXD Thuận Tiến"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("trang thiết lập thiếu %q", want)

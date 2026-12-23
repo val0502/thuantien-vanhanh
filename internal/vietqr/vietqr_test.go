@@ -20,14 +20,14 @@ func TestPayload_ViDuTaiLieu(t *testing.T) {
 }
 
 func TestPayload_TungTag(t *testing.T) {
-	p := Payload("970403", "0000000000", 1284500, "BH000123")
+	p := Payload("970403", "0123456789", 1284500, "BH000123")
 	want := []string{
 		"000201", // phiên bản
 		"010212", // QR động, có số tiền
 		"38",     // thông tin người nhận
 		"0010A000000727",
 		"0006970403",
-		"01120000000000",
+		"01100123456789",
 		"0208QRIBFTTA",
 		"5303704", // VND
 		"54071284500",
@@ -71,7 +71,7 @@ func TestBIN_TheoTenNganHang(t *testing.T) {
 }
 
 func TestSVG_CoDataPayload(t *testing.T) {
-	p := Payload("970403", "0000000000", 50000, "BH000001")
+	p := Payload("970403", "0123456789", 50000, "BH000001")
 	svg, err := SVG(p)
 	if err != nil {
 		t.Fatal(err)

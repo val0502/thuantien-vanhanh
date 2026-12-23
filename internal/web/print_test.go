@@ -27,6 +27,14 @@ func setSetting(t *testing.T, s *Server, key, value string) {
 	}
 }
 
+// setBank nhập tài khoản nhận chuyển khoản giả (mặc định trống từ 23/12/2026; số thật không nằm trong repo).
+func setBank(t *testing.T, s *Server) {
+	t.Helper()
+	setSetting(t, s, settings.KeyBankName, "Sacombank")
+	setSetting(t, s, settings.KeyBankAccount, "0123456789")
+	setSetting(t, s, settings.KeyBankHolder, "CUA HANG THUAN TIEN")
+}
+
 func TestUS5_AC1(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
 	setSetting(t, s, settings.KeyStoreAddress, "Châu Phú, An Giang")
@@ -97,13 +105,19 @@ func TestUS5_AC2(t *testing.T) {
 		t.Errorf("thiếu tên tài khoản: phải không có QR và có %q", noBankInfo)
 	}
 
+	// Có tên tài khoản mà chưa nhập số tài khoản (mặc định trống từ 23/12/2026): vẫn không QR.
 	setSetting(t, s, settings.KeyBankHolder, "CUA HANG THUAN TIEN")
+	setSetting(t, s, settings.KeyBankName, "Sacombank")
+	if _, body = get(staff, path, nil); strings.Contains(body, "data-payload") || !strings.Contains(body, noBankInfo) {
+		t.Errorf("thiếu số tài khoản: phải không có QR và có %q", noBankInfo)
+	}
+	setSetting(t, s, settings.KeyBankAccount, "0123456789")
 	_, body = get(staff, path, nil)
-	want := vietqr.Payload("970403", "0000000000", 400000, o.Code)
+	want := vietqr.Payload("970403", "0123456789", 400000, o.Code)
 	if !strings.Contains(body, `data-payload="`+want+`"`) {
 		t.Errorf("QR phải mang chuỗi %s", want)
 	}
-	for _, w := range []string{"Sacombank", "0000000000", "CUA HANG THUAN TIEN", "400.000", "Nội dung: " + o.Code} {
+	for _, w := range []string{"Sacombank", "0123456789", "CUA HANG THUAN TIEN", "400.000", "Nội dung: " + o.Code} {
 		if !strings.Contains(body, w) {
 			t.Errorf("cạnh QR thiếu %q", w)
 		}
@@ -125,7 +139,7 @@ func TestUS5_AC2(t *testing.T) {
 func TestUS5_AC4(t *testing.T) {
 	s, _, staff := newTestServer(t)
 	loadSmall(t, s)
-	setSetting(t, s, settings.KeyBankHolder, "CUA HANG THUAN TIEN")
+	setBank(t, s)
 	o := debtOrder(t, s, time.Date(2026, 12, 16, 9, 0, 0, 0, vnZone), 500000, 100000)
 	rec := staff.do("POST", fmt.Sprintf("/sales/%d/receipts", o.ID), url.Values{"method": {"transfer"}, "amount": {"150.000"}})
 	if rec.Code != http.StatusSeeOther {
@@ -133,7 +147,7 @@ func TestUS5_AC4(t *testing.T) {
 	}
 	_, body := get(staff, fmt.Sprintf("/sales/%d/print", o.ID), url.Values{"reprint": {"1"}})
 	for _, w := range []string{"In lại", "HÓA ĐƠN BÁN HÀNG", "TN000001", "150.000", "250.000",
-		`data-payload="` + vietqr.Payload("970403", "0000000000", 250000, o.Code) + `"`} {
+		`data-payload="` + vietqr.Payload("970403", "0123456789", 250000, o.Code) + `"`} {
 		if !strings.Contains(body, w) {
 			t.Errorf("in lại thiếu %q", w)
 		}

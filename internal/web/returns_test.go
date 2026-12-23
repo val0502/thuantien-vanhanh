@@ -145,11 +145,11 @@ func TestUS6_DoiTraQuaWeb(t *testing.T) {
 		t.Error("mảnh đổi trả thiếu hàng mới của phiếu trước")
 	}
 
-	setSetting(t, s, settings.KeyBankHolder, "CUA HANG THUAN TIEN")
+	setBank(t, s)
 	_, body := get(staff, fmt.Sprintf("/returns/%d/print", ret.ID), nil)
 	for _, w := range []string{"PHIẾU ĐỔI TRẢ HÀNG", "TR000001", o.Code, "Hàng mới", "Tiền hàng mới", "500.000", "Khách trả thêm",
 		"300.000", "Còn nợ của đơn gốc", "200.000",
-		`data-payload="` + vietqr.Payload("970403", "0000000000", 200000, o.Code) + `"`} {
+		`data-payload="` + vietqr.Payload("970403", "0123456789", 200000, o.Code) + `"`} {
 		if !strings.Contains(body, w) {
 			t.Errorf("phiếu đổi trả in thiếu %q", w)
 		}

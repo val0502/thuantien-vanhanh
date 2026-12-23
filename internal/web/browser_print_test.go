@@ -23,9 +23,7 @@ func TestTrinhDuyet_In(t *testing.T) {
 	b := newBrowser(t, 1280, 900, true, false)
 	ctx := context.Background()
 	owner := chuUser(t, b.s)
-	if err := settings.Set(ctx, b.s.DB, owner, settings.KeyBankHolder, "CUA HANG THUAN TIEN"); err != nil {
-		t.Fatal(err)
-	}
+	setBank(t, b.s)
 	// In 1 liên: test này kiểm khổ giấy, đủ mã hàng, không tràn lề (5.3). Nhiều liên, chân trang, khối cuối
 	// kiểm ở browser_print_copies_test.go (anh Dũng đồng ý 21/12/2026).
 	if err := settings.Set(ctx, b.s.DB, owner, settings.KeyPrintCopies, "1"); err != nil {

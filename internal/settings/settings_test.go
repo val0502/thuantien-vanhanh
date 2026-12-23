@@ -52,8 +52,9 @@ func TestUS8_AC1_MacDinh(t *testing.T) {
 	if s.StoreName != "Cửa hàng VLXD Thuận Tiến" || s.StoreAddress != "" || s.StorePhone != "" {
 		t.Errorf("thông tin cửa hàng mặc định = %q %q %q", s.StoreName, s.StoreAddress, s.StorePhone)
 	}
-	if s.BankName != "Sacombank" || s.BankAccount != "0000000000" || s.BankHolder != "" {
-		t.Errorf("tài khoản mặc định = %q %q %q", s.BankName, s.BankAccount, s.BankHolder)
+	// Sửa 23/12/2026: tài khoản mặc định trống, chủ nhập ở Thiết lập (số tài khoản không nằm trong code).
+	if s.BankName != "" || s.BankAccount != "" || s.BankHolder != "" {
+		t.Errorf("tài khoản mặc định = %q %q %q, muốn trống", s.BankName, s.BankAccount, s.BankHolder)
 	}
 	// 15 từ 21/12/2026: thêm số liên (FR-053), số ngày giữ nháp (FR-075).
 	if len(settings.Keys()) != 15 {

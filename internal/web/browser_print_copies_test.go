@@ -133,9 +133,7 @@ func TestTrinhDuyet_InHaiLienSangTrang(t *testing.T) {
 	b := newBrowser(t, 1280, 900, true, false)
 	ctx := context.Background()
 	owner := chuUser(t, b.s)
-	if err := settings.Set(ctx, b.s.DB, owner, settings.KeyBankHolder, "CUA HANG THUAN TIEN"); err != nil {
-		t.Fatal(err)
-	}
+	setBank(t, b.s)
 	if _, err := chromedp.Call(b.ctx, cdpage.AddScriptToEvaluateOnNewDocument, cdpage.AddScriptToEvaluateOnNewDocumentParams{
 		Source: `window.print = function () { window.__printed = true; };`}); err != nil {
 		t.Fatal(err)
