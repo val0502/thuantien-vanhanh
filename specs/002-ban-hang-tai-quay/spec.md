@@ -645,6 +645,9 @@ phím cho một đơn.
 32. **Khi** nhấn F9 mà ô tiền của tab trả tiền đang mở còn trống và con trỏ không ở ô đó, **thì** chưa thanh
     toán: con trỏ tới ô đó để gõ tiền; ô đã có tiền, hoặc con trỏ đã ở ô trống đó (nhấn F9 lần nữa), thì thanh
     toán ngay. Bán nợ = để trống, nhấn F9 hai lần (tránh lỡ tay bán nợ; anh Dũng chốt 23/12/2026).
+33. **Khi** gõ vào ô "Ghi chú đơn" ở cột phải (dưới "Khách cần trả"), **thì** ghi chú lưu vào nháp như các ô
+    khác (rời ô là lưu), in trên hóa đơn; ô không cho gõ quá 500 ký tự (anh Dũng chốt 23/12/2026). Ô ghi chú
+    dòng (✎ Ghi chú) không cho gõ quá 250 ký tự.
 
 ---
 
