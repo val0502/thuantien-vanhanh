@@ -144,7 +144,8 @@ func TestTrinhDuyet_BanHang_OTimVeMuon(t *testing.T) {
 	b.sellOpen()
 	b.exec(findJS)
 	b.waitJS("có nháp", `S.doc().indexOf('draft:') === 0`)
-	pid := productID(t, b.s, "NANO9-394")
+	var pid int64
+	b.locked(func() { pid = productID(t, b.s, "NANO9-394") }) // trang còn đang tải: không dùng chung kết nối
 	b.exec(`S.fetch = window.fetch; window.fetch = function (u, o) { var p = S.fetch.call(window, u, o); return /q=sat/.test(u) ? p.then(function (r) { return new Promise(function (ok) { setTimeout(function () { ok(r); }, 900); }); }) : p; }`)
 	b.run(chromedp.SendKeys(`#work [data-find]`, "sat"))
 	time.Sleep(400 * time.Millisecond) // yêu cầu "sat" đã đi

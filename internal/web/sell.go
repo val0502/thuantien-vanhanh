@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/big"
 	"net/http"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -28,6 +29,7 @@ func (s *Server) sellRoutes() {
 	s.route("GET /sell/sale/{id}", auth.PermSell, s.sellSale)
 	s.route("GET /sell/returns/{id}", auth.PermSell, s.sellReturnView)
 	s.route("GET /sell/return", auth.PermSell, s.sellReturnNew)
+	s.route("POST /sell/return", auth.PermSell, s.sellReturnPreview)
 	s.route("GET /sell/open", auth.PermSell, s.sellOpen)
 	s.route("GET /sell/pick", auth.PermSell, s.sellPick)
 	s.route("GET /sell/waiting", auth.PermSell, s.sellWaiting)
@@ -179,11 +181,17 @@ func (s *Server) sellDraft(w http.ResponseWriter, r *http.Request) {
 
 // sellSaleData là mảnh hóa đơn chỉ xem (AC 11.10).
 type sellSaleData struct {
-	O     *sales.Order
-	Error string
+	O      *sales.Order
+	Error  string
+	Notice string
 }
 
 func (s *Server) renderSellSale(w http.ResponseWriter, r *http.Request, status int, id int64, msg string) {
+	s.renderSellSaleNote(w, r, status, id, msg, "")
+}
+
+// renderSellSaleNote như renderSellSale, kèm lời báo đã làm (vd "Đã lập phiếu thu").
+func (s *Server) renderSellSaleNote(w http.ResponseWriter, r *http.Request, status int, id int64, msg, notice string) {
 	o, err := sales.Get(r.Context(), s.DB, id)
 	if errors.Is(err, sales.ErrNotFound) {
 		http.NotFound(w, r)
@@ -193,7 +201,7 @@ func (s *Server) renderSellSale(w http.ResponseWriter, r *http.Request, status i
 		s.serverError(w, "đọc đơn", err)
 		return
 	}
-	s.renderBlock(w, r, status, "sell", "sell_sale", "", sellSaleData{O: o, Error: msg})
+	s.renderBlock(w, r, status, "sell", "sell_sale", "", sellSaleData{O: o, Error: msg, Notice: notice})
 }
 
 func (s *Server) sellSale(w http.ResponseWriter, r *http.Request) {
@@ -228,30 +236,7 @@ func (s *Server) sellReturnNew(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	o, err := sales.Get(r.Context(), s.DB, id)
-	if errors.Is(err, sales.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		s.serverError(w, "đọc đơn", err)
-		return
-	}
-	if o.Status == sales.StatusCancelled {
-		s.renderBlock(w, r, http.StatusUnprocessableEntity, "sell", "sell_gone", "", fmt.Sprintf("Đơn %s đã hủy, không đổi trả được.", o.Code))
-		return
-	}
-	lines, err := sales.ReturnableLines(r.Context(), s.DB, id)
-	if err != nil {
-		s.serverError(w, "đọc dòng đơn", err)
-		return
-	}
-	cfg, err := settings.Sales(r.Context(), s.DB)
-	if err != nil {
-		s.serverError(w, "đọc thiết lập", err)
-		return
-	}
-	s.renderBlock(w, r, http.StatusOK, "sell", "sell_return_new", "", saleReturnData{O: o, Lines: lines, Cfg: cfg})
+	s.renderSellReturnNew(w, r, http.StatusOK, id, false, "")
 }
 
 // sellOpen: GET /sell/open?code= tìm hóa đơn, phiếu đổi trả theo mã (AC 11.9): JSON {type, id} hoặc 404.
@@ -301,14 +286,60 @@ func (s *Server) sellWaiting(w http.ResponseWriter, r *http.Request) {
 	s.renderBlock(w, r, http.StatusOK, "sell", "sell_waiting", "", rows)
 }
 
-// sellPick: GET /sell/pick?q=&range= danh sách hóa đơn để đổi trả (AC 11.12). Làm đầy đủ ở T092.
+// sellPickData là danh sách hóa đơn của khung chọn đổi trả (AC 11.12).
+type sellPickData struct {
+	Q, Range string
+	Rows     []sellPickRow
+	Days     int // số ngày được trả (thiết lập)
+	ByCode   bool
+	Error    string
+}
+
+type sellPickRow struct {
+	sales.DocRow
+	Late bool // quá số ngày được trả: chỉ chủ trả được
+}
+
+// pickCode: chữ tìm là mã hóa đơn (12, bh12, 000012) thì tìm theo mã, không thì theo hàng.
+var pickCode = regexp.MustCompile(`(?i)^\s*(bh)?\d+\s*$`)
+
+// sellPick: GET /sell/pick?q=&range= khung chọn hóa đơn để đổi trả (AC 11.12): q là mã đơn hoặc tên, mã hàng
+// (gõ không dấu); range today, 7d (mặc định), 30d, any. Đơn đã hủy vẫn hiện (mờ, không chọn được).
 func (s *Server) sellPick(w http.ResponseWriter, r *http.Request) {
-	list, err := sales.List(r.Context(), s.DB, sales.ListQuery{Code: strings.TrimSpace(r.URL.Query().Get("q")), PageSize: 30})
+	q := r.URL.Query()
+	d := sellPickData{Q: strings.TrimSpace(q.Get("q")), Range: q.Get("range")}
+	switch d.Range {
+	case sales.TimeToday, sales.Time30Days, sales.TimeAny:
+	default:
+		d.Range = sales.Time7Days
+	}
+	cfg, err := settings.Sales(r.Context(), s.DB)
 	if err != nil {
-		s.serverError(w, "tìm đơn", err)
+		s.serverError(w, "đọc thiết lập", err)
 		return
 	}
-	s.renderBlock(w, r, http.StatusOK, "sell", "sell_pick", "", list)
+	d.Days = cfg.ReturnDays
+	dq := sales.DocQuery{Kind: sales.KindSale, Time: d.Range, PageSize: 30}
+	if pickCode.MatchString(d.Q) {
+		dq.Code, d.ByCode = d.Q, true
+	} else {
+		dq.Item = d.Q
+	}
+	now := s.Now()
+	list, err := sales.SearchDocs(r.Context(), s.DB, dq, now)
+	var ie *sales.InputError
+	switch {
+	case errors.As(err, &ie):
+		d.Error = ie.Msg
+	case err != nil:
+		s.serverError(w, "tìm đơn", err)
+		return
+	default:
+		for _, row := range list.Rows {
+			d.Rows = append(d.Rows, sellPickRow{DocRow: row, Late: sales.DaysSince(row.At, now) > cfg.ReturnDays})
+		}
+	}
+	s.renderBlock(w, r, http.StatusOK, "sell", "sell_pick", "", d)
 }
 
 // sellBrowsePage: số ô hàng một trang của khung lọc.

@@ -116,6 +116,7 @@ func (s *Server) saleCancel(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	fromSell := r.PostForm.Get("back") == "sell" // từ tab hóa đơn ở màn hình bán hàng: trả mảnh (AC 11.10)
 	_, err := sales.Cancel(r.Context(), s.DB, currentUser(r), time.Now(), id, sales.CancelInput{
 		Reason: r.PostForm.Get("reason"), RefundMethod: r.PostForm.Get("refund_method")})
 	var ie *sales.InputError
@@ -125,10 +126,14 @@ func (s *Server) saleCancel(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 	case errors.As(err, &fe):
 		s.forbidden(w, r, fe.Perm)
+	case errors.As(err, &ie) && fromSell:
+		s.renderSellSale(w, r, http.StatusUnprocessableEntity, id, ie.Msg)
 	case errors.As(err, &ie):
 		s.renderSale(w, r, http.StatusUnprocessableEntity, id, ie.Msg)
 	case err != nil:
 		s.serverError(w, "hủy đơn", err)
+	case fromSell:
+		s.renderSellSaleNote(w, r, http.StatusOK, id, "", "Đã hủy đơn")
 	default:
 		s.saved(w, r, "Đã hủy đơn", fmt.Sprintf("/sales/%d", id))
 	}

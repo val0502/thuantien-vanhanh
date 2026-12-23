@@ -611,11 +611,17 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
   sai (báo, giữ khung), F2 khi mở khung quy cách (chặn, báo), ô ghi chú mất khi nháp vẽ lại. Để sau: tổng
   quy cách phía trình duyệt cộng số thực (chỉ xem trước, máy chủ tính đúng), xem trước giảm % làm tròn
   theo số thực.
-- [ ] T092 [P] Test trình duyệt: cột phải (giảm đơn, thu khác "Phụ xe", ba tab trả tiền, "Khách trả đủ",
+- [x] T092 [P] Test trình duyệt: cột phải (giảm đơn, thu khác "Phụ xe", ba tab trả tiền, "Khách trả đủ",
   "để trống là bán nợ", tiền thối, còn nợ), nút cuối, hóa đơn chỉ xem (Thu nợ, Hủy mờ khi có phiếu đổi trả),
   tab đổi trả (−/+ không quá còn trả được, hàng mới, chênh, lưu), khung chọn hóa đơn F7 (11.10–11.12,
   11.26–11.28)
-- [ ] T093 Làm cho T092 xanh
+- [x] T093 Làm cho T092 xanh
+  Ghi chú (23/12/2026): browser_sell_pay_test.go (CotPhai, TabTraTien, HoaDonXem, HoaDonXemNhanVien, DoiTra,
+  DoiTraTien, ChonHoaDon), return_preview_test.go. Tự chọn: tab trả tiền nhớ theo tab chứng từ, ô tiền đang
+  ẩn không tính khi thanh toán; Thu nợ, Hủy đơn mở khung nhỏ trên tab hóa đơn (back=sell), lỗi thì khung còn
+  mở, giữ số đã gõ; tab đổi trả tính tiền bằng sales.PreviewReturn (chạy CreateReturn rồi bỏ giao dịch), hoàn
+  chọn một cách (tiền mặt hoặc chuyển khoản), hàng mới theo giá lẻ (chưa có khung giá như nháp), chỉ nút Lưu
+  mới lưu (Enter không lưu, lỗi tìm ra khi test); khung F7 tìm theo mã (bỏ qua mốc ngày) hoặc theo hàng.
 - [ ] T094 [P] Test trình duyệt: khung In (công tắc nhớ theo máy, tự mở hộp in), bảng phím tắt, F-phím,
   Alt+1…9, Esc; đơn 3 dòng chỉ bằng bàn phím (11.29–11.31, SC-006)
 - [ ] T095 Làm cho T094 xanh

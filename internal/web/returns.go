@@ -65,10 +65,14 @@ func (s *Server) renderReturnForm(w http.ResponseWriter, r *http.Request, status
 // saleReturnCreate: POST /sales/{id}/returns. line, qty lặp theo cặp (qty trống = không trả dòng đó); hàng
 // mới new_code, new_unit (trống = đơn vị cơ bản), new_qty, new_price (trống = giá lẻ) lặp theo dòng (mã trống
 // = bỏ qua); cash, transfer (khách trả thêm); refund_cash, refund_transfer (hoàn); reason. Được: 303 về trang
-// đơn; lỗi nhập: 422 trên trang đổi trả.
+// đơn; lỗi nhập: 422 trên trang đổi trả. back=sell: từ tab đổi trả ở màn hình bán hàng (sellReturnCreate).
 func (s *Server) saleReturnCreate(w http.ResponseWriter, r *http.Request) {
 	id, ok := formFor(w, r)
 	if !ok {
+		return
+	}
+	if r.PostForm.Get("back") == "sell" {
+		s.sellReturnCreate(w, r, id)
 		return
 	}
 	fail := func(msg string) { s.renderReturnForm(w, r, http.StatusUnprocessableEntity, id, msg) }

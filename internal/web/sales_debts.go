@@ -59,7 +59,8 @@ func (s *Server) renderDebts(w http.ResponseWriter, r *http.Request, status int,
 }
 
 // saleReceipt: POST /sales/{id}/receipts lập phiếu thu (tiêu chí 4.6, 4.8). back=order: gửi từ trang xem
-// đơn, lỗi và kết quả về lại trang đơn; không thì về danh sách nợ. Số sai, quá nợ: 422 kèm lời báo, không
+// đơn, lỗi và kết quả về lại trang đơn; back=sell: từ tab hóa đơn ở màn hình bán hàng, trả mảnh hóa đơn
+// (AC 11.10); không thì về danh sách nợ. Số sai, quá nợ: 422 kèm lời báo, không
 // ghi gì.
 func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 	id, ok := formFor(w, r)
@@ -67,7 +68,12 @@ func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fromOrder := r.PostForm.Get("back") == "order"
+	fromSell := r.PostForm.Get("back") == "sell"
 	fail := func(msg string) {
+		if fromSell {
+			s.renderSellSale(w, r, http.StatusUnprocessableEntity, id, msg)
+			return
+		}
 		if fromOrder {
 			s.renderSale(w, r, http.StatusUnprocessableEntity, id, msg)
 			return
@@ -97,6 +103,8 @@ func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 		fail(ie.Msg)
 	case err != nil:
 		s.serverError(w, "lập phiếu thu", err)
+	case fromSell:
+		s.renderSellSaleNote(w, r, http.StatusOK, id, "", "Đã lập phiếu thu")
 	case fromOrder:
 		s.saved(w, r, "Đã lập phiếu thu", fmt.Sprintf("/sales/%d", id))
 	default:

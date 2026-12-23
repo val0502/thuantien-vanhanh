@@ -627,3 +627,21 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .otag.cancel { background: var(--c-tag-off); color: var(--c-tag-off-fg); }
 .oempty { padding: 2rem; text-align: center; color: var(--c-muted); }
 .opager { display: flex; justify-content: space-between; padding: .5rem 1rem; border-top: 1px solid var(--c-line); color: var(--c-muted); font-size: var(--fs-md); }
+/* Tab đổi trả mới (11.11): một biểu mẫu bọc hai cột. */
+.ret-form { display: contents; }
+.doc-right .row input.wide { width: 200px; text-align: left; }
+.ret-lines .qty input, .new-lines .qty input { width: 56px; }
+/* Khung chọn hóa đơn để đổi trả (11.12). */
+[data-pick-box].modal-bg { position: fixed; inset: 0; z-index: 60; background: var(--c-backdrop); display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; }
+[data-pick-box][hidden] { display: none; }
+.pick-modal { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 14px 16px; width: 640px; max-height: 80vh; display: flex; flex-direction: column; gap: 8px; }
+.pick-head { display: flex; justify-content: space-between; align-items: center; }
+.pick-modal [data-pick-q] { width: 100%; }
+.pick-modal [data-pick-res] { overflow: auto; min-height: 0; }
+.pick-row.on { background: var(--c-tint); }
+.pick-row .pick-amt { float: right; }
+.pick-row .pick-items { display: block; color: var(--c-text-2); font-size: var(--fs-sm); }
+.pick-row .late { color: var(--c-danger); font-size: var(--fs-sm); }
+.pick-row mark { background: var(--c-mark); }
+[data-pick-ranges] button { padding: .2rem .7rem; border: 1px solid var(--c-input); border-radius: 999px; background: var(--c-bg); cursor: pointer; }
+[data-pick-ranges] button.on { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-bg); }

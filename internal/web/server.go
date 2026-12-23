@@ -242,6 +242,8 @@ var funcs = template.FuncMap{
 	"orderWhen":  orderWhen,
 	// subi, deref: số tiền int64 (phiếu in: giảm = giá lẻ − giá bán).
 	"subi":  func(a, b int64) int64 { return a - b },
+	"addi":  func(a, b int64) int64 { return a + b },
+	"inc":   func(i int) int { return i + 1 },
 	"deref": func(p *int64) int64 { return *p },
 	// qty: số lượng kiểu Việt Nam, dấu phẩy thập phân (10,3).
 	"qty": func(r *big.Rat) string {

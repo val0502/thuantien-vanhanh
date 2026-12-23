@@ -24,6 +24,14 @@
   <div id="steps" class="sell-steps" data-steps></div>
   <div id="work" class="sell-work" aria-live="polite"></div>
   <div class="toast" data-toast role="status" hidden></div>
+  <div class="modal-bg" data-pick-box hidden>
+    <div class="modal pick-modal" role="dialog" aria-label="Chọn hóa đơn để đổi trả">
+      <div class="pick-head"><b>Đổi trả: chọn hóa đơn</b><button type="button" class="tab-x" data-pick-x aria-label="Đóng">✕</button></div>
+      <input data-pick-q placeholder="Mã đơn (bh12, 000012) hoặc tên, mã hàng khách mang lại" aria-label="Tìm hóa đơn" autocomplete="off">
+      <div class="pills" data-pick-ranges><button type="button" data-range="today">Hôm nay</button><button type="button" data-range="7d" class="on">7 ngày</button><button type="button" data-range="30d">30 ngày</button><button type="button" data-range="any">Tất cả</button></div>
+      <div data-pick-res></div>
+    </div>
+  </div>
 </div>
 <script src="/static/sell.js" defer></script>
 {{end}}
@@ -109,11 +117,11 @@
 </section>
 {{end}}{{end}}
 
-{{/* Mảnh hóa đơn chỉ xem (AC 11.10). Cột phải đầy đủ ở T092. */}}
+{{/* Mảnh hóa đơn chỉ xem (AC 11.10): Thu nợ, Hủy đơn mở khung nhỏ ngay trên tab, gửi kèm back=sell. */}}
 {{define "sell_sale"}}{{with .Data}}{{$o := .O}}
 <section class="doc" data-doc="sale" data-id="{{$o.ID}}" data-code="{{$o.Code}}"{{if $o.DraftID}} data-draft="{{deref $o.DraftID}}"{{end}}>
 <div class="doc-left">
-  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}
+  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}{{if .Notice}}<div class="doc-msg notice" role="status">{{.Notice}}</div>{{end}}
   <div class="find"><input class="find-q" disabled placeholder="Hóa đơn chỉ xem" aria-label="Tìm hàng"></div>
   <div class="lines">
     <div class="ln ln-head"><span>#</span><span>Tên hàng</span><span>ĐVT</span><span class="r">Số lượng</span><span class="r">Giá bán</span><span class="r">Thành tiền</span><span></span></div>
@@ -142,10 +150,25 @@
     {{range $o.Returns}}<div class="row"><span>Đổi trả <button type="button" class="link" data-open-return="{{.ID}}">{{.Code}}</button></span><span>{{vnd .RefundTotal}}</span></div>{{end}}
     <div class="row debt"><span>Còn nợ</span><b>{{vnd $o.Debt}}</b></div>
   </div>
+  {{$open := eq $o.Status "completed"}}
   <div class="btns">
     <a class="btn" href="/sales/{{$o.ID}}/print" target="_blank" data-print-sale>In hóa đơn</a>
-    {{if eq $o.Status "completed"}}<button type="button" class="btn" data-return="{{$o.ID}}">Đổi trả</button>{{end}}
+    {{if and $open $o.Debt}}<button type="button" class="btn" data-sale-act="debt">Thu nợ</button>{{end}}
+    {{if $open}}<button type="button" class="btn" data-return="{{$o.ID}}">Đổi trả</button>{{end}}
+    {{if and $open ($.Can "cancel_sale")}}{{if $o.Returns}}<span title="Đơn đã có phiếu đổi trả: không hủy được"><button type="button" class="btn btn-danger-line" disabled>Hủy đơn</button></span>{{else}}<button type="button" class="btn btn-danger-line" data-sale-act="cancel">Hủy đơn</button>{{end}}{{end}}
   </div>
+  {{if and $open $o.Debt}}<form class="sale-act" method="post" action="/sales/{{$o.ID}}/receipts" data-sale-form="debt" hidden>
+    <input type="hidden" name="back" value="sell">
+    <div class="row"><span>Thu</span><input name="amount" value="{{vnd $o.Debt}}" aria-label="Số tiền thu" inputmode="numeric" required></div>
+    <div class="row"><span>Bằng</span><select name="method" aria-label="Cách thu"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select></div>
+    <div class="row"><span></span><span><button type="button" class="btn" data-sale-act="">Thôi</button> <button type="submit" class="btn primary">Lập phiếu thu</button></span></div>
+  </form>{{end}}
+  {{if and $open ($.Can "cancel_sale") (not $o.Returns)}}{{$paid := subi $o.AmountDue $o.Debt}}<form class="sale-act" method="post" action="/sales/{{$o.ID}}/cancel" data-sale-form="cancel" hidden>
+    <input type="hidden" name="back" value="sell">
+    <div class="row"><span>Lý do hủy</span><input name="reason" aria-label="Lý do hủy" required></div>
+    {{if $paid}}<div class="row"><span>Đã thu {{vnd $paid}}, hoàn bằng</span><select name="refund_method" aria-label="Hoàn tiền bằng" required><option value="">— chọn —</option><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select></div>{{end}}
+    <div class="row"><span></span><span><button type="button" class="btn" data-sale-act="">Thôi</button> <button type="submit" class="btn btn-danger-line">Hủy đơn</button></span></div>
+  </form>{{end}}
 </aside>
 </section>
 {{end}}{{end}}
@@ -162,17 +185,69 @@
 </section>
 {{end}}{{end}}
 
-{{/* Phiếu đổi trả mới cho đơn (AC 11.11). Đầy đủ ở T092. */}}
-{{define "sell_return_new"}}{{with .Data}}{{$o := .O}}
-<section class="doc" data-doc="return-new" data-id="" data-order="{{$o.ID}}" data-code="{{$o.Code}}">
-<form class="doc-left" method="post" action="/sales/{{$o.ID}}/returns" data-return-form>
-  <div class="sec">Đổi trả cho {{$o.Code}}</div>
-  <div class="lines">{{range .Lines}}
-    <div class="ln" data-ret-line="{{.ID}}"><span></span><div class="ln-name"><div class="nm">{{.ProductName}}</div><div class="sub"><code>{{.ProductCode}}</code> · đã bán {{qty .Qty}} {{.UnitName}}, đã trả {{qty .ReturnedQty}}</div></div>
-      <span>{{.UnitName}}</span><span class="r"><input type="hidden" name="line" value="{{.ID}}"><input name="qty" aria-label="Số trả" inputmode="decimal"></span><span></span><span></span><span></span></div>
-  {{end}}</div>
-  <div class="row"><span>Lý do</span><input name="reason" aria-label="Lý do"></div>
-  <button type="submit" class="btn-pay">Lưu phiếu đổi trả</button>
+{{/* Phiếu đổi trả mới cho đơn (AC 11.11). Mọi ô thuộc một biểu mẫu (display: contents, nên hai cột vẫn như
+     nháp); sell.js gửi POST /sell/return?order= để tính lại sau mỗi lần đổi số, lưu bằng POST /sales/{id}/returns. */}}
+{{define "sell_return_new"}}{{with .Data}}{{$o := .O}}{{$x := .}}
+<section class="doc" data-doc="return-new" data-id="" data-order="{{$o.ID}}" data-code="{{$o.Code}}"{{if .P}} data-extra="{{.P.ExtraDue}}"{{end}}>
+<form class="ret-form" method="post" action="/sales/{{$o.ID}}/returns" data-return-form data-preview="/sell/return?order={{$o.ID}}">
+<input type="hidden" name="back" value="sell">
+<div class="doc-left">
+  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}
+  <div class="sec">Hàng trả của {{$o.Code}}</div>
+  <div class="lines ret-lines">
+    <div class="ln ln-head"><span>#</span><span>Tên hàng</span><span>ĐVT</span><span class="r">Còn trả được</span><span class="r">Số trả</span><span class="r">Tiền trả</span><span></span></div>
+    {{range $i, $l := .Lines}}{{$left := $l.Returnable}}
+    <div class="ln" data-ret-line="{{$l.ID}}">
+      <span class="ln-n">{{inc $i}}</span>
+      <div class="ln-name"><div class="nm">{{$l.ProductName}}</div><div class="sub"><code>{{$l.ProductCode}}</code> · đã bán {{qty $l.Qty}}{{if $l.ReturnedQty}}, đã trả {{qty $l.ReturnedQty}}{{end}}</div></div>
+      <span>{{$l.UnitName}}</span>
+      <span class="r">{{qty $left}}</span>
+      <span class="r"><input type="hidden" name="line" value="{{$l.ID}}"><span class="qty"><button type="button" data-ret-step="-1" aria-label="Bớt 1">−</button><input name="qty" value="{{index $x.Qty $l.ID}}" data-max="{{qty $left}}" aria-label="Số trả {{$l.ProductCode}}" inputmode="decimal"{{if not $left.Sign}} disabled{{end}}><button type="button" data-ret-step="1" aria-label="Thêm 1"{{if not $left.Sign}} disabled{{end}}>+</button></span></span>
+      <span class="r ln-amt">{{with index $x.Amount $l.ID}}{{vnd .}}{{end}}</span><span></span>
+    </div>{{end}}
+  </div>
+  <div class="sec">Hàng mới</div>
+  <div class="find"><input class="find-q" data-find placeholder="Thêm hàng mới: gõ mã, tên (F3)" aria-label="Tìm hàng" autocomplete="off"><div class="find-hits" data-hits hidden></div></div>
+  <div class="lines new-lines">{{range $i, $n := .New}}
+    <div class="ln" data-new-line="{{$i}}">
+      <span class="ln-n">{{inc $i}}</span>
+      <div class="ln-name"><div class="nm">{{if $n.Name}}{{$n.Name}}{{else}}Không có mã hàng này{{end}}</div><div class="sub"><code>{{$n.Code}}</code></div></div>
+      <input type="hidden" name="new_code" value="{{$n.Code}}"><input type="hidden" name="new_price" value="{{$n.Price}}">
+      <span>{{if gt (len $n.Units) 1}}<select name="new_unit" aria-label="Đơn vị">{{range $n.Units}}<option{{if eq . $n.Unit}} selected{{end}}>{{.}}</option>{{end}}</select>{{else}}<input type="hidden" name="new_unit" value="{{$n.Unit}}">{{range $n.Units}}{{.}}{{end}}{{end}}</span>
+      <span class="r"><span class="qty"><button type="button" data-ret-step="-1" aria-label="Bớt 1">−</button><input name="new_qty" value="{{$n.Qty}}" aria-label="Số lượng {{$n.Code}}" inputmode="decimal"><button type="button" data-ret-step="1" aria-label="Thêm 1">+</button></span></span>
+      <span></span>
+      <span class="r ln-amt">{{if lt $i (len $x.NewAmount)}}{{vnd (index $x.NewAmount $i)}}{{end}}</span>
+      <button type="button" class="trash" data-new-x title="Bỏ dòng" aria-label="Bỏ hàng mới {{inc $i}}">🗑</button>
+    </div>{{else}}<p class="lines-empty">Khách lấy thêm hàng khác thì tìm ở ô trên.</p>{{end}}
+  </div>
+</div>
+<aside class="doc-right">
+  <div class="money">
+    <div class="sec">Đổi trả cho {{$o.Code}}</div>
+    {{with .P}}
+    <div class="row"><span>Tiền hàng trả</span><b data-ret-refund>{{vnd .RefundTotal}}</b></div>
+    {{if .FeeAmount}}<div class="row"><span>(đã trừ phí {{vnd .FeeAmount}})</span><span></span></div>{{end}}
+    <div class="row"><span>Tiền hàng mới</span><b>{{vnd .NewGoodsTotal}}</b></div>
+    <div class="row due"><span>Chênh</span><b data-ret-diff>{{vnd .Diff}}</b></div>
+    {{if .ExtraDue}}
+    <div class="row due"><span>Khách trả thêm</span><b data-ret-extra>{{vnd .ExtraDue}}</b></div>
+    <div class="row"><span>Tiền mặt khách đưa</span><input name="cash" value="{{$x.Cash}}" aria-label="Tiền mặt khách đưa" inputmode="numeric"></div>
+    <div class="row"><span>Chuyển khoản</span><input name="transfer" value="{{$x.Transfer}}" aria-label="Chuyển khoản" inputmode="numeric"></div>
+    {{if and (not $x.Cash) (not $x.Transfer)}}<p class="hint"><button type="button" class="link" data-ret-full>Khách trả đủ {{vnd .ExtraDue}}</button> · để trống là ghi nợ đơn gốc</p>{{end}}
+    {{else}}
+    {{if .AppliedToDebt}}<div class="row"><span>Trừ nợ đơn gốc</span><b data-ret-debt>{{vnd .AppliedToDebt}}</b></div>{{end}}
+    <div class="row due"><span>Hoàn khách</span><b data-ret-back>{{vnd (addi .RefundCash .RefundTransfer)}}</b></div>
+    {{if or .RefundCash .RefundTransfer}}<div class="row"><span>Hoàn bằng</span><select name="refund_by" aria-label="Hoàn bằng"><option value="cash"{{if eq $x.RefundBy "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq $x.RefundBy "transfer"}} selected{{end}}>Chuyển khoản</option></select></div>{{end}}
+    {{end}}
+    <div class="row debt"><span>Còn nợ đơn gốc sau phiếu</span><b data-ret-after>{{vnd $x.DebtAfter}}</b></div>
+    {{else}}
+    <p class="muted">Chọn số trả hoặc thêm hàng mới để tính tiền.</p>
+    <div class="row debt"><span>Còn nợ đơn gốc</span><b>{{vnd $o.Debt}}</b></div>
+    {{end}}
+    <div class="row"><span>Lý do</span><input name="reason" value="{{.Reason}}" aria-label="Lý do" class="wide"></div>
+  </div>
+  <button type="button" class="btn-pay" data-ret-save{{if not .P}} disabled{{end}}>Lưu phiếu đổi trả</button>
+</aside>
 </form>
 </section>
 {{end}}{{end}}
@@ -183,11 +258,17 @@
 {{else}}<p class="muted">Không có nháp chờ.</p>{{end}}
 </div>{{end}}
 
-{{/* Chọn hóa đơn để đổi trả (AC 11.12). Đầy đủ ở T092. */}}
-{{define "sell_pick"}}<div class="pick" data-pick-list>
-{{range .Data.Rows}}<button type="button" class="pick-row{{if eq .Status "cancelled"}} off{{end}}" data-order="{{.ID}}"{{if eq .Status "cancelled"}} disabled{{end}}><b>{{.Code}}</b> · {{vntime .CreatedAt}} · {{vnd .AmountDue}}{{if .Debt}} · còn nợ {{vnd .Debt}}{{end}}</button>
-{{else}}<p class="muted">Không có hóa đơn khớp.</p>{{end}}
-</div>{{end}}
+{{/* Danh sách hóa đơn của khung chọn đổi trả (AC 11.12): mã, lúc bán, các hàng (phần khớp tô), tổng, còn nợ;
+     quá số ngày được trả: "quá N ngày: chỉ chủ"; đã hủy: mờ, không chọn được. */}}
+{{define "sell_pick"}}{{with .Data}}{{$x := .}}<div class="pick" data-pick-list data-n="{{len .Rows}}">
+{{if .Error}}<p class="doc-msg error">{{.Error}}</p>{{end}}
+{{range .Rows}}<button type="button" class="pick-row{{if .Cancelled}} off{{end}}" data-order="{{.ID}}" data-code="{{.Code}}"{{if .Cancelled}} disabled{{end}}>
+  <b>{{.Code}}</b> · {{vntime .At}}{{if .Cancelled}} · <span class="otag">Đã hủy</span>{{end}}{{if and .Late (not .Cancelled)}} · <span class="late">quá {{$x.Days}} ngày: chỉ chủ</span>{{end}}
+  <span class="pick-amt">{{vnd .AmountDue}}{{if .Debt}} · còn nợ {{vnd .Debt}}{{end}}</span>
+  <span class="pick-items">{{orderItems .Items (or (and (not $x.ByCode) $x.Q) "")}}</span>
+</button>
+{{else}}{{if not .Error}}<p class="muted">Không có hóa đơn khớp{{if ne .Range "any"}}: thử chọn "Tất cả"{{end}}.</p>{{end}}{{end}}
+</div>{{end}}{{end}}
 
 {{/* Khung lọc hàng (AC 11.15): trái cây nhóm, thuộc tính của nhóm đã chọn, ô lọc chữ; phải lưới ô hàng chia
      trang. sell.js gửi lại form khi tick, gõ; bấm ô thêm vào nháp, góc ô ghi số dòng của hàng đó trên nháp. */}}

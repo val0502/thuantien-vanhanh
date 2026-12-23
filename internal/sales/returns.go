@@ -296,6 +296,9 @@ func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 }
 
 // daysBetween: số ngày lịch từ lúc bán tới now, theo múi giờ của now.
+// DaysSince như daysBetween, cho màn hình (khung chọn hóa đơn ghi "quá N ngày").
+func DaysSince(soldAt, now time.Time) int { return daysBetween(soldAt, now) }
+
 func daysBetween(soldAt, now time.Time) int {
 	y1, m1, d1 := soldAt.In(now.Location()).Date()
 	y2, m2, d2 := now.Date()

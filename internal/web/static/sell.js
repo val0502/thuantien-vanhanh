@@ -112,6 +112,7 @@
     var tab = cur();
     if (doc && tab) retype(tab, doc);
     work.dataset.key = tab ? tabKey(tab) : '';
+    applyPay();
     renderTabs();
     renderSteps();
     attachBrowse();
@@ -394,6 +395,7 @@
       var el = form && [].filter.call(form.elements, function (x) { return x.name === f.name; })[f.i];
       if (el && !el.disabled) el.value = f.value;
     });
+    applyPay();
   }
 
   function clock() {
@@ -423,7 +425,7 @@
       send(a.form);
     }
     var cash = work.querySelector('[data-pay-form]');
-    var body = cash && new URLSearchParams(new FormData(cash));
+    var body = cash && payBody(cash);
     var attempt = function () {
       if (!cur() || tabKey(cur()) !== key) { toast('Chưa thanh toán: đã sang tab khác'); return; }
       if (unsaved(key)) { toast('Nháp chưa lưu được (mất mạng?): chưa thanh toán'); return; }
@@ -435,7 +437,7 @@
       [].forEach.call(form.querySelectorAll('input[name=cash], input[name=transfer]'), function (el) {
         if (body && body.get(el.name) && !el.value) el.value = body.get(el.name);
       });
-      var send2 = new URLSearchParams(new FormData(form));
+      var send2 = payBody(form);
       btn.disabled = true;
       req('POST', form.getAttribute('action'), send2).then(function (r) {
         return r.text().then(function (html) {
@@ -464,6 +466,8 @@
   work.addEventListener('submit', function (e) {
     var form = e.target;
     if (form.matches('[data-pay-form]')) { e.preventDefault(); pay(); return; }
+    if (form.matches('[data-sale-form]')) { e.preventDefault(); saleSubmit(form); return; }
+    if (form.matches('[data-return-form]')) { e.preventDefault(); return; } // chỉ nút Lưu mới lưu (Enter không lưu)
     if (form.matches('[data-browse-form]')) { e.preventDefault(); reloadBrowse(); return; }
     if (form.matches('[data-order-form], [data-line-form], .ln-unit')) { e.preventDefault(); send(form); return; }
     if (form.matches('.ln form[action$="/delete"]')) { e.preventDefault(); send(form, 'nofocus'); }
@@ -546,6 +550,7 @@
     if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   }
   function pickHit(pid) {
+    var hit = hits.filter(function (h) { return String(h.id) === String(pid); })[0];
     var q = work.querySelector('[data-find]');
     findSeq++;
     clearTimeout(findTimer);
@@ -553,6 +558,7 @@
     hits = [];
     renderHits(false);
     if (q) { q.value = ''; q.focus(); }
+    if (retForm()) { if (hit) addRetNew(hit.code); return; }
     addLine(pid);
   }
 
@@ -1062,6 +1068,13 @@
     var cell = t.closest('[data-browse-box] [data-add]');
     if (cell) { addLine(cell.dataset.add); return; }
     if (t.closest('[data-pay-full]')) { payFull(); return; }
+    var rs = t.closest('[data-ret-step]');
+    if (rs && retForm()) { retStep(rs); return; }
+    if (t.closest('[data-ret-save]') && retForm()) { saveReturn(retForm()); return; }
+    if (t.closest('[data-new-x]') && retForm()) { t.closest('[data-new-line]').remove(); retPreview(true); return; }
+    if (t.closest('[data-ret-full]')) { var rf = retForm(); rf.elements.cash.value = curDoc().dataset.extra; retPreview(true); return; }
+    var act = t.closest('[data-sale-act]');
+    if (act) { saleAct(act.dataset.saleAct); return; }
     var ptab = t.closest('[data-paytab]');
     if (ptab) { payTab(ptab.dataset.paytab); return; }
     if (t.closest('[data-add-charge]')) { addCharge(); return; }
@@ -1108,19 +1121,273 @@
 
   // ---------- tiền (11.27) ----------
 
+  // Tab trả tiền chọn theo từng tab chứng từ; vẽ lại mảnh (sau mỗi lần lưu) không đưa về Tiền mặt.
+  var payKinds = {};
+
   function payTab(kind) {
+    payKinds[work.dataset.key] = kind;
+    applyPay();
+  }
+
+  // applyPay hiện ô tiền theo tab trả tiền, rồi dòng Tiền thối / Còn nợ, link trả đủ (11.27).
+  function applyPay() {
     var doc = curDoc();
+    if (!doc || doc.dataset.doc !== 'draft' || !doc.querySelector('[data-pay-form]')) return;
+    var kind = payKinds[work.dataset.key] || 'cash';
     [].forEach.call(doc.querySelectorAll('[data-paytab]'), function (b) { b.classList.toggle('on', b.dataset.paytab === kind); });
     doc.querySelector('[data-pay="cash"]').hidden = kind === 'transfer';
     doc.querySelector('[data-pay="transfer"]').hidden = kind === 'cash';
+    var due = +doc.dataset.due || 0;
+    var paid = 0, typed = false;
+    [].forEach.call(doc.querySelectorAll('[data-pay]:not([hidden]) input'), function (el) {
+      var v = el.value.replace(/[.\s]/g, '');
+      if (v) { typed = true; paid += parseInt(v, 10) || 0; }
+    });
+    var full = doc.querySelector('[data-full]');
+    if (full) {
+      full.hidden = typed;
+      full.querySelector('[data-pay-full]').textContent = (kind === 'transfer' ? 'Chuyển đủ ' : 'Khách trả đủ ') + vnd(String(due));
+    }
+    var row = doc.querySelector('[data-change]');
+    if (!typed || paid === due) { row.hidden = true; row.innerHTML = ''; return; }
+    row.hidden = false;
+    row.innerHTML = '<span>' + (paid > due ? 'Tiền thối' : 'Còn nợ') + '</span> <b>' + vnd(String(Math.abs(paid - due))) + '</b>';
+  }
+
+  // payBody: dữ liệu thanh toán chỉ gồm ô tiền đang thấy (đổi sang tab Chuyển khoản thì tiền mặt đã gõ bỏ).
+  function payBody(form) {
+    var body = new URLSearchParams(new FormData(form));
+    [].forEach.call(form.querySelectorAll('[data-pay][hidden] input'), function (el) { body.delete(el.name); });
+    return body;
+  }
+
+  // ---------- khung chọn hóa đơn để đổi trả (11.12) ----------
+
+  var pickBox = root.querySelector('[data-pick-box]');
+  var pickQ = pickBox.querySelector('[data-pick-q]');
+  var pickSeq = 0;
+  var pickTimer = 0;
+  function openPick() {
+    pickBox.hidden = false;
+    pickQ.value = '';
+    pickQ.focus();
+    loadPick();
+  }
+  function closePick() {
+    pickBox.hidden = true;
+    pickSeq++;
+  }
+  function pickRange() {
+    var on = pickBox.querySelector('[data-range].on');
+    return on ? on.dataset.range : '7d';
+  }
+  function loadPick() {
+    var seq = ++pickSeq;
+    req('GET', '/sell/pick?q=' + encodeURIComponent(pickQ.value) + '&range=' + pickRange()).then(function (r) {
+      return r.text().then(function (html) {
+        if (seq !== pickSeq || pickBox.hidden) return;
+        pickBox.querySelector('[data-pick-res]').innerHTML = html;
+        movePick(0);
+      });
+    }).catch(function () { if (seq === pickSeq) toast('Không tìm được (mất mạng?)'); });
+  }
+  // movePick: d = 0 chọn dòng chọn được đầu tiên; ±1 lên xuống, bỏ qua đơn đã hủy.
+  function movePick(d) {
+    var rows = [].slice.call(pickBox.querySelectorAll('.pick-row:not([disabled])'));
+    if (!rows.length) return;
+    var i = rows.indexOf(pickBox.querySelector('.pick-row.on'));
+    i = d === 0 || i < 0 ? 0 : (i + d + rows.length) % rows.length;
+    rows.forEach(function (r, k) { r.classList.toggle('on', k === i); });
+    if (rows[i].scrollIntoView) rows[i].scrollIntoView({ block: 'nearest' });
+  }
+  function choosePick(row) {
+    if (!row || row.disabled) return;
+    closePick();
+    addTab({ t: 'return-new', id: row.dataset.order, code: row.dataset.code, name: '' });
+  }
+  root.querySelector('[data-pick]').addEventListener('click', function () { if (settle()) openPick(); });
+  pickBox.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t === pickBox || t.closest('[data-pick-x]')) { closePick(); return; }
+    var rg = t.closest('[data-range]');
+    if (rg) {
+      [].forEach.call(pickBox.querySelectorAll('[data-range]'), function (b) { b.classList.toggle('on', b === rg); });
+      loadPick();
+      pickQ.focus();
+      return;
+    }
+    choosePick(t.closest('.pick-row'));
+  });
+  pickQ.addEventListener('input', function () {
+    clearTimeout(pickTimer);
+    pickTimer = setTimeout(loadPick, 200);
+  });
+  pickBox.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); movePick(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); movePick(-1); }
+    else if (e.key === 'Enter') { e.preventDefault(); choosePick(pickBox.querySelector('.pick-row.on')); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePick(); }
+  });
+
+  // ---------- tab đổi trả mới (11.11) ----------
+
+  // Mỗi lần đổi số: gửi cả biểu mẫu cho máy chủ tính lại (sales.PreviewReturn), vẽ lại mảnh. Kết quả của lần gõ
+  // cũ về muộn thì bỏ (retSeq tăng ngay lúc gõ).
+  var retSeq = 0;
+  var retTimer = 0;
+  function retForm() {
+    var d = curDoc();
+    return d && d.dataset.doc === 'return-new' ? d.querySelector('[data-return-form]') : null;
+  }
+  function retPreview(now) {
+    var seq = ++retSeq;
+    clearTimeout(retTimer);
+    retTimer = setTimeout(function () {
+      var form = retForm();
+      if (!form || seq !== retSeq) return;
+      var key = work.dataset.key;
+      var a = document.activeElement;
+      var same = a && a.name && form.contains(a) ? [].filter.call(form.elements, function (x) { return x.name === a.name; }) : [];
+      var keep = same.length ? { name: a.name, i: same.indexOf(a), end: a.selectionEnd } : null;
+      req('POST', form.dataset.preview, new URLSearchParams(new FormData(form))).then(function (r) {
+        return r.text().then(function (html) {
+          if (seq !== retSeq || work.dataset.key !== key) return;
+          if (!r.ok) { toast('Không tính được tiền (mã lỗi ' + r.status + ')'); return; }
+          show(html);
+          var f2 = retForm();
+          var el = keep && f2 && [].filter.call(f2.elements, function (x) { return x.name === keep.name; })[keep.i];
+          if (el && !el.disabled) {
+            el.focus();
+            if (keep.end != null && el.setSelectionRange) try { el.setSelectionRange(keep.end, keep.end); } catch (e) { /* ô chọn */ }
+          }
+        });
+      }).catch(function () { if (seq === retSeq) toast('Không tính được tiền (mất mạng?)'); });
+    }, now ? 0 : 300);
+  }
+  // retStep: nút − / + của số trả (0 … còn trả được) và số lượng hàng mới (không xuống 0).
+  function retStep(btn) {
+    var row = btn.closest('[data-ret-line], [data-new-line]');
+    var input = row.querySelector('input[name=qty], input[name=new_qty]');
+    var v = parseFloat(input.value.replace(/\./g, '').replace(',', '.')) || 0;
+    v += +btn.dataset.retStep;
+    if (input.name === 'qty') {
+      var max = parseFloat((input.dataset.max || '0').replace(/\./g, '').replace(',', '.'));
+      if (v > max) { toast('Chỉ còn trả được ' + input.dataset.max); v = max; }
+      if (v < 0) v = 0;
+    } else if (v <= 0) {
+      toast('Muốn bỏ dòng thì bấm thùng rác');
+      return;
+    }
+    input.value = v ? qtyText(v) : '';
+    retPreview(true);
+  }
+  function addRetNew(code) {
+    var form = retForm();
+    var box = form && form.querySelector('.new-lines');
+    if (!box) return;
+    var row = document.createElement('div');
+    row.className = 'ln';
+    row.setAttribute('data-new-line', '');
+    [['new_code', code], ['new_unit', ''], ['new_qty', '1'], ['new_price', '']].forEach(function (p) {
+      var i = document.createElement('input');
+      i.type = 'hidden';
+      i.name = p[0];
+      i.value = p[1];
+      row.appendChild(i);
+    });
+    box.appendChild(row);
+    retPreview(true);
+  }
+  // saveReturn lưu phiếu: được thì tab thành tab phiếu đổi trả đã lưu; lỗi nhập: mảnh giữ ô đã gõ, kèm lời báo.
+  function saveReturn(form) {
+    var key = work.dataset.key;
+    var btn = form.querySelector('[data-ret-save]');
+    if (btn.disabled) return;
+    btn.disabled = true;
+    retSeq++;
+    req('POST', form.getAttribute('action'), new URLSearchParams(new FormData(form))).then(function (r) {
+      return r.text().then(function (html) {
+        if (work.dataset.key !== key) return;
+        if (r.ok || r.status === 422) {
+          show(html);
+          if (r.ok) { toast('Đã lưu phiếu đổi trả ' + (curDoc() ? curDoc().dataset.code : '')); }
+          return;
+        }
+        btn.disabled = false;
+        toast('Chưa lưu được (mã lỗi ' + r.status + ')');
+      });
+    }).catch(function () {
+      btn.disabled = false;
+      toast('Chưa lưu được (mất mạng?), thử lại');
+    });
+  }
+  work.addEventListener('input', function (e) {
+    var f = retForm();
+    if (!f || !f.contains(e.target) || e.target.matches('[data-find]') || e.target.name === 'reason') return;
+    retPreview();
+  });
+  work.addEventListener('change', function (e) {
+    var f = retForm();
+    if (f && f.contains(e.target) && e.target.tagName === 'SELECT') retPreview(true);
+  });
+  work.addEventListener('keydown', function (e) {
+    var f = retForm();
+    if (e.key !== 'Enter' || !f || !f.contains(e.target) || e.target.matches('[data-find]') || e.target.tagName === 'BUTTON') return;
+    e.preventDefault(); // Enter trong ô số: tính lại, không lưu phiếu (lưu bằng nút)
+    retPreview(true);
+  });
+
+  // ---------- hóa đơn chỉ xem: Thu nợ, Hủy đơn (11.10) ----------
+
+  // saleAct mở khung nhỏ (debt, cancel) dưới nút; '' đóng cả hai.
+  function saleAct(kind) {
+    var doc = curDoc();
+    if (!doc) return;
+    [].forEach.call(doc.querySelectorAll('[data-sale-form]'), function (f) { f.hidden = f.dataset.saleForm !== kind; });
+    var f = kind && doc.querySelector('[data-sale-form="' + kind + '"]');
+    var first = f && f.querySelector('input:not([type=hidden])');
+    if (first) { first.focus(); first.select(); }
+  }
+
+  // saleSubmit gửi khung Thu nợ / Hủy đơn; máy chủ trả mảnh hóa đơn mới (lỗi: 422 kèm lời báo).
+  function saleSubmit(form) {
+    var key = work.dataset.key;
+    var btn = form.querySelector('[type=submit]');
+    btn.disabled = true;
+    var kind = form.dataset.saleForm;
+    var body = new URLSearchParams(new FormData(form));
+    req('POST', form.getAttribute('action'), body).then(function (r) {
+      return r.text().then(function (html) {
+        if (work.dataset.key === key && r.ok) { show(html); return; }
+        if (work.dataset.key === key && r.status === 422) {
+          // Lỗi nhập: khung vẫn mở, giữ số đã gõ để sửa.
+          show(html);
+          var f = curDoc().querySelector('[data-sale-form="' + kind + '"]');
+          if (f) {
+            body.forEach(function (v, k) { var el = f.elements[k]; if (el && el.type !== 'hidden') el.value = v; });
+            saleAct(kind);
+          }
+          return;
+        }
+        btn.disabled = false;
+        if (!r.ok) toast('Chưa làm được (mã lỗi ' + r.status + ')');
+      });
+    }).catch(function () {
+      btn.disabled = false;
+      toast('Chưa làm được (mất mạng?), thử lại');
+    });
   }
 
   function payFull() {
     var doc = curDoc();
-    var due = doc.dataset.due;
-    var transfer = !doc.querySelector('[data-pay="transfer"]').hidden && doc.querySelector('[data-pay="cash"]').hidden;
-    doc.querySelector(transfer ? 'input[name=transfer]' : 'input[name=cash]').value = due;
+    var transfer = (payKinds[work.dataset.key] || 'cash') === 'transfer';
+    doc.querySelector(transfer ? 'input[name=transfer]' : 'input[name=cash]').value = doc.dataset.due;
+    applyPay();
   }
+
+  work.addEventListener('input', function (e) {
+    if (e.target.closest && e.target.closest('[data-pay]')) applyPay();
+  });
 
   function addCharge() {
     var row = curDoc().querySelector('[data-new-charge]');
@@ -1178,13 +1445,14 @@
   }
 
   document.addEventListener('keydown', function (e) {
-    var shortcut = (e.altKey && /^[1-9]$/.test(e.key)) || /^F(2|3|6|9)$/.test(e.key);
+    var shortcut = (e.altKey && /^[1-9]$/.test(e.key)) || /^F(2|3|6|7|9)$/.test(e.key);
     if (shortcut && !settle()) { e.preventDefault(); return; }
     if (e.altKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); open(+e.key - 1); return; }
     switch (e.key) {
       case 'F2': e.preventDefault(); newDraft(); return;
       case 'F3': e.preventDefault(); focusSearch(); return;
       case 'F6': e.preventDefault(); root.querySelector('[data-open-doc] input').focus(); return;
+      case 'F7': e.preventDefault(); openPick(); return;
       case 'F9': e.preventDefault(); pay(); return;
       case 'Escape':
         if (browse.open) { closeBrowse(); focusSearch(); return; }
