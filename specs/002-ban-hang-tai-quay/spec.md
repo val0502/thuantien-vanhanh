@@ -447,12 +447,25 @@ lọc là **AND**: ô trống, mục không chọn thì bỏ qua.
    trang); tiền chỉ cộng hóa đơn: Loại = Nháp hoặc Phiếu đổi trả thì dòng tổng chỉ ghi số đơn, Loại = Tất
    cả thì ghi thêm "tiền chỉ tính hóa đơn" (anh Dũng 22/12/2026).
 10. **Khi** Loại = Nháp, **thì** dòng nháp ghi "Nháp" thay mã, lúc sửa cuối; bấm mở lại ở màn hình bán
-    hàng. Dòng hóa đơn, phiếu đổi trả bấm mở trang xem đơn, phiếu.
+    hàng. Dòng hóa đơn, phiếu đổi trả bấm thì hiện khung chi tiết ngay trên trang (tiêu chí 13), không
+    rời danh sách (anh Dũng 23/12/2026).
 11. **Khi** không có đơn khớp, **thì** ghi "Không có đơn khớp. Thử bỏ bớt ô tìm hoặc mục lọc."
 12. **Chưa có dữ liệu thì chưa hiện** (anh Dũng 22/12/2026): ô Khách, cột Khách hiện khi làm phần khách
     hàng (đặc tả #5; tới đó mọi đơn là khách lẻ); mục lọc Giao hàng và phần người nhận, số điện thoại giao
     của ô Ghi chú hiện khi ô giao hàng lưu vào đơn; Loại "Đơn đặt" hiện khi làm phần đơn đặt. Tới đó ô Ghi
     chú chỉ tìm trong ghi chú đơn.
+13. **Khi** bấm một dòng hóa đơn, **thì** hiện khung chi tiết đè lên danh sách: mã, lúc bán, người bán,
+    trạng thái (Đã hủy: lúc hủy, người hủy, lý do, tiền hoàn); các dòng hàng (tên, đơn vị, số lượng, giá,
+    giảm, thành tiền, ghi chú, đã trả lại); thu khác, giảm đơn; khách cần trả, đã trả (tiền mặt, chuyển
+    khoản), còn nợ; các phiếu thu (mã, lúc, số tiền, cách trả); các phiếu đổi trả (mã, lúc, tiền); nhật ký
+    sửa. Bấm dòng phiếu đổi trả: khung chi tiết của phiếu (dòng trả, hàng mới, tiền hoàn hoặc thu thêm, trừ
+    nợ, lý do, đơn gốc bấm được để sang khung của đơn gốc). Esc, ✕ hoặc bấm ra ngoài thì đóng; địa chỉ trang
+    ghi mã đơn đang mở (tải lại, gửi link vẫn mở đúng khung); ↑↓ chuyển sang đơn trên, dưới trong danh sách.
+14. **Khi** khung chi tiết hóa đơn mở, **thì** có nút theo quyền: In (trang in, "In lại"), Thu nợ (khi còn
+    nợ), Hủy đơn (chủ; mờ kèm lời giải khi đơn đã có phiếu đổi trả), Đổi trả (mở màn hình Bán hàng ở tab
+    trình duyệt mới, sẵn tab đổi trả của đơn đó). Thu nợ, Hủy mở khung nhỏ trong khung chi tiết như tab hóa
+    đơn (tiêu chí 11.10); lưu xong khung chi tiết và dòng của đơn trong danh sách cập nhật, lỗi thì khung
+    nhỏ còn mở, giữ số đã gõ. Phiếu đổi trả: nút In. "Sửa đơn" chưa có ở bản này (đặc tả riêng sau 0.2.0).
 
 ---
 
@@ -830,7 +843,9 @@ phím cho một đơn.
 - **FR-086**: "Tự mở hộp in sau thanh toán" MUST là lựa chọn của từng máy (lưu ở trình duyệt), không phải
   thiết lập cửa hàng; số liên, khổ giấy vẫn là thiết lập cửa hàng (FR-030).
 - **FR-087**: Các trang tạm của đợt trước (lập nháp, xem đơn, trả hàng) MUST được thay bằng màn hình này;
-  trang in giữ nguyên địa chỉ.
+  trang in giữ nguyên địa chỉ. Sửa 23/12/2026: xem đơn, phiếu thay bằng khung chi tiết trên trang Đơn hàng
+  (tiêu chí 9.13); địa chỉ cũ `/drafts`, `/drafts/{id}` chuyển về `/sell` (mở tab nháp đó),
+  `/sales/{id}` về khung chi tiết đơn đó, `/sales/{id}/return` về `/sell` mở tab đổi trả của đơn đó.
 - **FR-088** (22/12/2026): Thanh menu MUST có **Bán hàng** (`/sell`), rồi **Đơn hàng** (`/sales`, link
   thẳng), rồi **Hàng hóa ▾**; nút ⚙ Thiết lập có thêm **Thiết lập bán hàng** (chỉ chủ). Lọc theo quyền như
   menu hiện có. Không có mục "Đơn còn nợ" riêng.

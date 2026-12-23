@@ -10,9 +10,9 @@ Quyền: xem research.md R11. Thiếu quyền: `403`, không ghi gì (như 001).
 | Phương thức, địa chỉ | Quyền | Việc | Tiêu chí |
 | --- | --- | --- | --- |
 | `GET /sales/products?q=` | sell | Tìm hàng để bán: như tìm danh mục (FR-010), chỉ hàng đang kinh doanh, tối đa 30 hàng (đặc tả 11.13); mỗi hàng kèm các đơn vị, giá lẻ, giá sàn. Trả mảnh HTML; `Accept: application/json` thì trả JSON (cho test và đợt giao diện) | 2.1 |
-| `GET /drafts` | sell | Danh sách nháp đang soạn: số nháp, người lập, lúc lập, lúc sửa, tổng (nhân viên thấy mọi nháp, chỉ sửa nháp mình) | 10.4 |
+| `GET /drafts` | sell | Chuyển `303` về `/sell` (FR-087, sửa 23/12/2026) | FR-087 |
 | `POST /drafts` | sell | Tạo nháp trống, `303` tới `/drafts/{id}` | 10.1 |
-| `GET /drafts/{id}` | sell | Trang tạm soạn nháp: ô tìm hàng, bảng dòng, giảm đơn, thu khác, ghi chú, tổng; nút In tạm tính, Thanh toán, Xóa | 10.* |
+| `GET /drafts/{id}` | sell | Chuyển `303` về `/sell?mo=draft-{id}` (mở tab nháp đó) | FR-087 |
 | `POST /drafts/{id}/lines` | sell (người lập hoặc chủ) | Thêm dòng: `product`, `unit`, `qty` (giá lẻ điền lúc thêm) | 10.1, 10.5 |
 | `POST /drafts/{id}/lines/{line}` | như trên | Sửa dòng: `qty`, `price` / `disc` / `disc_pct`, `line_note` | 10.2 |
 | `POST /drafts/{id}/lines/{line}/delete` | như trên | Bỏ dòng | 10.2 |
@@ -22,11 +22,12 @@ Quyền: xem research.md R11. Thiếu quyền: `403`, không ghi gì (như 001).
 | `POST /drafts/{id}/delete` | người lập hoặc chủ | Xóa nháp | 10.9 |
 | `GET /sales?code=&from=&to=&seller=&status=&product=&page=` | sell | Danh sách đơn, mới nhất trước; `status` = `completed`, `cancelled`, `debt` | 9.1 |
 | `GET /sales?kind=&time=&from=&to=&code=&item=&cust=&note=&pay=&method=&status=&seller=&ship=&page=` | sell | Trang Đơn hàng (bản vẽ 7). `kind` = `sale` (mặc định), `draft`, `return`, `all`; `time` = `today`, `yday`, `week`, `lweek`, `7d`, `month` (mặc định), `lmonth`, `30d`, `year`, `any`, `range` (dùng `from`, `to`); `pay` lặp: `debt`, `paid`; `method` lặp: `cash`, `transfer`, `mixed`; `status` lặp: `completed` (mặc định), `cancelled`, `returned`; `ship` lặp: `yes`, `no`. `code` có chữ thì bỏ qua `time`. Tham số cũ của dòng trên vẫn nhận | 9.3–9.11 |
-| `GET /sales/{id}` | sell | Xem đơn: dòng, khoản trả, phiếu thu, phiếu đổi trả, trạng thái, nhật ký | 9.2 |
+| `GET /sales/{id}` | sell | `HX-Request`: mảnh khung chi tiết hóa đơn (tiêu chí 9.13, 9.14). Không: chuyển `303` về `/sales?xem=sale-{id}` (trang Đơn hàng mở sẵn khung) | 9.13 |
+| `GET /returns/{id}` | sell | Như trên cho phiếu đổi trả (`xem=return-{id}`) | 9.13 |
 | `GET /sales/{id}/print?reprint=1` | sell | Trang in hóa đơn (contracts/phieu-in.md). `reprint=1`: có chữ "In lại" | 5.* |
 | `GET /sales/debts?from=&to=` | sell | Danh sách đơn còn nợ, tổng còn nợ | 4.5, 4.7 |
 | `POST /sales/{id}/receipts` | sell | Lập phiếu thu: `method` = `cash`/`transfer`, `amount` | 4.6, 4.8 |
-| `GET /sales/{id}/return`, `POST /sales/{id}/returns` | sell + luật trả (R11) | Trang tạm đổi trả; lưu phiếu đổi trả. Tham số: `line` (mã số dòng đơn gốc hoặc hàng mới của phiếu trước) và `qty` lặp theo cặp; hàng mới `new_code`, `new_unit` (trống = đơn vị cơ bản), `new_qty`, `new_price` (trống = giá lẻ) lặp theo dòng (trang tạm; màn hình thật ở đợt giao diện); `cash`, `transfer` (khách trả thêm), `refund_cash`, `refund_transfer` (hoàn), `reason` (sửa 20/12/2026) | 6.1–6.12 |
+| `GET /sales/{id}/return`, `POST /sales/{id}/returns` | sell + luật trả (R11) | GET chuyển `303` về `/sell?mo=return-{id}` (mở tab đổi trả, FR-087); POST lưu phiếu đổi trả. Tham số: `line` (mã số dòng đơn gốc hoặc hàng mới của phiếu trước) và `qty` lặp theo cặp; hàng mới `new_code`, `new_unit` (trống = đơn vị cơ bản), `new_qty`, `new_price` (trống = giá lẻ) lặp theo dòng (trang tạm; màn hình thật ở đợt giao diện); `cash`, `transfer` (khách trả thêm), `refund_cash`, `refund_transfer` (hoàn), `reason` (sửa 20/12/2026) | 6.1–6.12 |
 | `GET /returns/{id}/print` | sell | Trang in phiếu đổi trả | 6.14 |
 | `POST /sales/{id}/cancel` | cancel_sale | Hủy đơn: `reason` (bắt buộc), `refund_method` = `cash`/`transfer` khi đã thu tiền | 7.* |
 | `GET /settings/sales`, `POST /settings/sales` | xem: sell; sửa: admin | Thiết lập bán hàng (FR-030); gửi các khóa ở data-model.md | 8.* |
