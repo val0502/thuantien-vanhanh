@@ -499,3 +499,72 @@ func TestTrinhDuyet_BanHang_ChonHoaDon(t *testing.T) {
 	b.key(kb.Enter)
 	b.waitJS("tab đổi trả", `K.box().hidden && P.d() && P.d().dataset.doc === 'return-new' && P.d().dataset.code === '`+today.Code+`'`)
 }
+
+// Review 23/12/2026, tab đổi trả (11.11), trường hợp biên:
+// - đơn có dòng đã trả hết: vẫn trả được dòng còn lại (ô số của dòng hết không làm lệch biểu mẫu);
+// - đơn quá hạn: báo phải ghi lý do; gõ lý do thì tính lại, Lưu được;
+// - lần tính còn đang đi mà gõ lý do: chữ đã gõ không mất khi kết quả về;
+// - đơn bị hủy trong lúc mở tab: lần tính sau báo đơn đã hủy, không còn nút Lưu.
+func TestTrinhDuyet_BanHang_DoiTraBien(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	var two, late *sales.Order
+	b.locked(func() {
+		ctx, chu := context.Background(), chuUser(t, b.s)
+		p := int64(100000)
+		var err error
+		two, err = sales.Create(ctx, b.s.DB, chu, time.Now(), sales.OrderInput{Cash: 200000, Lines: []sales.LineInput{
+			{ProductID: productID(t, b.s, "SH-3X6-12"), Qty: units.MustDecimal("1"), Price: &p},
+			{ProductID: productID(t, b.s, "NANO9-394"), Qty: units.MustDecimal("1"), Price: &p}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := sales.CreateReturn(ctx, b.s.DB, chu, time.Now(), two.ID, sales.ReturnInput{
+			Lines: []sales.ReturnLineInput{{SaleLineID: two.Lines[0].ID, Qty: units.MustDecimal("1")}}}); err != nil {
+			t.Fatal(err)
+		}
+		late, err = sales.Create(ctx, b.s.DB, chu, time.Now().AddDate(0, 0, -20), sales.OrderInput{Cash: 100000,
+			Lines: []sales.LineInput{{ProductID: productID(t, b.s, "SH-3X6-12"), Qty: units.MustDecimal("1"), Price: &p}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+	b.sellOpen()
+	b.exec(payJS)
+
+	// Dòng đầu đã trả hết; trả dòng thứ hai.
+	b.openReturn(two.Code)
+	b.exec(`P.d().querySelectorAll('[data-ret-line]')[1].querySelector('[data-ret-step="1"]').click()`)
+	b.waitJS("tính được khi có dòng đã trả hết", `P.text('[data-ret-refund]') === '100.000' || !!P.d().querySelector('.doc-msg.error')`)
+	if got := evalJS[string](b, `P.text('.doc-msg.error')`); got != "" {
+		t.Errorf("đơn có dòng đã trả hết: báo %q", got)
+	}
+
+	// Đơn quá hạn: phải ghi lý do; gõ lý do thì Lưu được.
+	b.openReturn(late.Code)
+	b.exec(`P.d().querySelector('[data-ret-line] [data-ret-step="1"]').click()`)
+	b.waitJS("báo phải ghi lý do", `/lý do/.test(P.text('.doc-msg.error'))`)
+	b.run(chromedp.SendKeys(`#work .doc:not([hidden]) input[name=reason]`, "khách đổi ý"))
+	b.waitJS("gõ lý do: tính lại, Lưu được", `!P.d().querySelector('[data-ret-save]').disabled && P.text('[data-ret-refund]') === '100.000'`)
+	if got := evalJS[string](b, `P.d().querySelector('input[name=reason]').value`); got != "khách đổi ý" {
+		t.Errorf("lý do sau khi tính lại = %q", got)
+	}
+
+	// Lần tính về chậm 800 ms: gõ thêm vào lý do trong lúc đó, chữ không mất.
+	b.exec(`S.fetch = S.fetch || window.fetch; window.fetch = function (u, o) { var p = S.fetch.call(window, u, o); return /\/sell\/return\?/.test(u) ? p.then(function (r) { return new Promise(function (ok) { setTimeout(function () { ok(r); }, 800); }); }) : p; }`)
+	b.exec(`P.d().querySelector('[data-ret-line] [data-ret-step="-1"]').click()`)
+	b.run(chromedp.SendKeys(`#work .doc:not([hidden]) input[name=reason]`, " lần 2"))
+	time.Sleep(1500 * time.Millisecond)
+	if got := evalJS[string](b, `P.d().querySelector('input[name=reason]').value`); got != "khách đổi ý lần 2" {
+		t.Errorf("gõ lý do lúc đang tính: còn %q", got)
+	}
+	b.exec(`window.fetch = S.fetch`)
+
+	// Đơn bị hủy lúc đang mở tab: lần tính sau báo đã hủy, hết nút Lưu.
+	b.locked(func() {
+		if _, err := sales.Cancel(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), late.ID, sales.CancelInput{Reason: "thử", RefundMethod: "cash"}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	b.exec(`P.d().querySelector('[data-ret-line] [data-ret-step="1"]').click()`)
+	b.waitJS("báo đơn đã hủy", `/đã hủy/.test(document.querySelector('#work').textContent) && !document.querySelector('#work [data-ret-save]')`)
+}

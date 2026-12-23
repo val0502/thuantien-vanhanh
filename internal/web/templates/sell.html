@@ -202,7 +202,7 @@
       <div class="ln-name"><div class="nm">{{$l.ProductName}}</div><div class="sub"><code>{{$l.ProductCode}}</code> · đã bán {{qty $l.Qty}}{{if $l.ReturnedQty}}, đã trả {{qty $l.ReturnedQty}}{{end}}</div></div>
       <span>{{$l.UnitName}}</span>
       <span class="r">{{qty $left}}</span>
-      <span class="r"><input type="hidden" name="line" value="{{$l.ID}}"><span class="qty"><button type="button" data-ret-step="-1" aria-label="Bớt 1">−</button><input name="qty" value="{{index $x.Qty $l.ID}}" data-max="{{qty $left}}" aria-label="Số trả {{$l.ProductCode}}" inputmode="decimal"{{if not $left.Sign}} disabled{{end}}><button type="button" data-ret-step="1" aria-label="Thêm 1"{{if not $left.Sign}} disabled{{end}}>+</button></span></span>
+      <span class="r"><input type="hidden" name="line" value="{{$l.ID}}"><span class="qty"><button type="button" data-ret-step="-1" aria-label="Bớt 1">−</button><input name="qty" value="{{index $x.Qty $l.ID}}" data-max="{{qty $left}}" aria-label="Số trả {{$l.ProductCode}}" inputmode="decimal"{{if not $left.Sign}} readonly{{end}}><button type="button" data-ret-step="1" aria-label="Thêm 1"{{if not $left.Sign}} disabled{{end}}>+</button></span></span>
       <span class="r ln-amt">{{with index $x.Amount $l.ID}}{{vnd .}}{{end}}</span><span></span>
     </div>{{end}}
   </div>

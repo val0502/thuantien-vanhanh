@@ -1252,8 +1252,13 @@
       req('POST', form.dataset.preview, new URLSearchParams(new FormData(form))).then(function (r) {
         return r.text().then(function (html) {
           if (seq !== retSeq || work.dataset.key !== key) return;
+          if (r.status === 422) { show(html); return; } // đơn đã hủy trong lúc mở tab: hiện lời báo, hết nút Lưu
           if (!r.ok) { toast('Không tính được tiền (mã lỗi ' + r.status + ')'); return; }
+          var find = form.querySelector('[data-find]');
+          var findText = find ? find.value : ''; // ô tìm không thuộc phần tính tiền: giữ chữ đang gõ
           show(html);
+          var f3 = work.querySelector('[data-return-form] [data-find]');
+          if (f3 && findText) { f3.value = findText; search(findText); }
           var f2 = retForm();
           var el = keep && f2 && [].filter.call(f2.elements, function (x) { return x.name === keep.name; })[keep.i];
           if (el && !el.disabled) {
@@ -1323,8 +1328,8 @@
   }
   work.addEventListener('input', function (e) {
     var f = retForm();
-    if (!f || !f.contains(e.target) || e.target.matches('[data-find]') || e.target.name === 'reason') return;
-    retPreview();
+    if (!f || !f.contains(e.target) || e.target.matches('[data-find]')) return;
+    retPreview(); // cả lý do: đơn quá hạn phải có lý do mới tính, lưu được
   });
   work.addEventListener('change', function (e) {
     var f = retForm();
