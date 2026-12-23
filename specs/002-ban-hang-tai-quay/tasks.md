@@ -623,7 +623,7 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
   chọn một cách (tiền mặt hoặc chuyển khoản), hàng mới theo giá lẻ (chưa có khung giá như nháp), chỉ nút Lưu
   mới lưu (Enter không lưu, lỗi tìm ra khi test); khung F7 tìm theo mã (bỏ qua mốc ngày) hoặc theo hàng.
 - [ ] T094 [P] Test trình duyệt: khung In (công tắc nhớ theo máy, tự mở hộp in), bảng phím tắt, F-phím,
-  Alt+1…9, Esc; đơn 3 dòng chỉ bằng bàn phím (11.29–11.31, SC-006)
+  Alt+1…9, Esc; đơn 3 dòng chỉ bằng bàn phím, F9 ô tiền trống (11.29–11.32, SC-006)
 - [ ] T095 Làm cho T094 xanh
 - [ ] T096 Test `style_test.go`: màn hình chỉ dùng biến `--fs-*`, `--c-*` (như các trang khác)
 - [ ] T097 Cả bộ test tuần tự, `gofmt`, `go vet`; review cả phase theo superpowers:requesting-code-review;

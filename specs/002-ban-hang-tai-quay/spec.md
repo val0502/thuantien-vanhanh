@@ -627,7 +627,11 @@ phím cho một đơn.
     sang tab thứ 1…9, Esc đóng khung đang mở, ↑↓ Enter chọn trong danh sách. F4 (chọn khách) ghi trong
     bảng là của đặc tả #5.
 31. **Khi** thu ngân lập một đơn 3 dòng chỉ bằng bàn phím (F2, gõ tìm, Enter, Tab tới số lượng, gõ số, F3
-    tìm tiếp, F9, gõ tiền khách đưa, Enter), **thì** đơn thanh toán được, không cần chuột.
+    tìm tiếp, F9, gõ tiền khách đưa, Enter), **thì** đơn thanh toán được, không cần chuột. Ô tìm trống thì
+    Tab tới ô số lượng của dòng vừa thêm.
+32. **Khi** nhấn F9 mà ô tiền của tab trả tiền đang mở còn trống và con trỏ không ở ô đó, **thì** chưa thanh
+    toán: con trỏ tới ô đó để gõ tiền; ô đã có tiền, hoặc con trỏ đã ở ô trống đó (nhấn F9 lần nữa), thì thanh
+    toán ngay. Bán nợ = để trống, nhấn F9 hai lần (tránh lỡ tay bán nợ; anh Dũng chốt 23/12/2026).
 
 ---
 
