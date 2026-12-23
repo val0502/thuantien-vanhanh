@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-23
 
-**Trạng thái**: Đã duyệt (anh Dũng, 23/12/2026); câu chuyện 6 viết chi tiết theo file khách KiotViet
+**Trạng thái**: Đã duyệt (anh Dũng, 23/12/2026); câu chuyện 6 viết theo file thật cùng ngày
 
 **Mã yêu cầu**: KHG-01, BH-03 (khách đứng tên, thầu), TC-03 (thu nợ theo khách, theo đơn), TC-02 (QR lúc
 thanh toán)
@@ -47,14 +47,14 @@ chính thầu làm khách, không phải nhập một người hai lần.
 10. Mọi tài khoản bán hàng sửa được thông tin khách (tên, số điện thoại, địa chỉ, dấu thầu); mỗi lần sửa
     ghi nhật ký (ai, trường, cũ, mới, lúc nào).
 11. Khách đã có đơn (kể cả nháp) không xóa được. Khách tạo nhầm chưa có đơn: chủ xóa được.
-12. Nhập danh sách khách từ file KiotViet: giữ nguyên mã KH; khách mới lấy số tiếp theo sau số lớn nhất. Nợ
+12. Nhập danh sách khách từ file KiotViet một lần vào ngày chốt, sau khi làm sạch (câu chuyện 6): giữ nguyên mã KH; khách mới lấy số tiếp theo sau số lớn nhất. Nợ
     cũ không nhập ở đây (nhập hóa đơn cũ, đặc tả #11, QT-04). Anh Dũng xuất file danh sách khách bỏ vào
     docs/du-lieu-nhay-cam/; thêm phần ẩn danh vào tools/an_danh_hoa_don.py.
 13. Hóa đơn in thêm khách: tên, số điện thoại, địa chỉ (lúc bán). Không in thầu. Khách lẻ in "Khách lẻ".
 
 ## Còn để mở
 
-- [ ] Cột của file danh sách khách KiotViet: biết khi có file (câu chuyện 6 viết theo file thật).
+- [x] Cột của file danh sách khách KiotViet: có file 23/12/2026, câu chuyện 6 viết theo file thật.
 
 ## Kịch bản người dùng và kiểm thử *(bắt buộc)*
 
@@ -160,14 +160,28 @@ Theo bản vẽ 8, tab C. Link "Thầu" trên thanh menu.
 
 ### Câu chuyện 6 - Nhập danh sách khách từ KiotViet (Ưu tiên: P2)
 
-Viết chi tiết khi có file thật (quyết định 12).
+Anh Dũng chốt 23/12/2026: tới ngày chuyển, khách vẫn tạo trên KiotViet. File danh sách khách hiện có chỉ để
+tham khảo khi làm hệ thống (bản ẩn danh: docs/du-lieu-mau/DanhSachKhachHang_KV23122026-150325-473_andanh.xlsx).
+Khách đưa vào hệ thống mới **một lần**, vào một ngày chốt, sau khi anh chỉnh sửa, làm sạch danh sách. Không
+nhập lại nhiều lần; chưa nạp khách lên staging khi anh chưa làm sạch.
 
-**Tiêu chí nghiệm thu** (khung):
+**Tiêu chí nghiệm thu**:
 
-1. **Khi** nhập file danh sách khách KiotViet, **thì** mỗi dòng thành một khách, giữ mã KH, tên, số điện
-   thoại, địa chỉ; dòng lỗi báo theo số dòng, không nhập nửa chừng (như nhập danh mục hàng, đặc tả 001).
-2. **Khi** nhập lại cùng file, **thì** không tạo trùng (khớp theo mã KH), cập nhật thông tin đổi.
-3. **Khi** tạo khách mới sau khi nhập, **thì** mã tiếp theo sau mã lớn nhất trong file.
+1. **Khi** chủ nhập file danh sách khách đúng mẫu xuất của KiotViet, **thì** mỗi dòng thành một khách: mã,
+   tên, điện thoại, địa chỉ, ngày tạo theo file; người tạo ghi là người nhập. Các cột khác (khu vực, giới
+   tính, thông tin xuất hóa đơn điện tử, nợ, tổng bán…) không nhập; thông tin xuất hóa đơn để tới phần
+   hóa đơn điện tử (GĐ2).
+2. **Khi** file có dòng lỗi (thiếu mã, thiếu tên, mã trùng trong file, tên quá 120 ký tự), **thì** không
+   nhập dòng nào, báo từng lỗi kèm số dòng (như nhập danh mục hàng, đặc tả 001).
+3. **Khi** mã trong file đã có trong hệ thống, **thì** không nhập dòng nào, báo các mã trùng: nhập khách chỉ
+   làm một lần, không ghi đè khách đang có.
+4. **Khi** mã không đúng dạng `KH` + 6 chữ số (file thật có 2 khách lấy số điện thoại làm mã), **thì** vẫn
+   nhập, giữ nguyên mã cũ để khớp hóa đơn cũ.
+5. **Khi** tạo khách mới sau khi nhập, **thì** mã là `KH` + 6 chữ số tiếp theo sau mã `KH` lớn nhất (file
+   thật: `KH000540` thì khách mới là `KH000541`); mã khác dạng không tính.
+6. **Khi** nhân viên gửi file nhập, **thì** không được (403).
+7. Nợ cũ không nhập ở đây: nhập hóa đơn cũ (đặc tả #11, QT-04), rồi đối chiếu với cột "Nợ cần thu hiện tại"
+   của file xuất ngày chốt.
 
 ### Câu chuyện 7 - Hóa đơn in có khách (Ưu tiên: P2)
 
