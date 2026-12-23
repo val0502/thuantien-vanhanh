@@ -622,10 +622,13 @@ hàng". Mỗi việc trình duyệt có test `TestTrinhDuyet_BanHang_…` (chrom
   mở, giữ số đã gõ; tab đổi trả tính tiền bằng sales.PreviewReturn (chạy CreateReturn rồi bỏ giao dịch), hoàn
   chọn một cách (tiền mặt hoặc chuyển khoản), hàng mới theo giá lẻ (chưa có khung giá như nháp), chỉ nút Lưu
   mới lưu (Enter không lưu, lỗi tìm ra khi test); khung F7 tìm theo mã (bỏ qua mốc ngày) hoặc theo hàng.
-- [ ] T094 [P] Test trình duyệt: khung In (công tắc nhớ theo máy, tự mở hộp in), bảng phím tắt, F-phím,
+- [x] T094 [P] Test trình duyệt: khung In (công tắc nhớ theo máy, tự mở hộp in), bảng phím tắt, F-phím,
   Alt+1…9, Esc; đơn 3 dòng chỉ bằng bàn phím, F9 ô tiền trống (11.29–11.32, SC-006)
-- [ ] T095 Làm cho T094 xanh
-- [ ] T096 Test `style_test.go`: màn hình chỉ dùng biến `--fs-*`, `--c-*` (như các trang khác)
+- [x] T095 Làm cho T094 xanh
+  Ghi chú (23/12/2026): browser_sell_keys_test.go (KhungIn, PhimTat, ChiBanPhim, F9OTrong). Tự chọn: ô tìm
+  trống thì Tab tới ô số lượng dòng cuối (dòng vừa thêm); công tắc tự in lưu `sell.autoprint` theo máy;
+  trang in mở bằng window.open ngay khi kết quả thanh toán về (trình duyệt có thể hỏi cho mở cửa sổ).
+- [x] T096 Test `style_test.go`: màn hình chỉ dùng biến `--fs-*`, `--c-*` (như các trang khác)
 - [ ] T097 Cả bộ test tuần tự, `gofmt`, `go vet`; review cả phase theo superpowers:requesting-code-review;
   sửa theo review; anh Dũng dùng thử trên máy cửa hàng, chỉnh theo ý anh (giao-dien.md ghi lại)
 
@@ -666,6 +669,30 @@ thử sớm.
   mở bằng `/sell?mo=draft-<số>` (sell.js); địa chỉ cũ của trang tạm vẫn ra trang tạm (9.1)
 - [x] T104 Cả bộ test tuần tự; review theo superpowers:requesting-code-review; sửa theo review; đưa lên
   máy chạy thử cho anh Dũng xem (22/12/2026, bản e3ab7f7; 3 điểm review chờ anh Dũng quyết)
+
+---
+
+## Phase 16: Khung chi tiết đơn, bỏ trang tạm (đặc tả sửa 23/12/2026)
+
+**Mục tiêu**: tiêu chí 9.10, 9.13, 9.14, FR-087. Bấm dòng trên trang Đơn hàng hiện khung chi tiết; địa chỉ
+trang tạm cũ chuyển về màn hình mới. Làm trước khi release 0.2.0.
+
+- [ ] T105 [P] Test `internal/web/sales_detail_test.go` viết trước: `GET /sales/{id}`, `GET /returns/{id}` có
+  `HX-Request` trả mảnh khung (đủ các phần 9.13; đơn hủy; nút theo quyền 9.14: nhân viên không có Hủy, Hủy
+  mờ khi có phiếu đổi trả, Thu nợ chỉ khi còn nợ); không có `HX-Request` thì `303` về `/sales?xem=…`;
+  mã không có `404`; `/drafts`, `/drafts/{id}`, `/sales/{id}/return` chuyển `303` đúng địa chỉ (FR-087);
+  Thu nợ, Hủy với `back=orders` trả lại mảnh khung (lỗi `422` giữ số đã gõ)
+- [ ] T106 Chuyển các test web cũ đọc trang tạm (drafts_test, drafts_charge_test, drafts_expiry_test,
+  permission_sales_test, sales_view_test, returns_test, print_test, menu_tree_test) sang route mới; giữ ý
+  từng test (luật tính tiền, quyền, hết hạn), không bỏ test nào (anh Dũng duyệt 23/12/2026)
+- [ ] T107 Làm cho T105, T106 xanh: mảnh khung, chuyển hướng, `back=orders`; `/sell?mo=return-{id}` mở tab
+  đổi trả; xóa template, handler trang tạm không còn dùng
+- [ ] T108 [P] Test trình duyệt `browser_sales_detail_test.go`: bấm dòng mở khung, Esc/✕/bấm ngoài đóng,
+  địa chỉ có `xem=` (tải lại vẫn mở), ↑↓ sang đơn kế, sang khung phiếu đổi trả và về đơn gốc, Thu nợ xong
+  dòng trong danh sách cập nhật, Đổi trả mở tab trình duyệt mới đúng địa chỉ
+- [ ] T109 Làm cho T108 xanh (`static/sales.js`, CSS theo biến)
+- [ ] T110 Cả bộ test tuần tự; review theo superpowers:requesting-code-review; sửa theo review; đưa lên
+  staging
 
 ---
 
