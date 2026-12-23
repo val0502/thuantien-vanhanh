@@ -662,7 +662,7 @@
       // 11.31: thêm hàng xong (ô tìm trống), Tab tới ô số lượng của dòng vừa thêm (dòng cuối). Dòng còn đang
       // lưu thì chờ lưu xong; phím gõ trong lúc chờ để dành, đặt vào ô số lượng đó (review phase).
       var k4 = cur() && tabKey(cur());
-      if (k4 && pending(k4)) { e.preventDefault(); waitQty = { key: k4, buf: '' }; waitLastQty(); return; }
+      if (k4 && pending(k4)) { e.preventDefault(); waitQty = { key: k4, buf: '', at: Date.now() }; waitLastQty(); return; }
       var ls = work.querySelectorAll('.doc:not([hidden]) [data-line] input[name=qty]');
       if (ls.length) { e.preventDefault(); ls[ls.length - 1].focus(); ls[ls.length - 1].select(); }
     }
@@ -672,6 +672,12 @@
   function waitLastQty() {
     if (!waitQty) return;
     if (!cur() || tabKey(cur()) !== waitQty.key) { waitQty = null; return; }
+    // Chờ tối đa 2 giây: mất mạng thì việc lưu cứ chờ gửi lại, không giữ bàn phím mãi (review T110).
+    if (pending(waitQty.key) && Date.now() - waitQty.at > 2000) {
+      waitQty = null;
+      toast('Dòng mới chưa lưu xong (mạng chậm hoặc mất mạng): phím vừa gõ chưa vào ô số lượng');
+      return;
+    }
     if (pending(waitQty.key)) { setTimeout(waitLastQty, 50); return; }
     var ls = work.querySelectorAll('.doc:not([hidden]) [data-line] input[name=qty]');
     var w = waitQty;
@@ -686,9 +692,11 @@
   }
   document.addEventListener('keydown', function (e) {
     if (!waitQty || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Escape') { waitQty = null; return; }
     if (e.key.length === 1) { e.preventDefault(); e.stopPropagation(); waitQty.buf += e.key; }
     else if (e.key === 'Backspace') { e.preventDefault(); e.stopPropagation(); waitQty.buf = waitQty.buf.slice(0, -1); }
   }, true);
+  document.addEventListener('mousedown', function () { waitQty = null; }, true); // bấm chuột: bỏ chờ
 
   // Khung lọc: một khối giữ qua các lần nháp tải lại (đặt lại vào cột trái mảnh mới).
   var browse = { el: null, open: false, seq: 0, timer: 0 };

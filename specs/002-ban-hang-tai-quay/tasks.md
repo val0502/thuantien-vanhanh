@@ -696,8 +696,12 @@ trang tạm cũ chuyển về màn hình mới. Làm trước khi release 0.2.0.
   dòng trong danh sách cập nhật, Đổi trả mở tab trình duyệt mới đúng địa chỉ
 - [x] T109 Làm cho T108 xanh (làm ở `static/orders.js` có sẵn của trang Đơn hàng, không tách file mới; CSS theo
   biến, class `.odetail*` để không đè `.detail` của bảng hàng)
-- [ ] T110 Cả bộ test tuần tự; review theo superpowers:requesting-code-review; sửa theo review; đưa lên
+- [x] T110 Cả bộ test tuần tự; review theo superpowers:requesting-code-review; sửa theo review; đưa lên
   staging
+  - 23/12/2026: cả bộ xanh trên GitHub (48 phút); staging revision 00008. Review: sửa 3 điểm có test đỏ
+    trước (giữ xem= sau Thu nợ, trả lời chậm không đè khung đơn khác, chờ dòng mới tối đa 2 giây khi mất
+    mạng). Để sau: Quay lại (popstate) không mở/đóng khung theo xem=; khung chưa giữ con trỏ bên trong (Tab
+    ra thanh lọc); dọn đường cũ không còn dùng (back=order, renderReturnForm, sale_return.html).
 
 ---
 

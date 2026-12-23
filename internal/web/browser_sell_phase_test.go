@@ -137,3 +137,27 @@ func TestTrinhDuyet_BanHang_DoiTraGiuKhiDoiTab(t *testing.T) {
 	b.waitJS("về tab đổi trả", `P.d() && P.d().dataset.doc === 'return-new'`)
 	b.waitJS("số trả còn nguyên", `P.d().querySelector('[data-ret-line] input[name=qty]').value === '1' && P.text('[data-ret-refund]') === '`+refund+`'`)
 }
+
+// Review T110: mất mạng (lưu dòng mới cứ thất bại, chờ gửi lại) mà nhấn Tab ở ô tìm trống: chờ dòng mới có
+// giới hạn, sau đó gõ được ở ô khác (trước đây mọi phím bị nuốt tới khi có mạng).
+func TestTrinhDuyet_BanHang_TabKhiMatMang(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	sellDraftWithLine(t, b)
+	b.exec(payJS)
+	find := `#work .doc:not([hidden]) [data-find]`
+	b.run(chromedp.Focus(find))
+	b.run(chromedp.SendKeys(find, "SH-3X6-12"))
+	b.waitJS("có kết quả", `!!P.d().querySelector('[data-hits] [data-hit]')`)
+	b.exec(`S.fetch = S.fetch || window.fetch; window.fetch = function (u, o) { if (o && o.method === 'POST') return Promise.reject(new TypeError('Failed to fetch')); return S.fetch.call(window, u, o); }`)
+	b.key(kb.Enter)
+	b.key(kb.Tab)
+	time.Sleep(3 * time.Second)
+	// Phím của chromedp vẫn chèn chữ dù trang chặn keydown; người gõ thật thì bị chặn hẳn. Nên kiểm thẳng: phím
+	// gõ ở ô ghi chú đơn có bị trang chặn (defaultPrevented) không.
+	blocked := evalJS[bool](b, `(function () { var n = P.d().querySelector('input[name=note]'); n.focus();
+		var ev = new KeyboardEvent('keydown', {key: 'a', bubbles: true, cancelable: true}); n.dispatchEvent(ev); return ev.defaultPrevented; })()`)
+	if blocked {
+		t.Error("3 giây sau khi Tab lúc mất mạng, phím gõ ở ô ghi chú đơn vẫn bị chặn")
+	}
+	b.exec(`window.fetch = S.fetch`)
+}

@@ -118,6 +118,11 @@ func TestTrinhDuyet_DonHang_KhungChiTiet(t *testing.T) {
 	if got := evalJS[string](b, `D.open()`); got != "sale-"+fmt.Sprint(a.ID) {
 		t.Errorf("sau khi bảng cập nhật khung phải còn mở: %q", got)
 	}
+	// Review T110: bảng tải lại sau Thu nợ không được làm mất xem= trên địa chỉ (tải lại trang vẫn mở khung).
+	time.Sleep(400 * time.Millisecond)
+	if got := evalJS[string](b, `D.xem()`); got != "sale-"+fmt.Sprint(a.ID) {
+		t.Errorf("sau Thu nợ địa chỉ xem=%q, muốn sale-%d", got, a.ID)
+	}
 
 	// Đổi trả: link mở màn hình bán hàng ở tab trình duyệt mới, đúng đơn.
 	if got := evalJS[string](b, `(function () { var l = [].filter.call(D.box().querySelectorAll('a'), function (x) { return x.textContent.trim() === 'Đổi trả'; })[0]; return l ? l.getAttribute('href') + ' ' + l.target : ''; })()`); got != fmt.Sprintf("/sell?mo=return-%d _blank", a.ID) {
@@ -126,4 +131,44 @@ func TestTrinhDuyet_DonHang_KhungChiTiet(t *testing.T) {
 	b.run(chromedp.Navigate(b.base + fmt.Sprintf("/sell?mo=return-%d", a.ID)))
 	b.exec(payJS)
 	b.waitJS("màn hình bán hàng mở tab đổi trả của a", `P.d() && P.d().dataset.doc === 'return-new' && P.d().dataset.order === '`+fmt.Sprint(a.ID)+`'`)
+}
+
+// Review T110: đang chờ máy chủ trả lời Thu nợ của đơn A mà bấm sang đơn B, thì trả lời chậm của A không được
+// đè khung B (bảng vẫn cập nhật).
+func TestTrinhDuyet_DonHang_KhungChiTiet_TraLoiCham(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	var a, c *sales.Order
+	b.locked(func() {
+		ctx, chu := context.Background(), chuUser(t, b.s)
+		p := int64(100000)
+		mk := func(at time.Time) *sales.Order {
+			o, err := sales.Create(ctx, b.s.DB, chu, at, sales.OrderInput{Cash: 50000, Lines: []sales.LineInput{
+				{ProductID: productID(t, b.s, "SH-3X6-12"), Qty: units.MustDecimal("2"), Price: &p}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			return o
+		}
+		a = mk(time.Now().Add(-2 * time.Hour))
+		c = mk(time.Now().Add(-time.Hour))
+	})
+	b.run(chromedp.Navigate(b.base + "/sales"))
+	b.waitJS("trang Đơn hàng", `!!document.querySelector('#order-rows')`)
+	b.exec(orderDetJS + `;window.S = window.S || {}`)
+	row := func(o *sales.Order) string {
+		return `document.querySelector('#order-rows tr[data-xem="sale-` + fmt.Sprint(o.ID) + `"] td:nth-child(2)').click()`
+	}
+	b.exec(row(a))
+	b.waitJS("mở a", `D.open() === 'sale-`+fmt.Sprint(a.ID)+`'`)
+	b.exec(`D.box().querySelector('[data-detail-act="debt"]').click()`)
+	b.typeIn(`[data-detail-box] [data-detail-form="debt"] input[name=amount]`, "10000")
+	b.slowPOST(1500)
+	b.exec(`D.box().querySelector('[data-detail-form="debt"] [type=submit]').click()`)
+	b.exec(row(c))
+	b.waitJS("mở c", `D.open() === 'sale-`+fmt.Sprint(c.ID)+`'`)
+	time.Sleep(2500 * time.Millisecond)
+	if got := evalJS[string](b, `D.open() + ' ' + D.xem()`); got != fmt.Sprintf("sale-%d sale-%d", c.ID, c.ID) {
+		t.Errorf("trả lời chậm của a đè khung c: %q", got)
+	}
+	b.waitJS("bảng vẫn cập nhật nợ của a", `document.querySelector('#order-rows tr[data-xem="sale-`+fmt.Sprint(a.ID)+`"] td:nth-child(7)').textContent.trim() === '140.000'`)
 }

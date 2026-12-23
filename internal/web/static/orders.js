@@ -11,6 +11,9 @@
     if (!e.detail.successful || !e.detail.xhr.responseURL || e.detail.xhr.getResponseHeader('X-Orders-Error')) return;
     var u = new URL(e.detail.xhr.responseURL), now = location.pathname + location.search;
     u.searchParams.delete('page');
+    // Khung chi tiết đang mở (xem= không phải ô của form): giữ xem= trên địa chỉ mới (review T110).
+    var open = new URLSearchParams(location.search).get('xem');
+    if (open) u.searchParams.set('xem', open);
     var next = u.pathname + (u.search || '');
     if (next !== now) history.pushState({ orders: 1 }, '', next);
   });
@@ -240,12 +243,15 @@
     [].forEach.call(f.elements, function (el) { if (el.name) typed[el.name] = el.value; });
     var btn = f.querySelector('[type=submit]');
     btn.disabled = true;
+    var seq = ++detailSeq; // đã sang đơn khác trong lúc chờ: không vẽ đè khung mới (review T110)
     hx('POST', f.getAttribute('action'), new URLSearchParams(new FormData(f))).then(function (r) {
       if (r.status === 401) { location.href = '/login'; return; }
       return r.text().then(function (html) {
+        if (r.ok) refreshRows();
+        if (seq !== detailSeq) return;
         if (r.ok || r.status === 422) {
           put(html);
-          if (r.ok) { refreshRows(); return; }
+          if (r.ok) return;
           // Lỗi nhập: khung nhỏ còn mở, giữ số đã gõ.
           var nf = box.querySelector('[data-detail-form="' + kind + '"]');
           if (nf) {
