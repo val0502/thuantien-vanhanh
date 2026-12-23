@@ -26,6 +26,24 @@ Chung: project Google Cloud `thuantien-vanhanh`; kho ảnh Docker `asia-southeas
 - Chuỗi Neon trong `.env`: `NEON_DATABASE_URL`, `NEON_DATABASE_URL_UNPOOLED` (nhánh production).
   `DATABASE_URL` của máy phát triển trỏ cơ sở dữ liệu trên máy.
 
+## Tự đưa lên staging (GitHub, từ 23/12/2026)
+
+- Có commit mới trên main (merge pull request): GitHub chạy cả bộ test (`.github/workflows/staging.yml` gọi
+  `test.yml`); xanh thì đóng gói bằng Docker trên máy GitHub, đẩy lên Artifact Registry
+  (`…/thuantien/app:<7 ký tự đầu mã commit>`), đưa lên `thuantien-staging`, mở `/login` phải 200. Đỏ thì
+  không đưa lên; GitHub gửi email báo.
+- Đưa một nhánh chưa release lên thử: GitHub → Actions → staging → Run workflow → chọn nhánh. Staging giữ
+  bản nhánh đó tới lần merge main kế tiếp.
+- Push lên nhánh khác main chỉ chạy `go vet` + test nhanh; pull request chạy cả bộ.
+- GitHub vào Google Cloud bằng Workload Identity Federation: pool `github`, provider `github` (chỉ nhận repo
+  `val0502/thuantien-vanhanh`), tài khoản dịch vụ `github-deploy@thuantien-vanhanh.iam.gserviceaccount.com`.
+  Quyền: `artifactregistry.writer` trên kho `thuantien`, `run.developer` trên dịch vụ `thuantien-staging`,
+  `iam.serviceAccountUser` trên `thuantien-staging@…`. Không đọc được bí mật, không có quyền production.
+- Kho `thuantien` tự xóa ảnh cũ, giữ 10 bản gần nhất.
+- Chỉ chạy khi file cấu hình đã nằm trên main (từ bản 0.2.0); trước đó đưa lên bằng tay như mục dưới.
+- Thử 22–23/12/2026 trên nhánh tạm: test xanh → lên revision `thuantien-staging-00005`; test cố ý đỏ → không
+  đưa lên.
+
 ## Đưa bản mới lên staging
 
 ```powershell

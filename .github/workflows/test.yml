@@ -1,16 +1,22 @@
-# Test trên GitHub (docs/superpowers/specs/2026-12-21-trien-khai-design.md mục 9). Repo riêng tư: 2.000 phút
+# Test trên GitHub (docs/superpowers/specs/2026-12-21-trien-khai-design.md mục 9, 12). Repo riêng tư: 2.000 phút
 # miễn phí mỗi tháng, mức chi 0 USD nên hết phút thì dừng, không tính tiền.
-# - Commit feat/fix/refactor/db (đổi code thật) và pull request: cả bộ, có test trình duyệt.
-# - Commit khác (spec, chore, test, wip…): go vet + test nhanh (-short bỏ test trình duyệt).
+# - Push lên nhánh (trừ main): go vet + test nhanh (-short bỏ test trình duyệt).
+# - Pull request, chạy tay, và khi staging.yml gọi (commit trên main, nút đưa lên staging): cả bộ.
 name: test
 
 on:
   push:
+    branches-ignore: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: true
 
 concurrency:
-  group: test-${{ github.ref }}
+  group: test-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -36,14 +42,7 @@ jobs:
           go-version-file: go.mod
       - name: Chọn cả bộ hay test nhanh
         id: mode
-        env:
-          MSG: ${{ github.event.head_commit.message }}
-        run: |
-          if [ "${{ github.event_name }}" != "push" ] || printf '%s' "$MSG" | head -1 | grep -Eq '^(feat|fix|refactor|db)\('; then
-            echo "full=1" >> "$GITHUB_OUTPUT"
-          else
-            echo "full=0" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "full=${{ (inputs.full || github.event_name != 'push') && '1' || '0' }}" >> "$GITHUB_OUTPUT"
       - run: go vet ./...
       - name: Test nhanh
         if: steps.mode.outputs.full == '0'

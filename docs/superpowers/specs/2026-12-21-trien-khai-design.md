@@ -197,14 +197,15 @@ Anh Dũng muốn: merge vào main thì test tự chạy, xanh thì tự lên sta
   hoặc cập nhật pull request, khi có commit mới trên main, và khi bấm nút chạy tay. Ước dưới 1.000
   phút/tháng (2.000 miễn phí). Quy tắc "không commit khi test đỏ" giữ nguyên: phần liên quan chạy trên máy
   trước mỗi commit.
-- **Đưa lên làm gì:** đóng gói bằng Cloud Build (ảnh gắn mã commit), `gcloud run deploy thuantien-staging
-  --image …` giữ nguyên cấu hình hiện có, rồi mở `/login` phải trả 200; không được thì báo đỏ. Hai lần
-  đưa lên không chạy chồng nhau (xếp hàng).
+- **Đưa lên làm gì:** đóng gói bằng Docker ngay trên máy chạy của GitHub (ảnh gắn mã commit), đẩy lên
+  Artifact Registry, `gcloud run deploy thuantien-staging --image …` giữ nguyên cấu hình hiện có, rồi mở
+  `/login` phải trả 200; không được thì báo đỏ. Hai lần đưa lên không chạy chồng nhau (xếp hàng).
+  (Đổi 23/12/2026 khi làm: ban đầu định đóng gói bằng Cloud Build, nhưng cách đó bắt tài khoản của GitHub
+  có quyền liệt kê mọi kho lưu trữ và dùng tài khoản đóng gói mặc định của Google, rộng hơn cần.)
 - **GitHub vào Google Cloud:** Workload Identity Federation như mục 8, chỉ nhận repo
-  `val0502/thuantien-vanhanh`. Tài khoản dịch vụ riêng cho việc đưa lên, chỉ có quyền: đóng gói, ghi
-  kho ảnh đóng gói, đưa bản lên dịch vụ `thuantien-staging`. Không đọc được bí mật, không đụng production.
-- **Chi phí:** GitHub Actions trong 2.000 phút miễn phí; Cloud Build khoảng 2 phút mỗi lần, trong phần
-  miễn phí; Artifact Registry đặt luật dọn giữ 10 bản gần nhất (dưới 0,5 GB miễn phí); Workload Identity
+  `val0502/thuantien-vanhanh`. Tài khoản dịch vụ riêng cho việc đưa lên, chỉ có quyền: ghi kho ảnh
+  `thuantien`, đưa bản lên dịch vụ `thuantien-staging` (và chạy nó bằng tài khoản dịch vụ của staging). Không đọc được bí mật, không đụng production.
+- **Chi phí:** GitHub Actions trong 2.000 phút miễn phí (đóng gói thêm khoảng 2–3 phút mỗi lần); Artifact Registry đặt luật dọn giữ 10 bản gần nhất (dưới 0,5 GB miễn phí); Workload Identity
   Federation miễn phí.
 - **Lưu ý:** GitHub chỉ nhận cách chạy mới khi file cấu hình nằm trên main. Main hiện chưa có; tới lúc
   release 0.2.0 (bán hàng) thì có. Trước đó tôi vẫn đưa lên staging bằng tay như hiện nay.
