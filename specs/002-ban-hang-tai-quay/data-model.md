@@ -86,7 +86,7 @@ Khóa và mặc định (FR-030; mặc định viết trong code `internal/setti
 | `print.copies` | 1–3 (FR-053, 21/12/2026) | 2 |
 | `sales.draft_keep_days` | số ngày ≥ 1 (FR-075, 21/12/2026) | 7 |
 | `store.name`, `store.address`, `store.phone` | chữ | "Cửa hàng VLXD Thuận Tiến", "", "" |
-| `bank.name`, `bank.account`, `bank.holder` | chữ | "Sacombank", "0000000000" (TC-04), "" |
+| `bank.name`, `bank.account`, `bank.holder` | chữ | "", "", "" (chủ nhập ở Thiết lập; sửa 23/12/2026) |
 
 Nhật ký: `entity_type = 'setting'`, `entity_id` = 1 (cố định), `field` = khóa.
 

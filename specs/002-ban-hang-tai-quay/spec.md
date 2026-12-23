@@ -769,8 +769,9 @@ phím cho một đơn.
   - khổ giấy in: **A4** (hoặc A5);
   - số liên khi in hóa đơn bán, phiếu đổi trả: **2** (1 đến 3; FR-053);
   - thông tin cửa hàng in trên phiếu: tên, địa chỉ, điện thoại;
-  - tài khoản nhận chuyển khoản: ngân hàng, số tài khoản, tên tài khoản (mặc định tài khoản Sacombank
-    ghi ở TC-04).
+  - tài khoản nhận chuyển khoản: ngân hàng, số tài khoản, tên tài khoản. Mặc định trống: chủ nhập một
+    lần; chưa nhập thì hóa đơn không có QR (sửa 23/12/2026: số tài khoản không nằm trong code, để repo
+    công khai được).
 - **FR-031**: Chỉ chủ MUST đổi được thiết lập; mỗi lần đổi MUST ghi nhật ký (ai, thiết lập, giá trị cũ,
   giá trị mới, lúc nào). Đơn, phiếu MUST dùng thiết lập lúc lưu.
 
