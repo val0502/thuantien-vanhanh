@@ -98,7 +98,7 @@ hết hạn: `410`; không có: `404`. Quyền như trên.
 | --- | --- | --- | --- |
 | `GET /sell` | sell | Trang bán hàng: thanh tab, dải bước, vùng làm việc; tab đọc từ `localStorage` | 11.1–11.3 |
 | `GET /sell/draft/{id}` | sell | Mảnh nháp: dòng hàng, cột phải. Nháp đã thanh toán: mảnh hóa đơn; đã xóa, hết hạn: `410` kèm lời báo | 11.6, 11.16–11.28 |
-| `GET /sell/sale/{id}` | sell | Mảnh hóa đơn chỉ xem (11.10) | 11.7, 11.10 |
+| `GET /sell/sale/{id}` | sell | Mảnh hóa đơn chỉ xem (11.10). Thu nợ, Hủy đơn trên mảnh gửi `POST /sales/{id}/receipts`, `POST /sales/{id}/cancel` kèm `back=sell`: trả lại mảnh này (lỗi nhập: `422` kèm lời báo) | 11.7, 11.10 |
 | `GET /sell/return?order={id}` | sell | Mảnh phiếu đổi trả mới cho đơn (11.11); đơn đã hủy: `422` | 11.11 |
 | `GET /sell/returns/{id}` | sell | Mảnh phiếu đổi trả đã lưu, chỉ xem (thêm 21/12/2026: ô Mở đơn mở được `TR…`) | 11.7, 11.9 |
 | `GET /sell/open?code=` | sell | Tìm mã `BH…`, `TR…` (chữ hoa thường, bỏ số 0 đầu được: `bh12` = `BH000012`); trả JSON `{"type": "sale"\|"return", "id": …}` hoặc `404` | 11.9 |
