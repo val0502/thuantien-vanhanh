@@ -105,14 +105,14 @@ mỗi việc có phần trường hợp biên.
 
 ## Phase 9: Câu chuyện 6, nhập file KiotViet
 
-- [ ] T025 Test `kiotviet.ReadCustomers` với bản ẩn danh: 542 dòng, mã `KH000001`…`KH000540` và 2 mã `KHX…`,
+- [x] T025 Test `kiotviet.ReadCustomers` với bản ẩn danh: 542 dòng, mã `KH000001`…`KH000540` và 2 mã `KHX…`,
   cột thiếu thì báo tên cột; file danh mục hàng đưa nhầm vào thì báo sai mẫu
-- [ ] T026 Test `TestKH6_*`: 6.1 (cả file vào; ngày tạo theo file; người tạo là người nhập; các cột khác
+- [x] T026 Test `TestKH6_*`: 6.1 (cả file vào; ngày tạo theo file; người tạo là người nhập; các cột khác
   không nhập), 6.2 (thiếu mã, thiếu tên, mã trùng trong file, tên 121 ký tự: không ghi gì, báo từng dòng kèm
   số dòng Excel), 6.3 (mã đã có: không ghi gì, báo mã trùng), 6.4 (mã khác dạng giữ nguyên), 6.5 (sau nhập
   tạo khách ra `KH000541`; mã khác dạng không tính), 6.6 (nhân viên: 403 ở route). Biên: nhập hỏng giữa
   chừng không để lại khách nào, bộ đếm không đổi
-- [ ] T027 `kiotviet.ReadCustomers`, `customers.Import`, trang `/customers/import`
+- [x] T027 `kiotviet.ReadCustomers`, `customers.Import`, trang `/customers/import`
 
 ## Phase 9b: Câu chuyện 9, chọn ngày bán (thêm 24/12/2026)
 

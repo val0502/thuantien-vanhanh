@@ -27,6 +27,8 @@ func (s *Server) customerPageRoutes() {
 	s.route("POST /customers/{id}/delete", auth.PermManageCustomers, s.customerDelete)
 	s.route("POST /customers/{id}/receipts/plan", auth.PermSell, s.customerReceiptPlan)
 	s.route("POST /customers/{id}/receipts", auth.PermSell, s.customerReceipt)
+	s.route("GET /customers/import", auth.PermManageCustomers, s.customerImportForm)
+	s.route("POST /customers/import", auth.PermManageCustomers, s.customerImport)
 }
 
 // custListData là trang Khách hàng (Thau = false) hoặc trang Thầu.
@@ -38,6 +40,8 @@ type custListData struct {
 	P        *customers.ListPage
 	Led      map[int64]customers.Led
 	Open     string // ?xem={id}: địa chỉ khung chi tiết mở sẵn
+	// CanImport: hiện nút "Nhập từ KiotViet" (chỉ người quản lý khách, câu chuyện 6).
+	CanImport bool
 }
 
 func (d custListData) pageURL(n int) string {
@@ -82,7 +86,8 @@ func (s *Server) contractorList(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) renderCustList(w http.ResponseWriter, r *http.Request, thau bool) {
 	q := r.URL.Query()
-	d := custListData{Thau: thau, Base: "/customers", Q: strings.TrimSpace(q.Get("q")), DebtOnly: !thau && q.Get("no") == "1"}
+	d := custListData{Thau: thau, Base: "/customers", Q: strings.TrimSpace(q.Get("q")), DebtOnly: !thau && q.Get("no") == "1",
+		CanImport: !thau && auth.Can(currentUser(r), auth.PermManageCustomers)}
 	title := "Khách hàng"
 	if thau {
 		d.Base, title = "/contractors", "Thầu"

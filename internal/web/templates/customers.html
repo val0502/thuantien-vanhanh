@@ -12,6 +12,7 @@
 <div class="pane cust-pane">
   <div class="cust-bar">
     <input name="q" value="{{.Q}}" placeholder="Tìm mã, tên, số điện thoại (gõ không dấu được)" aria-label="Tìm {{if .Thau}}thầu{{else}}khách{{end}}">
+    {{if .CanImport}}<a class="btn" href="/customers/import">Nhập từ KiotViet</a>{{end}}
     <button type="button" class="btn" data-cust-new="{{if .Thau}}thau{{end}}">+ {{if .Thau}}Thầu{{else}}Khách{{end}} mới</button>
   </div>
   {{template "cust_rows" $}}

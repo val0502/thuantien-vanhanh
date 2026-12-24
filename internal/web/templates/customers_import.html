@@ -1,0 +1,19 @@
+{{define "content"}}{{with .Data}}
+<section class="cust-import">
+<h1>Nhập danh sách khách từ KiotViet</h1>
+{{if .Done}}
+<p class="doc-msg notice" role="status">Đã nhập {{num .Done}} khách. Khách mới tạo sau đây lấy mã tiếp theo sau mã KH lớn nhất.</p>
+<p><a href="/customers">Về trang Khách hàng</a></p>
+{{else}}
+<p>Chỉ nhập <b>một lần</b>, vào ngày chốt chuyển từ KiotViet, sau khi đã làm sạch danh sách. File: "Danh sách khách
+hàng" xuất từ KiotViet (Excel). Máy lấy mã, tên, điện thoại, địa chỉ, ngày tạo; nợ cũ không nhập ở đây.</p>
+{{if .Others}}<p class="hint warn">Hệ thống đang có {{num .Others}} khách. Mã trong file trùng mã đang có thì không nhập gì.</p>{{end}}
+{{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}{{if .Rows}}<ul class="import-errs">{{range .Rows}}<li>{{.Error}}</li>{{end}}</ul>{{end}}</div>{{end}}
+<form method="post" action="/customers/import" enctype="multipart/form-data">
+  <input type="file" name="file" accept=".xlsx" required aria-label="File danh sách khách">
+  <button type="submit" class="btn primary">Nhập</button>
+  <a href="/customers" class="btn">Hủy</a>
+</form>
+{{end}}
+</section>
+{{end}}{{end}}
