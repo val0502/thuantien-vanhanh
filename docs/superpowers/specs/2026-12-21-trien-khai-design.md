@@ -158,7 +158,7 @@ lại giờ chạy miễn phí của Neon (đánh thức cả ngày có thể v�
   thì dừng (mức chi mặc định 0 USD, không tự tính tiền; giữ nguyên mức này). Chạy cả bộ (15–20 phút) sau
   mỗi lần push (khoảng 10 lần một ngày) sẽ hết phút giữa tháng. *Tự quyết:*
   - mỗi lần push: `go vet` và test không cần trình duyệt (vài phút);
-  - cả bộ có trình duyệt (`go test -p 1 -timeout 45m ./...`, `REQUIRE_BROWSER=1`): mỗi commit loại `feat`,
+  - cả bộ có trình duyệt (`go test -p 1 -timeout 70m ./...`, `REQUIRE_BROWSER=1`; 45m cũ không đủ, anh Dũng duyệt nâng 24/12/2026): mỗi commit loại `feat`,
     `fix`, `refactor`, `db` (đổi code thật), khi mở pull request, và khi chạy tay. (Đổi 22/12/2026: lịch chạy
     hằng đêm của GitHub chỉ chạy trên nhánh main, mà không được làm trên main);
   - ước khoảng 1.500 phút/tháng; ghi số phút thật sau tháng đầu, cần thì giảm.
