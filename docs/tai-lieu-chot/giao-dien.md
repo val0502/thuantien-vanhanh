@@ -190,6 +190,11 @@ Bản vẽ: [giao-dien/ban-ve-5-ban-hang.html](giao-dien/ban-ve-5-ban-hang.html)
    Còn nợ chữ `--c-danger`, Tiền thối `--c-ok`. Ba tab trả tiền là một dải nút liền (đang chọn nền
    `--c-tint`). Link ("+ Thu khác", "Khách trả đủ …") căn trái. Ô "Chừa chỗ" của đặc tả sau: mờ, nhãn
    "Chừa chỗ" nhỏ.
+   **Ô Ngày bán** (đặc tả 003 câu chuyện 9, anh Dũng 24/12/2026): dòng đầu cột phải, trên phần Khách; nhãn
+   "Ngày bán" trái, ô chọn ngày (`type=date`, rộng 140px như ô tiền) phải, mặc định hôm nay, giới hạn
+   từ ngày được lùi xa nhất tới hôm nay. Khác hôm nay: ô nền `--c-warn` viền `--c-warn-line` chữ
+   `--c-warn-fg` (cam), dưới ô ghi "Đơn ngày 20/12" cùng màu; khung xem trước ghi "Đơn ngày 20/12" ở dòng
+   tiêu đề. Trang Đơn hàng: khung ☰ có ô "Đơn lùi ngày"; xem đơn lùi ngày ghi "Bán 20/12, nhập 24/12 bởi …".
 8. **Nút cuối cột phải:** hàng nút phụ (Xóa nháp viền đỏ, In tạm tính, Lưu đơn đặt mờ) rồi nút lớn
    Thanh toán nền `--c-primary`, chữ trắng, cao 44px, ghi số tiền và (F9).
 9. **Viền khi bấm vào ô** (focus): vòng 2px `--c-tint-line`, không dùng viền đen mặc định của trình duyệt;

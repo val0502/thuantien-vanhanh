@@ -374,6 +374,30 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Ghi chuyến (ghi 21/12/2026): nhân viên quen ghi hết những gì khách đặt ra giấy hoặc ghi chú, không
   lập đơn đặt; cơ chế đơn đặt, chia chuyến (GH-02, GH-03) cần làm lại cho hợp thói quen đó. Anh Dũng dời
   việc này tới sau khi xong công nợ và khách hàng; tới đó hỏi lại cách nhân viên đang ghi.
+  Anh Dũng kể 24/12/2026:
+  - Cách đang làm: khách đặt, nhân viên viết tay phiếu, dán lên bảng; ai rảnh nhìn bảng soạn hàng; hai thu
+    ngân xếp đơn nào giao trước, lúc nào; người soạn tự sắp nhau đi hoặc bắt cặp; đơn cần hơn 1 phụ thì hỏi
+    thu ngân. Tài xế, phụ có điện thoại thông minh.
+  - Cách dùng được ngay (GĐ1): thu ngân nhận đơn trước, lúc sắp chuyến thì gán xe, tài xế, phụ kho; thường
+    ghi thêm các thông tin đó sau, khi xe đi giao.
+  - Trường hợp gặp 24/12/2026: hẹn giao hết trong ngày, rồi chỉ giao một phần, phần còn lại chuyến sau. Phải
+    xử lý được (đơn đặt, giao nhiều đợt: đặc tả #6, BH-06, GH-02).
+  - Bản lý tưởng (GĐ2–3, GH-05, 06, 09, 10): máy biết xe nào đang giao, sắp trống, tài xế và phụ đi làm hôm
+    nay, tự tính giờ hẹn và nói đơn có nhận giao hôm nay được không; tự chia chuyến sao cho đơn vẫn có lời,
+    tính phụ thu; tự xếp mỗi chuyến đi mấy nhà (hoặc một phần cho nhà nào), gán tài xế, phụ; tài xế, phụ
+    nhận chuyến trên app (có giới hạn thời gian), soạn hàng, đang giao (khách thấy vị trí hoặc trạng thái),
+    tới nơi, giao xong; máy tính giờ về, nối chuyến tiếp ở chỗ gần mà không về kho; dữ liệu dùng để tính
+    lương, đãi ngộ. GĐ1 nên ghi lại được dữ liệu cho bản này (giờ soạn, đi, tới, xong; ai đi chuyến nào).
+  - Tiền và ký nhận khi giao nhiều chuyến (24/12/2026): hiện chuyến cuối mới ký nhận, thu tiền; có khách
+    trả trước lúc đặt. Anh Dũng muốn giao tới đâu ký nhận tới đó, tiền chuyến cuối trả cũng được. Hai cách,
+    anh Dũng để tới đặc tả #6 (đơn đặt) mới chọn:
+    1. (Claude đề xuất) Đơn đặt giữ hàng, giá; mỗi chuyến một phiếu giao = hóa đơn của chuyến (khách ký,
+       ghi "đã giao tới nay / còn lại"); tiền trả trước, trả chuyến cuối đều ghi vào đơn đặt, máy tự trừ vào
+       các chuyến đã giao, cũ trước; nợ chỉ tính hàng đã giao, trả dư là tiền gửi; chuyến cuối in bảng kê
+       cả đơn. Khớp BH-06, dùng lại nợ theo đơn, trả hàng, tồn kho trừ lúc hàng rời kho.
+    2. Một hóa đơn cho cả đơn, các chuyến chỉ là phiếu xuất: khách chỉ có một tờ, nhưng nợ, tồn, hạn trả
+       lệch với hàng thực giao; phải làm lại phần nợ, hóa đơn cho hóa đơn chưa giao hết.
+    Đơn giao một chuyến (đa số) gắn thẳng vào hóa đơn ở phần 5b.
 - [ ] Xe đi giao (ghi 21/12/2026): anh Dũng muốn ô giao hàng ở màn hình bán hàng có chọn xe theo biển số,
   xe lấy từ một bảng xe riêng trong cơ sở dữ liệu (GH-03, GH-09). Còn hỏi khi viết đặc tả #5: bảng xe GĐ1
   cần những trường nào (GH-09 đủ là GĐ2); xe lôi thuê ngoài có nằm trong bảng không; đơn chia nhiều
