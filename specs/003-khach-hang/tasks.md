@@ -100,7 +100,7 @@ mỗi việc có phần trường hợp biên.
 
 ## Phase 8: Câu chuyện 7, in
 
-- [ ] T024 Test, code: hóa đơn, phiếu đổi trả có dòng khách (mã, tên, số, địa chỉ lúc bán), khách lẻ "Khách
+- [x] T024 Test, code: hóa đơn, phiếu đổi trả có dòng khách (mã, tên, số, địa chỉ lúc bán), khách lẻ "Khách
   lẻ", không in thầu; sửa khách rồi in lại vẫn thông tin cũ
 
 ## Phase 9: Câu chuyện 6, nhập file KiotViet

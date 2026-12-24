@@ -18,6 +18,7 @@
 <h1>{{if $r.NewLines}}PHIẾU ĐỔI TRẢ HÀNG{{else}}PHIẾU TRẢ HÀNG{{end}}</h1>
 <p>Mã phiếu: <strong>{{$r.Code}}</strong> · {{vntime $r.CreatedAt}} · Người lập: {{$r.CreatedByName}}<br>
 Đơn gốc: {{$r.OrderCode}}, bán {{vntime $r.OrderCreatedAt}}</p>
+{{template "print_cust" $r.Customer}}
 <table>
 <thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>SL trả</th><th>Giá bán thực</th><th>Tiền trả</th></tr></thead>
 <tbody>
