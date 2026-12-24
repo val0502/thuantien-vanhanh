@@ -153,7 +153,8 @@ func TestUS11_AC22_QuyCachHoaDon(t *testing.T) {
 	nl.Price = i64(37000)
 	nl.Pieces = quick(t, units.PieceLen, "3.3x2")
 	r, err := sales.CreateReturn(f.ctx, f.tx, f.owner, f.now, o.ID, sales.ReturnInput{
-		Lines: []sales.ReturnLineInput{{SaleLineID: o.Lines[1].ID, Qty: rat("4")}}, NewLines: []sales.LineInput{nl}})
+		Lines: []sales.ReturnLineInput{{SaleLineID: o.Lines[1].ID, Qty: rat("4")}}, NewLines: []sales.LineInput{nl},
+		Cash: 100000000}) // khách lẻ trả đủ phần trả thêm (đặc tả 003 câu chuyện 10; anh Dũng đồng ý sửa test 24/12/2026)
 	if err != nil {
 		t.Fatal(err)
 	}
