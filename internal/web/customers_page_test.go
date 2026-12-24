@@ -231,3 +231,34 @@ func TestKH4_Web_LinkDonCuaKhach(t *testing.T) {
 		t.Errorf("link %s: %d, không thấy đơn %s bán 3 tháng trước", link, code, old.Code)
 	}
 }
+
+// 4.7: lưu kèm cách chia đã hiện; người khác vừa thu thì 409, hiện lại "Sẽ trừ…" theo số mới (quyết định 21).
+func TestKH4_7_Web_CachChiaVuaDoi(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	fx := newCustPageFx(t, s, pid) // o1 nợ 200.000, o2 nợ 120.000
+	path := fmt.Sprintf("/customers/%d", fx.a.ID)
+	keyRe := regexp.MustCompile(`name="plan" value="([^"]*)"`)
+	rec := staff.do("POST", path+"/receipts/plan", url.Values{"amount": {"150.000"}, "method": {"cash"}}, hxReq, "true")
+	m := keyRe.FindStringSubmatch(rec.Body.String())
+	if m == nil || m[1] != fmt.Sprintf("%d:150000", fx.o1.ID) {
+		t.Fatalf("dòng Sẽ trừ thiếu cách chia: %s", rec.Body.String())
+	}
+	if _, err := sales.AddReceipt(context.Background(), s.DB, chuUser(t, s), s.Now(), fx.o1.ID, sales.ReceiptInput{Method: sales.MethodCash, Amount: 100000}); err != nil {
+		t.Fatal(err)
+	}
+	rec = staff.do("POST", path+"/receipts", url.Values{"amount": {"150.000"}, "method": {"cash"}, "plan": {m[1]}}, hxReq, "true")
+	body := rec.Body.String()
+	fresh := keyRe.FindStringSubmatch(body)
+	if rec.Code != http.StatusConflict || !strings.Contains(body, "Nợ của khách vừa đổi, xem lại") ||
+		!strings.Contains(body, "Sẽ trừ: "+fx.o1.Code+" 100.000 · "+fx.o2.Code+" 50.000") || fresh == nil ||
+		fresh[1] != fmt.Sprintf("%d:100000,%d:50000", fx.o1.ID, fx.o2.ID) || !strings.Contains(body, `value="150.000"`) {
+		t.Fatalf("cách chia đổi: %d %s", rec.Code, body)
+	}
+	if o, _ := sales.Get(context.Background(), s.DB, fx.o2.ID); o.Debt != 120000 {
+		t.Errorf("bị chặn mà vẫn trừ đơn 2: nợ %d", o.Debt)
+	}
+	rec = staff.do("POST", path+"/receipts", url.Values{"amount": {"150.000"}, "method": {"cash"}, "plan": {fresh[1]}}, hxReq, "true")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Đã lập 2 phiếu thu") {
+		t.Errorf("lưu lại theo cách chia mới: %d", rec.Code)
+	}
+}

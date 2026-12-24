@@ -50,7 +50,7 @@
         if (r.status === 401) { toLogin(r); return; }
         var go = r.headers.get('HX-Redirect');
         if (go) { location.href = go; return; }
-        if (!r.ok && r.status !== 422) { alert('Chưa lưu được (mã lỗi ' + r.status + ')'); return; }
+        if (!r.ok && r.status !== 422 && r.status !== 409) { alert('Chưa lưu được (mã lỗi ' + r.status + ')'); return; }
         var tmp = document.createElement('div');
         tmp.innerHTML = html;
         var made = tmp.querySelector('[data-created]');

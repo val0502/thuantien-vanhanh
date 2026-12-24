@@ -55,7 +55,7 @@
     <div class="thu-row"><b>Thu nợ</b><input name="amount" value="{{.Amount}}" placeholder="số tiền" inputmode="numeric" aria-label="Số tiền thu" autocomplete="off">
       <select name="method" aria-label="Hình thức"><option value="cash"{{if eq .Method "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq .Method "transfer"}} selected{{end}}>Chuyển khoản</option></select>
       <button type="submit" class="btn btn-primary">Lập phiếu thu</button></div>
-    <div data-plan-box><p class="hint" data-plan>Không tick đơn nào: trừ vào đơn cũ nhất trước. Tick đơn: chỉ trừ các đơn đã tick.</p></div>
+    <div data-plan-box>{{with $d.Plan}}{{.HTML}}{{else}}<p class="hint" data-plan>Không tick đơn nào: trừ vào đơn cũ nhất trước. Tick đơn: chỉ trừ các đơn đã tick.</p>{{end}}</div>
   </form>
   {{else}}<p class="hint">Không còn nợ.</p>{{end}}
   {{if .Led}}<h3>Đơn đã dẫn khách còn nợ (khách chịu nợ, thầu nhắc)</h3>

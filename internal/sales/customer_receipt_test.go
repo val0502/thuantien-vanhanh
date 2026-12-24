@@ -285,3 +285,52 @@ func TestKH4_HaiNguoiCungThu(t *testing.T) {
 		t.Errorf("tổng đã thu %d (%v), muốn 300.000", total, err)
 	}
 }
+
+// 4.7 (quyết định 21): lưu kèm cách chia đã hiện; người khác vừa thu làm cách chia khác thì không lưu.
+func TestKH4_7_CachChiaVuaDoi(t *testing.T) {
+	f := newFx(t)
+	a := f.cust("Khách hai đơn", false)
+	o1 := f.debtTo(a.ID, 300000, 0)
+	o2 := f.debtTo(a.ID, 200000, 0)
+	debts, err := sales.CustomerDebtOrders(f.ctx, f.tx, a.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := sales.PlanCustomerReceipt(debts, nil, 400000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	shown := sales.PlanKey(plan)
+	if want := strconv.FormatInt(o1.ID, 10) + ":300000," + strconv.FormatInt(o2.ID, 10) + ":100000"; shown != want {
+		t.Fatalf("PlanKey %q, muốn %q", shown, want)
+	}
+	// Người khác thu 100.000 vào đơn cũ nhất: cùng 400.000 giờ chia 200.000 + 200.000.
+	if _, err := sales.AddReceipt(f.ctx, f.tx, f.staff, f.now, o1.ID, sales.ReceiptInput{Method: sales.MethodCash, Amount: 100000}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = sales.AddCustomerReceipt(f.ctx, f.tx, f.staff, f.now, a.ID, sales.CustomerReceiptInput{Method: sales.MethodCash, Amount: 400000, Expect: shown})
+	if !errors.Is(err, sales.ErrPlanChanged) || err.Error() != "Nợ của khách vừa đổi, xem lại" {
+		t.Fatalf("cách chia đổi: %v", err)
+	}
+	if f.debtOf(o1.ID) != 200000 || f.debtOf(o2.ID) != 200000 {
+		t.Errorf("bị chặn mà vẫn trừ: %d, %d", f.debtOf(o1.ID), f.debtOf(o2.ID))
+	}
+	// Nợ giờ ít hơn số đã gõ (đã hiện cách chia cho 500.000 khi còn nợ 500.000): cũng là nợ vừa đổi.
+	_, err = sales.AddCustomerReceipt(f.ctx, f.tx, f.staff, f.now, a.ID, sales.CustomerReceiptInput{Method: sales.MethodCash, Amount: 500000,
+		Expect: strconv.FormatInt(o1.ID, 10) + ":300000," + strconv.FormatInt(o2.ID, 10) + ":200000"})
+	if !errors.Is(err, sales.ErrPlanChanged) {
+		t.Errorf("nợ giờ ít hơn số gõ: %v, muốn ErrPlanChanged", err)
+	}
+	// Cách chia khớp, hoặc không gửi cách chia (client cũ): lưu.
+	debts, _ = sales.CustomerDebtOrders(f.ctx, f.tx, a.ID)
+	plan, _ = sales.PlanCustomerReceipt(debts, nil, 300000)
+	if _, err := sales.AddCustomerReceipt(f.ctx, f.tx, f.staff, f.now, a.ID, sales.CustomerReceiptInput{Method: sales.MethodCash, Amount: 300000, Expect: sales.PlanKey(plan)}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sales.AddCustomerReceipt(f.ctx, f.tx, f.staff, f.now, a.ID, sales.CustomerReceiptInput{Method: sales.MethodCash, Amount: 100000}); err != nil {
+		t.Fatal(err)
+	}
+	if f.debtOf(o1.ID) != 0 || f.debtOf(o2.ID) != 0 {
+		t.Errorf("còn nợ: %d, %d", f.debtOf(o1.ID), f.debtOf(o2.ID))
+	}
+}

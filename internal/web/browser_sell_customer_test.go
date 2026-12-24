@@ -350,6 +350,37 @@ func TestTrinhDuyet_KhachHang_ThuNo(t *testing.T) {
 	b.waitJS("mở khung khách vừa tạo, bảng có khách mới", sheet+`.querySelector('h2') && `+sheet+`.querySelector('h2').textContent.indexOf('Chủ nhà Mới') >= 0 && document.querySelector('#cust-rows').textContent.indexOf('Chủ nhà Mới') >= 0`)
 }
 
+// 4.7: người khác vừa thu nợ trong lúc khung mở: lưu báo "Nợ của khách vừa đổi", hiện lại Sẽ trừ, lưu lần nữa được.
+func TestTrinhDuyet_KhachHang_ThuNoVuaDoi(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	fx := newCustFx(t, b) // A còn nợ 20.000 (một đơn)
+	var debt sales.DebtOrder
+	b.locked(func() {
+		ds, err := sales.CustomerDebtOrders(context.Background(), b.s.DB, fx.a.ID)
+		if err != nil || len(ds) != 1 {
+			t.Fatalf("đơn nợ của A: %v %v", ds, err)
+		}
+		debt = ds[0]
+	})
+	b.open("/customers")
+	sheet := `document.querySelector('[data-cust-sheet]')`
+	b.exec(`document.querySelector('[data-detail="/customers/` + fmt.Sprint(fx.a.ID) + `"]').click()`)
+	b.waitJS("khung chi tiết A", `!`+sheet+`.hidden && `+sheet+`.textContent.indexOf('`+fx.a.Code+`') >= 0`)
+	b.run(chromedp.SendKeys(`[data-cust-sheet] [name=amount]`, "15000"))
+	b.waitJS("Sẽ trừ 15.000", sheet+`.querySelector('[data-plan]').textContent === 'Sẽ trừ: `+debt.Code+` 15.000'`)
+	b.locked(func() {
+		if _, err := sales.AddReceipt(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), debt.ID, sales.ReceiptInput{Method: sales.MethodCash, Amount: 10000}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	b.exec(`document.querySelector('[data-cust-sheet] [data-receipt-form] button[type=submit]').click()`)
+	b.waitJS("báo nợ vừa đổi, hiện lại Sẽ trừ", sheet+`.textContent.indexOf('Nợ của khách vừa đổi, xem lại') >= 0 && `+sheet+`.querySelector('[data-plan]').textContent.indexOf('lớn hơn số còn nợ 10.000') >= 0`)
+	b.exec(`var a = document.querySelector('[data-cust-sheet] [name=amount]'); a.value = '10000'; a.dispatchEvent(new Event('input', {bubbles: true}))`)
+	b.waitJS("Sẽ trừ 10.000", sheet+`.querySelector('[data-plan]').textContent === 'Sẽ trừ: `+debt.Code+` 10.000'`)
+	b.exec(`document.querySelector('[data-cust-sheet] [data-receipt-form] button[type=submit]').click()`)
+	b.waitJS("đã lập phiếu", sheet+`.textContent.indexOf('Đã lập 1 phiếu thu') >= 0`)
+}
+
 // Câu chuyện 9 (tiêu chí 9.1, 9.3): ô Ngày bán mặc định hôm nay; chọn hôm qua thì ô cam, ghi "Đơn ngày …",
 // lưu vào nháp; F9 khung xem trước ghi cùng ngày; chọn lại hôm nay thì về thường.
 func TestTrinhDuyet_BanHang_NgayBan(t *testing.T) {

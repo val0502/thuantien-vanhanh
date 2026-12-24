@@ -3,6 +3,8 @@ package sales
 import (
 	"context"
 	"errors"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -35,6 +37,21 @@ type CustomerReceiptInput struct {
 	Method string
 	Amount int64
 	Orders []int64
+	// Expect: PlanKey của cách chia đang hiện ("Sẽ trừ…"); khác cách chia lúc lưu thì ErrPlanChanged. Trống:
+	// không kiểm (đặc tả 003 tiêu chí 4.7).
+	Expect string
+}
+
+// ErrPlanChanged: nợ của khách vừa đổi (người khác vừa thu), cách chia khác cái đã hiện.
+var ErrPlanChanged = errors.New("Nợ của khách vừa đổi, xem lại")
+
+// PlanKey viết cách chia thành chữ để so: "đơn:số,đơn:số".
+func PlanKey(plan []Allocation) string {
+	s := make([]string, len(plan))
+	for i, a := range plan {
+		s[i] = strconv.FormatInt(a.OrderID, 10) + ":" + strconv.FormatInt(a.Amount, 10)
+	}
+	return strings.Join(s, ",")
 }
 
 // CustomerDebtOrders: các đơn chưa hủy còn nợ mà khách custID đứng tên, cũ trước.
@@ -161,7 +178,13 @@ func AddCustomerReceipt(ctx context.Context, c db.Conn, actor *auth.User, now ti
 		}
 		plan, err := PlanCustomerReceipt(debts, in.Orders, in.Amount)
 		if err != nil {
+			if in.Expect != "" {
+				return ErrPlanChanged // đã hiện cách chia được mà giờ không chia được: nợ vừa đổi
+			}
 			return err
+		}
+		if in.Expect != "" && in.Expect != PlanKey(plan) {
+			return ErrPlanChanged
 		}
 		for _, a := range plan {
 			r, err := AddReceipt(ctx, tx, actor, now, a.OrderID, ReceiptInput{Method: in.Method, Amount: a.Amount})

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"html/template"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -131,6 +132,7 @@ type custDetailData struct {
 	Error     string
 	Notice    string
 	// Ô thu nợ giữ lại khi báo lỗi.
+	Plan   *custPlan // dòng "Sẽ trừ…" vẽ sẵn (cách chia vừa đổi, tiêu chí 4.7); nil: lời nhắc
 	Amount string
 	Method string
 	Picked map[int64]bool
@@ -247,7 +249,7 @@ func (s *Server) customerDelete(w http.ResponseWriter, r *http.Request) {
 // receiptForm đọc số tiền, hình thức, các đơn đã tick của khung thu nợ theo khách.
 func receiptForm(r *http.Request) (sales.CustomerReceiptInput, custDetailData, error) {
 	d := custDetailData{Amount: strings.TrimSpace(r.PostForm.Get("amount")), Method: r.PostForm.Get("method"), Picked: map[int64]bool{}}
-	in := sales.CustomerReceiptInput{Method: d.Method}
+	in := sales.CustomerReceiptInput{Method: d.Method, Expect: r.PostForm.Get("plan")}
 	for _, v := range r.PostForm["order"] {
 		id, err := strconv.ParseInt(v, 10, 64)
 		if err != nil {
@@ -276,30 +278,50 @@ func (s *Server) customerReceiptPlan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in, _, err := receiptForm(r)
-	text := planHint
-	if err == nil && in.Amount != 0 {
-		var debts []sales.DebtOrder
-		if debts, err = sales.CustomerDebtOrders(r.Context(), s.DB, id); err == nil {
-			var plan []sales.Allocation
-			if plan, err = sales.PlanCustomerReceipt(debts, in.Orders, in.Amount); err == nil {
-				var p []string
-				for _, a := range plan {
-					p = append(p, a.Code+" "+money.Format(a.Amount))
-				}
-				text = "Sẽ trừ: " + strings.Join(p, " · ")
-			}
-		}
+	p := &custPlan{Text: planHint, Class: "hint"}
+	if err == nil {
+		p, err = s.custPlan(r, id, in)
 	}
 	var ie *sales.InputError
-	cls := "hint"
 	if errors.As(err, &ie) {
-		text, cls = ie.Msg, "hint warn"
+		p = &custPlan{Text: ie.Msg, Class: "hint warn"}
 	} else if err != nil {
 		s.serverError(w, "tính thu nợ", err)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	fmt.Fprintf(w, `<p class="%s" data-plan>%s</p>`, cls, html.EscapeString(text))
+	fmt.Fprint(w, p.HTML())
+}
+
+// custPlan là dòng "Sẽ trừ…" kèm cách chia (Key, gửi lại lúc lưu, tiêu chí 4.7).
+type custPlan struct{ Text, Class, Key string }
+
+func (p *custPlan) HTML() template.HTML {
+	out := fmt.Sprintf(`<p class="%s" data-plan>%s</p>`, p.Class, html.EscapeString(p.Text))
+	if p.Key != "" {
+		out += fmt.Sprintf(`<input type="hidden" name="plan" value="%s">`, html.EscapeString(p.Key))
+	}
+	return template.HTML(out)
+}
+
+// custPlan tính cách chia số tiền in.Amount vào các đơn còn nợ của khách id (không ghi); chưa gõ số: lời nhắc.
+func (s *Server) custPlan(r *http.Request, id int64, in sales.CustomerReceiptInput) (*custPlan, error) {
+	if in.Amount == 0 {
+		return &custPlan{Text: planHint, Class: "hint"}, nil
+	}
+	debts, err := sales.CustomerDebtOrders(r.Context(), s.DB, id)
+	if err != nil {
+		return nil, err
+	}
+	plan, err := sales.PlanCustomerReceipt(debts, in.Orders, in.Amount)
+	if err != nil {
+		return nil, err
+	}
+	var p []string
+	for _, a := range plan {
+		p = append(p, a.Code+" "+money.Format(a.Amount))
+	}
+	return &custPlan{Text: "Sẽ trừ: " + strings.Join(p, " · "), Class: "hint", Key: sales.PlanKey(plan)}, nil
 }
 
 func (s *Server) customerReceipt(w http.ResponseWriter, r *http.Request) {
@@ -319,6 +341,17 @@ func (s *Server) customerReceipt(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 	case errors.As(err, &fe):
 		s.forbidden(w, r, fe.Perm)
+	case errors.Is(err, sales.ErrPlanChanged):
+		d.Error = err.Error()
+		if d.Plan, err = s.custPlan(r, id, in); err != nil {
+			var ie *sales.InputError
+			if !errors.As(err, &ie) {
+				s.serverError(w, "tính thu nợ", err)
+				return
+			}
+			d.Plan = &custPlan{Text: ie.Msg, Class: "hint warn"}
+		}
+		s.renderCustDetail(w, r, http.StatusConflict, id, d)
 	case errors.As(err, &ie):
 		d.Error = ie.Msg
 		s.renderCustDetail(w, r, http.StatusUnprocessableEntity, id, d)
