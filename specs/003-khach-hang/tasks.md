@@ -86,11 +86,11 @@ mỗi việc có phần trường hợp biên.
 
 ## Phase 7: Câu chuyện 4, 5, trang Khách hàng, Thầu, thu nợ theo khách
 
-- [ ] T019 Test `TestKH4_*` (gói `sales`): 4.3 (không tick: cũ trước; tick: chỉ đơn đã tick, cũ trước; dòng
+- [x] T019 Test `TestKH4_*` (gói `sales`): 4.3 (không tick: cũ trước; tick: chỉ đơn đã tick, cũ trước; dòng
   "Sẽ trừ" khớp phiếu lưu ra), 4.4 (thu quá nợ: từ chối, không phiếu nào), 4.5 (2 đơn → 2 phiếu TN cùng lúc,
   cùng hình thức). Biên: đơn hủy, đơn đã trả hàng giảm nợ tính đúng; hai người thu cùng lúc không trừ quá
   nợ; tick đơn của khách khác bị từ chối; số tiền 0, âm bị từ chối
-- [ ] T020 `sales.PlanCustomerReceipt`, `AddCustomerReceipt`
+- [x] T020 `sales.PlanCustomerReceipt`, `AddCustomerReceipt`
 - [ ] T021 giao-dien.md: thêm "Khách hàng", "Thầu" vào thứ tự menu (trước code; test menu đổi theo)
 - [ ] T022 Test, code trang `/customers`, `/contractors`, khung chi tiết (4.1, 4.2, 5.1, 5.2, nhật ký 8.1,
   nút Xóa mờ cho khách có đơn), thu nợ theo khách trong khung; bộ lọc Còn nợ; nợ của khách đã dẫn không tính
