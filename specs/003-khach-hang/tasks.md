@@ -132,7 +132,7 @@ mỗi việc có phần trường hợp biên.
 
 ## Phase 9c: Câu chuyện 10 và sửa theo review (thêm 24/12/2026, quyết định 19–21)
 
-- [ ] T033 Test rồi code (gói `sales`, web, trình duyệt): đổi trả đơn khách lẻ trả thiếu bị chặn ở máy chủ
+- [x] T033 Test rồi code (gói `sales`, web, trình duyệt): đổi trả đơn khách lẻ trả thiếu bị chặn ở máy chủ
   (`MsgRetailExchange`), khung tiền có "Khách còn thiếu cửa hàng", "Cửa hàng còn thiếu khách", nút Lưu mờ
   khi khách lẻ trả thiếu. 7 test cũ để nợ phần trả thêm trên đơn khách lẻ: đơn gắn khách hoặc trả đủ
   (anh Dũng đồng ý 24/12/2026).

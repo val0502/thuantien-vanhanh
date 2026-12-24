@@ -313,20 +313,23 @@
     <div class="row due"><span>Khách trả thêm</span><b data-ret-extra>{{vnd .ExtraDue}}</b></div>
     <div class="row"><span>Tiền mặt khách đưa</span><input name="cash" value="{{$x.Cash}}" aria-label="Tiền mặt khách đưa" inputmode="numeric"></div>
     <div class="row"><span>Chuyển khoản</span><input name="transfer" value="{{$x.Transfer}}" aria-label="Chuyển khoản" inputmode="numeric"></div>
-    {{if and (not $x.Cash) (not $x.Transfer)}}<p class="hint"><button type="button" class="link" data-ret-full>Khách trả đủ {{vnd .ExtraDue}}</button> · để trống là ghi nợ đơn gốc</p>{{end}}
+    {{if and (not $x.Cash) (not $x.Transfer)}}<p class="hint"><button type="button" class="link" data-ret-full>Khách trả đủ {{vnd .ExtraDue}}</button>{{if $o.Customer}} · để trống là ghi nợ đơn gốc{{end}}</p>{{end}}
     {{else}}
     {{if .AppliedToDebt}}<div class="row"><span>Trừ nợ đơn gốc</span><b data-ret-debt>{{vnd .AppliedToDebt}}</b></div>{{end}}
     <div class="row due"><span>Hoàn khách</span><b data-ret-back>{{vnd (addi .RefundCash .RefundTransfer)}}</b></div>
     {{if or .RefundCash .RefundTransfer}}<div class="row"><span>Hoàn bằng</span><select name="refund_by" aria-label="Hoàn bằng"><option value="cash"{{if eq $x.RefundBy "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq $x.RefundBy "transfer"}} selected{{end}}>Chuyển khoản</option></select></div>{{end}}
     {{end}}
+    <div class="row owe"><span>Khách còn thiếu cửa hàng</span><b data-ret-cust-owes>{{vnd .CustomerOwes}}</b></div>
+    <div class="row owe"><span>Cửa hàng còn thiếu khách</span><b data-ret-shop-owes>{{vnd .ShopOwes}}</b></div>
     <div class="row debt"><span>Còn nợ đơn gốc sau phiếu</span><b data-ret-after>{{vnd $x.DebtAfter}}</b></div>
+    {{if .Blocked}}<p class="doc-msg error" role="alert" data-ret-blocked>{{.Blocked}}</p>{{end}}
     {{else}}
     <p class="muted">Chọn số trả hoặc thêm hàng mới để tính tiền.</p>
     <div class="row debt"><span>Còn nợ đơn gốc</span><b>{{vnd $o.Debt}}</b></div>
     {{end}}
     <div class="row"><span>Lý do</span><input name="reason" value="{{.Reason}}" aria-label="Lý do" class="wide"></div>
   </div>
-  <button type="button" class="btn-pay" data-ret-save{{if not .P}} disabled{{end}}>Lưu phiếu đổi trả</button>
+  <button type="button" class="btn-pay" data-ret-save{{if or (not .P) .P.Blocked}} disabled{{end}}>Lưu phiếu đổi trả</button>
 </aside>
 </form>
 </section>
