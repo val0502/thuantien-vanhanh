@@ -225,11 +225,28 @@ var likeEscape = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 // (không dấu), hoặc số điện thoại chứa các chữ số gõ (khi chữ gõ chỉ gồm số, khoảng trắng, . - và có từ 3
 // chữ số). Mua gần nhất trước, chưa mua thì mới tạo trước.
 func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Customer, error) {
-	text := strings.TrimSpace(q.Text)
 	limit := q.Limit
 	if limit <= 0 {
 		limit = SearchLimit
 	}
+	f := buildFilter(q.Text, q.ContractorsOnly, false)
+	// Bước 1: lọc, xếp, lấy mã số (mua gần nhất đọc bằng chỉ mục (customer_id, created_at)). Bước 2: đọc đủ
+	// (kèm nợ) cho các khách đã chọn: nợ chỉ tính cho tối đa limit khách.
+	ids, err := f.ids(ctx, c, limit, 0)
+	if err != nil {
+		return nil, err
+	}
+	return byIDs(ctx, c, ids)
+}
+
+// filter là điều kiện WHERE (đã đánh số tham số) của tìm khách, danh sách khách.
+type filter struct {
+	where string
+	args  []any
+}
+
+func buildFilter(text string, contractorsOnly, debtOnly bool) filter {
+	text = strings.TrimSpace(text)
 	var args []any
 	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
 	var where []string
@@ -248,26 +265,124 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Customer, error) {
 		}
 		where = append(where, "("+strings.Join(or, " OR ")+")")
 	}
-	if q.ContractorsOnly {
+	if contractorsOnly {
 		where = append(where, "c.is_contractor")
 	}
-	// Bước 1: lọc, xếp, lấy mã số (mua gần nhất đọc bằng chỉ mục (customer_id, created_at)). Bước 2: đọc đủ
-	// (kèm nợ) cho các khách đã chọn: nợ chỉ tính cho tối đa limit khách.
-	sql := `SELECT c.id FROM customers c`
-	if len(where) > 0 {
-		sql += " WHERE " + strings.Join(where, " AND ")
+	if debtOnly {
+		where = append(where, `EXISTS (SELECT 1 FROM sale_orders o JOIN sale_order_balances b ON b.order_id = o.id
+			WHERE o.customer_id = c.id AND o.status = 'completed' AND b.debt > 0)`)
 	}
-	sql += ` ORDER BY (SELECT max(o.created_at) FROM sale_orders o WHERE o.customer_id = c.id AND o.status = 'completed')
-		DESC NULLS LAST, c.id DESC LIMIT ` + arg(limit)
+	f := filter{args: args}
+	if len(where) > 0 {
+		f.where = " WHERE " + strings.Join(where, " AND ")
+	}
+	return f
+}
+
+// ids: mã số các khách khớp, mua gần nhất trước (chưa mua thì mới tạo trước), lấy limit từ offset.
+func (f filter) ids(ctx context.Context, c db.Conn, limit, offset int) ([]int64, error) {
+	args := append(append([]any{}, f.args...), limit, offset)
+	sql := `SELECT c.id FROM customers c` + f.where +
+		` ORDER BY (SELECT max(o.created_at) FROM sale_orders o WHERE o.customer_id = c.id AND o.status = 'completed')
+		DESC NULLS LAST, c.id DESC LIMIT ` + fmt.Sprintf("$%d OFFSET $%d", len(args)-1, len(args))
 	rows, err := c.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	return pgx.CollectRows(rows, pgx.RowTo[int64])
+}
+
+// PerPage là số dòng một trang của trang Khách hàng, Thầu.
+const PerPage = 50
+
+// ListQuery là bộ lọc trang Khách hàng (tiêu chí 4.1), trang Thầu (5.1).
+type ListQuery struct {
+	Text            string
+	ContractorsOnly bool
+	DebtOnly        bool
+	Page            int // từ 1; ngoài khoảng thì kẹp lại
+	PerPage         int // 0: PerPage
+}
+
+// ListPage là một trang danh sách.
+type ListPage struct {
+	Rows        []Customer
+	Total       int
+	Page, Pages int
+}
+
+// List đọc một trang khách (cả thầu) theo bộ lọc, mua gần nhất trước.
+func List(ctx context.Context, c db.Conn, q ListQuery) (*ListPage, error) {
+	per := q.PerPage
+	if per <= 0 {
+		per = PerPage
+	}
+	f := buildFilter(q.Text, q.ContractorsOnly, q.DebtOnly)
+	p := &ListPage{}
+	if err := c.QueryRow(ctx, `SELECT count(*) FROM customers c`+f.where, f.args...).Scan(&p.Total); err != nil {
+		return nil, err
+	}
+	p.Pages = max(1, (p.Total+per-1)/per)
+	p.Page = max(1, min(q.Page, p.Pages))
+	ids, err := f.ids(ctx, c, per, (p.Page-1)*per)
 	if err != nil {
 		return nil, err
 	}
-	return byIDs(ctx, c, ids)
+	if p.Rows, err = byIDs(ctx, c, ids); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+// Led là số liệu thầu dẫn khách: số đơn chưa hủy có ghi thầu này, tổng còn nợ của các đơn đó (tiêu chí 5.1).
+type Led struct {
+	Orders int
+	Debt   int64
+}
+
+// LedStats đọc số liệu dẫn khách của các khách ids (người không dẫn ai: số 0).
+func LedStats(ctx context.Context, c db.Conn, ids []int64) (map[int64]Led, error) {
+	out := make(map[int64]Led, len(ids))
+	rows, err := c.Query(ctx, `SELECT o.contractor_id, count(*), COALESCE(sum(b.debt), 0)::bigint
+		FROM sale_orders o JOIN sale_order_balances b ON b.order_id = o.id
+		WHERE o.contractor_id = ANY($1) AND o.status = 'completed' GROUP BY o.contractor_id`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var l Led
+		if err := rows.Scan(&id, &l.Orders, &l.Debt); err != nil {
+			return nil, err
+		}
+		out[id] = l
+	}
+	return out, rows.Err()
+}
+
+// LedOrder là một đơn thầu đã dẫn khách còn nợ (tiêu chí 5.2), để thầu nhắc khách.
+type LedOrder struct {
+	OrderID      int64
+	Code         string
+	CustomerCode string
+	CustomerName string
+	Debt         int64
+}
+
+// LedDebtOrders: các đơn chưa hủy còn nợ có ghi thầu thauID, cũ trước.
+func LedDebtOrders(ctx context.Context, c db.Conn, thauID int64) ([]LedOrder, error) {
+	rows, err := c.Query(ctx, `SELECT o.id, o.code, COALESCE(o.customer_code, ''), COALESCE(o.customer_name, ''), b.debt
+		FROM sale_orders o JOIN sale_order_balances b ON b.order_id = o.id
+		WHERE o.contractor_id = $1 AND o.status = 'completed' AND b.debt > 0 ORDER BY o.created_at, o.id`, thauID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (LedOrder, error) {
+		var l LedOrder
+		err := r.Scan(&l.OrderID, &l.Code, &l.CustomerCode, &l.CustomerName, &l.Debt)
+		return l, err
+	})
 }
 
 // byIDs đọc đủ các khách theo đúng thứ tự ids.

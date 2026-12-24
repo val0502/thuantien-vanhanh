@@ -61,15 +61,15 @@ func TestKH2_Web_TimKhachThau(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("tìm khách: %d", code)
 	}
-	for _, want := range []string{fmt.Sprintf(`data-pick-id="%d"`, a.ID), a.Code, "Chủ nhà A", "0900 000 019", "Ấp 1",
-		fmt.Sprintf(`data-pick-id="%d"`, th.ID), `data-pick-new`, `+ Khách mới "chu"`} {
+	for _, want := range []string{fmt.Sprintf(`data-cpick-id="%d"`, a.ID), a.Code, "Chủ nhà A", "0900 000 019", "Ấp 1",
+		fmt.Sprintf(`data-cpick-id="%d"`, th.ID), `data-cpick-new`, `+ Khách mới "chu"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("danh sách chọn khách thiếu %q", want)
 		}
 	}
 	// Ô Thầu: chỉ người là thầu; dòng cuối "+ Thầu mới".
 	_, body = get(staff, "/customers/search", url.Values{"q": {"chu"}, "thau": {"1"}}, hxSell...)
-	if strings.Contains(body, fmt.Sprintf(`data-pick-id="%d"`, a.ID)) || !strings.Contains(body, fmt.Sprintf(`data-pick-id="%d"`, th.ID)) ||
+	if strings.Contains(body, fmt.Sprintf(`data-cpick-id="%d"`, a.ID)) || !strings.Contains(body, fmt.Sprintf(`data-cpick-id="%d"`, th.ID)) ||
 		!strings.Contains(body, `+ Thầu mới "chu"`) {
 		t.Errorf("tìm thầu: %s", body)
 	}
@@ -79,7 +79,7 @@ func TestKH2_Web_TimKhachThau(t *testing.T) {
 		t.Error("chữ gõ không được thoát HTML")
 	}
 	// Chữ trống: không có dòng nào.
-	if _, body = get(staff, "/customers/search", url.Values{"q": {"  "}}, hxSell...); strings.Contains(body, "data-pick") {
+	if _, body = get(staff, "/customers/search", url.Values{"q": {"  "}}, hxSell...); strings.Contains(body, "data-cpick") {
 		t.Errorf("chữ trống vẫn có dòng: %s", body)
 	}
 }

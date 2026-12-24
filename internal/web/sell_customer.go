@@ -54,9 +54,13 @@ type custForm struct {
 	IsContractor bool
 	Error        string
 	Dup          string // lời nhắc trùng số; có thì gửi lại kèm confirm_phone=1
+	Edit         string // mã khách đang sửa; trống = tạo mới
 }
 
 func (f custForm) Title() string {
+	if f.Edit != "" {
+		return "Sửa thông tin " + f.Edit
+	}
 	if f.IsContractor {
 		return "Thầu mới"
 	}

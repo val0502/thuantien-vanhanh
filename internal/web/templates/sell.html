@@ -30,7 +30,7 @@
       <table class="keys-table">
         <tr><td><kbd>F2</kbd></td><td>Nháp mới</td></tr>
         <tr><td><kbd>F3</kbd></td><td>Về ô tìm hàng</td></tr>
-        <tr><td><kbd>F4</kbd></td><td class="muted">Chọn khách (đặc tả #5, chưa có)</td></tr>
+        <tr><td><kbd>F4</kbd></td><td>Tới ô Khách</td></tr>
         <tr><td><kbd>F6</kbd></td><td>Ô mở đơn theo mã</td></tr>
         <tr><td><kbd>F7</kbd></td><td>Đổi trả: chọn hóa đơn</td></tr>
         <tr><td><kbd>F8</kbd></td><td>In tạm tính nháp đang mở</td></tr>
@@ -108,12 +108,12 @@
     {{with $d.Customer}}<div class="cust-card" data-cust-card data-name="{{.Name}}">{{if $edit}}<form method="post" action="/drafts/{{$d.ID}}/customer"><input type="hidden" name="customer" value=""><button type="submit" class="x" title="Bỏ chọn" aria-label="Bỏ chọn khách">✕</button></form>{{end}}
       <b>{{.Code}}</b> · {{.Name}}{{if .IsContractor}} <span class="role">thầu</span>{{end}}<br><small>{{.Phone}}{{if and .Phone .Address}} · {{end}}{{.Address}}</small>
       {{if .Debt}}<div class="owe">Còn nợ {{vnd .Debt}} ({{.DebtOrders}} đơn)</div>{{end}}</div>
-    {{else}}<div class="pick" data-pick="customer" data-action="/drafts/{{$d.ID}}/customer"><input data-pick-q placeholder="Khách lẻ · gõ mã, tên, số điện thoại" aria-label="Khách" autocomplete="off"{{if not $edit}} disabled{{end}}><div class="drop" data-pick-hits hidden></div></div>{{end}}
+    {{else}}<div class="pick" data-cpick="customer" data-action="/drafts/{{$d.ID}}/customer"><input data-cpick-q placeholder="Khách lẻ · gõ mã, tên, số điện thoại" aria-label="Khách" autocomplete="off"{{if not $edit}} disabled{{end}}><div class="drop" data-cpick-hits hidden></div></div>{{end}}
     <div class="lbl">Thầu <span class="hint">(thầu dẫn khách; không bắt buộc)</span></div>
     {{with $d.Contractor}}<div class="cust-card" data-thau-card>{{if $edit}}<form method="post" action="/drafts/{{$d.ID}}/contractor"><input type="hidden" name="contractor" value=""><button type="submit" class="x" title="Bỏ chọn" aria-label="Bỏ chọn thầu">✕</button></form>{{end}}
       <b>{{.Code}}</b> · {{.Name}}<br><small>{{.Phone}}{{if and .Phone .Address}} · {{end}}{{.Address}}</small></div>
       {{if $d.ContractorFrom}}<div class="hint">Tự điền theo đơn gần nhất {{$d.ContractorFrom}}; sửa được.</div>{{end}}
-    {{else}}<div class="pick" data-pick="contractor" data-action="/drafts/{{$d.ID}}/contractor"><input data-pick-q placeholder="Gõ mã, tên, số điện thoại thầu" aria-label="Thầu" autocomplete="off"{{if not $edit}} disabled{{end}}><div class="drop" data-pick-hits hidden></div></div>{{end}}
+    {{else}}<div class="pick" data-cpick="contractor" data-action="/drafts/{{$d.ID}}/contractor"><input data-cpick-q placeholder="Gõ mã, tên, số điện thoại thầu" aria-label="Thầu" autocomplete="off"{{if not $edit}} disabled{{end}}><div class="drop" data-cpick-hits hidden></div></div>{{end}}
   </div>
   <form class="money" method="post" action="/drafts/{{$d.ID}}" data-order-form>
     <div class="sec">Tiền</div>
@@ -146,9 +146,9 @@
 
 {{/* Danh sách chọn của ô Khách / ô Thầu (003 tiêu chí 1.4, 2.2, 2.6). */}}
 {{define "cust_picks"}}{{with .Data}}{{if .Q}}
-{{range .Hits}}<button type="button" class="o" data-pick-id="{{.ID}}"><b>{{.Code}}</b> · {{.Name}}{{if .IsContractor}} <span class="role">thầu</span>{{end}}
+{{range .Hits}}<button type="button" class="o" data-cpick-id="{{.ID}}"><b>{{.Code}}</b> · {{.Name}}{{if .IsContractor}} <span class="role">thầu</span>{{end}}
   <small>{{.Phone}}{{if and .Phone .Address}} · {{end}}{{.Address}}{{if .Debt}} · <span class="debt">nợ {{vnd .Debt}}</span>{{end}}</small></button>{{end}}
-<button type="button" class="o new" data-pick-new="{{.Q}}">+ {{if .Thau}}Thầu{{else}}Khách{{end}} mới "{{.Q}}"</button>
+<button type="button" class="o new" data-cpick-new="{{.Q}}">+ {{if .Thau}}Thầu{{else}}Khách{{end}} mới "{{.Q}}"</button>
 {{end}}{{end}}{{end}}
 
 {{/* Khung Khách mới (003 tiêu chí 1.1–1.3, 2.4). */}}
@@ -163,7 +163,7 @@
     <span>Là thầu</span><label><input type="checkbox" name="is_contractor" value="1"{{if .IsContractor}} checked{{end}}> có (hiện trong danh sách Thầu)</label>
   </div>
   {{if .Dup}}<p class="warn" role="alert">{{.Dup}}</p><input type="hidden" name="confirm_phone" value="1">{{end}}
-  <div class="acts"><button type="button" class="btn" data-close>Hủy (Esc)</button><button type="submit" class="btn btn-primary">{{if .Dup}}Vẫn lưu{{else}}Lưu và chọn{{end}} (Enter)</button></div>
+  <div class="acts"><button type="button" class="btn" data-close>Hủy (Esc)</button><button type="submit" class="btn btn-primary">{{if .Dup}}Vẫn lưu{{else if .Edit}}Lưu{{else}}Lưu và chọn{{end}} (Enter)</button></div>
 </form>
 {{end}}{{end}}
 

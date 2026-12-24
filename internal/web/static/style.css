@@ -467,8 +467,41 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .doc-right .row.charge input[name=charge_name] { width: 150px; text-align: left; }
 .doc-right .due { font-size: var(--fs-lg); }
 .doc-right .debt { color: var(--c-danger); }
-.cust summary { cursor: pointer; }
 .later-box { color: var(--c-muted); font-size: var(--fs-sm); padding: 6px 0; }
+/* Ô Khách, ô Thầu (003, bản vẽ 8 tab A) */
+.cust .lbl { font-weight: 600; margin: 6px 0 2px; }
+.cust .lbl .hint { font-weight: 400; color: var(--c-muted); font-size: var(--fs-sm); }
+.cust .hint { color: var(--c-muted); font-size: var(--fs-sm); }
+.cust .pick { position: relative; }
+.cust .pick input { width: 100%; }
+.cust .drop { position: absolute; top: 100%; left: 0; right: 0; z-index: 25; background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-menu); max-height: 50vh; overflow: auto; }
+.cust .drop .o { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--c-line-soft); padding: 6px 10px; cursor: pointer; font: inherit; color: inherit; }
+.cust .drop .o small { display: block; color: var(--c-muted); }
+.cust .drop .o.on, .cust .drop .o:hover { background: var(--c-tint); }
+.cust .drop .o.new { color: var(--c-link); }
+.cust .debt, .cust .owe { color: var(--c-danger); }
+.cust-card { position: relative; border: 1px solid var(--c-line); border-radius: 6px; padding: 6px 28px 6px 8px; }
+.cust-card small { color: var(--c-muted); }
+.cust-card form { position: absolute; top: 2px; right: 2px; }
+.cust-card .x { border: 0; background: none; cursor: pointer; color: var(--c-muted); padding: 2px 6px; }
+.cust-card .x:hover { color: var(--c-danger); }
+.role { font-size: var(--fs-sm); background: var(--c-tint); border-radius: 8px; padding: 0 6px; }
+/* Khung Khách mới, khung hóa đơn xem trước (003) */
+[data-sheet].modal-bg, [data-cust-sheet].modal-bg { position: fixed; inset: 0; z-index: 60; background: var(--c-backdrop); display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; }
+[data-sheet] .modal, [data-cust-sheet] .modal { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 16px 18px; width: 440px; max-height: 84vh; overflow: auto; }
+[data-sheet] .modal.preview { width: 560px; }
+[data-sheet] h2, [data-cust-sheet] h2 { margin: 0 0 10px; font-size: var(--fs-lg); }
+[data-sheet] .fg, [data-cust-sheet] .fg { display: grid; grid-template-columns: 100px 1fr; gap: 6px 10px; align-items: center; }
+[data-sheet] .fg input:not([type=checkbox]), [data-cust-sheet] .fg input:not([type=checkbox]) { width: 100%; }
+[data-sheet] .warn, [data-cust-sheet] .warn { color: var(--c-danger); }
+[data-sheet] .acts, [data-cust-sheet] .acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+[data-sheet] .row { display: flex; justify-content: space-between; padding: 3px 0; }
+[data-sheet] .row.due b { color: var(--c-danger); }
+.pv-lines { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.pv-lines th, .pv-lines td { padding: 3px 4px; border-bottom: 1px solid var(--c-line-soft); text-align: left; }
+.pv-lines .r { text-align: right; font-variant-numeric: tabular-nums; }
+.preview .qr { display: flex; gap: 12px; align-items: center; margin-top: 8px; font-size: var(--fs-sm); }
+.preview .qr svg { width: 150px; height: 150px; flex: none; }
 .link { border: 0; background: none; color: var(--c-link); cursor: pointer; padding: 0; text-align: left; }
 .paytabs { display: flex; margin: 8px 0; }
 .paytabs button { flex: 1; border: 1px solid var(--c-line); background: var(--c-bg); padding: 6px; cursor: pointer; }
@@ -661,3 +694,22 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .pick-row mark { background: var(--c-mark); }
 [data-pick-ranges] button { padding: .2rem .7rem; border: 1px solid var(--c-input); border-radius: 999px; background: var(--c-bg); cursor: pointer; }
 [data-pick-ranges] button.on { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-bg); }
+
+/* Trang Khách hàng, Thầu (003, bản vẽ 8 tab B, C) */
+.cust-pane { padding: 12px; flex: 1; min-width: 0; }
+.cust-bar { display: flex; gap: 8px; margin-bottom: 10px; }
+.cust-bar input { flex: 1; }
+.cust-tbl tr.r { cursor: pointer; }
+.cust-tbl tr.r:hover, .cust-tbl tr.r:focus { background: var(--c-tint-soft); }
+.cust-tbl .debt, .cust-sheet .debt { color: var(--c-danger); }
+[data-cust-sheet] .modal { width: 640px; }
+[data-cust-sheet] .modal:has([data-cust-form]) { width: 440px; }
+.cust-sheet h3 { margin: 14px 0 6px; font-size: var(--fs-base); }
+.cust-sheet .thu-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.cust-sheet .thu-row input { width: 140px; text-align: right; }
+.cust-sheet .hint { color: var(--c-muted); font-size: var(--fs-sm); }
+.cust-sheet .hint.warn { color: var(--c-danger); }
+.cust-sheet .acts form { margin-right: auto; }
+.cust-log { margin-top: 10px; font-size: var(--fs-sm); }
+.cust-log summary { cursor: pointer; }
+[data-cust-sheet] .modal .modal { border: 0; box-shadow: none; padding: 0; width: auto; max-height: none; }

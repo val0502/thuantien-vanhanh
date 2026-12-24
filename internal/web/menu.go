@@ -46,6 +46,14 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Đơn hàng", Pages: []menuPage{
 				{Label: "Đơn hàng", Path: "/sales", Prefix: "/sales/", Perm: auth.PermSell},
 			}},
+			// Khách hàng, Thầu: một trang mỗi nhóm (đặc tả 003, giao-dien.md 24/12/2026). Prefix "/customers/" để
+			// khung chi tiết mở bằng địa chỉ riêng vẫn đánh dấu nhóm.
+			{Label: "Khách hàng", Pages: []menuPage{
+				{Label: "Khách hàng", Path: "/customers", Prefix: "/customers/", Perm: auth.PermSell},
+			}},
+			{Label: "Thầu", Pages: []menuPage{
+				{Label: "Thầu", Path: "/contractors", Perm: auth.PermSell},
+			}},
 			{Label: "Hàng hóa", Pages: []menuPage{
 				{Label: "Danh mục hàng hóa", Path: "/products", Perm: auth.PermView},
 				{Label: "Nhóm, thương hiệu, đơn vị", Path: "/lists/categories", Prefix: "/lists/", Perm: auth.PermView},

@@ -73,16 +73,16 @@ mỗi việc có phần trường hợp biên.
 - [x] T014 Handler, mảnh mẫu: ô Khách, ô Thầu ở cột phải (bản vẽ 8 tab A), dòng "Còn nợ X (n đơn)", dòng tự
   điền thầu, khung Khách mới, khung xem trước (QR từ `vietqr` như trang in); tên tab theo khách
   (máy chủ đưa `data-name` ở thẻ khách; sell.js đặt tên tab ở T018)
-- [ ] T015 Đổi test trình duyệt cũ dùng F9 hai lần (11.32) sang khung xem trước (plan mục 2). Commit riêng
-- [ ] T016 Test trình duyệt `TestTrinhDuyet_Khach*`: F4 tới ô Khách; gõ → danh sách, ↑↓ Enter, Esc; "+ Khách
+- [x] T015 Đổi test trình duyệt cũ dùng F9 hai lần (11.32) sang khung xem trước (plan mục 2). Commit riêng
+- [x] T016 Test trình duyệt `TestTrinhDuyet_Khach*`: F4 tới ô Khách; gõ → danh sách, ↑↓ Enter, Esc; "+ Khách
   mới" điền tên hoặc số (từ 6 chữ số); thầu tự điền và đổi khi đổi khách; ✕; giữ khi đổi tab, mở lại nháp;
   tên tab đổi theo khách. Biên: chọn khách khi mất mạng thì lưu khi có mạng lại (hàng đợi lưu); gõ nhanh
   rồi Enter trước khi danh sách về thì lấy đúng kết quả của chữ đã gõ
-- [ ] T017 Test trình duyệt `TestTrinhDuyet_BanHang_XemTruoc*`: F9 mở khung (mã, số tiền, QR); Esc, bấm ra
+- [x] T017 Test trình duyệt `TestTrinhDuyet_BanHang_XemTruoc*`: F9 mở khung (mã, số tiền, QR); Esc, bấm ra
   ngoài: đóng, ô giữ nguyên, con trỏ về ô tiền; Enter, F9: Hoàn thành; khách lẻ trả thiếu không có Hoàn
   thành; nháp đổi ở máy khác: báo, vẽ lại; F9 khi nháp đang lưu dở: chờ lưu xong mới mở; SC-102 (bán tiền
   mặt bằng F9, Enter không chậm hơn 0.2.0 quá 1 giây)
-- [ ] T018 sell.js: ô Khách, ô Thầu, khung xem trước; bỏ luật 11.32
+- [x] T018 sell.js: ô Khách, ô Thầu, khung xem trước; bỏ luật 11.32
 
 ## Phase 7: Câu chuyện 4, 5, trang Khách hàng, Thầu, thu nợ theo khách
 
@@ -91,8 +91,8 @@ mỗi việc có phần trường hợp biên.
   cùng hình thức). Biên: đơn hủy, đơn đã trả hàng giảm nợ tính đúng; hai người thu cùng lúc không trừ quá
   nợ; tick đơn của khách khác bị từ chối; số tiền 0, âm bị từ chối
 - [x] T020 `sales.PlanCustomerReceipt`, `AddCustomerReceipt`
-- [ ] T021 giao-dien.md: thêm "Khách hàng", "Thầu" vào thứ tự menu (trước code; test menu đổi theo)
-- [ ] T022 Test, code trang `/customers`, `/contractors`, khung chi tiết (4.1, 4.2, 5.1, 5.2, nhật ký 8.1,
+- [x] T021 giao-dien.md: thêm "Khách hàng", "Thầu" vào thứ tự menu (trước code; test menu đổi theo)
+- [x] T022 Test, code trang `/customers`, `/contractors`, khung chi tiết (4.1, 4.2, 5.1, 5.2, nhật ký 8.1,
   nút Xóa mờ cho khách có đơn), thu nợ theo khách trong khung; bộ lọc Còn nợ; nợ của khách đã dẫn không tính
   đơn hủy
 - [ ] T023 Trang Đơn hàng: ô Khách, cột Khách hiện (đổi test 9.12, commit riêng); khung chi tiết đơn ghi

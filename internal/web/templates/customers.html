@@ -1,0 +1,73 @@
+{{define "content"}}
+{{with .Data}}{{$d := .}}
+{{/* Trang Khách hàng (bản vẽ 8 tab B; 003 tiêu chí 4.1) và trang Thầu (tab C; 5.1). Đổi ô tìm, lọc Còn nợ: htmx
+     thay phần bảng. Bấm một dòng: customers.js mở khung chi tiết (GET /customers/{id}). */}}
+<form class="catalog custs" method="get" action="{{.Base}}" autocomplete="off" hx-get="{{.Base}}" hx-target="#cust-rows" hx-swap="outerHTML"
+  hx-trigger="change, input changed delay:300ms from:input[name=q]">
+{{if not .Thau}}<aside class="filters">
+  <div class="f-head"><strong>Bộ lọc</strong></div>
+  <section class="fsec"><div class="fsec-head"><h3>Công nợ</h3></div>
+    <label><input type="checkbox" name="no" value="1"{{if .DebtOnly}} checked{{end}}> Còn nợ</label></section>
+</aside>{{end}}
+<div class="pane cust-pane">
+  <div class="cust-bar">
+    <input name="q" value="{{.Q}}" placeholder="Tìm mã, tên, số điện thoại (gõ không dấu được)" aria-label="Tìm {{if .Thau}}thầu{{else}}khách{{end}}">
+    <button type="button" class="btn" data-cust-new="{{if .Thau}}thau{{end}}">+ {{if .Thau}}Thầu{{else}}Khách{{end}} mới</button>
+  </div>
+  {{template "cust_rows" $}}
+  <p class="hint">{{if .Thau}}Thầu cũng là một dòng trong danh bạ khách (tick "là thầu"). "Nợ của khách đã dẫn": các đơn có ghi thầu này còn nợ, để thầu nhắc khách.{{else}}"Còn nợ" là tổng nợ các đơn người này là khách. Danh sách gồm cả thầu.{{end}}</p>
+</div>
+</form>
+<div class="modal-bg" data-cust-sheet hidden><div class="modal cust-detail" data-cust-detail role="dialog" aria-modal="true"></div></div>
+{{if .Open}}<span data-open-detail="{{.Open}}" hidden></span>{{end}}
+<script src="/static/customers.js" defer></script>
+{{end}}
+{{end}}
+
+{{define "cust_rows"}}{{with .Data}}{{$d := .}}<div id="cust-rows">
+<table class="tbl cust-tbl">
+  {{if .Thau}}<thead><tr><th>Mã</th><th>Tên</th><th>Điện thoại</th><th class="num">Đơn đã dẫn</th><th class="num">Nợ của khách đã dẫn</th><th class="num">Tự nợ (kêu đồ)</th></tr></thead>
+  <tbody>{{range .P.Rows}}{{$l := index $d.Led .ID}}<tr class="r" data-detail="/customers/{{.ID}}" tabindex="0"><td><code>{{.Code}}</code></td><td>{{.Name}}</td><td>{{.Phone}}</td>
+    <td class="num">{{$l.Orders}}</td><td class="num">{{if $l.Debt}}<b class="debt">{{vnd $l.Debt}}</b>{{end}}</td><td class="num">{{if .Debt}}{{vnd .Debt}}{{end}}</td></tr>
+  {{else}}<tr><td colspan="6" class="muted">Chưa có thầu nào{{if $d.Q}} khớp "{{$d.Q}}"{{end}}.</td></tr>{{end}}</tbody>
+  {{else}}<thead><tr><th>Mã</th><th>Tên</th><th>Điện thoại</th><th>Địa chỉ</th><th class="num">Số đơn</th><th>Mua gần nhất</th><th class="num">Còn nợ</th></tr></thead>
+  <tbody>{{range .P.Rows}}<tr class="r" data-detail="/customers/{{.ID}}" tabindex="0"><td><code>{{.Code}}</code></td><td>{{.Name}}{{if .IsContractor}} <span class="role">thầu</span>{{end}}</td><td>{{.Phone}}</td><td>{{.Address}}</td>
+    <td class="num">{{.Orders}}</td><td>{{with .LastOrderAt}}{{vndate .}}{{end}}</td><td class="num">{{if .Debt}}<b class="debt">{{vnd .Debt}}</b>{{end}}</td></tr>
+  {{else}}<tr><td colspan="7" class="muted">Chưa có khách nào{{if $d.Q}} khớp "{{$d.Q}}"{{end}}.</td></tr>{{end}}</tbody>{{end}}
+</table>
+<div class="pager opager"><span>{{num .P.Total}} {{if .Thau}}thầu{{else}}khách{{end}}</span><span>{{with .PrevURL}}<a href="{{.}}">← Trang trước</a> {{end}}Trang {{.P.Page}}/{{.P.Pages}}{{with .NextURL}} <a href="{{.}}">Trang sau →</a>{{end}}</span></div>
+</div>{{end}}{{end}}
+
+{{/* Khung chi tiết một khách (003 tiêu chí 4.2–4.5, 5.2, 8.1–8.3). */}}
+{{define "cust_detail"}}{{with .Data}}{{$d := .}}{{$c := .C}}
+<div class="cust-sheet" data-cust-id="{{$c.ID}}">
+  <h2>{{$c.Code}} · {{$c.Name}}{{if $c.IsContractor}} <span class="role">thầu</span>{{end}}</h2>
+  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}{{if .Notice}}<div class="doc-msg notice" role="status">{{.Notice}}</div>{{end}}
+  <div class="fg"><span>Điện thoại</span><span>{{$c.Phone}}</span><span>Địa chỉ</span><span>{{$c.Address}}</span>
+    <span>Số đơn</span><span>{{$c.Orders}}{{with $c.LastOrderAt}} · mua gần nhất {{vndate .}}{{end}}</span></div>
+  <h3>Đơn còn nợ (người này là khách)</h3>
+  {{if .Debts}}
+  <form method="post" action="/customers/{{$c.ID}}/receipts" data-receipt-form>
+    <table class="tbl"><thead><tr><th></th><th>Mã đơn</th><th>Ngày</th><th class="num">Còn nợ</th></tr></thead><tbody>
+    {{range .Debts}}<tr><td><input type="checkbox" name="order" value="{{.ID}}" aria-label="Chọn {{.Code}}"{{if index $d.Picked .ID}} checked{{end}}></td><td><a href="/sales?code={{.Code}}">{{.Code}}</a></td><td>{{vndate .CreatedAt}}</td><td class="num">{{vnd .Debt}}</td></tr>{{end}}
+    <tr><td></td><td colspan="2"><b>Tổng</b></td><td class="num"><b>{{vnd .DebtTotal}}</b></td></tr></tbody></table>
+    <div class="thu-row"><b>Thu nợ</b><input name="amount" value="{{.Amount}}" placeholder="số tiền" inputmode="numeric" aria-label="Số tiền thu" autocomplete="off">
+      <select name="method" aria-label="Hình thức"><option value="cash"{{if eq .Method "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq .Method "transfer"}} selected{{end}}>Chuyển khoản</option></select>
+      <button type="submit" class="btn btn-primary">Lập phiếu thu</button></div>
+    <div data-plan-box><p class="hint" data-plan>Không tick đơn nào: trừ vào đơn cũ nhất trước. Tick đơn: chỉ trừ các đơn đã tick.</p></div>
+  </form>
+  {{else}}<p class="hint">Không còn nợ.</p>{{end}}
+  {{if .Led}}<h3>Đơn đã dẫn khách còn nợ (khách chịu nợ, thầu nhắc)</h3>
+  <table class="tbl"><tbody>{{range .Led}}<tr><td><a href="/sales?code={{.Code}}">{{.Code}}</a></td><td>khách <code>{{.CustomerCode}}</code> {{.CustomerName}}</td><td class="num">{{vnd .Debt}}</td></tr>{{end}}</tbody></table>{{end}}
+  <h3>Các đơn khác</h3>
+  <p><a href="/sales?cust={{$c.Code}}">Mở trang Đơn hàng lọc theo {{$c.Code}}</a></p>
+  <details class="cust-log"><summary>Nhật ký</summary>
+    {{range .Log}}<div>{{vntime .At}} · {{.ActorName}} · {{if .Field}}{{fieldName .Field}}: {{.OldText}} → {{.NewText}}{{else if .NewText}}{{.NewText}}{{else}}{{.OldText}}{{end}}</div>{{else}}<div class="muted">Chưa có.</div>{{end}}
+  </details>
+  <div class="acts">
+    {{if .CanDelete}}<form method="post" action="/customers/{{$c.ID}}/delete" data-delete-form><button type="submit" class="btn btn-danger-line"{{if .InUse}} title="Khách đã có đơn, không xóa được" data-delete disabled{{else}} data-delete{{end}}>Xóa khách</button></form>{{end}}
+    <button type="button" class="btn" data-cust-edit="/customers/{{$c.ID}}?sua=1">Sửa thông tin</button>
+    <button type="button" class="btn" data-close>Đóng (Esc)</button>
+  </div>
+</div>
+{{end}}{{end}}

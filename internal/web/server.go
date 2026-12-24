@@ -83,6 +83,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.priceRoutes()
 	s.salesRoutes()
 	s.customerRoutes()
+	s.customerPageRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
@@ -237,7 +238,9 @@ var funcs = template.FuncMap{
 	"money": catalog.MoneyText,
 	// vnd: số tiền đồng (int64) có dấu chấm ngăn nghìn: 1.284.500.
 	"vnd": money.Format,
-	"sub": func(a, b int) int { return a - b },
+	// fieldName: tên trường của khách trong nhật ký (customers_page.go).
+	"fieldName": custFieldName,
+	"sub":       func(a, b int) int { return a - b },
 	// orderItems, orderWhen: dòng của trang Đơn hàng (sales_orders.go).
 	"orderItems": orderItems,
 	"orderWhen":  orderWhen,
