@@ -67,11 +67,12 @@ mỗi việc có phần trường hợp biên.
 
 ## Phase 6: Màn hình bán hàng
 
-- [ ] T013 Test route (contracts/man-hinh.md): `/customers/search`, `/customers/new`, `POST /customers`
+- [x] T013 Test route (contracts/man-hinh.md): `/customers/search`, `/customers/new`, `POST /customers`
   (422 trùng số, nút Vẫn lưu), `/drafts/{id}/customer`, `/drafts/{id}/contractor`, `/drafts/{id}/preview`,
   `/drafts/{id}/pay` có revision (409 kèm khung vẽ lại; 422 khách lẻ), quyền người lập/chủ như 002
-- [ ] T014 Handler, mảnh mẫu: ô Khách, ô Thầu ở cột phải (bản vẽ 8 tab A), dòng "Còn nợ X (n đơn)", dòng tự
+- [x] T014 Handler, mảnh mẫu: ô Khách, ô Thầu ở cột phải (bản vẽ 8 tab A), dòng "Còn nợ X (n đơn)", dòng tự
   điền thầu, khung Khách mới, khung xem trước (QR từ `vietqr` như trang in); tên tab theo khách
+  (máy chủ đưa `data-name` ở thẻ khách; sell.js đặt tên tab ở T018)
 - [ ] T015 Đổi test trình duyệt cũ dùng F9 hai lần (11.32) sang khung xem trước (plan mục 2). Commit riêng
 - [ ] T016 Test trình duyệt `TestTrinhDuyet_Khach*`: F4 tới ô Khách; gõ → danh sách, ↑↓ Enter, Esc; "+ Khách
   mới" điền tên hoặc số (từ 6 chữ số); thầu tự điền và đổi khi đổi khách; ✕; giữ khi đổi tab, mở lại nháp;

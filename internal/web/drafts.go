@@ -93,6 +93,8 @@ func (s *Server) draftFail(w http.ResponseWriter, r *http.Request, id int64, err
 		s.forbidden(w, r, fe.Perm)
 	case errors.As(err, &ie), errors.As(err, &bf):
 		s.renderDraft(w, r, http.StatusUnprocessableEntity, id, err.Error())
+	case errors.Is(err, sales.ErrDraftChanged):
+		s.renderDraft(w, r, http.StatusConflict, id, err.Error())
 	default:
 		s.serverError(w, "sửa nháp", err)
 	}
@@ -233,20 +235,16 @@ func (s *Server) draftPay(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var p sales.Payment
-	cash, err1 := parseMoney(r.PostForm.Get("cash"))
-	transfer, err2 := parseMoney(r.PostForm.Get("transfer"))
-	if err1 != nil || err2 != nil {
-		s.renderDraft(w, r, http.StatusUnprocessableEntity, id, errors.Join(err1, err2).Error())
+	p, err := payForm(r)
+	if err != nil {
+		s.draftFail(w, r, id, err)
 		return
 	}
-	if cash != nil {
-		p.Cash = *cash
+	o, err := sales.Pay(r.Context(), s.DB, currentUser(r), s.Now(), id, p)
+	if errors.Is(err, sales.ErrDraftChanged) && isHX(r) {
+		s.draftPayChanged(w, r, id, p)
+		return
 	}
-	if transfer != nil {
-		p.Transfer = *transfer
-	}
-	o, err := sales.Pay(r.Context(), s.DB, currentUser(r), time.Now(), id, p)
 	if err != nil {
 		s.draftFail(w, r, id, err)
 		return
