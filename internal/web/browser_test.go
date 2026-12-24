@@ -386,12 +386,17 @@ func TestTrinhDuyet_MenuBanPhim(t *testing.T) {
 	if !b.truthy(`window.HH`) {
 		t.Fatal("thiếu nhóm Hàng hóa ▾")
 	}
-	// Tab đi lần lượt các mục: logo → Bán hàng (trang /sell) → Đơn hàng (/sales, FR-088 22/12/2026) → Hàng
-	// hóa ▾ (anh Dũng duyệt 21/12/2026 khi thêm mục Bán hàng đứng đầu).
+	// Tab đi lần lượt các mục: logo → Bán hàng (trang /sell) → Đơn hàng (/sales, FR-088 22/12/2026) → Khách
+	// hàng (/customers) → Thầu (/contractors) (003 KH-01, anh Dũng duyệt sửa 24/12/2026) → Hàng hóa ▾ (anh
+	// Dũng duyệt 21/12/2026 khi thêm mục Bán hàng đứng đầu).
 	b.run(chromedp.Focus(chromedp.CSS(`.nav-logo`)), chromedp.KeyEvent(kb.Tab))
 	b.waitJS("Tab tới Bán hàng", `document.activeElement && document.activeElement.getAttribute('href') === '/sell'`)
 	b.run(chromedp.KeyEvent(kb.Tab))
 	b.waitJS("Tab tới Đơn hàng", `document.activeElement && document.activeElement.getAttribute('href') === '/sales'`)
+	b.run(chromedp.KeyEvent(kb.Tab))
+	b.waitJS("Tab tới Khách hàng", `document.activeElement && document.activeElement.getAttribute('href') === '/customers'`)
+	b.run(chromedp.KeyEvent(kb.Tab))
+	b.waitJS("Tab tới Thầu", `document.activeElement && document.activeElement.getAttribute('href') === '/contractors'`)
 	b.run(chromedp.KeyEvent(kb.Tab))
 	b.waitJS("Tab tới Hàng hóa", `document.activeElement === HH.querySelector('button')`)
 	b.run(chromedp.KeyEvent(kb.Enter))
