@@ -73,9 +73,9 @@ Nhìn vào là biết thanh điều hướng: nền màu `--c-nav`, cao 48px, ch
    - Trang tài khoản không có quyền vào thì không hiện; nhóm không còn trang nào thì không hiện.
    - Nhóm chứa trang đang mở: chữ đậm, có vạch `--c-nav-on` bên dưới; trang đang mở trong danh sách
      thả xuống in đậm.
-   - Thứ tự (sửa 22/12/2026): **Bán hàng** (một trang `/sell`, bấm vào thẳng), **Đơn hàng** (một
-     trang `/sales`, bấm vào thẳng; không có mục "Đơn còn nợ" riêng, anh Dũng 22/12/2026), rồi
-     **Hàng hóa ▾**; ⚙ Thiết lập có thêm Thiết lập bán hàng (chỉ chủ). Chế độ thử menu thêm trang ảo vào nhóm Bán hàng (thành ▾) và nhóm Đơn hàng ngay sau.
+   - Thứ tự (sửa 24/12/2026, đặc tả 003): **Bán hàng** (một trang `/sell`, bấm vào thẳng), **Đơn hàng**
+     (một trang `/sales`, bấm vào thẳng; không có mục "Đơn còn nợ" riêng, anh Dũng 22/12/2026),
+     **Khách hàng** (một trang `/customers`), **Thầu** (một trang `/contractors`), rồi **Hàng hóa ▾**; ⚙ Thiết lập có thêm Thiết lập bán hàng (chỉ chủ). Chế độ thử menu thêm trang ảo vào nhóm Bán hàng (thành ▾) và nhóm Đơn hàng ngay sau.
    - Ví dụ: "Hàng hóa" hôm nay có Danh mục hàng hóa, Nhóm-thương hiệu-đơn vị, Hàng đã xóa nên là
      danh sách thả xuống; về sau thêm Bảng giá, Nhập hàng… vào nhóm phù hợp.
 3. **Không đủ chỗ:** mục cuối dãy dồn vào nút **Thêm ▾** đứng cuối dãy mục. Trong danh sách của
