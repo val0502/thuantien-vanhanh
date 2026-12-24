@@ -95,8 +95,8 @@ func TestTrinhDuyet_BanHang_PhimTat(t *testing.T) {
 			t.Errorf("bảng phím tắt thiếu %q: %s", k, text)
 		}
 	}
-	if !strings.Contains(text, "đặc tả #5") {
-		t.Errorf("F4 phải ghi là của đặc tả #5: %s", text)
+	if !strings.Contains(text, "Tới ô Khách") {
+		t.Errorf("F4 phải ghi \"Tới ô Khách\" (KH-01): %s", text)
 	}
 	b.key(kb.Escape)
 	b.waitJS("Esc đóng bảng", keys+`.hidden`)
