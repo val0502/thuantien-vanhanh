@@ -61,7 +61,7 @@
   {{if .Led}}<h3>Đơn đã dẫn khách còn nợ (khách chịu nợ, thầu nhắc)</h3>
   <table class="tbl"><tbody>{{range .Led}}<tr><td><a href="/sales?code={{.Code}}">{{.Code}}</a></td><td>khách <code>{{.CustomerCode}}</code> {{.CustomerName}}</td><td class="num">{{vnd .Debt}}</td></tr>{{end}}</tbody></table>{{end}}
   <h3>Các đơn khác</h3>
-  <p><a href="/sales?cust={{$c.Code}}">Mở trang Đơn hàng lọc theo {{$c.Code}}</a></p>
+  <p><a href="/sales?cust={{$c.Code}}&time=any">Mở trang Đơn hàng lọc theo {{$c.Code}}</a></p>
   <details class="cust-log"><summary>Nhật ký</summary>
     {{range .Log}}<div>{{vntime .At}} · {{.ActorName}} · {{if .Field}}{{fieldName .Field}}: {{.OldText}} → {{.NewText}}{{else if .NewText}}{{.NewText}}{{else}}{{.OldText}}{{end}}</div>{{else}}<div class="muted">Chưa có.</div>{{end}}
   </details>

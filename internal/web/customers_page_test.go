@@ -3,8 +3,10 @@ package web
 import (
 	"context"
 	"fmt"
+	"html"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -206,5 +208,26 @@ func TestKH5_Web_Thau(t *testing.T) {
 	_, body = get(staff, "/contractors", nil)
 	if !strings.Contains(body, "120.000") || strings.Contains(body, "320.000") {
 		t.Errorf("sau khi hủy đơn: %s", body)
+	}
+}
+
+// Link "Mở trang Đơn hàng lọc theo khách" phải ra cả đơn cũ hơn tháng này (review 003).
+func TestKH4_Web_LinkDonCuaKhach(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà Cũ"})
+	price := int64(90000)
+	old, err := sales.Create(context.Background(), s.DB, chuUser(t, s), s.Now().AddDate(0, -3, 0),
+		sales.OrderInput{CustomerID: a.ID, Lines: []sales.LineInput{{ProductID: pid, Qty: ratOf("1"), Price: &price}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, body := get(staff, fmt.Sprintf("/customers/%d", a.ID), nil, hxReq, "true")
+	m := regexp.MustCompile(`href="(/sales\?cust=[^"]+)"`).FindStringSubmatch(body)
+	if m == nil {
+		t.Fatalf("khung chi tiết không có link đơn hàng của khách")
+	}
+	link := html.UnescapeString(m[1])
+	if code, page := get(staff, link, nil); code != http.StatusOK || !strings.Contains(page, old.Code) {
+		t.Errorf("link %s: %d, không thấy đơn %s bán 3 tháng trước", link, code, old.Code)
 	}
 }
