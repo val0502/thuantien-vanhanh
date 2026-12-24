@@ -44,6 +44,7 @@
   --c-ok: #1d6b1d;
   --c-tag: #eef0f4;
   --c-tag-mto: #fff1d6;   --c-tag-mto-fg: #8a5a00;
+  --c-warn: #fff1d6;       --c-warn-fg: #8a5a00;   --c-warn-line: #e0a040; /* ô Ngày bán khác hôm nay */
   --c-tag-proc: #dff3e4;  --c-tag-proc-fg: #1d6b35;
   --c-tag-off: #f3e1e1;   --c-tag-off-fg: #8a1f1f;
   --c-tag-ret: #e8eefc;   --c-tag-ret-fg: #2b4ea2;
@@ -713,3 +714,14 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .cust-log { margin-top: 10px; font-size: var(--fs-sm); }
 .cust-log summary { cursor: pointer; }
 [data-cust-sheet] .modal .modal { border: 0; box-shadow: none; padding: 0; width: auto; max-height: none; }
+
+/* Ô Ngày bán (003 câu chuyện 9; giao-dien.md mục 7 của màn bán hàng) */
+.sale-date { margin-bottom: 10px; }
+.sale-date label { display: flex; align-items: center; justify-content: space-between; color: var(--c-muted); font-size: var(--fs-sm); }
+.sale-date input { width: 140px; }
+.sale-date.back input { background: var(--c-warn); border-color: var(--c-warn-line); color: var(--c-warn-fg); }
+.sale-date small, .sale-day-tag, .sale-day-note { color: var(--c-warn-fg); }
+.sale-date small { display: block; text-align: right; font-size: var(--fs-xs); }
+.sale-day-tag { background: var(--c-warn); border: 1px solid var(--c-warn-line); border-radius: 4px; padding: 0 6px; font-size: var(--fs-sm); }
+.adv label.chk { display: flex; align-items: center; gap: 6px; }
+.adv label.chk input { display: inline; width: auto; margin: 0; }

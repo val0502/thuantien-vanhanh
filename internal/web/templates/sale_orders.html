@@ -79,6 +79,7 @@
         <label>Mã đơn <input type="search" data-adv-code value="{{.Q.Code}}" placeholder="12, bh12, 000012" autocomplete="off"></label>
         <label>Hàng <input type="search" name="item" value="{{.Q.Item}}" placeholder="Mã, tên hàng (gõ không dấu)" autocomplete="off"></label>
         <label>Ghi chú <input type="search" name="note" value="{{.Q.Note}}" placeholder="Ghi chú đơn" autocomplete="off"></label>
+        <label class="chk"><input type="checkbox" name="lui" value="1"{{if .Q.Backdated}} checked{{end}}> Đơn lùi ngày (ngày bán khác ngày nhập)</label>
         <div class="adv-foot"><button type="button" class="btn" data-adv-clear>Xóa các ô</button><button type="button" class="btn primary" data-adv-go>Tìm</button></div>
       </div>
     </div>
@@ -130,6 +131,7 @@
 <div class="odetail" data-detail="sale-{{$o.ID}}" role="dialog" aria-label="Hóa đơn {{$o.Code}}">
   <div class="odetail-head"><b>{{$o.Code}}</b> · {{vntime $o.CreatedAt}} · {{$o.Seller}} · <span class="otag{{if not $open}} cancel{{end}}">{{if $open}}Hoàn thành{{else}}Đã hủy{{end}}</span>
     <button type="button" class="tab-x" data-detail-x aria-label="Đóng">✕</button></div>
+  {{if $o.Backdated}}<p class="sale-day-note" data-backdated>Bán {{vndate $o.CreatedAt}}, nhập {{vnclock (derefT $o.EnteredAt)}} bởi {{$o.Seller}}</p>{{end}}
   {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}{{if .Notice}}<div class="doc-msg notice" role="status">{{.Notice}}</div>{{end}}
   {{if not $open}}<p class="odetail-cancel">Đã hủy lúc {{vntime $o.CancelledAt}} · {{$o.CancelledByName}} · Lý do: {{$o.CancelReason}}{{if $o.CancelRefund}} · Phải hoàn {{vnd $o.CancelRefund}} · {{if eq $o.CancelRefundMethod "transfer"}}Chuyển khoản{{else}}Tiền mặt{{end}}{{end}}</p>{{end}}
   {{if $o.Note}}<p class="muted">Ghi chú: {{$o.Note}}</p>{{end}}

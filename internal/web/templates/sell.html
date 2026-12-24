@@ -103,6 +103,10 @@
   </div>
 </div>
 <aside class="doc-right">
+  <form class="sale-date{{if $.Data.Day.Back}} back{{end}}" method="post" action="/drafts/{{$d.ID}}/sale-date" data-sale-date>
+    <label>Ngày bán <input type="date" name="day" value="{{$.Data.Day.Value}}" min="{{$.Data.Day.Min}}" max="{{$.Data.Day.Max}}" aria-label="Ngày bán"{{if not $edit}} disabled{{end}}></label>
+    {{if $.Data.Day.Back}}<small data-sale-note>Đơn ngày {{$.Data.Day.Label}}</small>{{end}}
+  </form>
   <div class="cust" data-cust-box>
     <div class="lbl">Khách <span class="hint">(F4)</span></div>
     {{with $d.Customer}}<div class="cust-card" data-cust-card data-name="{{.Name}}">{{if $edit}}<form method="post" action="/drafts/{{$d.ID}}/customer"><input type="hidden" name="customer" value=""><button type="submit" class="x" title="Bỏ chọn" aria-label="Bỏ chọn khách">✕</button></form>{{end}}
@@ -173,7 +177,7 @@
 {{/* Khung hóa đơn xem trước (003 câu chuyện 3). */}}
 {{define "sell_preview"}}{{with .Data}}{{$o := .P.Order}}
 <form class="modal preview" method="post" action="/drafts/{{.DraftID}}/pay" data-preview{{if .QR}} data-qr-amount="{{.P.QRAmount}}"{{end}}>
-  <h2>Hóa đơn {{$o.Code}} <small class="muted">(xem trước)</small></h2>
+  <h2>Hóa đơn {{$o.Code}} <small class="muted">(xem trước)</small>{{if $o.Backdated}} <span class="sale-day-tag" data-pv-day>Đơn ngày {{vnday $o.CreatedAt}}</span>{{end}}</h2>
   {{if .Notice}}<div class="doc-msg error" role="alert">{{.Notice}}</div>{{end}}
   <p>Khách: {{with $o.Customer}}<b>{{.Code}}</b> {{.Name}}{{if .Phone}} · {{.Phone}}{{end}}{{if .Address}} · {{.Address}}{{end}}{{else}}Khách lẻ{{end}}{{with $o.Contractor}}<br>Thầu: <b>{{.Code}}</b> {{.Name}}{{end}}</p>
   <table class="pv-lines"><tr><th>Hàng</th><th class="r">SL</th><th class="r">Giá</th><th class="r">Thành tiền</th></tr>

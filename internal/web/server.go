@@ -227,7 +227,9 @@ var funcs = template.FuncMap{
 	"num": formatInt,
 	// vndate: ngày theo giờ Việt Nam: 03/02/2026.
 	"vndate": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006") },
-	"rowv":   func(r catalog.ListRow, t tableView) rowView { return rowView{Row: r, T: t} },
+	// vnday: ngày tháng theo giờ Việt Nam: 03/02.
+	"vnday": func(t time.Time) string { return t.In(vnZone).Format("02/01") },
+	"rowv":  func(r catalog.ListRow, t tableView) rowView { return rowView{Row: r, T: t} },
 	"cellv": func(h *catalog.Hit, t tableView, c column) cellView {
 		return cellView{H: h, E: t.Extras[h.ID], C: c}
 	},
@@ -245,10 +247,11 @@ var funcs = template.FuncMap{
 	"orderItems": orderItems,
 	"orderWhen":  orderWhen,
 	// subi, deref: số tiền int64 (phiếu in: giảm = giá lẻ − giá bán).
-	"subi":  func(a, b int64) int64 { return a - b },
-	"addi":  func(a, b int64) int64 { return a + b },
-	"inc":   func(i int) int { return i + 1 },
-	"deref": func(p *int64) int64 { return *p },
+	"subi":   func(a, b int64) int64 { return a - b },
+	"addi":   func(a, b int64) int64 { return a + b },
+	"inc":    func(i int) int { return i + 1 },
+	"deref":  func(p *int64) int64 { return *p },
+	"derefT": func(p *time.Time) time.Time { return *p },
 	// qty: số lượng kiểu Việt Nam, dấu phẩy thập phân (10,3).
 	"qty": func(r *big.Rat) string {
 		if r == nil {

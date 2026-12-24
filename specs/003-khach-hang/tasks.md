@@ -125,7 +125,7 @@ mỗi việc có phần trường hợp biên.
   hôm qua để qua đêm vẫn giữ ngày đã chọn và kiểm lại giới hạn lúc hoàn thành; chọn đúng hôm nay thì như đơn
   thường (giờ thật, không tính lùi ngày); mã BH theo thứ tự nhập. Rồi code: `SetDraftSaleDate`, `Pay` dùng
   ngày bán
-- [ ] T032 Test route + trình duyệt, rồi code: ô Ngày bán ở cột phải màn bán hàng (`POST /drafts/{id}/sale-date`),
+- [x] T032 Test route + trình duyệt, rồi code: ô Ngày bán ở cột phải màn bán hàng (`POST /drafts/{id}/sale-date`),
   màu cam khi khác hôm nay, khung xem trước ghi "Đơn ngày 20/12", lỗi ngoài giới hạn; trang Đơn hàng: ô lọc
   "Đơn lùi ngày", xem đơn ghi "Bán …, nhập … bởi …"; Thiết lập bán hàng có số ngày được lùi; giao-dien.md
   ghi ô Ngày bán trước code

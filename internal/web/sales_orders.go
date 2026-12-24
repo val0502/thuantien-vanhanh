@@ -122,6 +122,7 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 	}
 	dq.Code, dq.Item, dq.Note, dq.Seller = q.Get("code"), q.Get("item"), q.Get("note"), q.Get("seller")
 	dq.Pay, dq.Method = q["pay"], q["method"]
+	dq.Backdated = q.Get("lui") == "1"
 	if q.Has("f") || q.Has("status") { // form đã gửi: không tick trạng thái nào = không lọc
 		dq.Status = q["status"]
 	}
@@ -138,6 +139,9 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 		if strings.TrimSpace(c.Value) != "" {
 			d.Chips = append(d.Chips, c)
 		}
+	}
+	if dq.Backdated {
+		d.Chips = append(d.Chips, orderChip{"lui", "Đơn lùi ngày", "có"})
 	}
 	if strings.TrimSpace(dq.Code) != "" {
 		d.Hint = "Đang tìm theo mã đơn: bỏ qua Thời gian, Loại, Trạng thái"

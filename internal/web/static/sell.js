@@ -437,6 +437,7 @@
     var form = e.target.closest('form');
     if (!form || !curDoc() || curDoc().dataset.doc !== 'draft') return;
     if (form.matches('[data-order-form], [data-line-form], .ln-unit')) send(form);
+    if (form.matches('[data-sale-date]')) send(form, 'nofocus'); // ô Ngày bán (003 câu chuyện 9)
   });
 
   // ---------- thanh toán (11.8) ----------
@@ -532,7 +533,7 @@
     if (form.matches('[data-browse-form]')) { e.preventDefault(); reloadBrowse(); return; }
     if (form.matches('[data-order-form], [data-line-form], .ln-unit')) { e.preventDefault(); send(form); return; }
     if (form.matches('.ln form[action$="/delete"]')) { e.preventDefault(); send(form, 'nofocus'); return; }
-    if (form.closest('[data-cust-box]')) { e.preventDefault(); send(form, 'nofocus'); } // ✕ bỏ khách, bỏ thầu
+    if (form.closest('[data-cust-box]') || form.matches('[data-sale-date]')) { e.preventDefault(); send(form, 'nofocus'); } // ✕ bỏ khách, bỏ thầu; Enter ở ô Ngày bán
   });
 
   // ---------- thêm hàng: ô tìm (11.13, 11.14), khung lọc (11.15) ----------

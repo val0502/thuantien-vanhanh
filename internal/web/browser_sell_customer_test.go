@@ -349,3 +349,43 @@ func TestTrinhDuyet_KhachHang_ThuNo(t *testing.T) {
 	b.run(chromedp.SendKeys(`[data-cust-sheet] [name=name]`, "Chủ nhà Mới"+kb.Enter))
 	b.waitJS("mở khung khách vừa tạo, bảng có khách mới", sheet+`.querySelector('h2') && `+sheet+`.querySelector('h2').textContent.indexOf('Chủ nhà Mới') >= 0 && document.querySelector('#cust-rows').textContent.indexOf('Chủ nhà Mới') >= 0`)
 }
+
+// Câu chuyện 9 (tiêu chí 9.1, 9.3): ô Ngày bán mặc định hôm nay; chọn hôm qua thì ô cam, ghi "Đơn ngày …",
+// lưu vào nháp; F9 khung xem trước ghi cùng ngày; chọn lại hôm nay thì về thường.
+func TestTrinhDuyet_BanHang_NgayBan(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	id := sellDraftWithLine(t, b)
+	b.exec(payJS + custJS + `;window.SD = function () { return P.d().querySelector('[data-sale-date]'); };
+		window.setDay = function (v) { var i = SD().querySelector('input[name=day]'); i.value = v; i.dispatchEvent(new Event('change', {bubbles: true})); };`)
+	today := evalJS[string](b, `SD().querySelector('input[name=day]').max`)
+	if got := evalJS[string](b, `SD().querySelector('input[name=day]').value`); got != today || b.truthy(`SD().classList.contains('back')`) {
+		t.Fatalf("mặc định %q (hôm nay %q), cam %v", got, today, b.truthy(`SD().classList.contains('back')`))
+	}
+	tt, err := time.ParseInLocation(time.DateOnly, today, vnZone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	yday := tt.AddDate(0, 0, -1)
+	b.exec(`setDay('` + yday.Format(time.DateOnly) + `')`)
+	b.waitJS("ô cam, ghi ngày", `SD().classList.contains('back') && SD().textContent.indexOf('Đơn ngày `+yday.Format("02/01")+`') >= 0`)
+	var saved time.Time
+	b.locked(func() {
+		d, err := sales.GetDraft(context.Background(), b.s.DB, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		saved = d.SaleDate
+	})
+	if !saved.Equal(yday) {
+		t.Errorf("nháp lưu ngày %v, muốn %v", saved, yday)
+	}
+	b.key(kb.F9)
+	b.waitJS("khung xem trước", `!!K.pv()`)
+	if got := evalJS[string](b, `K.pvText()`); !strings.Contains(got, "Đơn ngày "+yday.Format("02/01")) {
+		t.Errorf("xem trước thiếu ngày bán: %q", got)
+	}
+	b.key(kb.Escape)
+	b.waitJS("Esc đóng", `!K.pv()`)
+	b.exec(`setDay('` + today + `')`)
+	b.waitJS("về hôm nay", `!SD().classList.contains('back') && SD().textContent.indexOf('Đơn ngày') < 0`)
+}

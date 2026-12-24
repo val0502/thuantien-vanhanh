@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/customers"
@@ -22,6 +23,26 @@ func (s *Server) customerRoutes() {
 	s.route("POST /drafts/{id}/customer", auth.PermSell, s.draftCustomer)
 	s.route("POST /drafts/{id}/contractor", auth.PermSell, s.draftContractor)
 	s.route("POST /drafts/{id}/preview", auth.PermSell, s.draftPreview)
+	s.route("POST /drafts/{id}/sale-date", auth.PermSell, s.draftSaleDate)
+}
+
+// draftSaleDate: POST /drafts/{id}/sale-date, day = YYYY-MM-DD (ô chọn ngày; trống = hôm nay). Câu chuyện 9.
+func (s *Server) draftSaleDate(w http.ResponseWriter, r *http.Request) {
+	id, ok := formFor(w, r)
+	if !ok {
+		return
+	}
+	var day time.Time
+	var err error
+	if v := strings.TrimSpace(r.PostForm.Get("day")); v != "" {
+		if day, err = time.ParseInLocation(time.DateOnly, v, vnZone); err != nil {
+			err = &sales.InputError{Msg: "Ngày bán không hợp lệ"}
+		}
+	}
+	if err == nil {
+		err = sales.SetDraftSaleDate(r.Context(), s.DB, currentUser(r), s.Now(), id, day)
+	}
+	s.draftChanged(w, r, id, "", err)
 }
 
 // custPicks là danh sách chọn của ô Khách / ô Thầu.
