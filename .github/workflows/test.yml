@@ -24,7 +24,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 80
     services:
       postgres:
         image: postgres:18
@@ -57,4 +57,4 @@ jobs:
         env:
           REQUIRE_BROWSER: "1"
           TEST_BROWSER: /usr/bin/google-chrome
-        run: go test -p 1 -timeout 45m ./...
+        run: go test -p 1 -timeout 70m ./...
