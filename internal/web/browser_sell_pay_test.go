@@ -11,6 +11,7 @@ import (
 	"github.com/chromedp/chromedp/kb"
 
 	"thuantien/internal/catalog"
+	"thuantien/internal/customers"
 	"thuantien/internal/sales"
 	"thuantien/internal/textnorm"
 	"thuantien/internal/units"
@@ -37,6 +38,29 @@ func (b *browser) payOpen(t *testing.T) int64 {
 	id := sellDraftWithLine(t, b)
 	b.exec(payJS)
 	return id
+}
+
+// complete: F9 đã mở khung hóa đơn xem trước; F9 lần nữa là Hoàn thành (specs/003-khach-hang tiêu chí 3.4,
+// thay luật 11.32 của 002: anh Dũng duyệt đổi test 24/12/2026).
+func (b *browser) complete() {
+	b.t.Helper()
+	b.waitJS("khung xem trước có Hoàn thành", `!!document.querySelector('[data-preview] [data-complete]')`)
+	b.key(kb.F9)
+}
+
+// draftCustomer tạo một khách và đặt cho nháp id ở máy chủ: từ 003, nháp còn nợ phải có khách (tiêu chí 3.6).
+func draftCustomer(t *testing.T, b *browser, id int64) {
+	t.Helper()
+	b.locked(func() {
+		ctx := context.Background()
+		c, err := customers.Create(ctx, b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: "Khách nợ"})
+		if err == nil {
+			err = sales.SetDraftCustomer(ctx, b.s.DB, chuUser(t, b.s), time.Now(), id, c.ID)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
 }
 
 func (b *browser) typeIn(sel, text string) {
@@ -151,13 +175,14 @@ func TestTrinhDuyet_BanHang_TabTraTien(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			b := newBrowser(t, 1366, 900, true, false)
-			b.payOpen(t)
+			draftCustomer(t, b, b.payOpen(t)) // ca chuyển khoản còn nợ 24.000 (003)
 			// Gõ cả hai ô ở tab Cả hai, rồi chọn tab cần thử.
 			b.exec(`P.d().querySelector('[data-paytab=both]').click()`)
 			b.typeIn(`#work .doc:not([hidden]) input[name=cash]`, c.cashIn)
 			b.typeIn(`#work .doc:not([hidden]) input[name=transfer]`, c.trIn)
 			b.exec(`P.d().querySelector('[data-paytab=` + c.tab + `]').click()`)
 			b.key(kb.F9)
+			b.complete()
 			b.waitJS("thành hóa đơn", `S.doc().indexOf('sale:') === 0`)
 			var id int64
 			fmt.Sscan(strings.TrimPrefix(evalJS[string](b, `S.doc()`), "sale:"), &id)

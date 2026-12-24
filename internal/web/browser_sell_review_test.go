@@ -109,6 +109,7 @@ func TestTrinhDuyet_BanHang_ChuyenTabKhiThanhToan(t *testing.T) {
 	b.run(chromedp.SendKeys(`#work .doc input[name=cash]`, "74000"))
 	b.slowPOST(800)
 	b.key(kb.F9)
+	b.complete() // 003: Hoàn thành ở khung xem trước, rồi sang B khi kết quả chưa về
 	b.clickTab(fmt.Sprintf("draft:%d", bid))
 	b.waitJS("sang B", fmt.Sprintf(`S.doc() === 'draft:%d'`, bid))
 	b.waitJS("tab A thành hóa đơn", `S.tabs().split('|')[0].indexOf('sale:') === 0`)

@@ -71,6 +71,9 @@ func TestTrinhDuyet_BanHang_F9SauLuuLoi(t *testing.T) {
 	if n := orderCount(t, b); n != before {
 		t.Fatalf("lưu bị từ chối mà F9 vẫn thanh toán (%d hóa đơn mới)", n-before)
 	}
+	if b.truthy(`!!document.querySelector('[data-preview]')`) {
+		t.Error("lưu bị từ chối mà F9 vẫn mở khung xem trước (003)")
+	}
 	if got := evalJS[string](b, `S.doc()`); got != fmt.Sprintf("draft:%d", id) {
 		t.Errorf("tab sau F9 = %s, muốn còn nháp", got)
 	}
@@ -88,6 +91,9 @@ func TestTrinhDuyet_BanHang_F9SauLuuLoi(t *testing.T) {
 	time.Sleep(2 * time.Second)
 	if n := orderCount(t, b); n != before {
 		t.Errorf("tổng đổi trong lúc chờ mà F9 vẫn thanh toán (%d hóa đơn mới)", n-before)
+	}
+	if b.truthy(`!!document.querySelector('[data-preview]')`) {
+		t.Error("tổng đổi trong lúc chờ mà F9 vẫn mở khung xem trước theo số cũ (003)")
 	}
 	if !strings.Contains(evalJS[string](b, `document.querySelector('[data-toast]').textContent`), "111.000") {
 		t.Errorf("phải báo tổng mới 111.000: %q", evalJS[string](b, `document.querySelector('[data-toast]').textContent`))

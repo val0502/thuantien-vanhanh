@@ -631,9 +631,9 @@ S.posts = 0; S.fetch = window.fetch; window.fetch = function (u, o) { if (o && o
 	b.exec(`L.press(L.rows(0).querySelector('[data-price]'))`)
 	b.waitJS("khung dòng 1 lần hai", `L.pop()`)
 	b.run(chromedp.SetValue(sale, ""), chromedp.SendKeys(sale, "36000"))
+	draftCustomer(t, b, id) // bán nợ phải có khách (003 tiêu chí 3.6)
 	b.key(kb.F9)
-	b.waitJS("F9 lần 1: ô tiền trống, con trỏ tới ô tiền (11.32)", `document.activeElement.name === 'cash'`)
-	b.key(kb.F9) // lần 2: bán nợ
+	b.complete() // 003: F9 mở khung xem trước, F9 lần nữa Hoàn thành (thay 11.32)
 	b.waitJS("thành hóa đơn", `S.doc().indexOf('sale:') === 0`)
 	var sid int64
 	fmt.Sscan(strings.TrimPrefix(evalJS[string](b, `S.doc()`), "sale:"), &sid)
