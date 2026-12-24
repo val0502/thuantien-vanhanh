@@ -126,7 +126,7 @@
   // Khung ☰: ô Mã đơn trong khung là cùng ô với ô chính.
   var advCode = adv.querySelector('[data-adv-code]');
   function markToggle() {
-    advToggle.classList.toggle('has', !!(adv.querySelector('input[name=item]').value.trim() || adv.querySelector('input[name=note]').value.trim() || adv.querySelector('input[name=lui]').checked));
+    advToggle.classList.toggle('has', !!(adv.querySelector('input[name=cust]').value.trim() || adv.querySelector('input[name=item]').value.trim() || adv.querySelector('input[name=note]').value.trim() || adv.querySelector('input[name=lui]').checked));
   }
   function closeAdv() { adv.hidden = true; }
   function goAdv() {

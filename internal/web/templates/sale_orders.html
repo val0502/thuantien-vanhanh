@@ -73,11 +73,12 @@
     <div class="osearch">
       <div class="osearch-in">
         <input type="search" name="code" value="{{.Q.Code}}" placeholder="Tìm mã đơn (12, bh12, 000012)" aria-label="Mã đơn" autocomplete="off" autofocus>
-        <button type="button" class="adv-toggle{{if .Chips}} has{{end}}" data-adv-toggle title="Tìm theo hàng, ghi chú" aria-haspopup="true">☰</button>
+        <button type="button" class="adv-toggle{{if .Chips}} has{{end}}" data-adv-toggle title="Tìm theo khách, hàng, ghi chú" aria-haspopup="true">☰</button>
       </div>
       <div class="adv" data-adv hidden>
         <label>Mã đơn <input type="search" data-adv-code value="{{.Q.Code}}" placeholder="12, bh12, 000012" autocomplete="off"></label>
         <label>Hàng <input type="search" name="item" value="{{.Q.Item}}" placeholder="Mã, tên hàng (gõ không dấu)" autocomplete="off"></label>
+        <label>Khách <input type="search" name="cust" value="{{.Q.Cust}}" placeholder="Mã, tên, số điện thoại khách" autocomplete="off"></label>
         <label>Ghi chú <input type="search" name="note" value="{{.Q.Note}}" placeholder="Ghi chú đơn" autocomplete="off"></label>
         <label class="chk"><input type="checkbox" name="lui" value="1"{{if .Q.Backdated}} checked{{end}}> Đơn lùi ngày (ngày bán khác ngày nhập)</label>
         <div class="adv-foot"><button type="button" class="btn" data-adv-clear>Xóa các ô</button><button type="button" class="btn primary" data-adv-go>Tìm</button></div>
@@ -104,18 +105,18 @@
   <div class="osum" data-sum><span><b>{{num .Count}}</b> đơn</span>{{if or (eq $d.Q.Kind "sale") (eq $d.Q.Kind "all")}}<span>Khách cần trả <b>{{vnd .AmountDue}}</b></span><span>Đã trả <b>{{vnd .Paid}}</b></span><span class="odebt">Còn nợ <b>{{vnd .Debt}}</b></span>{{if eq $d.Q.Kind "all"}}<span class="onote">tiền chỉ tính hóa đơn</span>{{end}}{{end}}</div>
   <div class="table-scroll">
   <table class="order-list">
-    <thead><tr><th>Mã đơn</th><th>Lúc</th><th>Người bán</th><th>Hàng</th><th class="num">Khách cần trả</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th></th></tr></thead>
+    <thead><tr><th>Mã đơn</th><th>Lúc</th><th>Khách</th><th>Người bán</th><th>Hàng</th><th class="num">Khách cần trả</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th></th></tr></thead>
     <tbody>
     {{range .Rows}}
     {{if eq .Kind "draft"}}
-    <tr data-href="/sell?mo=draft-{{.ID}}"><td><span class="otag draft">Nháp</span></td><td>{{orderWhen .At}}</td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{vnd .AmountDue}}</td><td></td><td></td><td></td></tr>
+    <tr data-href="/sell?mo=draft-{{.ID}}"><td><span class="otag draft">Nháp</span></td><td>{{orderWhen .At}}</td><td></td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{vnd .AmountDue}}</td><td></td><td></td><td></td></tr>
     {{else if eq .Kind "return"}}
-    <tr data-href="/returns/{{.ID}}" data-xem="return-{{.ID}}" data-code="{{.Code}}"><td><a href="/returns/{{.ID}}">{{.Code}}</a></td><td>{{orderWhen .At}}</td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{if .AmountDue}}{{vnd .AmountDue}}{{end}}</td><td class="num">{{if .AmountDue}}{{vnd .Paid}}{{end}}</td><td class="num{{if .Debt}} odebt-c{{end}}">{{if .Debt}}{{vnd .Debt}}{{end}}</td><td><span class="otag ret">Đổi trả · {{.OrderCode}}</span></td></tr>
+    <tr data-href="/returns/{{.ID}}" data-xem="return-{{.ID}}" data-code="{{.Code}}"><td><a href="/returns/{{.ID}}">{{.Code}}</a></td><td>{{orderWhen .At}}</td><td></td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{if .AmountDue}}{{vnd .AmountDue}}{{end}}</td><td class="num">{{if .AmountDue}}{{vnd .Paid}}{{end}}</td><td class="num{{if .Debt}} odebt-c{{end}}">{{if .Debt}}{{vnd .Debt}}{{end}}</td><td><span class="otag ret">Đổi trả · {{.OrderCode}}</span></td></tr>
     {{else}}
-    <tr data-href="/sales/{{.ID}}" data-xem="sale-{{.ID}}" data-code="{{.Code}}"{{if .Cancelled}} class="ocancel"{{end}}><td><a href="/sales/{{.ID}}">{{.Code}}</a></td><td>{{orderWhen .At}}</td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{vnd .AmountDue}}</td><td class="num">{{vnd .Paid}}</td><td class="num{{if and .Debt (not .Cancelled)}} odebt-c{{end}}">{{if .Debt}}{{vnd .Debt}}{{end}}</td><td>{{if .Cancelled}}<span class="otag cancel">Đã hủy</span>{{else if .HasReturn}}<span class="otag ret">Có đổi trả</span>{{end}}</td></tr>
+    <tr data-href="/sales/{{.ID}}" data-xem="sale-{{.ID}}" data-code="{{.Code}}"{{if .Cancelled}} class="ocancel"{{end}}><td><a href="/sales/{{.ID}}">{{.Code}}</a></td><td>{{orderWhen .At}}</td><td class="ocust">{{if .CustomerCode}}<span class="muted">{{.CustomerCode}}</span> {{.CustomerName}}{{else}}<span class="muted">Khách lẻ</span>{{end}}</td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{vnd .AmountDue}}</td><td class="num">{{vnd .Paid}}</td><td class="num{{if and .Debt (not .Cancelled)}} odebt-c{{end}}">{{if .Debt}}{{vnd .Debt}}{{end}}</td><td>{{if .Cancelled}}<span class="otag cancel">Đã hủy</span>{{else if .HasReturn}}<span class="otag ret">Có đổi trả</span>{{end}}</td></tr>
     {{end}}
     {{else}}
-    <tr><td colspan="8" class="oempty">Không có đơn khớp. Thử bỏ bớt ô tìm hoặc mục lọc.</td></tr>
+    <tr><td colspan="9" class="oempty">Không có đơn khớp. Thử bỏ bớt ô tìm hoặc mục lọc.</td></tr>
     {{end}}
     </tbody>
   </table>
@@ -131,6 +132,7 @@
 <div class="odetail" data-detail="sale-{{$o.ID}}" role="dialog" aria-label="Hóa đơn {{$o.Code}}">
   <div class="odetail-head"><b>{{$o.Code}}</b> · {{vntime $o.CreatedAt}} · {{$o.Seller}} · <span class="otag{{if not $open}} cancel{{end}}">{{if $open}}Hoàn thành{{else}}Đã hủy{{end}}</span>
     <button type="button" class="tab-x" data-detail-x aria-label="Đóng">✕</button></div>
+  <p class="odetail-cust" data-detail-cust>Khách: {{with $o.Customer}}<b>{{.Code}}</b> {{.Name}}{{if .Phone}} · {{.Phone}}{{end}}{{if .Address}} · {{.Address}}{{end}}{{else}}Khách lẻ{{end}}{{with $o.Contractor}} · Thầu: <b>{{.Code}}</b> {{.Name}}{{end}}</p>
   {{if $o.Backdated}}<p class="sale-day-note" data-backdated>Bán {{vndate $o.CreatedAt}}, nhập {{vnclock (derefT $o.EnteredAt)}} bởi {{$o.Seller}}</p>{{end}}
   {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}{{if .Notice}}<div class="doc-msg notice" role="status">{{.Notice}}</div>{{end}}
   {{if not $open}}<p class="odetail-cancel">Đã hủy lúc {{vntime $o.CancelledAt}} · {{$o.CancelledByName}} · Lý do: {{$o.CancelReason}}{{if $o.CancelRefund}} · Phải hoàn {{vnd $o.CancelRefund}} · {{if eq $o.CancelRefundMethod "transfer"}}Chuyển khoản{{else}}Tiền mặt{{end}}{{end}}</p>{{end}}

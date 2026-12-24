@@ -95,7 +95,7 @@ mỗi việc có phần trường hợp biên.
 - [x] T022 Test, code trang `/customers`, `/contractors`, khung chi tiết (4.1, 4.2, 5.1, 5.2, nhật ký 8.1,
   nút Xóa mờ cho khách có đơn), thu nợ theo khách trong khung; bộ lọc Còn nợ; nợ của khách đã dẫn không tính
   đơn hủy
-- [ ] T023 Trang Đơn hàng: ô Khách, cột Khách hiện (đổi test 9.12, commit riêng); khung chi tiết đơn ghi
+- [x] T023 Trang Đơn hàng: ô Khách, cột Khách hiện (đổi test 9.12, commit riêng); khung chi tiết đơn ghi
   khách, thầu; `cust=` tìm theo bản chép trên đơn
 
 ## Phase 8: Câu chuyện 7, in
