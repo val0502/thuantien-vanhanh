@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chromedp/cdproto/cdp"
+	"github.com/chromedp/cdproto/input"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 
@@ -419,4 +421,43 @@ func TestTrinhDuyet_BanHang_NgayBan(t *testing.T) {
 	b.waitJS("Esc đóng", `!K.pv()`)
 	b.exec(`setDay('` + today + `')`)
 	b.waitJS("về hôm nay", `!SD().classList.contains('back') && SD().textContent.indexOf('Đơn ngày') < 0`)
+}
+
+// Biên (CI 24/12/2026): Enter mở khung Khách mới mà phím chưa nhả (giữ Enter, hoặc ký tự Enter tới sau khi khung
+// đã mở) thì không lưu khách; nhả phím rồi Enter mới lưu.
+func TestTrinhDuyet_Khach_EnterMoKhungKhongLuu(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	newCustFx(t, b)
+	sellDraftWithLine(t, b)
+	b.exec(custJS)
+	q := `#work .doc:not([hidden]) [data-cpick=customer] [data-cpick-q]`
+	b.run(chromedp.SendKeys(q, "Chú Tư"))
+	b.waitJS("danh sách", `K.hits('customer').length === 1`)
+	ev := kb.Encode('\r') // nhấn xuống, ký tự, nhả ra
+	if len(ev) != 3 {
+		t.Fatalf("Enter mã hóa %d sự kiện, muốn 3", len(ev))
+	}
+	send := func(p *input.DispatchKeyEventParams) {
+		b.run(chromedp.Func(func(ctx context.Context, t *chromedp.Target) error {
+			_, err := cdp.Call(ctx, t, input.DispatchKeyEvent, *p)
+			return err
+		}))
+	}
+	send(ev[0])
+	b.waitJS("khung có tên", `!!K.form() && K.form().querySelector('[name=name]').value === 'Chú Tư'`)
+	send(ev[1]) // ký tự Enter tới khi khung đã mở
+	send(ev[0]) // giữ phím: lặp
+	send(ev[1])
+	time.Sleep(700 * time.Millisecond)
+	b.locked(func() {
+		if got, _ := customers.Search(context.Background(), b.s.DB, customers.SearchQuery{Text: "chu tu"}); len(got) != 0 {
+			t.Errorf("Enter chưa nhả mà đã lưu khách: %v", got)
+		}
+	})
+	if !evalJS[bool](b, `!!K.form()`) {
+		t.Fatal("khung Khách mới đóng mất")
+	}
+	send(ev[2])
+	b.key(kb.Enter)
+	b.waitJS("khách mới được chọn", `!K.form() && K.card('cust').indexOf('Chú Tư') >= 0`)
 }
