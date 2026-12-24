@@ -366,8 +366,12 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
     ngày sau: lập phiếu thu chuyển khoản (đã có), QR trên hóa đơn in.
 
 - [ ] Lương tài xế và phụ: cố định theo ngày công, hay có thêm khoản theo chuyến? Theo chuyến thì tính theo số chuyến, khoảng cách, hay tải nặng?
-- [ ] Bảng phí giao thu khách: theo cách giao, khoảng cách, hay giá trị đơn? Đơn bao nhiêu thì miễn phí?
-- [ ] Xe lôi: cửa hàng trả hay khách trả? Mức trả cố định hay thỏa thuận từng chuyến?
+- [x] Bảng phí giao thu khách: theo cách giao, khoảng cách, hay giá trị đơn? Đơn bao nhiêu thì miễn phí?
+  Trả lời 24/12/2026 (theo đề xuất): GĐ1 thu ngân gõ tay "Phụ xe", máy chưa tự tính; bảng phí khi anh
+  Dũng chốt (docs/noi-bo/phi-giao-hang.md).
+- [x] Xe lôi: cửa hàng trả hay khách trả? Mức trả cố định hay thỏa thuận từng chuyến? Trả lời 24/12/2026:
+  tùy trường hợp. Khách trả thì đưa vào phụ thu của đơn (in ra cho khách); cửa hàng trả thì ghi ở ô
+  thông tin riêng, chỉ nội bộ biết, không in. Số tiền gõ tay từng chuyến.
 - [ ] Hàng nào cho đổi trả (ghi 20/12/2026)? Ví dụ tôn đã cắt thì không trả, chưa cắt thì đổi sang tôn
   mỏng hơn được. Ghi theo nhóm hàng, từng mặt hàng, hay theo cách bán (bán theo mét = đã cắt)? Hiện máy
   không chặn, nhân viên quyết định (đặc tả 002 tiêu chí 6.13).
@@ -403,6 +407,10 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   cần những trường nào (GH-09 đủ là GĐ2); xe lôi thuê ngoài có nằm trong bảng không; đơn chia nhiều
   chuyến thì chọn xe theo đơn hay theo từng chuyến. Anh Dũng (21/12/2026): để sau nhưng giữ trong phạm vi;
   màn hình bán hàng chừa chỗ ô Xe (đặc tả 002 tiêu chí 11.26) để sau này thảo luận.
+  Trả lời 24/12/2026 (theo đề xuất, viết đặc tả giao hàng 5b): bảng xe GĐ1 chỉ biển số, tên gọi, còn dùng;
+  xe lôi không vào bảng, ghi tên hoặc số điện thoại người chở; tài xế, phụ chọn từ danh sách nhân viên đánh
+  dấu "đi giao" (chưa cần tài khoản); công trình GĐ1 chỉ là địa chỉ giao, máy gợi ý địa chỉ cũ của khách;
+  làm trang "Chờ giao" bản đơn giản thay bảng dán phiếu. Chọn xe theo từng chuyến: đặc tả #6.
 - [ ] Hoa hồng thầu/thợ: tỷ lệ bao nhiêu, tính trên nhóm hàng nào, trả khi nào? Thầu không dẫn khách có được không (nhật ký ghi: không trả)?
 - [x] Công nợ công trình giao nhiều đợt: tính theo hóa đơn hay theo đợt đã giao? Đã chốt 12/12/2026 cho GĐ1: theo đơn, đơn sơ trước; khách chọn trả đơn nào cũng được, mặc định trừ đơn cũ nhất trước (TC-03).
 - [x] Mức giảm giá tối đa thu ngân được tự cho, theo nhóm hàng? Trả lời 18/12/2026: là thiết lập; có
