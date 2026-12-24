@@ -41,7 +41,8 @@ func TestCan_BanHang(t *testing.T) {
 	owner := &auth.User{ID: 1, Username: "chu", Role: auth.RoleOwner, Active: true}
 	staff := &auth.User{ID: 2, Username: "thungan", Role: auth.RoleStaff, Active: true}
 	off := &auth.User{ID: 3, Username: "nghi", Role: auth.RoleStaff, Active: false}
-	ownerOnly := []auth.Perm{auth.PermEditPrice, auth.PermSellBelowFloor, auth.PermReturnAny, auth.PermCancelSale, auth.PermAdmin}
+	ownerOnly := []auth.Perm{auth.PermEditPrice, auth.PermSellBelowFloor, auth.PermReturnAny, auth.PermCancelSale, auth.PermAdmin,
+		auth.PermManageCustomers} // 003 research R9: xóa khách, nhập file khách
 	for _, p := range append([]auth.Perm{auth.PermSell}, ownerOnly...) {
 		if !auth.Can(owner, p) {
 			t.Errorf("chủ phải có quyền %s", p)

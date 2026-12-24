@@ -36,6 +36,9 @@ const (
 	PermReturnAny Perm = "return_any"
 	// PermCancelSale: hủy đơn (FR-044).
 	PermCancelSale Perm = "cancel_sale"
+	// PermManageCustomers: xóa khách chưa có đơn, nhập file danh sách khách (specs/003-khach-hang research R9).
+	// Tạo, sửa khách chỉ cần PermSell.
+	PermManageCustomers Perm = "manage_customers"
 )
 
 // User là tài khoản đang đăng nhập.

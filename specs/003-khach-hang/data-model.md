@@ -29,7 +29,7 @@ Thêm dòng `('KH', 0)`. Nhập file đặt `last` = số lớn nhất của cá
 | --- | --- | --- |
 | customer_id | (đã có) | thêm `REFERENCES customers` |
 | customer_code, customer_name, customer_phone, customer_address | TEXT | chép lúc thanh toán; cả bốn NULL khi khách lẻ; CHECK `(customer_id IS NULL) = (customer_code IS NULL)` |
-| contractor_id | BIGINT REFERENCES customers | NULL được; CHECK `contractor_id IS DISTINCT FROM customer_id` |
+| contractor_id | BIGINT REFERENCES customers | NULL được; CHECK `contractor_id <> customer_id` (NULL qua) |
 
 Chỉ mục: `(customer_id, created_at)`, `(contractor_id)`.
 

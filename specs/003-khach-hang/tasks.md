@@ -10,11 +10,14 @@ mỗi việc có phần trường hợp biên.
 
 ## Phase 1: Nền
 
-- [ ] T001 Migration `00024_customers.sql` theo data-model.md. Test (`internal/db`): mã trùng bị chặn; mã có
+- [x] T001 Migration `00024_customers.sql` theo data-model.md. Test (`internal/db`): mã trùng bị chặn; mã có
   khoảng trắng bị chặn; tên trống bị chặn; thầu trùng khách trên đơn, trên nháp bị chặn; đơn có khách mà
   thiếu bản chép bị chặn; xóa khách đã có đơn hoặc nháp bị khóa ngoại chặn; dòng đếm `KH` có sẵn; đơn cũ
   (khách lẻ) vẫn hợp lệ sau migration
-- [ ] T002 `auth.PermManageCustomers` (chủ có, nhân viên không), `audit.Customer`. Test quyền theo vai trò
+  - Quyết khi làm (24/12/2026): nháp đã xóa không tính là "có nháp" (nháp đã xóa giữ mãi trong bảng; khách
+    tạo nhầm trên một nháp rồi bỏ nháp thì chủ vẫn xóa được khách, nháp đã xóa mất khách). Nháp đang mở
+    chặn xóa bằng trigger
+- [x] T002 `auth.PermManageCustomers` (chủ có, nhân viên không), `audit.Customer`. Test quyền theo vai trò
 
 ## Phase 2: Câu chuyện 1, danh bạ (gói `customers`)
 
