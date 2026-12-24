@@ -334,12 +334,13 @@ func TestTrinhDuyet_BanHang_DoiTra(t *testing.T) {
 		t.Errorf("bấm + quá: %q", got)
 	}
 	got := b.retRows("tính trả 2", `P.text('[data-ret-refund]') === '500.000'`)
-	if want := "Tiền hàng trả 500.000 | Tiền hàng mới 0 | Chênh -500.000 | Trừ nợ đơn gốc 400.000 | Hoàn khách 100.000 | Hoàn bằng [cash] | Còn nợ đơn gốc sau phiếu 0 | Lý do []"; got != want {
+	// Hai dòng còn thiếu: đặc tả 003 tiêu chí 10.1 (anh Dũng 24/12/2026).
+	if want := "Tiền hàng trả 500.000 | Tiền hàng mới 0 | Chênh -500.000 | Trừ nợ đơn gốc 400.000 | Hoàn khách 100.000 | Hoàn bằng [cash] | Khách còn thiếu cửa hàng 0 | Cửa hàng còn thiếu khách 100.000 | Còn nợ đơn gốc sau phiếu 0 | Lý do []"; got != want {
 		t.Errorf("trả 2:\n %s\nmuốn\n %s", got, want)
 	}
 	b.exec(`P.d().querySelector('[data-ret-line] [data-ret-step="-1"]').click()`)
 	got = b.retRows("tính trả 1", `P.text('[data-ret-refund]') === '250.000'`)
-	if want := "Tiền hàng trả 250.000 | Tiền hàng mới 0 | Chênh -250.000 | Trừ nợ đơn gốc 250.000 | Hoàn khách 0 | Còn nợ đơn gốc sau phiếu 150.000 | Lý do []"; got != want {
+	if want := "Tiền hàng trả 250.000 | Tiền hàng mới 0 | Chênh -250.000 | Trừ nợ đơn gốc 250.000 | Hoàn khách 0 | Khách còn thiếu cửa hàng 0 | Cửa hàng còn thiếu khách 0 | Còn nợ đơn gốc sau phiếu 150.000 | Lý do []"; got != want {
 		t.Errorf("trả 1:\n %s\nmuốn\n %s", got, want)
 	}
 
@@ -422,6 +423,8 @@ func TestTrinhDuyet_BanHang_DoiTraTien(t *testing.T) {
 	extra := evalJS[string](b, `P.text('[data-ret-extra]')`)
 	b.exec(`P.d().querySelector('[data-ret-full]').click()`)
 	b.waitJS("điền đủ tiền mặt", `P.d().querySelector('input[name=cash]') && P.d().querySelector('input[name=cash]').value.replace(/\./g, '') === '`+strings.ReplaceAll(extra, ".", "")+`'`)
+	// Khách lẻ: nút Lưu mờ tới khi tính lại thấy trả đủ (đặc tả 003 tiêu chí 10.2, anh Dũng 24/12/2026).
+	b.waitJS("nút Lưu sáng", `!P.d().querySelector('[data-ret-save]').disabled`)
 	b.exec(`P.d().querySelector('[data-ret-save]').click()`)
 	b.waitJS("đã lưu", `P.d().dataset.doc === 'return'`)
 	fmt.Sscan(evalJS[string](b, `P.d().dataset.id`), &retID)
