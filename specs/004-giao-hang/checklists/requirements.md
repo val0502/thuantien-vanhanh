@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain (Q1 giấy in cho bảng / tài xế, Q2 thu tiền khi giao)
+- [ ] No [NEEDS CLARIFICATION] markers remain (Q2 thu tiền khi giao; Q1 đã trả lời: hóa đơn là phiếu giao)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)

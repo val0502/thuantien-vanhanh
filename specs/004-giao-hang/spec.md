@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-24
 
-**Trạng thái**: Bản nháp, chờ anh Dũng trả lời 2 câu hỏi, xem bản vẽ 9 rồi duyệt
+**Trạng thái**: Bản nháp, chờ anh Dũng trả lời câu hỏi 2, xem bản vẽ 9 rồi duyệt
 
 **Mã yêu cầu**: GH-01 (cách giao), GH-02 (phần một chuyến), GH-03 (xe, tài xế, phụ, giờ hẹn, người nhận),
 GH-04 (phụ xe thu khách gõ tay, tiền trả xe lôi), GH-08 (địa chỉ giao, chọn lại địa chỉ cũ), BH-04 (phần
@@ -20,7 +20,8 @@ specs/003-khach-hang. Đơn đặt, giao nhiều chuyến, giao một phần, c�
 
 ## Cách giao hiện tại (anh Dũng 24/12/2026)
 
-Khách đặt giao thì nhân viên viết tay một phiếu, dán lên bảng. Ai rảnh nhìn bảng soạn hàng rồi tự bắt cặp
+Khách đặt giao thì nhân viên viết tay một phiếu, dán lên bảng. Phiếu đó chính là hóa đơn: hóa đơn được dùng
+luôn làm phiếu giao. Ai rảnh nhìn bảng soạn hàng rồi tự bắt cặp
 đi giao. Đơn nào giao trước, giao lúc nào do 2 thu ngân sắp; đơn cần hơn một phụ thì hỏi lại thu ngân. Tài
 xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn trước, lúc xe đi mới biết xe nào, ai đi.
 
@@ -39,24 +40,26 @@ xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn tr
 8. Ghi lại giờ soạn xong, xe đi, tới nơi, giao xong và ai đi chuyến nào (dữ liệu cho tính lương, điều phối
    tự động sau này, GĐ2–3).
 9. Đơn giao một chuyến gắn thẳng vào hóa đơn. Nhiều chuyến, giao một phần: đặc tả #6.
+10. **Hóa đơn là phiếu giao**, như hiện nay (anh Dũng 24/12/2026): không thêm mẫu "phiếu giao" riêng. Hóa
+    đơn của đơn giao in thêm khối giao hàng; tờ in ra dán lên bảng để soạn, rồi theo xe để khách ký nhận.
 
 ## Đề xuất của Claude (duyệt cùng đặc tả)
 
-10. Cách giao có 3 loại: **Khách lấy** (mặc định, bán tại quầy không phải đụng tới), **Xe nhà**, **Xe lôi**.
-11. Mỗi đơn giao có một **chuyến** với 4 bước: Chờ soạn → Đã soạn → Đang giao → Đã giao. Mỗi bước ghi lúc
+11. Cách giao có 3 loại: **Khách lấy** (mặc định, bán tại quầy không phải đụng tới), **Xe nhà**, **Xe lôi**.
+12. Mỗi đơn giao có một **chuyến** với 4 bước: Chờ soạn → Đã soạn → Đang giao → Đã giao. Mỗi bước ghi lúc
     bấm và người bấm. "Tới nơi" là bước phụ, bấm được khi biết (tài xế gọi về), bỏ qua được. Bấm nhầm thì
     lùi một bước, nhật ký giữ cả lần bấm nhầm.
-12. GĐ1 thu ngân (hoặc tài khoản bán hàng bất kỳ) bấm các bước ở trang Chờ giao; người đi giao chưa bấm
+13. GĐ1 thu ngân (hoặc tài khoản bán hàng bất kỳ) bấm các bước ở trang Chờ giao; người đi giao chưa bấm
     trên điện thoại (app tài xế là GH-06, GĐ2).
-13. Tài xế mang liên có chữ ký về thì bấm **Đã nhận liên ký** trên đơn (mau-in.md: "đánh dấu đã ký nhận
+14. Tài xế mang liên có chữ ký về thì bấm **Đã nhận liên ký** trên đơn (mau-in.md: "đánh dấu đã ký nhận
     trên đơn"). Chụp ảnh liên ký để GH-06.
-14. Bảng xe, danh sách người đi giao do chủ quản lý (thêm, sửa, ngưng dùng; không xóa người, xe đã đi
+15. Bảng xe, danh sách người đi giao do chủ quản lý (thêm, sửa, ngưng dùng; không xóa người, xe đã đi
     chuyến).
-15. Đơn đã giao xong không đổi được thông tin giao, trừ ghi chú; muốn sửa thì chủ sửa, có nhật ký.
+16. Đơn đã giao xong không đổi được thông tin giao, trừ ghi chú; muốn sửa thì chủ sửa, có nhật ký.
 
 ## Còn để mở
 
-- [ ] **[NEEDS CLARIFICATION: Q1]** Giấy dán bảng, giấy đưa tài xế: in gì? (xem câu hỏi 1)
+- [x] Giấy dán bảng, giấy đưa tài xế: hóa đơn dùng luôn làm phiếu giao (quyết định 10, 24/12/2026).
 - [ ] **[NEEDS CLARIFICATION: Q2]** Khách trả tiền lúc nhận hàng (tài xế thu): ghi thế nào, nhất là khách
   lẻ (không được nợ, 003 FR-104)? (xem câu hỏi 2)
 - [ ] Bảng phí phụ xe: khi anh Dũng chốt (docs/noi-bo/phi-giao-hang.md), máy gợi ý số theo bảng (GH-04).
@@ -85,8 +88,9 @@ bước Chờ soạn, hóa đơn in có khối giao.
 5. **Khi** bấm "+ Phụ xe", **thì** thêm khoản Thu khác tên "Phụ xe", con trỏ vào ô số tiền (gõ tay). Xe lôi
    khách trả cũng thêm bằng nút này (tên "Phụ xe", đổi tên được, không dùng chữ "phí giao", "vận chuyển").
 6. **Khi** Hoàn thành đơn giao, **thì** đơn có một chuyến ở bước Chờ soạn, hiện trên trang Chờ giao.
-7. **Khi** xem trước và in hóa đơn đơn giao, **thì** có khối "Giao tới": địa chỉ, người nhận, số điện thoại,
-   giờ hẹn (nếu có), ghi chú giao. Không in tiền trả xe lôi, không in chữ "phí giao", "vận chuyển", "cước".
+7. **Khi** xem trước và in hóa đơn đơn giao, **thì** có khối "Giao tới" ngay dưới dòng khách: địa chỉ,
+   người nhận, số điện thoại, giờ hẹn (nếu có), ghi chú giao, cách giao (Xe nhà / Xe lôi). Tờ hóa đơn này
+   dán lên bảng để soạn rồi theo xe để khách ký (quyết định 10). Không in tiền trả xe lôi, không in chữ "phí giao", "vận chuyển", "cước".
 8. Cách giao, các ô giao lưu vào nháp như các ô khác (đổi là lưu); đổi cách giao về Khách lấy thì các ô giao
    ẩn đi nhưng vẫn giữ trong nháp tới khi Hoàn thành (Hoàn thành Khách lấy thì không lưu thông tin giao).
 
