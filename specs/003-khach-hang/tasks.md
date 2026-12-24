@@ -51,7 +51,7 @@ mỗi việc có phần trường hợp biên.
 
 ## Phase 5: Câu chuyện 3, xem trước (gói `sales`)
 
-- [ ] T010 Test `TestKH3_*` phía máy chủ: 3.1 (xem trước ra đúng số `Pay` sẽ lưu: tổng, tiền thối, còn nợ;
+- [x] T010 Test `TestKH3_*` phía máy chủ: 3.1 (xem trước ra đúng số `Pay` sẽ lưu: tổng, tiền thối, còn nợ;
   không ghi hóa đơn, phiếu nào), 3.2 (số tiền QR: chuyển khoản; không chuyển khoản mà còn nợ: số còn nợ; trả
   đủ tiền mặt: không có; chưa có số tài khoản: không có, có lời nhắc), 3.3 (lần đầu giữ mã; xem lại cùng
   mã; hóa đơn mang mã đó; nháp khác xem trước sau thì mã kế tiếp), 3.6 (khách lẻ trả thiếu, trả 0: xem trước
@@ -59,9 +59,11 @@ mỗi việc có phần trường hợp biên.
   revision cũ: `ErrDraftChanged`, không lưu; không gửi revision: như 002). Biên: hai máy xem trước cùng nháp
   cùng lúc chỉ giữ một mã; xem trước lỗi giá sàn thì báo như `Pay`, mã vẫn giữ; xem trước nháp đã thanh
   toán: trả hóa đơn đã có
-- [ ] T011 `sales.PreviewPay`, `Payment.Revision`, `reserved_code` trong `Pay`, luật khách lẻ không nợ
-- [ ] T012 Đổi test cũ thanh toán nháp còn nợ không có khách (plan, "Điểm cần anh Dũng biết" mục 2): thêm
+- [x] T011 `sales.PreviewPay`, `Payment.Revision`, `reserved_code` trong `Pay`, luật khách lẻ không nợ
+- [x] T012 Đổi test cũ thanh toán nháp còn nợ không có khách (plan, "Điểm cần anh Dũng biết" mục 2): thêm
   khách vào nháp. Commit riêng, trước T011 nếu T011 làm chúng đỏ
+  - 24/12/2026: chỉ 2 test đỏ (TestUS10_AC6_ThanhToan, TestUS10_AC10_NhapHetHan); test web không thử
+    trình duyệt không test nào đỏ vì luật này
 
 ## Phase 6: Màn hình bán hàng
 
