@@ -165,12 +165,12 @@ Theo bản vẽ 8, tab B. Link "Khách hàng" trên thanh menu.
 3. **Khi** thu nợ không tick đơn nào, **thì** số tiền trừ vào đơn cũ nhất trước (TC-03); tick đơn thì chỉ
    trừ các đơn đã tick, theo thứ tự cũ trước. Trước khi lưu, khung ghi "Sẽ trừ: BH… X · BH… Y".
 4. **Khi** thu quá tổng nợ (của các đơn được trừ), **thì** không lưu, báo như thu nợ một đơn.
-7. **Khi** bấm lưu mà cách chia đã khác dòng "Sẽ trừ…" đang hiện (người khác vừa thu nợ khách này), **thì**
-   không lưu, báo "Nợ của khách vừa đổi, xem lại" và hiện lại "Sẽ trừ…" theo số mới (quyết định 21).
 5. **Khi** lập phiếu thu theo khách trừ vào 2 đơn, **thì** máy lập 2 phiếu thu `TN`, mỗi đơn một phiếu
    (phiếu thu gắn đúng một đơn, FR-027 đặc tả 002), cùng lúc, cùng hình thức.
 6. Trang Đơn hàng: hiện ô Khách, cột Khách (đặc tả 002 tiêu chí 9.12 hết ẩn); khung chi tiết đơn ghi khách,
    thầu.
+7. **Khi** bấm lưu mà cách chia đã khác dòng "Sẽ trừ…" đang hiện (người khác vừa thu nợ khách này), **thì**
+   không lưu, báo "Nợ của khách vừa đổi, xem lại" và hiện lại "Sẽ trừ…" theo số mới (quyết định 21).
 
 ### Câu chuyện 5 - Trang Thầu (Ưu tiên: P3)
 
