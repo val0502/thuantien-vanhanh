@@ -270,6 +270,10 @@ func TestUS10_AC6_ThanhToan(t *testing.T) {
 		Charges: []sales.ChargeInput{{Name: "Phí giao", Amount: 50000}}, Note: "giao chiều"}); err != nil {
 		t.Fatal(err)
 	}
+	// Trả thiếu (còn nợ): từ 003 khách lẻ không được nợ, nên nháp có khách (anh Dũng duyệt 24/12/2026).
+	if err := f.setCust(d.ID, f.cust("Chủ nhà A", false).ID); err != nil {
+		t.Fatal(err)
+	}
 	want := f.draft(d.ID).Totals
 	f.now = f.now.Add(time.Hour)
 	o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 1000000, Transfer: 500000})
