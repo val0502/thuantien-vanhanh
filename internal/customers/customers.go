@@ -299,3 +299,105 @@ func byIDs(ctx context.Context, c db.Conn, ids []int64) ([]Customer, error) {
 	}
 	return out, nil
 }
+
+func yesNo(b bool) string {
+	if b {
+		return "có"
+	}
+	return "không"
+}
+
+// Update sửa tên, số điện thoại, địa chỉ, dấu thầu (tiêu chí 8.1): mọi tài khoản bán hàng; luật trùng số
+// như lúc tạo (trừ chính khách này); mỗi trường đổi một dòng nhật ký cũ → mới; không đổi gì thì không ghi.
+// Mã không đổi.
+func Update(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, in Input) (*Customer, error) {
+	if err := auth.Require(actor, auth.PermSell, "sửa khách"); err != nil {
+		return nil, err
+	}
+	if err := in.clean(); err != nil {
+		return nil, err
+	}
+	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		var old Customer
+		err := tx.QueryRow(ctx, `SELECT name, phone, address, is_contractor FROM customers WHERE id = $1 FOR UPDATE`, id).
+			Scan(&old.Name, &old.Phone, &old.Address, &old.IsContractor)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if digits(in.Phone) != digits(old.Phone) {
+			if err := checkPhone(ctx, tx, in, id); err != nil {
+				return err
+			}
+		}
+		changes := []struct{ field, o, n string }{
+			{"name", old.Name, in.Name}, {"phone", old.Phone, in.Phone}, {"address", old.Address, in.Address},
+			{"is_contractor", yesNo(old.IsContractor), yesNo(in.IsContractor)},
+		}
+		changed := false
+		for _, ch := range changes {
+			if ch.o == ch.n {
+				continue
+			}
+			changed = true
+			if err := audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Update, EntityType: audit.Customer,
+				EntityID: id, Field: ch.field, Old: audit.Text(ch.o), New: audit.Text(ch.n)}); err != nil {
+				return err
+			}
+		}
+		if !changed {
+			return nil
+		}
+		_, err = tx.Exec(ctx, `UPDATE customers SET name = $2, phone = $3, address = $4, is_contractor = $5 WHERE id = $1`,
+			id, in.Name, in.Phone, in.Address, in.IsContractor)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return Get(ctx, c, id)
+}
+
+// InUse cho biết khách đã có hóa đơn (làm khách hoặc thầu) hoặc nháp đang mở chưa: có thì không xóa được.
+func InUse(ctx context.Context, c db.Conn, id int64) (bool, error) {
+	var used bool
+	err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM sale_orders WHERE customer_id = $1 OR contractor_id = $1)
+		OR EXISTS (SELECT 1 FROM sale_drafts WHERE status = 'open' AND (customer_id = $1 OR contractor_id = $1))`, id).Scan(&used)
+	return used, err
+}
+
+// Delete xóa khách tạo nhầm (tiêu chí 8.2, 8.3): chỉ chủ (PermManageCustomers); khách đã có đơn, nháp đang
+// mở thì *InputError. Nháp đã xóa mất khách. Nhật ký giữ bản chép.
+func Delete(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64) error {
+	if err := auth.Require(actor, auth.PermManageCustomers, "xóa khách"); err != nil {
+		return err
+	}
+	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		cu, err := scan(tx.QueryRow(ctx, selectCols+` WHERE c.id = $1 FOR UPDATE OF c`, id))
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		used, err := InUse(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if used {
+			return &InputError{"Khách đã có đơn, không xóa được"}
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM customers WHERE id = $1`, id); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Delete, EntityType: audit.Customer,
+			EntityID: id, Old: snapshot(cu)})
+	})
+}
+
+// History là nhật ký của khách, cũ trước (tiêu chí 8.1).
+func History(ctx context.Context, c db.Conn, id int64) ([]audit.Row, error) {
+	return audit.List(ctx, c, audit.Customer, id)
+}

@@ -33,11 +33,11 @@ mỗi việc có phần trường hợp biên.
 
 ## Phase 3: Câu chuyện 8, sửa, xóa
 
-- [ ] T006 Test `TestKH8_*`: 8.1 (nhân viên sửa tên, số, địa chỉ, dấu thầu; nhật ký từng trường cũ → mới;
+- [x] T006 Test `TestKH8_*`: 8.1 (nhân viên sửa tên, số, địa chỉ, dấu thầu; nhật ký từng trường cũ → mới;
   sửa mà không đổi gì thì không ghi nhật ký), 8.2 (xóa khách chưa có đơn; khách có nháp, có hóa đơn, là thầu
   trên đơn người khác: không xóa được, lời báo), 8.3 (nhân viên xóa: lỗi quyền). Biên: đánh dấu thầu sau khi
   đã có đơn làm khách, các đơn vẫn của khách đó
-- [ ] T007 `customers.Update`, `Delete`, `History`
+- [x] T007 `customers.Update`, `Delete`, `History`
 
 ## Phase 4: Câu chuyện 2, khách và thầu trên nháp (gói `sales`)
 
