@@ -172,6 +172,7 @@ func TestUS11_Sell_HoaDonDoiTra(t *testing.T) {
 	s, _, staff := newTestServer(t)
 	loadSmall(t, s)
 	ctx := context.Background()
+	order10Clock(s)
 	o := order10(t, s, 1000000)
 	_, body := get(staff, fmt.Sprintf("/sell/sale/%d", o.ID), nil, hxSell...)
 	if k, _ := docOf(body); k != "sale" || !strings.Contains(body, o.Code) {
@@ -181,7 +182,7 @@ func TestUS11_Sell_HoaDonDoiTra(t *testing.T) {
 	if k, _ := docOf(body); k != "return-new" || !strings.Contains(body, o.Code) {
 		t.Errorf("phiếu đổi trả mới: %q", k)
 	}
-	r, err := sales.CreateReturn(ctx, s.DB, chuUser(t, s), time.Now(), o.ID, sales.ReturnInput{
+	r, err := sales.CreateReturn(ctx, s.DB, chuUser(t, s), s.Now(), o.ID, sales.ReturnInput{
 		Lines: []sales.ReturnLineInput{{SaleLineID: o.Lines[0].ID, Qty: units.MustDecimal("1")}}})
 	if err != nil {
 		t.Fatal(err)
@@ -207,11 +208,12 @@ func TestUS11_Sell_HoaDonDoiTra(t *testing.T) {
 func TestUS11_Sell_MoDon(t *testing.T) {
 	s, _, staff := newTestServer(t)
 	loadSmall(t, s)
+	order10Clock(s)
 	var orders []*sales.Order
 	for i := 0; i < 10; i++ {
 		orders = append(orders, order10(t, s, 1000000))
 	}
-	r, err := sales.CreateReturn(context.Background(), s.DB, chuUser(t, s), time.Now(), orders[9].ID, sales.ReturnInput{
+	r, err := sales.CreateReturn(context.Background(), s.DB, chuUser(t, s), s.Now(), orders[9].ID, sales.ReturnInput{
 		Lines: []sales.ReturnLineInput{{SaleLineID: orders[9].Lines[0].ID, Qty: units.MustDecimal("1")}}})
 	if err != nil {
 		t.Fatal(err)
