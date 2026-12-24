@@ -13,6 +13,7 @@ import (
 	"thuantien/internal/audit"
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
+	"thuantien/internal/customers"
 	"thuantien/internal/db"
 	"thuantien/internal/money"
 	"thuantien/internal/settings"
@@ -52,9 +53,16 @@ type Draft struct {
 	Status        string
 	OrderID       *int64    // hóa đơn tạo ra khi thanh toán
 	ExpiresAt     time.Time // nháp đang soạn: lúc bị xóa nếu không ai sửa (FR-075)
-	Lines         []DraftLine
-	Charges       []Charge
-	Totals        DraftTotals
+	// Khách, thầu (specs/003-khach-hang): thông tin hiện tại, nil = khách lẻ / không thầu. ContractorFrom:
+	// mã hóa đơn đã tự điền thầu (research R8), rỗng khi thầu chọn tay hoặc không tự điền.
+	Customer       *customers.Customer
+	Contractor     *customers.Customer
+	ContractorFrom string
+	ReservedCode   string // mã BH đã giữ ở lần xem trước đầu (R5)
+	Revision       int    // tăng ở mọi lần sửa nháp (R5)
+	Lines          []DraftLine
+	Charges        []Charge
+	Totals         DraftTotals
 }
 
 // DraftLine là một dòng nháp. Mã, tên, đơn vị đọc từ danh mục hiện tại (nháp không chép, FR-017 chỉ áp
@@ -132,10 +140,13 @@ func NewDraft(ctx context.Context, c db.Conn, actor *auth.User, now time.Time) (
 func GetDraft(ctx context.Context, c db.Conn, id int64) (*Draft, error) {
 	d := &Draft{ID: id}
 	var pct db.Decimal
+	var custID, thauID *int64
+	var from, reserved *string
 	err := c.QueryRow(ctx, `SELECT d.created_by, u.username, d.created_at, d.updated_at, d.note, d.discount_amount,
-			d.discount_pct, d.status, d.order_id
+			d.discount_pct, d.status, d.order_id, d.customer_id, d.contractor_id, d.contractor_from, d.reserved_code, d.revision
 		FROM sale_drafts d JOIN users u ON u.id = d.created_by WHERE d.id = $1 AND d.status <> 'deleted'`, id).Scan(
-		&d.CreatedBy, &d.CreatedByName, &d.CreatedAt, &d.UpdatedAt, &d.Note, &d.OrderDisc, &pct, &d.Status, &d.OrderID)
+		&d.CreatedBy, &d.CreatedByName, &d.CreatedAt, &d.UpdatedAt, &d.Note, &d.OrderDisc, &pct, &d.Status, &d.OrderID,
+		&custID, &thauID, &from, &reserved, &d.Revision)
 	if errors.Is(err, pgx.ErrNoRows) {
 		var exists bool
 		if err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM sale_drafts WHERE id = $1)`, id).Scan(&exists); err != nil {
@@ -150,6 +161,22 @@ func GetDraft(ctx context.Context, c db.Conn, id int64) (*Draft, error) {
 		return nil, err
 	}
 	d.OrderDiscPct = pct.Rat
+	if from != nil {
+		d.ContractorFrom = *from
+	}
+	if reserved != nil {
+		d.ReservedCode = *reserved
+	}
+	if custID != nil {
+		if d.Customer, err = customers.Get(ctx, c, *custID); err != nil {
+			return nil, err
+		}
+	}
+	if thauID != nil {
+		if d.Contractor, err = customers.Get(ctx, c, *thauID); err != nil {
+			return nil, err
+		}
+	}
 	if err := loadDraftLines(ctx, c, d); err != nil {
 		return nil, err
 	}
@@ -366,7 +393,7 @@ func editDraft(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, 
 		if err := fn(tx, d); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `UPDATE sale_drafts SET updated_at = $2 WHERE id = $1`, id, now)
+		_, err = tx.Exec(ctx, `UPDATE sale_drafts SET updated_at = $2, revision = revision + 1 WHERE id = $1`, id, now)
 		return err
 	})
 }

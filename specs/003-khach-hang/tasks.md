@@ -41,13 +41,13 @@ mỗi việc có phần trường hợp biên.
 
 ## Phase 4: Câu chuyện 2, khách và thầu trên nháp (gói `sales`)
 
-- [ ] T008 Test `TestKH2_*` phía máy chủ: 2.5 (chọn khách → thầu theo hóa đơn gần nhất kèm mã đơn; đơn gần
+- [x] T008 Test `TestKH2_*` phía máy chủ: 2.5 (chọn khách → thầu theo hóa đơn gần nhất kèm mã đơn; đơn gần
   nhất bị hủy thì lấy đơn trước đó; đơn gần nhất không có thầu thì trống dù đơn cũ hơn có; đổi khách thì
   điền lại), 2.6 (đặt thầu không phải "là thầu": từ chối), 2.7 (bỏ chọn), 2.8 (mở lại nháp vẫn giữ), 2.9
   (thanh toán chép tên, số, địa chỉ lúc bán; sửa khách sau đó không đổi hóa đơn). Biên: thầu trùng khách
   "Thầu trùng khách của đơn"; chọn khách là chính thầu đang ghi thì thầu điền lại, không lỗi; sửa ô Thầu
   tay rồi sửa dòng hàng: thầu không bị điền đè; mọi lần đổi tăng `revision`
-- [ ] T009 `sales.SetDraftCustomer`, `SetDraftContractor`; `Draft` đọc khách, thầu; `Pay` chép khách vào đơn
+- [x] T009 `sales.SetDraftCustomer`, `SetDraftContractor`; `Draft` đọc khách, thầu; `Pay` chép khách vào đơn
 
 ## Phase 5: Câu chuyện 3, xem trước (gói `sales`)
 

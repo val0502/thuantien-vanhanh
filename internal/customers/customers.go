@@ -401,3 +401,17 @@ func Delete(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 func History(ctx context.Context, c db.Conn, id int64) ([]audit.Row, error) {
 	return audit.List(ctx, c, audit.Customer, id)
 }
+
+// Ref là khách gắn trên nháp, hóa đơn: trên hóa đơn là bản chép lúc bán (FR-103).
+type Ref struct {
+	ID      int64
+	Code    string
+	Name    string
+	Phone   string
+	Address string
+}
+
+// Ref trả bản chép tên, số, địa chỉ hiện tại của khách.
+func (c *Customer) Ref() Ref {
+	return Ref{ID: c.ID, Code: c.Code, Name: c.Name, Phone: c.Phone, Address: c.Address}
+}
