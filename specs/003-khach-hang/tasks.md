@@ -114,6 +114,22 @@ mỗi việc có phần trường hợp biên.
   chừng không để lại khách nào, bộ đếm không đổi
 - [ ] T027 `kiotviet.ReadCustomers`, `customers.Import`, trang `/customers/import`
 
+## Phase 9b: Câu chuyện 9, chọn ngày bán (thêm 24/12/2026)
+
+- [ ] T030 Migration `00025_sale_date.sql`: `sale_drafts.sale_date DATE` (trống = hôm nay), `sale_orders.entered_at
+  TIMESTAMPTZ NOT NULL` (đơn cũ = `created_at`); thiết lập `sales.backdate_days` mặc định 30. `created_at` của
+  đơn vẫn là lúc bán (mọi chỗ lọc, nợ, hạn trả dùng sẵn), đơn lùi ngày thì là 23:59 ngày đã chọn
+- [ ] T031 Test `TestKH9_*` (gói `sales`): 9.2 (lùi 20/12: `created_at` 20/12 23:59, `entered_at` giờ thật, phiếu
+  thu lúc bán cũng 20/12 23:59; lọc ngày 20/12 ra đơn, lọc 24/12 không ra), 9.4 (ngày mai, quá 30 ngày, đúng
+  biên 30 ngày, 0 = không cho lùi), 9.5 (hạn trả tính từ ngày bán), 9.6 (lọc lùi ngày). Biên: nháp chọn ngày
+  hôm qua để qua đêm vẫn giữ ngày đã chọn và kiểm lại giới hạn lúc hoàn thành; chọn đúng hôm nay thì như đơn
+  thường (giờ thật, không tính lùi ngày); mã BH theo thứ tự nhập. Rồi code: `SetDraftSaleDate`, `Pay` dùng
+  ngày bán
+- [ ] T032 Test route + trình duyệt, rồi code: ô Ngày bán ở cột phải màn bán hàng (`POST /drafts/{id}/sale-date`),
+  màu cam khi khác hôm nay, khung xem trước ghi "Đơn ngày 20/12", lỗi ngoài giới hạn; trang Đơn hàng: ô lọc
+  "Đơn lùi ngày", xem đơn ghi "Bán …, nhập … bởi …"; Thiết lập bán hàng có số ngày được lùi; giao-dien.md
+  ghi ô Ngày bán trước code
+
 ## Phase 10: Kết thúc
 
 - [ ] T028 Cả bộ test trên GitHub (nhánh thử); review theo superpowers:requesting-code-review; sửa theo

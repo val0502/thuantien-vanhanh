@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-23
 
-**Trạng thái**: Đã duyệt (anh Dũng, 23/12/2026); câu chuyện 6 viết theo file thật cùng ngày
+**Trạng thái**: Đã duyệt (anh Dũng, 23/12/2026); câu chuyện 6 viết theo file thật cùng ngày; câu chuyện 9 (chọn ngày bán) thêm 24/12/2026
 
 **Mã yêu cầu**: KHG-01, BH-03 (khách đứng tên, thầu), TC-03 (thu nợ theo khách, theo đơn), TC-02 (QR lúc
 thanh toán)
@@ -51,6 +51,17 @@ chính thầu làm khách, không phải nhập một người hai lần.
     cũ không nhập ở đây (nhập hóa đơn cũ, đặc tả #11, QT-04). Anh Dũng xuất file danh sách khách bỏ vào
     docs/du-lieu-nhay-cam/; thêm phần ẩn danh vào tools/an_danh_hoa_don.py.
 13. Hóa đơn in thêm khách: tên, số điện thoại, địa chỉ (lúc bán). Không in thầu. Khách lẻ in "Khách lẻ".
+
+## Quyết định thêm (anh Dũng 24/12/2026, theo đề xuất): chọn ngày bán
+
+14. Màn bán hàng có ô **Ngày bán**, mặc định hôm nay, để nhập đơn ngày cũ bị bỏ sót. Mọi tài khoản bán hàng
+    chọn được; đơn lùi ngày luôn được ghi lại và lọc được ở trang Đơn hàng cho chủ xem.
+15. Không chọn ngày tương lai; lùi tối đa 30 ngày, chủ đổi số này ở Thiết lập bán hàng.
+16. Đơn lùi ngày tính theo ngày đã chọn: doanh thu, tiền thu lúc bán, ngày nợ, hạn trả hàng. Lúc nhập thật
+    và người nhập vẫn lưu, hiện kèm ("Bán 20/12, nhập 24/12 bởi …"). Mã BH đánh theo thứ tự nhập.
+17. Chỉ chọn ngày, không chọn giờ (giờ hẹn giao để phần giao hàng sau này). Đơn lùi ngày ghi giờ 23:59 của
+    ngày đó.
+18. Chọn ngày khác hôm nay thì ô đổi màu cam, khung xem trước ghi "Đơn ngày 20/12".
 
 ## Còn để mở
 
@@ -196,6 +207,21 @@ nhập lại nhiều lần; chưa nạp khách lên staging khi anh chưa làm s
 2. **Khi** chủ xóa khách chưa có đơn (cả nháp), **thì** xóa được; khách đã có đơn: nút Xóa mờ, ghi lý do.
 3. **Khi** nhân viên xóa khách, **thì** không được (403).
 
+### Câu chuyện 9 - Nhập đơn ngày cũ (Ưu tiên: P2)
+
+Nhân viên quên nhập đơn hôm trước (hay ngày đầu chuyển từ KiotViet), nhập bù mà vẫn đúng ngày bán.
+
+1. **Khi** mở màn bán hàng, **thì** ô Ngày bán ghi hôm nay, màu thường; bán như cũ không phải đụng tới.
+2. **Khi** chọn 20/12 (hôm nay 24/12) rồi hoàn thành, **thì** đơn có ngày bán 20/12 23:59, lúc nhập 24/12
+   giờ thật, người nhập; tiền thu lúc bán là của ngày 20/12; trang Đơn hàng lọc ngày 20/12 ra đơn này, xem
+   đơn ghi "Bán 20/12, nhập 24/12 bởi …".
+3. **Khi** chọn ngày khác hôm nay, **thì** ô Ngày bán màu cam, khung xem trước ghi "Đơn ngày 20/12".
+4. **Khi** chọn ngày mai, hoặc trước hôm nay quá số ngày cho phép (mặc định 30), **thì** không cho:
+   "Ngày bán phải từ 24/11/2026 tới hôm nay", ở ô chọn và ở máy chủ.
+5. **Khi** trả hàng đơn bán 20/12, **thì** hạn 7 ngày tính từ 20/12, không phải 24/12.
+6. **Khi** chủ lọc "Đơn lùi ngày" ở trang Đơn hàng, **thì** ra các đơn có ngày bán khác ngày nhập.
+7. **Khi** chủ đổi số ngày được lùi ở Thiết lập bán hàng (0 = không cho lùi), **thì** áp dụng ngay.
+
 ### Trường hợp biên
 
 - Khách bị đánh dấu thầu sau khi đã có đơn làm khách: các đơn cũ vẫn là đơn của khách đó.
@@ -220,11 +246,16 @@ nhập lại nhiều lần; chưa nạp khách lên staging khi anh chưa làm s
   một phiếu thu.
 - **FR-107**: Sửa khách MUST ghi nhật ký (ai, trường, cũ, mới, lúc nào).
 
+- **FR-108**: Đơn MUST có ngày bán (mặc định lúc hoàn thành) và lúc nhập, người nhập; ngày bán MUST không
+  sau hôm nay, không trước hôm nay quá số ngày cho phép (thiết lập `sales.backdate_days`, mặc định 30).
+- **FR-109**: Đơn lùi ngày MUST tính theo ngày bán ở danh sách đơn, tiền thu lúc bán, nợ, hạn trả hàng; MUST
+  lọc được ở trang Đơn hàng.
+
 ### Thực thể
 
 - **Khách (customer)**: mã, tên, điện thoại, địa chỉ, là thầu, lúc tạo, người tạo.
-- **Đơn (đã có)**: thêm khách, thầu, bản sao tên/điện thoại/địa chỉ khách lúc bán.
-- **Nháp (đã có)**: thêm khách, thầu, mã hóa đơn đã giữ.
+- **Đơn (đã có)**: thêm khách, thầu, bản sao tên/điện thoại/địa chỉ khách lúc bán, lúc nhập thật.
+- **Nháp (đã có)**: thêm khách, thầu, mã hóa đơn đã giữ, ngày bán đã chọn (trống = hôm nay).
 
 ## API và MCP *(bắt buộc, QT-09)*
 

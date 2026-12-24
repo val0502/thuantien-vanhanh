@@ -80,6 +80,14 @@ Cả bộ chạy trên GitHub (máy ít RAM)
    Mỗi nhóm test đổi một commit riêng, ghi lý do, trước code.
 3. **API, MCP** chưa làm ở đợt này; theo thứ tự đã chốt làm sau phần phân quyền (research R12).
 
+## Chọn ngày bán (câu chuyện 9, thêm 24/12/2026)
+
+- `sale_orders.created_at` giữ nghĩa "lúc bán": đơn thường = lúc hoàn thành, đơn lùi ngày = 23:59 ngày đã chọn.
+  Nhờ vậy danh sách đơn, nợ theo khách, hạn trả hàng, phiếu thu lúc bán không phải sửa chỗ đọc. Thêm cột
+  `entered_at` (lúc nhập thật); đơn lùi ngày = ngày của `created_at` khác ngày của `entered_at`.
+- Nháp giữ `sale_date` đã chọn; `Pay` kiểm giới hạn (`sales.backdate_days`) lúc hoàn thành theo giờ máy chủ.
+- Không thêm thư viện.
+
 ## Cấu trúc
 
 ### Tài liệu
