@@ -136,7 +136,7 @@ mỗi việc có phần trường hợp biên.
   (`MsgRetailExchange`), khung tiền có "Khách còn thiếu cửa hàng", "Cửa hàng còn thiếu khách", nút Lưu mờ
   khi khách lẻ trả thiếu. 7 test cũ để nợ phần trả thêm trên đơn khách lẻ: đơn gắn khách hoặc trả đủ
   (anh Dũng đồng ý 24/12/2026).
-- [ ] T034 Test rồi code: nhập khách so mã không phân biệt hoa thường (6.8); khoảng trắng mọi loại báo
+- [x] T034 Test rồi code: nhập khách so mã không phân biệt hoa thường (6.8); khoảng trắng mọi loại báo
   theo dòng, không lỗi 500.
 - [ ] T035 Test rồi code: thu nợ theo khách gửi kèm cách chia đã hiện; khác thì 409, hiện lại (4.7).
 - [ ] T036 Test rồi code: Hoàn thành gửi kèm ngày bán, số khách cần trả đã hiện; khác thì báo nháp vừa đổi (3.10).

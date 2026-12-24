@@ -191,3 +191,27 @@ func TestKH6_NhapFileThat(t *testing.T) {
 		t.Errorf("khách mới: %s", c.Code)
 	}
 }
+
+// 6.8: mã chỉ khác chữ hoa, chữ thường là trùng (trong file và với mã đang có); khoảng trắng mọi loại báo theo
+// dòng (quyết định 21).
+func TestKH6_8_HoaThuongVaKhoangTrang(t *testing.T) {
+	f := newFx(t)
+	old := f.create(f.staff, customers.Input{Name: "Khách đang có"}) // KH000001
+	_, err := customers.Import(f.ctx, f.tx, f.owner, f.now, []customers.ImportRow{
+		{Line: 2, Code: "KH000007", Name: "A"},
+		{Line: 3, Code: "kh000007", Name: "B"},
+		{Line: 4, Code: "KH\r008", Name: "C"},
+		{Line: 5, Code: "KH\u2003009", Name: "D"},
+	})
+	want := `Dòng 3: mã kh000007 trùng dòng 2 | Dòng 4: mã "KH\r008" có khoảng trắng | Dòng 5: mã "KH\u2003009" có khoảng trắng`
+	if got := importErrs(err); got != want {
+		t.Errorf("lỗi:\n%s\nmuốn:\n%s", got, want)
+	}
+	_, err = customers.Import(f.ctx, f.tx, f.owner, f.now, []customers.ImportRow{{Line: 2, Code: strings.ToLower(old.Code), Name: "Ghi đè"}})
+	if got := importErrs(err); got != "Dòng 2: mã kh000001 đã có trong hệ thống" {
+		t.Errorf("trùng mã đang có khác hoa thường: %q (%v)", got, err)
+	}
+	if n := f.countCustomers(); n != 1 {
+		t.Errorf("có lỗi mà ghi: %d khách", n)
+	}
+}

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/jackc/pgx/v5"
 
@@ -72,15 +73,16 @@ func Import(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, row
 		case r.Code == "":
 			fail("thiếu mã khách")
 			continue
-		case strings.ContainsFunc(r.Code, func(c rune) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\u00a0' }):
+		case strings.ContainsFunc(r.Code, unicode.IsSpace):
 			fail("mã %q có khoảng trắng", r.Code)
 			continue
 		}
-		if l, ok := first[r.Code]; ok {
+		key := strings.ToUpper(r.Code) // chỉ khác hoa thường là trùng (quyết định 21)
+		if l, ok := first[key]; ok {
 			fail("mã %s trùng dòng %d", r.Code, l)
 			continue
 		}
-		first[r.Code] = r.Line
+		first[key] = r.Line
 		if r.Name == "" {
 			fail("thiếu tên khách")
 			continue
@@ -101,9 +103,9 @@ func Import(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, row
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		codes := make([]string, len(rows))
 		for i, r := range rows {
-			codes[i] = r.Code
+			codes[i] = strings.ToUpper(r.Code)
 		}
-		rs, err := tx.Query(ctx, `SELECT code FROM customers WHERE code = ANY($1)`, codes)
+		rs, err := tx.Query(ctx, `SELECT upper(code) FROM customers WHERE upper(code) = ANY($1)`, codes)
 		if err != nil {
 			return err
 		}
@@ -117,7 +119,7 @@ func Import(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, row
 				exists[h] = true
 			}
 			for _, r := range rows {
-				if exists[r.Code] {
+				if exists[strings.ToUpper(r.Code)] {
 					bad = append(bad, RowError{Line: r.Line, Code: r.Code, Reason: fmt.Sprintf("mã %s đã có trong hệ thống", r.Code)})
 				}
 			}
