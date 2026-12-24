@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain (Q2 thu tiền khi giao; Q1 đã trả lời: hóa đơn là phiếu giao)
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,4 +31,4 @@
 
 ## Notes
 
-- Còn 2 câu hỏi cho anh Dũng; bản vẽ 9 vẽ sau khi có câu trả lời (quy trình giao diện: bản vẽ trước khi duyệt).
+- Hai câu hỏi đã trả lời 24/12/2026; bản vẽ 9 vẽ sau khi có câu trả lời (quy trình giao diện: bản vẽ trước khi duyệt).

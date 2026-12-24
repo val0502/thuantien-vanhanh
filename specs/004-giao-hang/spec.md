@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-24
 
-**Trạng thái**: Bản nháp, chờ anh Dũng trả lời câu hỏi 2, xem bản vẽ 9 rồi duyệt
+**Trạng thái**: Bản nháp, chờ bản vẽ 9 rồi anh Dũng duyệt
 
 **Mã yêu cầu**: GH-01 (cách giao), GH-02 (phần một chuyến), GH-03 (xe, tài xế, phụ, giờ hẹn, người nhận),
 GH-04 (phụ xe thu khách gõ tay, tiền trả xe lôi), GH-08 (địa chỉ giao, chọn lại địa chỉ cũ), BH-04 (phần
@@ -42,26 +42,30 @@ xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn tr
 9. Đơn giao một chuyến gắn thẳng vào hóa đơn. Nhiều chuyến, giao một phần: đặc tả #6.
 10. **Hóa đơn là phiếu giao**, như hiện nay (anh Dũng 24/12/2026): không thêm mẫu "phiếu giao" riêng. Hóa
     đơn của đơn giao in thêm khối giao hàng; tờ in ra dán lên bảng để soạn, rồi theo xe để khách ký nhận.
+11. **Tiền khách trả lúc nhận hàng** (anh Dũng 24/12/2026): đưa cho người giao; khách chuyển khoản thì người
+    giao chụp lại. Về tới cửa hàng, người giao đưa tiền mặt hoặc thu ngân kiểm chuyển khoản, rồi lập phiếu
+    thu (như thu nợ đã có). Không thêm cách trả mới: đơn giao có khách mà chưa trả là đơn còn nợ như thường.
+    Khách lẻ không có chuyện đặt giao mà chưa trả (họ để lại số điện thoại và trả trước); máy giữ luật
+    khách lẻ không được nợ (003 FR-104).
 
 ## Đề xuất của Claude (duyệt cùng đặc tả)
 
-11. Cách giao có 3 loại: **Khách lấy** (mặc định, bán tại quầy không phải đụng tới), **Xe nhà**, **Xe lôi**.
-12. Mỗi đơn giao có một **chuyến** với 4 bước: Chờ soạn → Đã soạn → Đang giao → Đã giao. Mỗi bước ghi lúc
+12. Cách giao có 3 loại: **Khách lấy** (mặc định, bán tại quầy không phải đụng tới), **Xe nhà**, **Xe lôi**.
+13. Mỗi đơn giao có một **chuyến** với 4 bước: Chờ soạn → Đã soạn → Đang giao → Đã giao. Mỗi bước ghi lúc
     bấm và người bấm. "Tới nơi" là bước phụ, bấm được khi biết (tài xế gọi về), bỏ qua được. Bấm nhầm thì
     lùi một bước, nhật ký giữ cả lần bấm nhầm.
-13. GĐ1 thu ngân (hoặc tài khoản bán hàng bất kỳ) bấm các bước ở trang Chờ giao; người đi giao chưa bấm
+14. GĐ1 thu ngân (hoặc tài khoản bán hàng bất kỳ) bấm các bước ở trang Chờ giao; người đi giao chưa bấm
     trên điện thoại (app tài xế là GH-06, GĐ2).
-14. Tài xế mang liên có chữ ký về thì bấm **Đã nhận liên ký** trên đơn (mau-in.md: "đánh dấu đã ký nhận
+15. Tài xế mang liên có chữ ký về thì bấm **Đã nhận liên ký** trên đơn (mau-in.md: "đánh dấu đã ký nhận
     trên đơn"). Chụp ảnh liên ký để GH-06.
-15. Bảng xe, danh sách người đi giao do chủ quản lý (thêm, sửa, ngưng dùng; không xóa người, xe đã đi
+16. Bảng xe, danh sách người đi giao do chủ quản lý (thêm, sửa, ngưng dùng; không xóa người, xe đã đi
     chuyến).
-16. Đơn đã giao xong không đổi được thông tin giao, trừ ghi chú; muốn sửa thì chủ sửa, có nhật ký.
+17. Đơn đã giao xong không đổi được thông tin giao, trừ ghi chú; muốn sửa thì chủ sửa, có nhật ký.
 
 ## Còn để mở
 
 - [x] Giấy dán bảng, giấy đưa tài xế: hóa đơn dùng luôn làm phiếu giao (quyết định 10, 24/12/2026).
-- [ ] **[NEEDS CLARIFICATION: Q2]** Khách trả tiền lúc nhận hàng (tài xế thu): ghi thế nào, nhất là khách
-  lẻ (không được nợ, 003 FR-104)? (xem câu hỏi 2)
+- [x] Khách trả tiền lúc nhận hàng: quyết định 11 (24/12/2026).
 - [ ] Bảng phí phụ xe: khi anh Dũng chốt (docs/noi-bo/phi-giao-hang.md), máy gợi ý số theo bảng (GH-04).
 - [ ] Lương tài xế, phụ (yeu-cau.md): dữ liệu chuyến của đặc tả này đủ để tính sau.
 
@@ -105,7 +109,8 @@ chuyển cột, ghi lúc và người bấm.
 
 1. Trang **Chờ giao** (link trên thanh menu, sau Đơn hàng) chia 4 cột như cái bảng: Chờ soạn · Đã soạn ·
    Đang giao · Đã giao hôm nay. Mỗi thẻ: mã đơn, giờ hẹn (đỏ khi đã qua giờ mà chưa đi), địa chỉ giao,
-   người nhận, số điện thoại, khách, tóm tắt hàng (3 dòng đầu, "+ n hàng"), xe, tài xế, phụ, Phụ xe thu khách.
+   người nhận, số điện thoại, khách, tóm tắt hàng (3 dòng đầu, "+ n hàng"), xe, tài xế, phụ, Phụ xe thu khách,
+   "Còn nợ X" (đỏ) khi đơn chưa trả đủ.
 2. Thứ tự trong cột: có giờ hẹn trước (sớm trước), rồi đơn không hẹn (cũ trước).
 3. **Khi** bấm bước tiếp theo trên thẻ (Đã soạn, Xe đi, Giao xong), **thì** thẻ sang cột đó, máy ghi lúc
    và người bấm; "Tới nơi" bấm được ở cột Đang giao, không bắt buộc.
@@ -114,7 +119,8 @@ chuyển cột, ghi lúc và người bấm.
 5. **Khi** bấm nhầm, **thì** "Lùi một bước" đưa thẻ về cột trước; nhật ký giữ cả lần bấm nhầm và lần lùi.
 6. Trang tự làm mới khi máy khác đổi (thu ngân kia, máy ở kho), trong vòng 10 giây, không mất chỗ đang xem.
 7. **Khi** bấm vào thẻ, **thì** mở khung chi tiết: thông tin giao, các hàng, lịch sử các bước (lúc, ai),
-   nút In hóa đơn, Gán người, Đã nhận liên ký.
+   nút In hóa đơn, Gán người, Đã nhận liên ký, **Thu tiền** (khi còn nợ: mở khung lập phiếu thu của đơn như
+   trang Đơn hàng, tiền mặt hoặc chuyển khoản; phiếu thu ghi thêm người giao của chuyến, quyết định 11).
 8. Cột Đã giao chỉ hiện đơn giao xong hôm nay; đơn cũ hơn xem ở trang Đơn hàng (câu chuyện 5).
 9. Đơn bị hủy rời trang Chờ giao.
 
