@@ -147,10 +147,10 @@ Thay luật "F9 hai lần để bán nợ" (đặc tả 002 tiêu chí 11.32).
 7. **Khi** nháp đã giữ mã bị xóa hoặc hết hạn, **thì** mã đó không dùng lại (dãy số có chỗ trống).
 8. **Khi** trong lúc khung mở, nháp bị người khác đổi (đổi giá, thêm dòng), **thì** Hoàn thành báo "Nháp vừa
    đổi, xem lại" và vẽ lại khung theo số mới, không lưu theo số cũ.
-10. **Khi** bấm Hoàn thành mà ngày bán hoặc số khách cần trả khác khung xem trước đang mở (qua nửa đêm, chủ
-    đổi làm tròn), **thì** báo "Nháp vừa đổi, xem lại" và vẽ lại khung như tiêu chí 8 (quyết định 21).
 9. Bỏ luật 11.32 (F9 với ô tiền trống thì đưa con trỏ vào ô tiền): F9 luôn mở khung xem trước; khung xem
    trước là bước chặn lỡ tay bán nợ.
+10. **Khi** bấm Hoàn thành mà ngày bán hoặc số khách cần trả khác khung xem trước đang mở (qua nửa đêm, chủ
+    đổi làm tròn), **thì** báo "Nháp vừa đổi, xem lại" và vẽ lại khung như tiêu chí 8 (quyết định 21).
 
 ### Câu chuyện 4 - Trang Khách hàng, thu nợ theo khách (Ưu tiên: P2)
 
@@ -205,10 +205,10 @@ nhập lại nhiều lần; chưa nạp khách lên staging khi anh chưa làm s
 5. **Khi** tạo khách mới sau khi nhập, **thì** mã là `KH` + 6 chữ số tiếp theo sau mã `KH` lớn nhất (file
    thật: `KH000540` thì khách mới là `KH000541`); mã khác dạng không tính.
 6. **Khi** nhân viên gửi file nhập, **thì** không được (403).
-8. **Khi** hai mã trong file chỉ khác chữ hoa, chữ thường (`kh000001`, `KH000001`), hoặc trùng mã đang có
-   theo cách đó, **thì** coi là trùng như tiêu chí 2, 3 (quyết định 21).
 7. Nợ cũ không nhập ở đây: nhập hóa đơn cũ (đặc tả #11, QT-04), rồi đối chiếu với cột "Nợ cần thu hiện tại"
    của file xuất ngày chốt.
+8. **Khi** hai mã trong file chỉ khác chữ hoa, chữ thường (`kh000001`, `KH000001`), hoặc trùng mã đang có
+   theo cách đó, **thì** coi là trùng như tiêu chí 2, 3 (quyết định 21).
 
 ### Câu chuyện 7 - Hóa đơn in có khách (Ưu tiên: P2)
 
