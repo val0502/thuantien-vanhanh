@@ -130,6 +130,17 @@ mỗi việc có phần trường hợp biên.
   "Đơn lùi ngày", xem đơn ghi "Bán …, nhập … bởi …"; Thiết lập bán hàng có số ngày được lùi; giao-dien.md
   ghi ô Ngày bán trước code
 
+## Phase 9c: Câu chuyện 10 và sửa theo review (thêm 24/12/2026, quyết định 19–21)
+
+- [ ] T033 Test rồi code (gói `sales`, web, trình duyệt): đổi trả đơn khách lẻ trả thiếu bị chặn ở máy chủ
+  (`MsgRetailExchange`), khung tiền có "Khách còn thiếu cửa hàng", "Cửa hàng còn thiếu khách", nút Lưu mờ
+  khi khách lẻ trả thiếu. 7 test cũ để nợ phần trả thêm trên đơn khách lẻ: đơn gắn khách hoặc trả đủ
+  (anh Dũng đồng ý 24/12/2026).
+- [ ] T034 Test rồi code: nhập khách so mã không phân biệt hoa thường (6.8); khoảng trắng mọi loại báo
+  theo dòng, không lỗi 500.
+- [ ] T035 Test rồi code: thu nợ theo khách gửi kèm cách chia đã hiện; khác thì 409, hiện lại (4.7).
+- [ ] T036 Test rồi code: Hoàn thành gửi kèm ngày bán, số khách cần trả đã hiện; khác thì báo nháp vừa đổi (3.10).
+
 ## Phase 10: Kết thúc
 
 - [ ] T028 Cả bộ test trên GitHub (nhánh thử); review theo superpowers:requesting-code-review; sửa theo

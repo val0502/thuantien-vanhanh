@@ -63,6 +63,16 @@ chính thầu làm khách, không phải nhập một người hai lần.
     ngày đó.
 18. Chọn ngày khác hôm nay thì ô đổi màu cam, khung xem trước ghi "Đơn ngày 20/12".
 
+## Quyết định thêm (anh Dũng 24/12/2026, sau review): đổi trả và các chỗ chưa khớp
+
+19. Khách nào cũng vậy, khi đổi trả máy hiện số tiền mỗi bên còn thiếu nhau: khách còn thiếu cửa hàng bao
+    nhiêu, cửa hàng còn thiếu (phải hoàn) khách bao nhiêu.
+20. Khách lẻ phải thanh toán xong hết mới hoàn thành được phiếu đổi trả (không để nợ trên đơn khách lẻ).
+21. Các chỗ review nêu, làm theo đề xuất: mã khách trong file nhập chỉ khác chữ hoa, chữ thường là trùng;
+    thu nợ theo khách mà cách chia vừa đổi (người khác vừa thu) thì báo và hiện lại "Sẽ trừ…", không lưu
+    theo cách chia khác cái đã hiện; Hoàn thành mà ngày bán hay số khách cần trả khác khung xem trước (qua
+    nửa đêm, chủ đổi thiết lập làm tròn) thì báo "Nháp vừa đổi, xem lại" như tiêu chí 3.8.
+
 ## Còn để mở
 
 - [x] Cột của file danh sách khách KiotViet: có file 23/12/2026, câu chuyện 6 viết theo file thật.
@@ -137,6 +147,8 @@ Thay luật "F9 hai lần để bán nợ" (đặc tả 002 tiêu chí 11.32).
 7. **Khi** nháp đã giữ mã bị xóa hoặc hết hạn, **thì** mã đó không dùng lại (dãy số có chỗ trống).
 8. **Khi** trong lúc khung mở, nháp bị người khác đổi (đổi giá, thêm dòng), **thì** Hoàn thành báo "Nháp vừa
    đổi, xem lại" và vẽ lại khung theo số mới, không lưu theo số cũ.
+10. **Khi** bấm Hoàn thành mà ngày bán hoặc số khách cần trả khác khung xem trước đang mở (qua nửa đêm, chủ
+    đổi làm tròn), **thì** báo "Nháp vừa đổi, xem lại" và vẽ lại khung như tiêu chí 8 (quyết định 21).
 9. Bỏ luật 11.32 (F9 với ô tiền trống thì đưa con trỏ vào ô tiền): F9 luôn mở khung xem trước; khung xem
    trước là bước chặn lỡ tay bán nợ.
 
@@ -153,6 +165,8 @@ Theo bản vẽ 8, tab B. Link "Khách hàng" trên thanh menu.
 3. **Khi** thu nợ không tick đơn nào, **thì** số tiền trừ vào đơn cũ nhất trước (TC-03); tick đơn thì chỉ
    trừ các đơn đã tick, theo thứ tự cũ trước. Trước khi lưu, khung ghi "Sẽ trừ: BH… X · BH… Y".
 4. **Khi** thu quá tổng nợ (của các đơn được trừ), **thì** không lưu, báo như thu nợ một đơn.
+7. **Khi** bấm lưu mà cách chia đã khác dòng "Sẽ trừ…" đang hiện (người khác vừa thu nợ khách này), **thì**
+   không lưu, báo "Nợ của khách vừa đổi, xem lại" và hiện lại "Sẽ trừ…" theo số mới (quyết định 21).
 5. **Khi** lập phiếu thu theo khách trừ vào 2 đơn, **thì** máy lập 2 phiếu thu `TN`, mỗi đơn một phiếu
    (phiếu thu gắn đúng một đơn, FR-027 đặc tả 002), cùng lúc, cùng hình thức.
 6. Trang Đơn hàng: hiện ô Khách, cột Khách (đặc tả 002 tiêu chí 9.12 hết ẩn); khung chi tiết đơn ghi khách,
@@ -191,6 +205,8 @@ nhập lại nhiều lần; chưa nạp khách lên staging khi anh chưa làm s
 5. **Khi** tạo khách mới sau khi nhập, **thì** mã là `KH` + 6 chữ số tiếp theo sau mã `KH` lớn nhất (file
    thật: `KH000540` thì khách mới là `KH000541`); mã khác dạng không tính.
 6. **Khi** nhân viên gửi file nhập, **thì** không được (403).
+8. **Khi** hai mã trong file chỉ khác chữ hoa, chữ thường (`kh000001`, `KH000001`), hoặc trùng mã đang có
+   theo cách đó, **thì** coi là trùng như tiêu chí 2, 3 (quyết định 21).
 7. Nợ cũ không nhập ở đây: nhập hóa đơn cũ (đặc tả #11, QT-04), rồi đối chiếu với cột "Nợ cần thu hiện tại"
    của file xuất ngày chốt.
 
@@ -222,6 +238,19 @@ Nhân viên quên nhập đơn hôm trước (hay ngày đầu chuyển từ Kio
 6. **Khi** chủ lọc "Đơn lùi ngày" ở trang Đơn hàng, **thì** ra các đơn có ngày bán khác ngày nhập.
 7. **Khi** chủ đổi số ngày được lùi ở Thiết lập bán hàng (0 = không cho lùi), **thì** áp dụng ngay.
 
+### Câu chuyện 10 - Đổi trả hiện tiền hai bên, khách lẻ trả xong mới lưu (Ưu tiên: P1)
+
+Quyết định 19, 20. Tab đổi trả trên màn bán hàng (đặc tả 002 câu chuyện 6, 11).
+
+1. **Khi** đổi trả đơn bất kỳ, **thì** khung tiền có hai dòng: "Khách còn thiếu cửa hàng" (phần trả thêm
+   chưa trả trong phiếu này, theo tiền đã gõ) và "Cửa hàng còn thiếu khách" (số phải hoàn khách); không
+   bên nào thiếu thì ghi 0. Dòng "Còn nợ đơn gốc sau phiếu" giữ như cũ.
+2. **Khi** đơn gốc là khách lẻ, hàng mới nhiều tiền hơn, khách trả chưa đủ (kể cả để trống), **thì** nút Lưu
+   mờ, báo "Khách lẻ phải trả đủ X mới lưu được phiếu đổi trả"; máy chủ cũng chặn, không ghi gì. Bỏ dòng
+   gợi ý "để trống là ghi nợ đơn gốc" khi là khách lẻ.
+3. **Khi** đơn có khách trả thiếu phần trả thêm, **thì** vẫn lưu, phần thiếu cộng vào nợ đơn gốc (như 0.2.0).
+4. **Khi** cửa hàng hoàn khách, **thì** hoàn đủ như 0.2.0 (sau khi trừ nợ đơn gốc), khách lẻ hay có khách.
+
 ### Trường hợp biên
 
 - Khách bị đánh dấu thầu sau khi đã có đơn làm khách: các đơn cũ vẫn là đơn của khách đó.
@@ -240,7 +269,8 @@ Nhân viên quên nhập đơn hôm trước (hay ngày đầu chuyển từ Kio
   "là thầu".
 - **FR-103**: Nháp và hóa đơn MUST ghi khách (trống = khách lẻ) và thầu (trống được). Hóa đơn MUST giữ
   tên, số điện thoại, địa chỉ của khách lúc bán.
-- **FR-104**: Khách lẻ MUST không có đơn còn nợ; máy chặn ở bước Hoàn thành và ở máy chủ.
+- **FR-104**: Khách lẻ MUST không có đơn còn nợ; máy chặn ở bước Hoàn thành, ở bước lưu phiếu đổi trả, và ở
+  máy chủ.
 - **FR-105**: Thanh toán MUST qua khung xem trước; mã hóa đơn MUST giữ cho nháp từ lần xem trước đầu tiên.
 - **FR-106**: Thu nợ theo khách MUST trừ đơn cũ nhất trước khi không chọn đơn; mỗi đơn được trừ MUST có
   một phiếu thu.
