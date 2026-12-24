@@ -1,0 +1,301 @@
+// Package customers: danh bạ khách và thầu (specs/003-khach-hang). Khách và thầu chung một bảng, thầu có
+// dấu IsContractor (research R1). Gói này không gọi sales: nợ, số đơn đọc thẳng bằng SQL.
+package customers
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+
+	"thuantien/internal/audit"
+	"thuantien/internal/auth"
+	"thuantien/internal/db"
+	"thuantien/internal/textnorm"
+)
+
+// Giới hạn độ dài (data-model.md customers), đếm ký tự sau khi bỏ khoảng trắng đầu cuối.
+const (
+	MaxName    = 120
+	MaxPhone   = 30
+	MaxAddress = 300
+	// SearchLimit: số dòng tối đa của danh sách chọn ở ô Khách, ô Thầu.
+	SearchLimit = 20
+)
+
+// ErrNotFound: không có khách với mã số đã cho.
+var ErrNotFound = errors.New("không có khách này")
+
+// Customer là một khách (hoặc thầu). Debt, DebtOrders, Orders, LastOrderAt tính từ các hóa đơn chưa hủy
+// mà người này là khách.
+type Customer struct {
+	ID           int64
+	Code         string
+	Name         string
+	Phone        string
+	Address      string
+	IsContractor bool
+	CreatedAt    time.Time
+	CreatedBy    int64
+
+	Debt        int64
+	DebtOrders  int
+	Orders      int
+	LastOrderAt *time.Time
+}
+
+// Input là thông tin nhập khi tạo, sửa khách. ConfirmPhone: đã thấy lời nhắc trùng số mà vẫn lưu.
+type Input struct {
+	Name         string
+	Phone        string
+	Address      string
+	IsContractor bool
+	ConfirmPhone bool
+}
+
+// InputError là lỗi dữ liệu nhập, Msg là lời báo cho người dùng.
+type InputError struct{ Msg string }
+
+func (e *InputError) Error() string { return e.Msg }
+
+// DuplicatePhoneError: số điện thoại trùng khách khác (cho phép, quyết định 5): lưu lại với ConfirmPhone.
+type DuplicatePhoneError struct {
+	Codes []string // mã các khách đã có số này, theo mã
+	Names []string
+}
+
+func (e *DuplicatePhoneError) Error() string {
+	var parts []string
+	for i, c := range e.Codes {
+		parts = append(parts, c+" ("+e.Names[i]+")")
+	}
+	return "Số này đã có ở " + strings.Join(parts, ", ") + ". Vẫn lưu?"
+}
+
+// clean bỏ khoảng trắng đầu cuối và kiểm độ dài.
+func (in *Input) clean() error {
+	in.Name = strings.TrimSpace(in.Name)
+	in.Phone = strings.TrimSpace(in.Phone)
+	in.Address = strings.TrimSpace(in.Address)
+	if in.Name == "" {
+		return &InputError{"Nhập tên khách"}
+	}
+	for _, f := range []struct {
+		what, v string
+		max     int
+	}{{"Tên khách", in.Name, MaxName}, {"Số điện thoại", in.Phone, MaxPhone}, {"Địa chỉ", in.Address, MaxAddress}} {
+		if n := utf8.RuneCountInString(f.v); n > f.max {
+			return &InputError{fmt.Sprintf("%s dài %d ký tự, tối đa %d", f.what, n, f.max)}
+		}
+	}
+	return nil
+}
+
+// digits giữ chữ số của s (cùng luật với cột phone_digits).
+func digits(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+// checkPhone trả *DuplicatePhoneError nếu số đã có ở khách khác (trừ khách except) và chưa xác nhận.
+func checkPhone(ctx context.Context, c db.Conn, in Input, except int64) error {
+	d := digits(in.Phone)
+	if d == "" || in.ConfirmPhone {
+		return nil
+	}
+	rows, err := c.Query(ctx, `SELECT code, name FROM customers WHERE phone_digits = $1 AND id <> $2 ORDER BY code`, d, except)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var e DuplicatePhoneError
+	for rows.Next() {
+		var code, name string
+		if err := rows.Scan(&code, &name); err != nil {
+			return err
+		}
+		e.Codes, e.Names = append(e.Codes, code), append(e.Names, name)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if len(e.Codes) > 0 {
+		return &e
+	}
+	return nil
+}
+
+// nextCode lấy mã KH tiếp theo trong tx; dòng đếm khóa tới hết giao dịch nên tạo cùng lúc không trùng
+// (research R2).
+func nextCode(ctx context.Context, tx pgx.Tx) (string, error) {
+	var n int64
+	if err := tx.QueryRow(ctx, `UPDATE doc_counters SET last = last + 1 WHERE prefix = 'KH' RETURNING last`).Scan(&n); err != nil {
+		return "", fmt.Errorf("bộ đếm mã khách: %w", err)
+	}
+	return fmt.Sprintf("KH%06d", n), nil
+}
+
+// snapshot là bản chép khách cho nhật ký tạo, xóa.
+func snapshot(c *Customer) *audit.Value {
+	return audit.Snapshot(c.Code+" "+c.Name, map[string]any{
+		"code": c.Code, "name": c.Name, "phone": c.Phone, "address": c.Address, "is_contractor": c.IsContractor,
+	})
+}
+
+// Create tạo khách (tiêu chí 1.1–1.3, 1.6): cần quyền bán hàng; mã KH tiếp theo; số trùng thì trả
+// *DuplicatePhoneError trừ khi in.ConfirmPhone; ghi nhật ký cùng giao dịch.
+func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in Input) (*Customer, error) {
+	if err := auth.Require(actor, auth.PermSell, "tạo khách"); err != nil {
+		return nil, err
+	}
+	if err := in.clean(); err != nil {
+		return nil, err
+	}
+	var id int64
+	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		if err := checkPhone(ctx, tx, in, 0); err != nil {
+			return err
+		}
+		code, err := nextCode(ctx, tx)
+		if err != nil {
+			return err
+		}
+		cu := &Customer{Code: code, Name: in.Name, Phone: in.Phone, Address: in.Address, IsContractor: in.IsContractor}
+		if err := tx.QueryRow(ctx, `INSERT INTO customers (code, name, phone, address, is_contractor, created_at, created_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+			code, in.Name, in.Phone, in.Address, in.IsContractor, now, actor.ID).Scan(&id); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Create, EntityType: audit.Customer,
+			EntityID: id, New: snapshot(cu)})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return Get(ctx, c, id)
+}
+
+// selectCols đọc khách kèm số đơn, nợ, mua gần nhất (đơn chưa hủy người này là khách).
+const selectCols = `SELECT c.id, c.code, c.name, c.phone, c.address, c.is_contractor, c.created_at, c.created_by,
+	COALESCE(s.debt, 0), COALESCE(s.debt_orders, 0), COALESCE(s.orders, 0), s.last_at
+	FROM customers c
+	LEFT JOIN LATERAL (SELECT sum(b.debt)::bigint AS debt, count(*) FILTER (WHERE b.debt > 0) AS debt_orders,
+		count(*) AS orders, max(o.created_at) AS last_at
+		FROM sale_orders o JOIN sale_order_balances b ON b.order_id = o.id
+		WHERE o.customer_id = c.id AND o.status = 'completed') s ON true`
+
+func scan(row pgx.Row) (*Customer, error) {
+	var cu Customer
+	err := row.Scan(&cu.ID, &cu.Code, &cu.Name, &cu.Phone, &cu.Address, &cu.IsContractor, &cu.CreatedAt, &cu.CreatedBy,
+		&cu.Debt, &cu.DebtOrders, &cu.Orders, &cu.LastOrderAt)
+	return &cu, err
+}
+
+// Get đọc một khách kèm nợ; không có thì ErrNotFound.
+func Get(ctx context.Context, c db.Conn, id int64) (*Customer, error) {
+	cu, err := scan(c.QueryRow(ctx, selectCols+` WHERE c.id = $1`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return cu, nil
+}
+
+// SearchQuery là chữ gõ ở ô Khách / ô Thầu.
+type SearchQuery struct {
+	Text            string
+	ContractorsOnly bool
+	Limit           int // 0: SearchLimit
+}
+
+var likeEscape = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// Search tìm khách (tiêu chí 1.4, 1.5; research R3): mã chứa chữ gõ, hoặc tên có mọi từ gõ ở đầu một từ
+// (không dấu), hoặc số điện thoại chứa các chữ số gõ (khi chữ gõ chỉ gồm số, khoảng trắng, . - và có từ 3
+// chữ số). Mua gần nhất trước, chưa mua thì mới tạo trước.
+func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Customer, error) {
+	text := strings.TrimSpace(q.Text)
+	limit := q.Limit
+	if limit <= 0 {
+		limit = SearchLimit
+	}
+	var args []any
+	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
+	var where []string
+	if text != "" {
+		var or []string
+		or = append(or, `upper(c.code) LIKE '%' || `+arg(strings.ToUpper(likeEscape.Replace(text)))+` || '%' ESCAPE '\'`)
+		if words := textnorm.Words(text); len(words) > 0 {
+			var and []string
+			for _, w := range words {
+				and = append(and, `c.name_fold LIKE '% ' || `+arg(likeEscape.Replace(w))+` || '%' ESCAPE '\'`)
+			}
+			or = append(or, "("+strings.Join(and, " AND ")+")")
+		}
+		if d := digits(text); len(d) >= 3 && strings.Trim(text, "0123456789 .-") == "" {
+			or = append(or, `c.phone_digits LIKE '%' || `+arg(d)+` || '%'`)
+		}
+		where = append(where, "("+strings.Join(or, " OR ")+")")
+	}
+	if q.ContractorsOnly {
+		where = append(where, "c.is_contractor")
+	}
+	// Bước 1: lọc, xếp, lấy mã số (mua gần nhất đọc bằng chỉ mục (customer_id, created_at)). Bước 2: đọc đủ
+	// (kèm nợ) cho các khách đã chọn: nợ chỉ tính cho tối đa limit khách.
+	sql := `SELECT c.id FROM customers c`
+	if len(where) > 0 {
+		sql += " WHERE " + strings.Join(where, " AND ")
+	}
+	sql += ` ORDER BY (SELECT max(o.created_at) FROM sale_orders o WHERE o.customer_id = c.id AND o.status = 'completed')
+		DESC NULLS LAST, c.id DESC LIMIT ` + arg(limit)
+	rows, err := c.Query(ctx, sql, args...)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
+	if err != nil {
+		return nil, err
+	}
+	return byIDs(ctx, c, ids)
+}
+
+// byIDs đọc đủ các khách theo đúng thứ tự ids.
+func byIDs(ctx context.Context, c db.Conn, ids []int64) ([]Customer, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	rows, err := c.Query(ctx, selectCols+` WHERE c.id = ANY($1)`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	got := map[int64]*Customer{}
+	for rows.Next() {
+		cu, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		got[cu.ID] = cu
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]Customer, 0, len(ids))
+	for _, id := range ids {
+		if cu := got[id]; cu != nil {
+			out = append(out, *cu)
+		}
+	}
+	return out, nil
+}

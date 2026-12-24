@@ -25,9 +25,12 @@
   `vn_fold(name)` chứa từng từ đã gõ (hàm từ 00023, như tìm đơn), hoặc cột `phone_digits` (sinh từ
   `phone`, chỉ giữ chữ số) chứa chữ số đã gõ khi chữ gõ có từ 3 chữ số. Tối đa 20 kết quả; mua gần nhất
   trước, chưa mua thì mới tạo trước.
-- **Tốc độ**: 542 khách hôm nay; đặc tả đòi dưới 300 ms khi có hàng nghìn khách. Không thêm chỉ mục lúc
-  đầu; test đo với 5.000 khách sinh ra. Chậm thì thêm chỉ mục trigram (`pg_trgm` có sẵn trong PostgreSQL,
-  không phải thư viện mới).
+- **Tốc độ**: 542 khách hôm nay; đặc tả đòi dưới 300 ms khi có hàng nghìn khách. Đo 24/12/2026 với 5.000
+  khách, 20.000 đơn (máy phát triển): bỏ dấu tên lúc tìm mất 160 ms, nên tên đã bỏ dấu lưu sẵn ở cột sinh
+  `name_fold`; tìm chia hai bước (lọc, xếp lấy mã số; rồi chỉ tính nợ cho 20 khách đã chọn). Kết quả 3–22
+  ms. Không cần chỉ mục trigram.
+- **Tìm tên theo đầu từ** (quyết khi làm): mỗi từ gõ phải là đầu một từ trong tên. Gõ "chu nha a" không ra
+  "Chủ nhà B" (nếu tìm "chứa" thì "nha" chứa chữ "a" nên ra cả hai).
 
 ## R4. Đơn giữ thông tin khách lúc bán
 

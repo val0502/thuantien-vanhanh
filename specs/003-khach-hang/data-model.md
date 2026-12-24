@@ -10,6 +10,7 @@ Migration mới `00024_customers.sql` (không sửa migration đã có). Tiền 
 | code | TEXT NOT NULL UNIQUE | không trống, không khoảng trắng (`code ~ '^\S+$'`); máy cấp `KH` + 6 chữ số (R2); không đổi |
 | name | TEXT NOT NULL | `btrim(name) <> ''`, tối đa 120 ký tự |
 | phone | TEXT NOT NULL DEFAULT '' | tối đa 30 ký tự; cho trùng (quyết định 5) |
+| name_fold | TEXT GENERATED ALWAYS AS (' ' \|\| vn_fold(name)) STORED | tìm tên theo đầu từ, không dấu (R3) |
 | phone_digits | TEXT GENERATED ALWAYS AS (regexp_replace(phone, '\D', '', 'g')) STORED | dùng để tìm (R3) |
 | address | TEXT NOT NULL DEFAULT '' | tối đa 300 ký tự |
 | is_contractor | BOOLEAN NOT NULL DEFAULT false | |

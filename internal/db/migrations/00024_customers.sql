@@ -6,6 +6,7 @@ CREATE TABLE customers (
     id            BIGSERIAL PRIMARY KEY,
     code          TEXT NOT NULL UNIQUE CHECK (code ~ '^\S+$'),
     name          TEXT NOT NULL CHECK (btrim(name) <> '' AND char_length(name) <= 120),
+    name_fold     TEXT GENERATED ALWAYS AS (' ' || vn_fold(name)) STORED, -- tìm theo đầu từ (research R3)
     phone         TEXT NOT NULL DEFAULT '' CHECK (char_length(phone) <= 30),
     phone_digits  TEXT GENERATED ALWAYS AS (regexp_replace(phone, '\D', '', 'g')) STORED,
     address       TEXT NOT NULL DEFAULT '' CHECK (char_length(address) <= 300),

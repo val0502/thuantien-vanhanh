@@ -21,14 +21,14 @@ mỗi việc có phần trường hợp biên.
 
 ## Phase 2: Câu chuyện 1, danh bạ (gói `customers`)
 
-- [ ] T003 Test `TestKH1_*`: 1.1 (mã tiếp theo sau bộ đếm, có sẵn `KH000512` thì `KH000513`), 1.2 (tên trống:
+- [x] T003 Test `TestKH1_*`: 1.1 (mã tiếp theo sau bộ đếm, có sẵn `KH000512` thì `KH000513`), 1.2 (tên trống:
   "Nhập tên khách"; tên toàn khoảng trắng; tên 121 ký tự), 1.3 (trùng số: lỗi `*DuplicatePhone` nêu mã khách
   đã có, gồm cả số gõ khác khoảng trắng; có xác nhận thì lưu), 1.4 (tìm `19`, `chu nha a`, `0900 000 019`,
   `0900000019`; chữ có dấu, hoa thường; không ra khách khác), 1.5 (`thau=1` chỉ ra thầu), 1.6 (nhân viên
   tạo được). Biên: hai giao dịch tạo cùng lúc ra hai mã khác nhau; tạo hỏng thì số đếm quay lại; nhật ký
   tạo có bản chép
-- [ ] T004 `customers.Create`, `Search`, `Get` (kèm nợ: tổng còn nợ, số đơn nợ, số đơn, mua gần nhất)
-- [ ] T005 Test tốc độ: 5.000 khách sinh ra, `Search` dưới 300 ms (trường hợp biên). Chậm thì thêm chỉ mục
+- [x] T004 `customers.Create`, `Search`, `Get` (kèm nợ: tổng còn nợ, số đơn nợ, số đơn, mua gần nhất)
+- [x] T005 Test tốc độ: 5.000 khách sinh ra, `Search` dưới 300 ms (trường hợp biên). Chậm thì thêm chỉ mục
   trigram ở migration mới, ghi vào research R3
 
 ## Phase 3: Câu chuyện 8, sửa, xóa
