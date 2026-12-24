@@ -18,11 +18,18 @@ import (
 // Câu chuyện 6 trên web: trang đổi trả, lưu phiếu đổi trả, in phiếu (contracts/man-hinh.md; contracts/phieu-in.md
 // "Phiếu đổi trả"; tiêu chí 6.1–6.14, sửa 20/12/2026).
 
+// order10At: lúc lập các đơn order10. order10Clock đặt đồng hồ máy chủ một ngày sau đó, trong hạn trả hàng 7
+// ngày: trước 24/12/2026 các test trả hàng dùng giờ thật nên tới ngày 24/12 thì đơn quá hạn (anh Dũng đồng ý
+// sửa 24/12/2026).
+var order10At = time.Date(2026, 12, 16, 9, 0, 0, 0, vnZone)
+
+func order10Clock(s *Server) { s.Now = func() time.Time { return order10At.Add(24 * time.Hour) } }
+
 // order10: 10 cây SH-2X4-12 × 100.000 = 1.000.000, khách trả cash.
 func order10(t *testing.T, s *Server, cash int64) *sales.Order {
 	t.Helper()
 	price := int64(100000)
-	o, err := sales.Create(context.Background(), s.DB, chuUser(t, s), time.Date(2026, 12, 16, 9, 0, 0, 0, vnZone), sales.OrderInput{
+	o, err := sales.Create(context.Background(), s.DB, chuUser(t, s), order10At, sales.OrderInput{
 		Lines: []sales.LineInput{{ProductID: productID(t, s, "SH-2X4-12"), Qty: units.MustDecimal("10"), Price: &price}}, Cash: cash})
 	if err != nil {
 		t.Fatal(err)
@@ -33,6 +40,7 @@ func order10(t *testing.T, s *Server, cash int64) *sales.Order {
 func TestUS6_TraHangQuaWeb(t *testing.T) {
 	s, owner, staff := newTestServer(t)
 	loadSmall(t, s)
+	order10Clock(s)
 	o := order10(t, s, 1000000)
 	path := fmt.Sprintf("/sales/%d", o.ID)
 	line := fmt.Sprint(o.Lines[0].ID)
@@ -105,6 +113,7 @@ func TestUS6_TraHangQuaWeb(t *testing.T) {
 // thanh toán nháp không còn ô mã phiếu trả.
 func TestUS6_DoiTraQuaWeb(t *testing.T) {
 	s, owner, staff, pid := draftWithPrice(t)
+	order10Clock(s)
 	o := order10(t, s, 1000000)
 	path := fmt.Sprintf("/sales/%d", o.ID)
 	line := fmt.Sprint(o.Lines[0].ID)

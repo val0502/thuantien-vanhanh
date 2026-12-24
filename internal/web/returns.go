@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
@@ -119,7 +118,7 @@ func (s *Server) saleReturnCreate(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	in.Reason = r.PostForm.Get("reason")
-	_, err := sales.CreateReturn(r.Context(), s.DB, currentUser(r), time.Now(), id, in)
+	_, err := sales.CreateReturn(r.Context(), s.DB, currentUser(r), s.Now(), id, in)
 	var ie *sales.InputError
 	var fe *auth.ForbiddenError
 	var bf *sales.BelowFloorError

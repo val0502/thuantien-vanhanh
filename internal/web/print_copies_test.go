@@ -145,9 +145,10 @@ func TestUS6_AC16_PhieuDoiTraKyNhan(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
 	ctx := context.Background()
 	owner := chuUser(t, s)
+	order10Clock(s)
 	o := order10(t, s, 1000000) // 10 cây × 100.000, trả đủ
 	// Chỉ trả 2 cây, hoàn tiền mặt.
-	r1, err := sales.CreateReturn(ctx, s.DB, owner, time.Now(), o.ID, sales.ReturnInput{
+	r1, err := sales.CreateReturn(ctx, s.DB, owner, s.Now(), o.ID, sales.ReturnInput{
 		Lines: []sales.ReturnLineInput{{SaleLineID: o.Lines[0].ID, Qty: units.MustDecimal("2")}}, RefundCash: 200000})
 	if err != nil {
 		t.Fatal(err)
@@ -165,7 +166,7 @@ func TestUS6_AC16_PhieuDoiTraKyNhan(t *testing.T) {
 	}
 	// Đổi 1 cây lấy 5 cây hàng mới, khách trả thêm chưa trả: nợ đơn gốc.
 	price := int64(100000)
-	r2, err := sales.CreateReturn(ctx, s.DB, owner, time.Now(), o.ID, sales.ReturnInput{
+	r2, err := sales.CreateReturn(ctx, s.DB, owner, s.Now(), o.ID, sales.ReturnInput{
 		Lines:    []sales.ReturnLineInput{{SaleLineID: o.Lines[0].ID, Qty: units.MustDecimal("1")}},
 		NewLines: []sales.LineInput{{ProductID: pid, Qty: units.MustDecimal("5"), Price: &price}}})
 	if err != nil {
