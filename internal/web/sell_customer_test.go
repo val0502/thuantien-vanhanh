@@ -265,3 +265,39 @@ func TestKH3_Web_XemTruocVaHoanThanh(t *testing.T) {
 		t.Errorf("nhân viên khác xem trước: %d", rec.Code)
 	}
 }
+
+// 3.10: khung xem trước gửi kèm ngày bán, số khách cần trả; khác lúc Hoàn thành thì 409 như nháp vừa đổi.
+func TestKH3_10_Web_KhacKhung(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t) // giá 120.000
+	path, _ := draftWithLine(t, s, staff, pid)
+	day := s.Now().In(vnZone).Format(time.DateOnly)
+	body := staff.do("POST", path+"/preview", url.Values{"cash": {"120.000"}}, hxSell...).Body.String()
+	for _, want := range []string{`name="pv_day" value="` + day + `"`, `name="pv_due" value="120000"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("khung xem trước thiếu %q", want)
+		}
+	}
+	rev := fmt.Sprint(draftOf(t, s, path).Revision)
+	for _, f := range []url.Values{
+		{"cash": {"120.000"}, "revision": {rev}, "pv_day": {"2026-01-01"}, "pv_due": {"120000"}},
+		{"cash": {"120.000"}, "revision": {rev}, "pv_day": {day}, "pv_due": {"119000"}},
+	} {
+		rec := staff.do("POST", path+"/pay", f, hxSell...)
+		if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "Nháp vừa đổi, xem lại") {
+			t.Errorf("khác khung %v: %d", f, rec.Code)
+		}
+	}
+	if rec := staff.do("POST", path+"/pay", url.Values{"cash": {"120.000"}, "revision": {rev}, "pv_due": {"x"}}, hxSell...); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("pv_due sai: %d", rec.Code)
+	}
+	if d := draftOf(t, s, path); d.Status != sales.DraftOpen {
+		t.Fatalf("khác khung mà vẫn thanh toán: %s", d.Status)
+	}
+	rec := staff.do("POST", path+"/pay", url.Values{"cash": {"120.000"}, "revision": {rev}, "pv_day": {day}, "pv_due": {"120000"}}, hxSell...)
+	if rec.Code != http.StatusOK && rec.Code != http.StatusSeeOther {
+		t.Errorf("khớp khung: %d %s", rec.Code, rec.Body.String())
+	}
+	if d := draftOf(t, s, path); d.Status != sales.DraftPaid {
+		t.Errorf("khớp khung mà chưa thanh toán: %s", d.Status)
+	}
+}

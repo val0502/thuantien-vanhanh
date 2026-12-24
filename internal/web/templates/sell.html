@@ -192,6 +192,8 @@
   <input type="hidden" name="cash" value="{{if .Cash}}{{.Cash}}{{end}}">
   <input type="hidden" name="transfer" value="{{if $o.PaidTransfer}}{{$o.PaidTransfer}}{{end}}">
   <input type="hidden" name="revision" value="{{.P.Revision}}">
+  <input type="hidden" name="pv_day" value="{{.P.Day}}">
+  <input type="hidden" name="pv_due" value="{{$o.AmountDue}}">
   {{if .P.Blocked}}<p class="ln-prob" role="alert">{{.P.Blocked}}</p>{{end}}
   <div class="acts"><button type="button" class="btn" data-close>Hủy (Esc)</button>{{if not .P.Blocked}}<button type="submit" class="btn-pay" data-complete>Hoàn thành (Enter)</button>{{end}}</div>
 </form>

@@ -18,6 +18,10 @@ type Payment struct {
 	Cash     int64
 	Transfer int64
 	Revision *int
+	// Day (YYYY-MM-DD), AmountDue: ngày bán, số khách cần trả khung xem trước đã hiện; khác lúc lưu (qua nửa
+	// đêm, chủ đổi làm tròn) thì ErrDraftChanged (tiêu chí 3.10 của 003). Trống/nil: không kiểm.
+	Day       string
+	AmountDue *int64
 }
 
 // ErrDraftChanged: nháp đã đổi sau lần xem trước (tiêu chí 3.8 của 003): không lưu, xem lại.
@@ -76,6 +80,9 @@ func payTx(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, draf
 	if err != nil {
 		return nil, err
 	}
+	if !trial && ((p.Day != "" && p.Day != vnDay(sold).Format(time.DateOnly)) || (p.AmountDue != nil && *p.AmountDue != o.AmountDue)) {
+		return nil, ErrDraftChanged
+	}
 	r := &paid{orderID: o.ID, revision: d.Revision}
 	if o.Customer == nil && o.Debt > 0 {
 		if !trial {
@@ -118,6 +125,7 @@ type PayPreview struct {
 	QRAmount    int64
 	Blocked     string
 	PaidOrderID int64
+	Day         string // ngày bán (YYYY-MM-DD, giờ Việt Nam), gửi lại lúc Hoàn thành
 }
 
 // PreviewPay giữ mã BH cho nháp ở lần đầu (giao dịch riêng, giữ cả khi tính thử lỗi; R5), rồi tính thử đúng
@@ -169,7 +177,7 @@ func PreviewPay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time,
 	if err != nil {
 		return nil, err
 	}
-	pv := &PayPreview{Order: o, Revision: r.revision, Blocked: r.blocked}
+	pv := &PayPreview{Order: o, Revision: r.revision, Blocked: r.blocked, Day: vnDay(o.CreatedAt).Format(time.DateOnly)}
 	switch {
 	case o.PaidTransfer > 0:
 		pv.QRAmount = o.PaidTransfer

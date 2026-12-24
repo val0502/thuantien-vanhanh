@@ -139,7 +139,7 @@ mỗi việc có phần trường hợp biên.
 - [x] T034 Test rồi code: nhập khách so mã không phân biệt hoa thường (6.8); khoảng trắng mọi loại báo
   theo dòng, không lỗi 500.
 - [x] T035 Test rồi code: thu nợ theo khách gửi kèm cách chia đã hiện; khác thì 409, hiện lại (4.7).
-- [ ] T036 Test rồi code: Hoàn thành gửi kèm ngày bán, số khách cần trả đã hiện; khác thì báo nháp vừa đổi (3.10).
+- [x] T036 Test rồi code: Hoàn thành gửi kèm ngày bán, số khách cần trả đã hiện; khác thì báo nháp vừa đổi (3.10).
 
 ## Phase 10: Kết thúc
 

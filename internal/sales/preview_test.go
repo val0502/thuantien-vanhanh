@@ -10,6 +10,7 @@ import (
 
 	"thuantien/internal/auth"
 	"thuantien/internal/sales"
+	"thuantien/internal/settings"
 	"thuantien/internal/units"
 )
 
@@ -297,3 +298,46 @@ func TestKH3_XemTruocCungLucMotMa(t *testing.T) {
 }
 
 func bh(n int64) string { return fmt.Sprintf("BH%06d", n) }
+
+// 3.10 (quyết định 21): Hoàn thành gửi kèm ngày bán và số khách cần trả đã hiện; khác lúc lưu thì nháp vừa đổi.
+func TestKH3_10_NgayBanVaSoCanTraKhacKhung(t *testing.T) {
+	f := newFx(t)
+	ict := time.FixedZone("ICT", 7*3600)
+	f.now = time.Date(2026, 12, 18, 23, 59, 50, 0, ict)
+	d := f.newDraft(f.staff)
+	ln := f.addLine(f.staff, d.ID, "SH-3X6-12", "cây", "1")
+	if err := f.editLine(f.staff, d.ID, ln, sales.DraftLineEdit{Qty: rat("1"), Price: i64(209450)}); err != nil {
+		t.Fatal(err)
+	}
+	pv := f.preview(f.staff, d.ID, sales.Payment{Cash: 210000})
+	if pv.Day != "2026-12-18" {
+		t.Fatalf("PayPreview.Day %q, muốn 2026-12-18", pv.Day)
+	}
+	shown := func(pv *sales.PayPreview) sales.Payment {
+		rev, due := pv.Revision, pv.Order.AmountDue
+		return sales.Payment{Cash: 210000, Revision: &rev, Day: pv.Day, AmountDue: &due}
+	}
+	// Qua nửa đêm: khung ghi 18/12, lưu sẽ là 19/12.
+	f.now = time.Date(2026, 12, 19, 0, 0, 5, 0, ict)
+	before := f.state()
+	if _, err := f.pay(f.staff, d.ID, shown(pv)); !errors.Is(err, sales.ErrDraftChanged) {
+		t.Errorf("qua nửa đêm: %v, muốn ErrDraftChanged", err)
+	}
+	// Chủ đổi làm tròn trong lúc khung mở: số cần trả khác.
+	pv = f.preview(f.staff, d.ID, sales.Payment{Cash: 210000})
+	if err := settings.Set(f.ctx, f.tx, f.owner, settings.KeyRoundingStep, "1000"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pay(f.staff, d.ID, shown(pv)); !errors.Is(err, sales.ErrDraftChanged) {
+		t.Errorf("đổi làm tròn: %v, muốn ErrDraftChanged", err)
+	}
+	if f.state() != before {
+		t.Error("khác khung mà vẫn lưu")
+	}
+	// Xem lại rồi Hoàn thành: được, hóa đơn đúng ngày và số khung ghi.
+	pv = f.preview(f.staff, d.ID, sales.Payment{Cash: 210000})
+	o, err := f.pay(f.staff, d.ID, shown(pv))
+	if err != nil || o.AmountDue != pv.Order.AmountDue || o.CreatedAt.In(ict).Format(time.DateOnly) != "2026-12-19" {
+		t.Errorf("Hoàn thành sau xem lại: %+v, %v", o, err)
+	}
+}

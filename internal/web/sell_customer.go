@@ -208,6 +208,15 @@ func payForm(r *http.Request) (sales.Payment, error) {
 		}
 		p.Revision = &n
 	}
+	// Ngày bán, số khách cần trả khung đã hiện (tiêu chí 3.10 của 003).
+	p.Day = strings.TrimSpace(r.PostForm.Get("pv_day"))
+	if v := strings.TrimSpace(r.PostForm.Get("pv_due")); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			return p, &sales.InputError{Msg: "Khung xem trước sai, mở lại (F9)"}
+		}
+		p.AmountDue = &n
+	}
 	return p, nil
 }
 
