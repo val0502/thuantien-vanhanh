@@ -67,7 +67,12 @@ func payTx(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, draf
 	for _, ch := range d.Charges {
 		in.Charges = append(in.Charges, ChargeInput(ch))
 	}
-	o, err := Create(ctx, tx, actor, now, in)
+	sold, entered, err := soldAt(ctx, tx, now, d.SaleDate)
+	if err != nil {
+		return nil, err
+	}
+	in.enteredAt = entered
+	o, err := Create(ctx, tx, actor, sold, in)
 	if err != nil {
 		return nil, err
 	}

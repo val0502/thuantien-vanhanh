@@ -58,8 +58,9 @@ type Draft struct {
 	Customer       *customers.Customer
 	Contractor     *customers.Customer
 	ContractorFrom string
-	ReservedCode   string // mã BH đã giữ ở lần xem trước đầu (R5)
-	Revision       int    // tăng ở mọi lần sửa nháp (R5)
+	ReservedCode   string    // mã BH đã giữ ở lần xem trước đầu (R5)
+	Revision       int       // tăng ở mọi lần sửa nháp (R5)
+	SaleDate       time.Time // ngày bán đã chọn (0 giờ, giờ Việt Nam); zero = hôm nay (câu chuyện 9)
 	Lines          []DraftLine
 	Charges        []Charge
 	Totals         DraftTotals
@@ -142,11 +143,13 @@ func GetDraft(ctx context.Context, c db.Conn, id int64) (*Draft, error) {
 	var pct db.Decimal
 	var custID, thauID *int64
 	var from, reserved *string
+	var saleDate *time.Time
 	err := c.QueryRow(ctx, `SELECT d.created_by, u.username, d.created_at, d.updated_at, d.note, d.discount_amount,
-			d.discount_pct, d.status, d.order_id, d.customer_id, d.contractor_id, d.contractor_from, d.reserved_code, d.revision
+			d.discount_pct, d.status, d.order_id, d.customer_id, d.contractor_id, d.contractor_from, d.reserved_code, d.revision,
+			d.sale_date
 		FROM sale_drafts d JOIN users u ON u.id = d.created_by WHERE d.id = $1 AND d.status <> 'deleted'`, id).Scan(
 		&d.CreatedBy, &d.CreatedByName, &d.CreatedAt, &d.UpdatedAt, &d.Note, &d.OrderDisc, &pct, &d.Status, &d.OrderID,
-		&custID, &thauID, &from, &reserved, &d.Revision)
+		&custID, &thauID, &from, &reserved, &d.Revision, &saleDate)
 	if errors.Is(err, pgx.ErrNoRows) {
 		var exists bool
 		if err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM sale_drafts WHERE id = $1)`, id).Scan(&exists); err != nil {
@@ -161,6 +164,9 @@ func GetDraft(ctx context.Context, c db.Conn, id int64) (*Draft, error) {
 		return nil, err
 	}
 	d.OrderDiscPct = pct.Rat
+	if saleDate != nil {
+		d.SaleDate = time.Date(saleDate.Year(), saleDate.Month(), saleDate.Day(), 0, 0, 0, 0, vnZone)
+	}
 	if from != nil {
 		d.ContractorFrom = *from
 	}

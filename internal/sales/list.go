@@ -62,8 +62,10 @@ type DocQuery struct {
 	Pay      []string
 	Method   []string
 	Status   []string
-	Page     int // từ 1
-	PageSize int
+	// Backdated: chỉ hóa đơn lùi ngày (ngày bán khác ngày nhập, 003 tiêu chí 9.6).
+	Backdated bool
+	Page      int // từ 1
+	PageSize  int
 }
 
 // DefaultDocQuery là bộ lọc khi mở trang (tiêu chí 9.3, 9.5): hóa đơn chưa hủy trong tháng này.
@@ -128,7 +130,7 @@ func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*Doc
 	page := max(q.Page, 1)
 	limit := page * size // mỗi nguồn lấy đủ tới hết trang này rồi trộn
 
-	onlySales := len(q.Pay) > 0 || len(q.Method) > 0
+	onlySales := len(q.Pay) > 0 || len(q.Method) > 0 || q.Backdated
 	wantSales := q.Kind == KindSale || q.Kind == KindAll
 	wantReturns := (q.Kind == KindReturn || q.Kind == KindAll) && !onlySales &&
 		(len(q.Status) == 0 || has(q.Status, StatusCompleted) || has(q.Status, StatusReturned))
@@ -310,6 +312,9 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 	}
 	if s := strings.TrimSpace(q.Seller); s != "" {
 		b.add("u.username = " + b.arg(s))
+	}
+	if q.Backdated {
+		b.add("o.entered_at IS NOT NULL")
 	}
 	var or []string
 	for _, p := range q.Pay {
