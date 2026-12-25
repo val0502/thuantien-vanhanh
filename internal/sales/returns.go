@@ -267,8 +267,9 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 			if in.Cash != 0 || in.Transfer != 0 {
 				return inputErr("Phiếu này hoàn khách %s, khách không phải trả thêm", money.Format(-diff))
 			}
+			// Hóa đơn phần của đơn đặt (005 research R3): phần đã trừ trả trước cũng trả về đơn đặt, không chi tiền.
 			var debt int64
-			if err := tx.QueryRow(ctx, `SELECT debt FROM sale_order_balances WHERE order_id = $1`, orderID).Scan(&debt); err != nil {
+			if err := tx.QueryRow(ctx, `SELECT debt + booking_applied FROM sale_order_balances WHERE order_id = $1`, orderID).Scan(&debt); err != nil {
 				return err
 			}
 			refund := -diff

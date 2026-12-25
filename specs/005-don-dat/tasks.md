@@ -21,10 +21,12 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
   *Khi làm*: quy cách (line_pieces) nối thêm `booking_line_id`; hóa đơn phần chỉ chép quy cách khi phần mang cả
   số của dòng (tách lẻ thì dòng hóa đơn không có quy cách). Hóa đơn đã lưu không sửa được (trigger 002) nên giao
   thiếu vẫn theo R2.
-- [ ] T002 View `sale_order_balances` thêm `booking_applied` (research R3, data-model.md `sale_order_balances`).
+- [x] T002 View `sale_order_balances` thêm `booking_applied` (research R3, data-model.md `sale_order_balances`).
   Test `internal/sales`: trả trước 2.000.000, hai hóa đơn phần 1.500.000 và 1.000.000 → đơn cũ nợ 0, đơn mới nợ
   500.000; hủy đơn cũ → đơn mới nợ 0, trả trước còn 1.000.000; phiếu thu khách 003 trên đơn mới trước → không
   âm; phiếu trả hàng trên đơn cũ trả tiền về đơn đặt; hóa đơn thường (không đơn đặt) không đổi số nợ
+  *Khi làm*: view làm ở T001 nên bốn test view xanh ngay; test trả hàng đỏ trước (chi tiền mặt 500.000), sửa
+  `CreateReturn` lấy nợ + `booking_applied` làm phần trả vào nợ.
 - [ ] T003 Gói `internal/booking`: kiểu, `Get`, khóa + `version`, `checkBalance` (test helper), nhật ký; mã từ bộ
   đếm BH/TN chung (`sales.nextCode` đưa ra dùng chung). Test: hai đơn đặt và một hóa đơn lấy số liền nhau
 
