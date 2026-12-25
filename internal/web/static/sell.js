@@ -113,6 +113,7 @@
     if (doc && tab) retype(tab, doc);
     work.dataset.key = tab ? tabKey(tab) : '';
     applyPay();
+    if (shipOpen[work.dataset.key]) shipUnfold(false);
     renderTabs();
     renderSteps();
     attachBrowse();
@@ -438,19 +439,46 @@
     if (!form || !curDoc() || curDoc().dataset.doc !== 'draft') return;
     if (form.matches('[data-order-form], [data-line-form], .ln-unit')) send(form);
     if (form.matches('[data-sale-date]')) send(form, 'nofocus'); // ô Ngày bán (003 câu chuyện 9)
-    if (form.matches('[data-ship-form]')) { shipToggle(form); send(form, 'nofocus'); } // ô Giao hàng (004)
+    if (form.matches('[data-ship-form]')) { shipOpen[work.dataset.key] = true; shipToggle(form); send(form, 'nofocus'); } // ô Giao hàng (004)
   });
 
   // ---------- ô Giao hàng (specs/004-giao-hang câu chuyện 1) ----------
 
   // shipToggle ẩn, hiện các ô theo cách giao ngay khi chọn, không đợi máy chủ: Khách lấy ẩn hết (vẫn giữ chữ,
   // tiêu chí 1.8); Người chở, Xe thu chỉ khi Xe ngoài.
+  // Phần thêm 2 (câu chuyện 7, 9): Khách lấy có Lấy ngay / Hẹn lấy (Hẹn lấy chỉ có ô Ngày hẹn, ghi chú); nhóm
+  // Người đi giao chỉ khi giao, Xe, Tài xế khi Xe nhà, Người chở, Xe thu khi Xe ngoài.
   function shipToggle(form) {
     var m = form.querySelector('input[name=method]:checked');
     m = m ? m.value : 'pickup';
-    form.dataset.method = m;
-    form.querySelector('[data-ship-fields]').hidden = m === 'pickup';
-    form.querySelector('[data-ship-out]').hidden = m !== 'outside';
+    var later = m === 'pickup' && !!form.querySelector('input[name=later][value="1"]:checked');
+    form.dataset.method = later ? 'later' : m;
+    var show = function (sel, on) { var el = form.querySelector(sel); if (el) el.hidden = !on; };
+    show('[data-ship-take]', m === 'pickup');
+    show('[data-ship-fields]', !form.classList.contains('folded') && (m !== 'pickup' || later));
+    show('[data-ship-where]', !later);
+    show('[data-ship-crew]', m !== 'pickup');
+    show('[data-ship-own]', m === 'own');
+    show('[data-ship-out]', m === 'outside');
+    var lbl = form.querySelector('[data-ship-datelbl]');
+    if (lbl) lbl.firstChild.nodeValue = (later ? 'Ngày hẹn' : 'Ngày giao') + ' ';
+  }
+  // shipOpen: tab đang sửa ô Giao hàng (bấm Sửa, F10, đổi một ô): giữ mở khi mảnh vẽ lại sau mỗi lần lưu.
+  var shipOpen = {};
+  function shipUnfold(focus) {
+    var form = work.querySelector('.doc:not([hidden]) [data-ship-form]');
+    if (!form) return;
+    if (form.classList.contains('folded')) {
+      form.classList.remove('folded');
+      var sum = form.querySelector('[data-ship-sum]'), btn = form.querySelector('[data-ship-open]');
+      if (sum) sum.hidden = true;
+      if (btn) btn.hidden = true;
+      form.querySelector('[data-ship-edit]').hidden = false;
+      shipToggle(form);
+    }
+    shipOpen[work.dataset.key] = true;
+    var sm = focus && form.querySelector('input[name=method]:checked:not([disabled])');
+    if (sm) sm.focus();
   }
   function addrDrop(form) { return form && form.querySelector('[data-addr-drop]'); }
   // pickAddr điền địa chỉ cũ đã chọn (cùng người nhận, số) rồi lưu.
@@ -530,7 +558,7 @@
         }
       }
       var form = work.querySelector('[data-pay-form]');
-      var btn = form && form.querySelector('[data-pay-btn]');
+      var btn = form && work.querySelector('.doc:not([hidden]) [data-pay-btn]');
       if (!btn || btn.disabled) return;
       // Tiền khách đưa lấy từ lúc bấm (mảnh có thể đã thay khi lưu xong).
       [].forEach.call(form.querySelectorAll('input[name=cash], input[name=transfer]'), function (el) {
@@ -1237,6 +1265,7 @@
     if (ptab) { payTab(ptab.dataset.paytab); return; }
     if (t.closest('[data-add-charge]')) { addCharge(); return; }
     if (t.closest('[data-delete-draft]')) { deleteDraft(); return; }
+    if (t.closest('[data-ship-open]')) { shipUnfold(true); return; }
     var minus = t.closest('[data-minus], [data-plus]');
     if (minus) { step(minus); }
   });
@@ -1622,8 +1651,7 @@
       }
       case 'F10': {
         e.preventDefault();
-        var sm = cur() && cur().t === 'draft' && work.querySelector('.doc:not([hidden]) [data-ship-form] input[name=method]:checked:not([disabled])');
-        if (sm) sm.focus();
+        if (cur() && cur().t === 'draft') shipUnfold(true);
         return;
       }
       case 'F3': e.preventDefault(); focusSearch(); return;

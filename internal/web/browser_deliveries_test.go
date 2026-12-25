@@ -24,7 +24,8 @@ window.D = {
   card: function (trip) { return document.querySelector('[data-trip="' + trip + '"]'); },
   text: function (trip) { var c = D.card(trip); return c ? c.textContent.replace(/\s+/g, ' ').trim() : ''; },
   detail: function () { return document.querySelector('[data-trip-detail]'); },
-  dlg: function () { return document.querySelector('[data-assign-form]'); }
+  dlg: function () { return document.querySelector('[data-trip-detail] [data-crew-form]'); },
+  pick: function (name, v) { var e = D.dlg().elements[name]; e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }
 };`
 
 // delivSale bán có giao 1 mét NANO9-394 (37.000) cho khách cust, trả cash; trả id chuyến.
@@ -79,21 +80,27 @@ func TestTrinhDuyet_GiaoHang_ChoGiao(t *testing.T) {
 	if got := evalJS[string](b, fmt.Sprintf(`D.text(%d)`, t1)); !hasAll(got, "Còn nợ 20.000", "Ấp 3, gần cầu sắt", a.Code, "chưa gán xe, người") {
 		t.Errorf("thẻ: %q", got)
 	}
-	// Đã soạn → Xe đi mở Gán người (Thôi đóng, thẻ còn Đã soạn) → gán, lưu: xe đi luôn.
+	// Đã soạn → Xe đi chưa có người: khung chi tiết, khối Người đi giao báo thiếu, con trỏ ở ô Xe (quyết định 31:
+	// không còn khung Gán người). Esc đóng, thẻ còn Đã soạn. Chọn trong khối là lưu; Xe đi ở đáy khung, khung còn mở.
 	sel := func(trip int64, btn string) string { return fmt.Sprintf(`[data-trip="%d"] [%s]`, trip, btn) }
 	b.run(chromedp.Click(sel(t1, `data-next="prepared"`)))
 	b.waitJS("Đã soạn", fmt.Sprintf(`D.col(%d) === 'prepared'`, t1))
 	b.run(chromedp.Click(sel(t1, `data-next="on_road"`)))
-	b.waitJS("khung Gán người", `!!D.dlg()`)
+	b.waitJS("khối Người đi giao báo thiếu", `!!D.dlg() && !!document.querySelector('[data-crew-error]') && document.activeElement.name === 'vehicle'`)
 	b.key(kb.Escape)
-	b.waitJS("Esc đóng Gán người", fmt.Sprintf(`!D.dlg() && D.col(%d) === 'prepared'`, t1))
+	b.waitJS("Esc đóng khung", fmt.Sprintf(`!D.detail() && D.col(%d) === 'prepared'`, t1))
 	b.run(chromedp.Click(sel(t1, `data-next="on_road"`)))
-	b.waitJS("khung Gán người", `!!D.dlg()`)
-	b.run(chromedp.SetValue(`[data-assign-form] [name=vehicle]`, fmt.Sprint(car)),
-		chromedp.SetValue(`[data-assign-form] [name=driver]`, fmt.Sprint(tai)),
-		chromedp.Click(fmt.Sprintf(`[data-assign-form] [name=helpers][value="%d"]`, hau), chromedp.NodeReady),
-		chromedp.Click(`[data-assign-form] button[type=submit]`))
-	b.waitJS("Xe đi sau khi gán", fmt.Sprintf(`!D.dlg() && D.col(%d) === 'on_road'`, t1))
+	b.waitJS("khối Người đi giao", `!!D.dlg()`)
+	b.exec(fmt.Sprintf(`D.pick('vehicle', '%d')`, car))
+	b.waitJS("lưu xe", fmt.Sprintf(`!!D.dlg() && D.dlg().elements.vehicle.value === '%d' && !!document.querySelector('[data-saved]')`, car))
+	b.exec(fmt.Sprintf(`D.pick('driver', '%d')`, tai))
+	b.waitJS("lưu tài xế", fmt.Sprintf(`!!D.dlg() && D.dlg().elements.driver.value === '%d' && D.text(%d).indexOf('Tài') >= 0`, tai, t1))
+	b.exec(fmt.Sprintf(`document.querySelector('[data-trip-detail] [name=helpers][value="%d"]').closest('label').click()`, hau))
+	b.waitJS("lưu phụ", fmt.Sprintf(`D.text(%d).indexOf('phụ Hậu') >= 0`, t1))
+	b.run(chromedp.Click(`[data-trip-detail] [data-sheet-foot] [data-next="on_road"]`))
+	b.waitJS("Xe đi ở đáy khung, khung còn mở", fmt.Sprintf(`D.col(%d) === 'on_road' && !!D.detail() && D.detail().dataset.step === 'on_road'`, t1))
+	b.key(kb.Escape)
+	b.waitJS("Esc đóng khung", `!D.detail()`)
 	if got := evalJS[string](b, fmt.Sprintf(`D.text(%d)`, t1)); !hasAll(got, "67C-123.45", "Tài", "phụ Hậu") {
 		t.Errorf("thẻ đang giao: %q", got)
 	}

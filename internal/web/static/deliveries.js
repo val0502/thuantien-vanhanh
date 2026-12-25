@@ -1,6 +1,7 @@
-// Trang Chờ giao (specs/004-giao-hang câu chuyện 2, 3; research R3, R4). Hỏi /deliveries/board?v= mỗi 5 giây,
-// thay bảng khi có đổi (khung chi tiết, khung Gán người đang mở thì giữ). Bấm bước, lùi, gán người, Xe thu,
-// liên ký, thu tiền gửi bằng fetch; máy chủ trả bảng mới (hoặc khung) để vẽ lại.
+// Trang Chờ giao (specs/004-giao-hang câu chuyện 2, 3, 8; research R3, R4). Hỏi /deliveries/board?v= mỗi 5 giây,
+// thay bảng khi có đổi (khung đang mở thì giữ). Bấm bước, lùi, Xe thu, liên ký, thu tiền gửi bằng fetch; máy chủ
+// trả bảng mới (hoặc khung) để vẽ lại. Khung chi tiết: nút ở đáy, khối Người đi giao lưu ngay khi đổi. Kéo thả thẻ
+// giữa các cột bằng chuột (quyết định 33).
 (function () {
   'use strict';
   var root = document.querySelector('[data-deliv]');
@@ -38,7 +39,19 @@
     window.scrollTo(0, y);
     return true;
   }
-  function setLayer(html) { layer.innerHTML = html; var f = layer.querySelector('[data-close], input, select, button'); if (f) f.focus(); }
+  // setLayer vẽ khung; keep: tên ô đang gõ trong khối Người đi giao (giữ con trỏ khi lưu xong vẽ lại).
+  function setLayer(html, keep) {
+    var was = layer.querySelector('[data-trip-detail]');
+    var scroll = was && was.querySelector('.sh-body').scrollTop;
+    layer.innerHTML = html;
+    var sh = layer.querySelector('[data-trip-detail]');
+    if (was && sh) { sh.classList.add('still'); sh.querySelector('.sh-body').scrollTop = scroll; } // vẽ lại: không trượt lại, giữ chỗ cuộn
+    var f = (keep && layer.querySelector('[data-crew-form] [name="' + keep + '"]')) || layer.querySelector('[autofocus]') ||
+      layer.querySelector('[data-close], input, select, button');
+    if (f) f.focus();
+    var sv = layer.querySelector('[data-saved]');
+    if (sv) setTimeout(function () { sv.classList.remove('show'); }, 1500);
+  }
   function closeLayer() { layer.innerHTML = ''; openTrip = 0; }
 
   // poll: R3. 204 = chưa đổi.
@@ -60,8 +73,9 @@
       .catch(function () { toast('Mất mạng, chưa mở được chuyến'); });
   }
 
-  // act gửi một thao tác của chuyến trip. Trả lời: bảng (200, 409), khung Gán người (422), câu báo (422).
-  function act(trip, url, body, after) {
+  // act gửi một thao tác của chuyến trip. Trả lời: bảng (200, 409), khung chi tiết (200, 422), khung Sửa (422),
+  // câu báo (422).
+  function act(trip, url, body, after, keep) {
     busy = true;
     return req('POST', url, body).then(function (r) {
       return r.text().then(function (html) {
@@ -69,15 +83,15 @@
         online(true);
         if (r.status === 401) { location.href = '/login'; return; }
         if (r.status === 409) { setBoard(html); toast('Chuyến vừa đổi ở máy khác; bảng đã cập nhật'); if (openTrip) showDetail(openTrip); return; }
-        if (r.status === 422 && /data-(assign|edit|notake)-form/.test(html)) { setLayer(html); return; }
-        if (r.status === 422 && html.indexOf('data-trip-detail') >= 0) { setLayer(html); return; }
+        if (r.status === 422 && /data-(edit|notake)-form/.test(html)) { setLayer(html); return; }
+        if (r.status === 422 && html.indexOf('data-trip-detail') >= 0) { openTrip = trip; setLayer(html, keep); return; }
         if (!r.ok) {
           var tmp = document.createElement('div'); tmp.innerHTML = html;
           var m = tmp.querySelector('[data-deliv-msg]');
           toast(m ? m.textContent : 'Chưa lưu được (mã lỗi ' + r.status + ')');
           return;
         }
-        if (html.indexOf('data-trip-detail') >= 0 && html.indexOf('data-board') < 0) { setLayer(html); poll(); return; }
+        if (html.indexOf('data-trip-detail') >= 0 && html.indexOf('data-board') < 0) { setLayer(html, keep); poll(); return; }
         setBoard(html);
         if (after) after();
       });
@@ -89,17 +103,17 @@
   root.addEventListener('click', function (e) {
     var b = e.target.closest('button, a');
     var card = cardOf(e.target);
-    if (card && b && b.matches('[data-next]')) {
-      e.stopPropagation();
-      var f = new URLSearchParams({ from: card.dataset.seen, to: b.dataset.next });
-      act(+card.dataset.trip, '/deliveries/' + card.dataset.trip + '/step', f);
-      return;
-    }
-    if (card && b && b.matches('[data-undo]')) {
-      act(+card.dataset.trip, '/deliveries/' + card.dataset.trip + '/undo', new URLSearchParams({ from: card.dataset.seen }));
-      return;
-    }
     var sheet = e.target.closest('[data-trip-detail]');
+    // Nút bước, Lùi ở thẻ hay ở đáy khung chi tiết (khung vẫn mở, vẽ lại theo bước mới: tiêu chí 8.3).
+    var host = card || sheet;
+    if (host && b && (b.matches('[data-next]') || b.matches('[data-undo]'))) {
+      e.stopPropagation();
+      var hid = +(card ? card.dataset.trip : sheet.dataset.tripDetail);
+      var next = b.matches('[data-next]');
+      var body = new URLSearchParams(next ? { from: host.dataset.seen, to: b.dataset.next } : { from: host.dataset.seen });
+      act(hid, '/deliveries/' + hid + (next ? '/step' : '/undo'), body, sheet ? function () { showDetail(hid); } : null);
+      return;
+    }
     var tid = card ? +card.dataset.trip : sheet ? +sheet.dataset.tripDetail : 0;
     // Sửa thông tin giao, Khách không lấy (câu chuyện 6): mở khung; không mở được (xe đã đi…) thì báo.
     if (tid && b && (b.matches('[data-edit]') || b.matches('[data-notake]'))) {
@@ -129,40 +143,87 @@
       return;
     }
     if (e.target.matches('[data-back], [data-dlg]')) { if (e.target.matches('[data-dlg]') && openTrip) showDetail(openTrip); else closeLayer(); return; }
-    if (sheet && b && b.matches('[data-assign]')) {
-      req('GET', '/deliveries/' + sheet.dataset.tripDetail + '/assign').then(function (r) { return r.text().then(setLayer); });
-      return;
-    }
     if (sheet && b && b.matches('[data-sign]')) {
       var id = +sheet.dataset.tripDetail;
       act(id, '/deliveries/' + id + '/signed', new URLSearchParams(), function () { showDetail(id); });
     }
   });
-  root.addEventListener('keydown', function (e) {
+  document.addEventListener('keydown', function (e) { // cả trang: Enter, Esc khi con trỏ không ở trong khung
     if (e.key === 'Escape' && layer.innerHTML) {
       e.preventDefault();
       if (layer.querySelector('[data-dlg]') && openTrip) showDetail(openTrip); else closeLayer();
       return;
     }
     var card = e.target.matches && e.target.matches('[data-trip]') ? e.target : null;
-    if (card && e.key === 'Enter') { e.preventDefault(); showDetail(+card.dataset.trip); }
-  });
-  root.addEventListener('change', function (e) {
-    var f = e.target.closest('[data-assign-form]');
-    if (f && e.target.name === 'method') {
-      f.querySelector('[data-own]').hidden = e.target.value !== 'own';
-      f.querySelector('[data-outside]').hidden = e.target.value !== 'outside';
+    if (card && e.key === 'Enter') { e.preventDefault(); showDetail(+card.dataset.trip); return; }
+    // Enter trong khung chi tiết (không ở ô nhập, nút): bấm nút bước kế tiếp ở đáy khung.
+    var sh = layer.querySelector('[data-trip-detail]');
+    if (e.key === 'Enter' && sh && !layer.querySelector('[data-dlg]') && !e.target.closest('input, select, textarea, button, a, label')) {
+      var nb = sh.querySelector('[data-sheet-foot] .primary[data-next]');
+      if (nb) { e.preventDefault(); nb.click(); }
     }
+  });
+  // Khối Người đi giao: đổi là lưu (tiêu chí 8.4), máy chủ vẽ lại khối theo cách giao; người chở, Xe thu lưu khi rời ô.
+  root.addEventListener('change', function (e) {
+    var f = e.target.closest('[data-crew-form]');
+    if (!f) return;
+    var id = +f.getAttribute('action').match(/deliveries\/(\d+)\/assign/)[1];
+    act(id, f.getAttribute('action'), new URLSearchParams(new FormData(f)), null, e.target.name);
+  });
+
+  // ---------- kéo thả thẻ (câu chuyện 8 tiêu chí 7, quyết định 33) ----------
+  var COLS = ['waiting', 'prepared', 'on_road', 'delivered'];
+  var drag = null; // { trip, seen, method, from }
+  function colIdx(step) { return step === 'arrived' ? 2 : COLS.indexOf(step); }
+  // canDrop: theo luật của nút: tới trước bao nhiêu cột cũng được, lùi một cột; hẹn lấy không vào Đang giao.
+  function canDrop(to) {
+    var a = colIdx(drag.seen), b = colIdx(to), pk = drag.method === 'pickup';
+    if (b === a || (pk && b === 2)) return false;
+    return b > a || a - b === 1 || (pk && a === 3 && b === 1);
+  }
+  root.addEventListener('dragstart', function (e) {
+    var card = e.target.closest && e.target.closest('[data-trip]');
+    if (!card) return;
+    drag = { trip: +card.dataset.trip, seen: card.dataset.seen, method: card.dataset.method };
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', card.dataset.trip);
+    busy = true; // đang kéo: thôi thay bảng
+    setTimeout(function () {
+      card.classList.add('dragging');
+      board().classList.add('dragmode');
+      [].forEach.call(board().querySelectorAll('[data-col]'), function (c) { c.classList.add(canDrop(c.dataset.col) ? 'drop-ok' : 'drop-no'); });
+    }, 0);
+  });
+  function endDrag() {
+    if (!drag) return;
+    drag = null;
+    busy = false;
+    [].forEach.call(root.querySelectorAll('.dragging'), function (x) { x.classList.remove('dragging'); });
+    [].forEach.call(root.querySelectorAll('[data-col]'), function (c) { c.classList.remove('drop-ok', 'drop-no', 'drop-on'); });
+    board().classList.remove('dragmode');
+  }
+  root.addEventListener('dragend', endDrag);
+  root.addEventListener('dragover', function (e) {
+    var col = drag && e.target.closest && e.target.closest('[data-col]');
+    if (col && canDrop(col.dataset.col)) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; col.classList.add('drop-on'); }
+  });
+  root.addEventListener('dragleave', function (e) {
+    var col = e.target.closest && e.target.closest('[data-col]');
+    if (col && !col.contains(e.relatedTarget)) col.classList.remove('drop-on');
+  });
+  root.addEventListener('drop', function (e) {
+    var col = drag && e.target.closest && e.target.closest('[data-col]');
+    if (!col) return;
+    e.preventDefault();
+    var d = drag, ok = canDrop(col.dataset.col);
+    endDrag();
+    if (!ok) return;
+    act(d.trip, '/deliveries/' + d.trip + '/move', new URLSearchParams({ from: d.seen, to: col.dataset.col }));
   });
   root.addEventListener('submit', function (e) {
     var f = e.target;
     var body = new URLSearchParams(new FormData(f));
-    if (f.matches('[data-assign-form]')) {
-      e.preventDefault();
-      var id = +f.action.match(/deliveries\/(\d+)\/assign/)[1];
-      act(id, f.getAttribute('action'), body, function () { if (openTrip) showDetail(openTrip); else closeLayer(); });
-      return;
-    }
+    if (f.matches('[data-crew-form]')) { e.preventDefault(); return; } // lưu khi đổi (change)
     if (f.matches('[data-edit-form]') || f.matches('[data-notake-form]')) {
       e.preventDefault();
       var eid = +f.getAttribute('action').match(/deliveries\/(\d+)\//)[1];

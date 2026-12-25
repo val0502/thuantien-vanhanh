@@ -66,3 +66,38 @@ func TestGH9_3_CotXongHomNay(t *testing.T) {
 		t.Errorf("khách đã lấy: thẻ ở Xong hôm nay: %+v", c)
 	}
 }
+
+// Tiêu chí 9.7: trang Đơn hàng lọc được "Hẹn lấy" và bước "Khách đã lấy"; "Có giao" không gồm đơn hẹn lấy.
+func TestGH9_7_LocHenLay(t *testing.T) {
+	f := newFx(t)
+	o1 := f.sellShip(0, giao, 1, time.Time{}, 209000)                                 // Xe nhà, Chờ soạn
+	o2 := f.sellShip(0, sales.ShippingInput{Method: "later"}, 1, time.Time{}, 209000) // hẹn lấy, Chờ soạn
+	o3 := f.sellShip(0, sales.ShippingInput{Method: "later"}, 1, time.Time{}, 209000) // hẹn lấy, khách đã lấy
+	o4 := f.sellOn(f.staff, time.Time{})                                              // bán tại quầy
+	tr := f.tripOf(o3.ID)
+	for _, s := range [][2]string{{"waiting", "prepared"}, {"prepared", "delivered"}} {
+		if err := delivery.Step(f.ctx, f.tx, f.staff, f.now, tr, s[0], s[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	q := func(mod func(*sales.DocQuery)) string {
+		x := sales.DocQuery{Kind: sales.KindSale, Time: sales.TimeAny}
+		mod(&x)
+		return f.docCodes(x)
+	}
+	for name, c := range map[string]struct {
+		mod  func(*sales.DocQuery)
+		want string
+	}{
+		"Có giao":       {func(x *sales.DocQuery) { x.Ship = []string{"yes"} }, o1.Code},
+		"Hẹn lấy":       {func(x *sales.DocQuery) { x.Ship = []string{"later"} }, o3.Code + "," + o2.Code},
+		"Không giao":    {func(x *sales.DocQuery) { x.Ship = []string{"no"} }, o4.Code},
+		"Khách đã lấy":  {func(x *sales.DocQuery) { x.Steps = []string{"picked"} }, o3.Code},
+		"Đã giao":       {func(x *sales.DocQuery) { x.Steps = []string{"delivered"} }, ""},
+		"Chờ soạn (cả)": {func(x *sales.DocQuery) { x.Steps = []string{"waiting"} }, o2.Code + "," + o1.Code},
+	} {
+		if got := q(c.mod); got != c.want {
+			t.Errorf("%s: %q, muốn %q", name, got, c.want)
+		}
+	}
+}

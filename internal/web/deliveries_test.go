@@ -102,22 +102,22 @@ func TestGH2_Web_TrangChoGiao(t *testing.T) {
 	if rec.Code != http.StatusConflict || !strings.Contains(rec.Body.String(), "data-board") {
 		t.Errorf("bấm theo bước cũ: %d, muốn 409 kèm bảng", rec.Code)
 	}
-	// 2.4: Xe đi chưa gán: 422 kèm khung Gán người.
+	// 2.4: Xe đi chưa gán: 422 kèm khung chi tiết, khối Người đi giao (quyết định 31: không còn khung Gán người).
 	rec = staff.do("POST", fmt.Sprintf("/deliveries/%d/step", trip), url.Values{"from": {"prepared"}, "to": {"on_road"}}, hxSell...)
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "data-assign-form") {
-		t.Fatalf("Xe đi chưa gán: %d, muốn 422 kèm khung Gán người", rec.Code)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "data-crew-form") {
+		t.Fatalf("Xe đi chưa gán: %d, muốn 422 kèm khối Người đi giao", rec.Code)
 	}
 	car, tai, hau := setupFleet(t, s)
-	_, dlg := get(staff, fmt.Sprintf("/deliveries/%d/assign", trip), nil, hxSell...)
-	for _, want := range []string{"67C-123.45 Xe tải nhỏ", ">Tài<", ">Hậu<", `name="then" value=""`} {
+	_, dlg := get(staff, fmt.Sprintf("/deliveries/%d", trip), nil, hxSell...)
+	for _, want := range []string{"67C-123.45 Xe tải nhỏ", ">Tài<", ">Hậu<", "data-crew-form"} {
 		if !strings.Contains(dlg, want) {
-			t.Errorf("khung Gán người thiếu %q", want)
+			t.Errorf("khối Người đi giao thiếu %q", want)
 		}
 	}
 	// Phụ trùng tài xế: 422, khung còn, báo đúng câu.
 	f := url.Values{"method": {"own"}, "vehicle": {fmt.Sprint(car)}, "driver": {fmt.Sprint(tai)}, "helpers": {fmt.Sprint(tai)}}
 	rec = staff.do("POST", fmt.Sprintf("/deliveries/%d/assign", trip), f, hxSell...)
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Phụ trùng tài xế") || !strings.Contains(rec.Body.String(), "data-assign-form") {
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Phụ trùng tài xế") || !strings.Contains(rec.Body.String(), "data-crew-form") {
 		t.Errorf("phụ trùng tài xế: %d", rec.Code)
 	}
 	// Gán xong rồi Xe đi luôn (then=on_road).
@@ -131,10 +131,10 @@ func TestGH2_Web_TrangChoGiao(t *testing.T) {
 	if err != nil || tr.Step != "on_road" || tr.Driver != "Tài" || len(tr.Helpers) != 1 {
 		t.Fatalf("sau gán, Xe đi: %+v %v", tr, err)
 	}
-	// Chi tiết: thông tin giao, hàng, các bước, In hóa đơn, Gán người, Thu tiền (còn nợ).
+	// Chi tiết: thông tin giao, hàng, các bước, In hóa đơn, Người đi giao, Thu tiền (còn nợ).
 	_, det := get(staff, fmt.Sprintf("/deliveries/%d", trip), nil, hxSell...)
 	for _, want := range []string{"data-trip-detail", "Giao tới", goods, "Đã soạn", "Đang giao", "thungan",
-		fmt.Sprintf(`href="/sales/%d/print"`, order), "Gán người", "Còn nợ 20.000", "data-pay-form", "67C-123.45"} {
+		fmt.Sprintf(`href="/sales/%d/print"`, order), "Người đi giao", "Còn nợ 20.000", "data-pay-form", "67C-123.45"} {
 		if !strings.Contains(det, want) {
 			t.Errorf("chi tiết thiếu %q", want)
 		}
@@ -341,7 +341,7 @@ func TestGH2_Web_DoiTraTruocGiao(t *testing.T) {
 	}
 }
 
-// Review 25/12/2026: chuyến Đang giao, Gán người bỏ trống tài xế: báo trong khung Gán người, giữ chữ đã chọn.
+// Review 25/12/2026: chuyến Đang giao, bỏ trống tài xế: báo trong khối Người đi giao, giữ chữ đã chọn.
 func TestGH3_Web_DangGiaoBoTrongNguoi(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
 	car, tai, hau := setupFleet(t, s)
@@ -357,8 +357,8 @@ func TestGH3_Web_DangGiaoBoTrongNguoi(t *testing.T) {
 	}
 	rec := staff.do("POST", fmt.Sprintf("/deliveries/%d/assign", trip), url.Values{"method": {"own"}, "vehicle": {fmt.Sprint(car)}, "helpers": {fmt.Sprint(hau)}}, hxSell...)
 	body := rec.Body.String()
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-assign-form") || !strings.Contains(body, delivery.MsgNeedPeople) {
-		t.Fatalf("bỏ trống tài xế: %d, thiếu khung Gán người có câu báo", rec.Code)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-crew-form") || !strings.Contains(body, delivery.MsgNeedPeople) {
+		t.Fatalf("bỏ trống tài xế: %d, thiếu khối Người đi giao có câu báo", rec.Code)
 	}
 	if !strings.Contains(body, fmt.Sprintf(`value="%d" checked`, hau)) && !strings.Contains(body, fmt.Sprintf(`value="%d" selected`, car)) {
 		t.Error("khung báo lỗi mất chữ đã chọn")

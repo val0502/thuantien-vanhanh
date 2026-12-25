@@ -148,14 +148,24 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
     chỉ khi đơn đã có địa chỉ, số. Khách đã lấy ghi lúc xe đi bằng lúc lấy (ràng buộc bước của 00026).
 - [x] T035 Test `TestGH8_Move_*`: tới trước nhiều cột ghi đủ bước, lùi một cột, lùi xa báo, thiếu người báo,
   máy khác vừa đổi báo. Rồi code `delivery.Move`
-- [ ] T036 Test web `TestGH7_Web_*`: cột phải các khối, ô Giao hàng tóm tắt/mở, nhóm Người đi giao theo cách
+- [x] T036 Test web `TestGH7_Web_*`: cột phải các khối, ô Giao hàng tóm tắt/mở, nhóm Người đi giao theo cách
   giao, Hẹn lấy, in "Khách hẹn lấy". Rồi code mẫu sell.html, CSS, sell.js
+  - Khi làm (25/12/2026): đã bấm Sửa, F10 hay đổi một ô trong ô Giao hàng thì ô giữ mở ở phiếu đó tới khi
+    đổi phiếu (không thì lưu xong máy chủ vẽ lại, ô tự thu gọn giữa lúc đang điền).
 - [ ] T037 Test web `TestGH8_Web_*`, `TestGH9_Web_*`: khung chi tiết mới (thanh bước, khối, đáy nút theo bước),
   gán người trong khung (lưu từng lần, lỗi trong khối), khung Sửa có đổi cách giao, thẻ hẹn lấy, cột "Xong
   hôm nay", lọc Hẹn lấy ở Đơn hàng. Rồi code
-- [ ] T038 Test trình duyệt: `TestTrinhDuyet_BanHang_CotPhai` (thu gọn, F10, chọn người lúc bán),
+  - Khi làm (25/12/2026): bộ lọc "Có giao" chỉ còn Xe nhà, Xe ngoài; thêm "Hẹn lấy" và bước "Khách đã lấy";
+    "Đã giao", "Chưa nhận liên ký" không gồm chuyến hẹn lấy. Khối Người đi giao chỉ vẽ ô của cách giao đang
+    chọn (Xe nhà: Xe, Tài xế; Xe ngoài: Người chở, Xe thu); đổi cách giao là lưu, máy chủ vẽ lại khối. Khung
+    chi tiết chỉ trượt ra lúc mở, vẽ lại sau khi lưu thì đứng yên, giữ chỗ cuộn. Test cũ đổi theo quyết định
+    31 (không còn khung Gán người): TestGH2_Web_TrangChoGiao, TestGH3_Web_DangGiaoBoTrongNguoi,
+    TestTrinhDuyet_GiaoHang_ChoGiao.
+- [x] T038 Test trình duyệt: `TestTrinhDuyet_BanHang_CotPhai` (thu gọn, F10, chọn người lúc bán),
   `TestTrinhDuyet_GiaoHang_ChiTiet` (trượt ra, chọn người thấy "Đã lưu", nút đáy), `TestTrinhDuyet_GiaoHang_KeoTha`
   (kéo sang cột kế, kéo thiếu người thì về chỗ cũ và mở khung). Rồi code JS
+  - Khi làm (25/12/2026): test thêm có tên `TestTrinhDuyet_BanHang_CotPhaiNguoiDiGiao` (tên `CotPhai` đã có từ
+    003). Phím Enter, Esc của trang Chờ giao bắt ở cả trang (con trỏ ngoài khung vẫn dùng được).
 - [ ] T039 Chụp màn hình so với bản vẽ 10, 11; review cả phần thêm 2; cả bộ test trên GitHub xanh rồi mới merge;
   staging; anh Dũng thử
 

@@ -180,6 +180,10 @@ func (s *Server) renderSellDraft(w http.ResponseWriter, r *http.Request, status 
 	data := sellDraftData{D: d, CanEdit: u.ID == d.CreatedBy || auth.Can(u, auth.PermAdmin), Error: msg, Notice: notice, Cfg: cfg,
 		Day: newSaleDay(d, cfg, s.Now())}
 	data.Ship = newShipBox(d, data.Day)
+	if err := data.Ship.loadCrew(ctx, s.DB); err != nil {
+		s.serverError(w, "đọc xe, người đi giao", err)
+		return
+	}
 	if d.Customer != nil && d.Shipping.Delivers() && data.CanEdit {
 		if data.Ship.Addrs, err = delivery.PastAddresses(ctx, s.DB, d.Customer.ID); err != nil {
 			s.serverError(w, "đọc địa chỉ cũ", err)
