@@ -48,8 +48,9 @@ a { color: var(--c-link); text-decoration: none; cursor: pointer; }
 .seg label:has(input:checked) { background: var(--c-primary); color: #fff; font-weight: 600; }
 .fld { display: grid; grid-template-columns: 96px 1fr; gap: 6px; align-items: center; margin-top: 7px; }
 .fld span { font-size: var(--fs-md); color: var(--c-muted); }
-input.t, select.t { width: 100%; border: 1px solid var(--c-input); border-radius: 6px; padding: 6px 8px; font: inherit; background: #fff; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+input.t, select.t { width: 100%; min-width: 0; border: 1px solid var(--c-input); border-radius: 6px; padding: 6px 8px; font: inherit; background: #fff; }
+.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 6px; }
+.two input.t { padding: 6px 5px; }
 .sug { position: relative; }
 .drop { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--c-line); border-radius: 8px; box-shadow: 0 10px 30px rgba(20,30,50,.18); z-index: 5; }
 .drop div { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--c-line-soft); }
@@ -177,7 +178,13 @@ Hẹn: <span id="invAt">24/12 14:00</span> · <span id="invWay">Xe nhà</span> �
 <div class="fld"><span>Người nhận</span><div class="two"><input class="t" id="rcv" value="Chủ nhà A"><input class="t" id="phone" value="0900 000 019" placeholder="Số điện thoại"></div></div>
 <div class="fld"><span>Hẹn giao</span><div class="two"><input class="t" type="date" id="day" value="2026-12-24"><input class="t" type="time" id="time" value="14:00"></div></div>
 <div class="fld"><span>Ghi chú giao</span><input class="t" id="note" value="đổ cát trước cổng" placeholder="vd hẻm nhỏ, gọi trước"></div>
-<div class="hint" style="margin-top:6px">Điền sẵn theo lần giao gần nhất của khách; bấm ô địa chỉ để chọn địa chỉ cũ. Xe, tài xế, phụ: gán sau ở trang Chờ giao.</div>
+<div id="outFields" class="hide">
+<div class="fld"><span>Người chở</span><input class="t" id="carrier" list="carriersA" placeholder="tên hoặc số điện thoại, ghi sau được"></div>
+<datalist id="carriersA"><option value="Chú Bảy xe lôi · 0900 000 777"><option value="Anh Tám · 0900 000 888"></datalist>
+<div class="fld internal"><span>Xe thu</span><input class="t" id="xethu" inputmode="numeric" placeholder="nội bộ, không in; để trống được"></div>
+<div class="hint" id="xethuHint" style="margin-top:4px">Xe thu: tiền xe ngoài lấy của cửa hàng. Phụ xe (phần Tiền bên dưới): tiền thu khách. Hai số khác nhau được; ghi bổ sung sau ở trang Chờ giao.</div>
+</div>
+<div class="hint" style="margin-top:6px">Điền sẵn theo lần giao gần nhất của khách; bấm ô địa chỉ để chọn địa chỉ cũ. Xe nhà: xe, tài xế, phụ gán sau ở trang Chờ giao.</div>
 <div class="err hide" id="shipErr">Đơn giao cần địa chỉ và số điện thoại người nhận</div>
 </div>
 </div>
@@ -247,6 +254,7 @@ function way() { return document.querySelector('input[name=way]:checked').value;
 function syncShip() {
   var w = way(), ship = w !== 'lay';
   $('shipFields').classList.toggle('hide', !ship);
+  $('outFields').classList.toggle('hide', w !== 'loi');
   $('invShip').classList.toggle('hide', !ship);
   var at = $('time').value ? ' · ' + $('time').value : '';
   $('sumText').textContent = ship ? (w === 'nha' ? 'Xe nhà' : 'Xe ngoài') + ' · ' + ($('addr').value || 'chưa có địa chỉ') + at : 'Khách lấy';

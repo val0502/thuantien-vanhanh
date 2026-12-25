@@ -88,7 +88,9 @@ bước Chờ soạn, hóa đơn in có khối giao.
 1. **Khi** mở nháp mới, **thì** cách giao là Khách lấy; bán tại quầy không phải đụng tới ô giao.
 2. **Khi** chọn Xe nhà hoặc Xe ngoài, **thì** hiện các ô: địa chỉ giao, người nhận, số điện thoại người nhận,
    giờ hẹn (ngày và giờ, để trống được), ghi chú giao. Địa chỉ, người nhận, số điện thoại điền sẵn theo lần
-   giao gần nhất của khách, chưa có thì theo thông tin khách; sửa được.
+   giao gần nhất của khách, chưa có thì theo thông tin khách; sửa được. Chọn Xe ngoài thì có thêm ô Người chở
+   và ô **Xe thu** (nội bộ, không in, để trống được; quyết định 3), cả hai ghi bổ sung sau được ở trang Chờ giao.
+   Ô giờ hẹn nằm gọn trong ô giao, không tràn ra ngoài.
 3. **Khi** bấm vào ô địa chỉ giao của đơn có khách, **thì** hiện các địa chỉ khách từng được giao (mới
    trước, không trùng), chọn một cái thì điền cả người nhận, số điện thoại của lần đó.
 4. **Khi** đơn giao mà thiếu địa chỉ giao hoặc số điện thoại người nhận, **thì** không Hoàn thành được,
