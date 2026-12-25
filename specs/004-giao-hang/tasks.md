@@ -1,0 +1,92 @@
+# Việc: Giao hàng một chuyến, trang Chờ giao
+
+**Đầu vào**: spec.md, plan.md, research.md, data-model.md, contracts/man-hinh.md
+
+**Trạng thái**: Chờ anh Dũng duyệt (cùng plan.md)
+
+Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (constitution II). Mỗi việc xong: test liên quan
+xanh, commit, push. Test ghi mã tiêu chí trong tên. Test phải bắt được cách làm sai hợp lý: mỗi việc có phần
+trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước code, ghi lý do (plan "Điểm cần anh Dũng biết" 2).
+
+## Phase 1: Nền
+
+- [ ] T001 Migration `00026_delivery.sql` theo data-model.md. Test (`internal/db`): biển số trùng (khác hoa
+  thường, khoảng trắng) bị chặn; xóa xe, người đã có chuyến bị khóa ngoại chặn; chuyến `on_road` thiếu
+  `departed_at/by` bị chặn; chuyến `waiting` có `delivered_at` bị chặn; hai chuyến cùng đơn bị chặn (GĐ1);
+  `deliveries` thiếu địa chỉ hoặc SĐT bị chặn; Xe thu âm bị chặn; nháp cũ, đơn cũ vẫn hợp lệ (`pickup`)
+- [ ] T002 `auth.PermManageDeliverySetup` (chủ có, nhân viên không); `audit` thêm Delivery, Trip, Vehicle,
+  Courier. Test quyền theo vai trò
+
+## Phase 2: Câu chuyện 4, bảng xe, người đi giao (gói `delivery`)
+
+- [ ] T003 Test `TestGH4_*`: 4.1 (thêm xe; biển số trống; ` 67c-123.45` trùng `67C-123.45` (bỏ khoảng trắng,
+  không phân biệt hoa thường), `67C-12345` thì khác), 4.2 (thêm người, tên trống), 4.3 (ngưng dùng: không còn trong `ListActive`, chuyến
+  cũ vẫn đọc đúng tên), 4.4 (xóa khi chưa đi chuyến; đã đi chuyến: lỗi "Đã đi chuyến, chỉ ngưng dùng được"),
+  4.5 (nhân viên thêm, sửa: lỗi quyền). Biên: sửa không đổi gì không ghi nhật ký
+- [ ] T004 `delivery.Vehicles`/`Couriers`: Create, Update, SetActive, Delete, List, ListActive
+- [ ] T005 Web `/settings/vehicles`, `/settings/couriers` (bản vẽ 9 tab C), menu Thiết lập. Test web: nhân
+  viên GET, POST thẳng route nhận 403; chủ thêm, sửa, ngưng được
+
+## Phase 3: Câu chuyện 1, ghi giao lúc bán
+
+- [ ] T006 Test `TestGH1_*` (gói `sales`): 1.1 (nháp mới `pickup`), 1.2 (chọn khách: điền sẵn theo lần giao gần
+  nhất, chưa có thì theo danh bạ; ngày giao mặc định là ngày bán của nháp, kể cả nháp lùi ngày), 1.4 (Hoàn
+  thành thiếu địa chỉ hoặc SĐT: lỗi đúng câu; chỉ khoảng trắng cũng là thiếu; xem trước không có Hoàn
+  thành), 1.6 (Hoàn thành: một `deliveries`, một chuyến `waiting`, cùng giao dịch: thanh toán hỏng thì không
+  có chuyến), 1.8 (đổi về `pickup` giữ các ô; Hoàn thành `pickup` không tạo gì). FR-203: sửa danh bạ khách
+  sau đó không đổi giao của đơn. FR-207: Xe thu không vào tiền khách cần trả. Biên: khách lẻ đơn giao còn
+  nợ vẫn bị chặn (003 FR-104); `ship_date` trước ngày bán bị chặn
+- [ ] T007 `sales.SetDraftShipping`, đọc ô giao vào `Draft`; `Pay` kiểm FR-202, gọi `delivery.CreateForOrder`
+- [ ] T008 Test `TestGH1_3_*` (gói `delivery`): `PastAddresses` mới trước, không trùng (khác hoa thường, khoảng
+  trắng là trùng), tối đa 8, có cả địa chỉ danh bạ; không lẫn địa chỉ khách khác; đơn hủy không tính.
+  Rồi code `PastAddresses`
+- [ ] T009 Đổi test cũ theo đặc tả (commit riêng): test kiểm ô "Khách và giao hàng" còn "Chừa chỗ" (002 11.26)
+- [ ] T010 Web: `POST /drafts/{id}/shipping`, `GET /customers/{id}/addresses`; `sell.html` ô Giao hàng theo bản
+  vẽ 9 tab A (F6, dấu *, ô giờ mờ, Người chở, Xe thu khi Xe ngoài); khung xem trước có khối "Giao tới". Test
+  web từng route, lỗi 422 đúng câu
+- [ ] T011 Mẫu in A4, K80: khối "Giao tới" (1.7). Test: có địa chỉ, SĐT, ngày giao, cách giao; không có Xe thu
+  (số Xe thu lạ như 123.457 không xuất hiện trong bản in); không chữ "phí giao", "vận chuyển", "cước" (FR-208)
+- [ ] T012 Test trình duyệt `TestTrinhDuyet_GiaoHang_OGiao`: chọn khách, F6, Xe nhà điền sẵn, bấm ô địa chỉ
+  chọn địa chỉ cũ, "+ Phụ xe", F9, Hoàn thành; đổi Xe ngoài hiện Người chở, Xe thu; ô ngày giao không tràn khung
+  (đo hộp); mất mạng giữa chừng thì ô giao vẫn lưu khi có mạng lại. Bán tại quầy không đổi phím nào (test
+  bán nhanh cũ vẫn xanh)
+
+## Phase 4: Câu chuyện 2, 3, trang Chờ giao, gán người
+
+- [ ] T013 Test `TestGH2_*`, `TestGH3_*` (gói `delivery`): bước tuần tự, ghi lúc, người; nhảy bước bị chặn
+  (`waiting` → `delivered` chỉ được ở đơn lùi ngày, ghi "nhập bù"); 2.4 Xe đi thiếu xe/tài xế hoặc người chở:
+  `ErrNeedAssign`; 2.5 lùi bước xóa lúc/ai bước đó, nhật ký giữ cả hai lần; R4 hai người bấm cùng bước: một
+  lần ghi, người sau `ErrStepChanged`; 3.1 phụ trùng tài xế bị chặn; 3.2 Xe thu sửa được sau Đã giao, mỗi
+  lần ghi nhật ký; 3.3 đổi người sau Đã giao bị chặn; 3.4 hai chuyến Đang giao cùng xe ra "cùng xe với";
+  xe ngưng dùng giữa chuyến vẫn giữ; Đã nhận liên ký chỉ khi Đã giao
+- [ ] T014 `delivery.Step`, `Undo`, `Assign`, `SetCarrierFee`, `MarkSigned`, `Get` (chi tiết, nhật ký)
+- [ ] T015 Test `TestGH2_1_*`/`2_2`/`2_8`/`2_9`: `Board(today)` 4 cột; thứ tự ngày giao sớm trước rồi đơn lập
+  trước; "trễ" khi ngày giao trước hôm nay và chưa giao; Đã giao chỉ hôm nay (theo giờ Việt Nam, đơn giao
+  23:30 hôm qua không hiện); đơn hủy không hiện; "Còn nợ" đúng sau phiếu thu, đổi trả; "chưa ghi xe thu",
+  "chưa nhận liên ký"; tóm tắt 3 hàng + "+ n hàng"; `Version()` đổi khi chuyến, đơn, phiếu thu đổi. Rồi code
+- [ ] T016 Web `/deliveries` (bản vẽ 9 tab B), chi tiết, step/undo/assign/carrier-fee/signed, `/board?v=` (204
+  khi chưa đổi); menu "Chờ giao" sau Đơn hàng (bỏ trang ảo "Giao hàng"). Test web từng route: 409 khi bước
+  đã đổi, 422 kèm khung gán người, quyền sell
+- [ ] T017 Thu tiền từ khung chi tiết: `POST /sales/{id}/receipts` nhận `trip`, `receipts.trip_id`. Test: phiếu
+  ghi chuyến; trip của đơn khác bị chặn; không có trip vẫn như cũ (test thu nợ cũ xanh)
+- [ ] T018 `deliveries.js` + test trình duyệt `TestTrinhDuyet_GiaoHang_ChoGiao`: bấm các bước, Xe đi mở Gán người,
+  lùi, Esc đóng khung; máy thứ hai (tab khác) thấy đổi trong 10 giây; khung chi tiết đang mở không bị đóng khi
+  bảng làm mới; mất mạng hiện báo, có mạng lại thì tiếp
+
+## Phase 5: Câu chuyện 5, trang Đơn hàng
+
+- [ ] T019 Đổi test cũ theo đặc tả (commit riêng): test kiểm lọc Giao hàng còn mờ (002 9.8)
+- [ ] T020 Test `TestGH5_*`: lọc Có giao, Không giao; theo bước, Chưa nhận liên ký; theo xe; theo người (tài xế
+  hoặc phụ, không đếm hai lần khi vừa lái vừa phụ ở hai chuyến khác nhau thì đếm 2); khoảng ngày. Rồi code
+  `SearchDocs`, thanh lọc, khối giao trong khung chi tiết đơn (Xe thu chỉ tài khoản bán hàng thấy)
+
+## Phase 6: Hoàn tất
+
+- [ ] T021 Review theo superpowers:requesting-code-review (đúng đặc tả trước), sửa theo review
+- [ ] T022 Cả bộ test trên GitHub; đưa lên staging (không nạp khách thật); ghi giao-dien.md mục giao hàng
+- [ ] T023 Anh Dũng thử trên staging; release 0.4.0 khi anh nói "release" (sau 0.2.0, 0.3.0)
+
+## Phụ thuộc
+
+T001–T002 trước hết. Câu chuyện 4 (T003–T005) trước Phase 4 (gán người cần xe, người). Phase 3 trước Phase 4
+(chuyến tạo lúc Hoàn thành). Phase 5 sau Phase 4.
