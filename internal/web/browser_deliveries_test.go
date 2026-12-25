@@ -139,3 +139,43 @@ func hasAll(s string, subs ...string) bool {
 	}
 	return true
 }
+
+// T029, câu chuyện 6: bấm Sửa trên thẻ (chọn địa chỉ cũ, dời ngày), bấm Khách không lấy (lý do bắt buộc), thẻ rời
+// bảng [GH-02].
+func TestTrinhDuyet_GiaoHang_SuaKhongLay(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	var a *customers.Customer
+	b.locked(func() {
+		var err error
+		a, err = customers.Create(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", ConfirmPhone: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+	t1 := delivSale(t, b, a.ID, 37000)
+	t2 := delivSale(t, b, 0, 37000)
+	b.open("/deliveries")
+	b.exec(delivJS)
+	// Sửa: khung điền sẵn, chọn địa chỉ cũ điền cả số, dời ngày sang mai.
+	b.exec(fmt.Sprintf(`D.card(%d).querySelector('[data-edit]').click()`, t1))
+	b.waitJS("khung Sửa", `!!document.querySelector('[data-edit-form]')`)
+	if v := evalJS[string](b, `document.querySelector('[data-edit-form] [name=address]').value`); v != "Ấp 3, gần cầu sắt" {
+		t.Errorf("khung Sửa điền sẵn địa chỉ: %q", v)
+	}
+	b.exec(`var f = document.querySelector('[data-edit-form]'); f.elements.address.value = ''; f.elements.phone.value = '';
+		f.querySelector('[data-addr-picks] [data-a]').click()`)
+	if v := evalJS[string](b, `(function(){var f=document.querySelector('[data-edit-form]');return f.elements.address.value+'|'+f.elements.phone.value})()`); v != "Ấp 3, gần cầu sắt|0900 000 077" {
+		t.Errorf("chọn địa chỉ cũ: %q", v)
+	}
+	tomorrow := time.Now().AddDate(0, 0, 1)
+	b.exec(`var f = document.querySelector('[data-edit-form]'); f.elements.date.value = '` + tomorrow.Format("2006-01-02") + `'; f.elements.phone.value = '0900 000 099'`)
+	b.exec(`document.querySelector('[data-edit-form] [type=submit]').click()`)
+	b.waitJS("lưu xong, thẻ đổi", fmt.Sprintf(`!document.querySelector('[data-edit-form]') && D.text(%d).indexOf('0900 000 099') >= 0 && D.text(%d).indexOf('giao %s') >= 0`, t1, t1, tomorrow.Format("02/01")))
+	// Khách không lấy: lý do bắt buộc; có lý do thì thẻ rời bảng.
+	b.exec(fmt.Sprintf(`D.card(%d).querySelector('[data-notake]').click()`, t2))
+	b.waitJS("khung Khách không lấy", `!!document.querySelector('[data-notake-form]')`)
+	b.exec(`document.querySelector('[data-notake-form] [type=submit]').click()`)
+	b.waitJS("báo thiếu lý do", `(document.querySelector('[data-notake-form]') || {textContent: ''}).textContent.indexOf('Ghi lý do') >= 0`)
+	b.run(chromedp.SendKeys(`[data-notake-form] [name=reason]`, "khách mua chỗ khác"+kb.Enter))
+	b.waitJS("thẻ rời bảng", fmt.Sprintf(`!document.querySelector('[data-notake-form]') && !D.card(%d) && !!D.card(%d)`, t2, t1))
+}

@@ -120,7 +120,7 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
     nói hàng "phải giao", đơn đã giao không còn gì phải giao), nhật ký chuyến không ghi.
 - [x] T028 Test web `TestGH6_Web_*`: khung Sửa (điền sẵn, địa chỉ cũ, 422 giữ chữ), khung Khách không lấy, nút
   trên thẻ theo cột, quyền. Rồi code routes, mẫu trang, deliveries.js
-- [ ] T029 Test trình duyệt `TestTrinhDuyet_GiaoHang_SuaKhongLay`: bấm Sửa dời ngày, Khách không lấy gõ lý do,
+- [x] T029 Test trình duyệt `TestTrinhDuyet_GiaoHang_SuaKhongLay`: bấm Sửa dời ngày, Khách không lấy gõ lý do,
   thẻ rời bảng. Rồi code
 - [ ] T030 Review lần hai (phần thêm), cả bộ test trên GitHub, staging
 
