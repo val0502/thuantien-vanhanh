@@ -134,7 +134,7 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
 
 - [ ] T031 Liệt kê test cũ phải đổi theo đặc tả (người nhận, khung Gán người, tên cột "Đã giao hôm nay"),
   đổi trong một commit `test:` riêng, ghi từng test đổi gì
-- [ ] T032 Migration 00027 (ô người đi giao của nháp, `later`, `deliveries.method` có `pickup`, CHECK địa chỉ);
+- [x] T032 Migration 00027 (ô người đi giao của nháp, `later`, `deliveries.method` có `pickup`, CHECK địa chỉ);
   test migration lên xuống
 - [ ] T033 Test `TestGH7_*` gói sales: nháp lưu xe, tài xế, phụ; Hoàn thành mang người sang chuyến, nhật ký;
   xe/người thôi dùng thì báo; bỏ người nhận; SĐT nhận mặc định số khách. Rồi code
