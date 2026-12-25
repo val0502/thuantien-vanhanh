@@ -170,8 +170,10 @@ Bản vẽ: [giao-dien/ban-ve-5-ban-hang.html](giao-dien/ban-ve-5-ban-hang.html)
 3. **Màu vàng** (`--c-tag-mto`): ở danh mục là "hàng đặt"; ở màn hình bán hàng dùng cho những gì cần để
    ý: tab đổi trả, chữ khớp khi tìm hóa đơn, "quá N ngày", nhãn "sau" của phần chưa làm. Không dùng vàng
    cho thuộc tính hàng.
-4. **Dòng hàng:** lưới 7 cột `28px | tên co giãn | ĐVT 92px | Số lượng 124px | Giá bán 132px | Thành tiền
-   112px | 30px thùng rác`, cách cột 12px; số căn phải, chữ số đều (`tabular-nums`); dòng tên cột theo
+4. **Dòng hàng:** lưới 7 cột `28px | tên co giãn | ĐVT 84px | Số lượng 100px | Giá bán 124px | Thành tiền
+   108px | 30px thùng rác`, cách cột 16px (anh Dũng 25/12/2026: gọn, hài hòa hơn). Ô ĐVT, ô số lượng
+   (nút −, ô số, nút + liền một khối, rộng đúng cột), nút giá cùng cao 32px, mép thẳng với tên cột;
+   số thứ tự, thành tiền canh giữa theo chiều cao ô; số căn phải, chữ số đều (`tabular-nums`); dòng tên cột theo
    "Bảng danh sách" mục 2. Ô tên: tên `--fs-base` đậm vừa; dưới là mã (chữ đơn cách, `--c-muted`) rồi
    các thuộc tính, mỗi cái một **nhãn xanh nhạt** (nền `--c-tint`, chữ `--c-primary` đậm, `--fs-sm`, bo
    tròn, cách nhau 4px; anh Dũng chọn 21/12/2026 trong 4 cách để nhân viên dễ nhìn); bấm nhãn mở khung chi
