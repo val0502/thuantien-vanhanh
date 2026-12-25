@@ -42,11 +42,11 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
   Rồi code `PastAddresses`
 - [ ] T009 Đổi test cũ theo đặc tả (commit riêng): test kiểm ô "Khách và giao hàng" còn "Chừa chỗ" (002 11.26)
 - [ ] T010 Web: `POST /drafts/{id}/shipping`, `GET /customers/{id}/addresses`; `sell.html` ô Giao hàng theo bản
-  vẽ 9 tab A (F6, dấu *, ô giờ mờ, Người chở, Xe thu khi Xe ngoài); khung xem trước có khối "Giao tới". Test
+  vẽ 9 tab A (F10, dấu *, ô giờ mờ, Người chở, Xe thu khi Xe ngoài); khung xem trước có khối "Giao tới". Test
   web từng route, lỗi 422 đúng câu
 - [ ] T011 Mẫu in A4, K80: khối "Giao tới" (1.7). Test: có địa chỉ, SĐT, ngày giao, cách giao; không có Xe thu
   (số Xe thu lạ như 123.457 không xuất hiện trong bản in); không chữ "phí giao", "vận chuyển", "cước" (FR-208)
-- [ ] T012 Test trình duyệt `TestTrinhDuyet_GiaoHang_OGiao`: chọn khách, F6, Xe nhà điền sẵn, bấm ô địa chỉ
+- [ ] T012 Test trình duyệt `TestTrinhDuyet_GiaoHang_OGiao`: chọn khách, F10, Xe nhà điền sẵn, bấm ô địa chỉ
   chọn địa chỉ cũ, "+ Phụ xe", F9, Hoàn thành; đổi Xe ngoài hiện Người chở, Xe thu; ô ngày giao không tràn khung
   (đo hộp); mất mạng giữa chừng thì ô giao vẫn lưu khi có mạng lại. Bán tại quầy không đổi phím nào (test
   bán nhanh cũ vẫn xanh)

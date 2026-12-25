@@ -4,7 +4,7 @@ Chuẩn bị: như 003 (`.env` có `DATABASE_URL` thử; `go run ./cmd/server`);
 Thiết lập.
 
 1. Bán tại quầy như cũ: ô Giao hàng ghi "Khách lấy", không phải đụng tới.
-2. Chọn `KH000019`, F6, Xe nhà: địa chỉ, SĐT điền sẵn; xóa SĐT, F9: không có Hoàn thành, báo thiếu. Nhập lại,
+2. Chọn `KH000019`, F10, Xe nhà: địa chỉ, SĐT điền sẵn; xóa SĐT, F9: không có Hoàn thành, báo thiếu. Nhập lại,
    "+ Phụ xe" 50.000, Hoàn thành; hóa đơn in có khối "Giao tới", ngày giao hôm nay.
 3. Trang Chờ giao (máy khác mở sẵn): thẻ hiện trong 10 giây ở Chờ soạn. Đã soạn → Xe đi (mở Gán người, chọn
    xe, tài xế, phụ) → Giao xong; Lùi một bước rồi bấm lại; nhật ký có đủ.

@@ -15,7 +15,7 @@
 | `POST /sales/{id}/receipts` | sell | như cũ, thêm `trip` (R7) |
 | `GET/POST /settings/vehicles`, `/settings/couriers` | manage_delivery_setup (chủ) | thêm, sửa, ngưng, xóa khi chưa đi chuyến |
 
-**Màn bán hàng**: ô "Giao hàng (F6)" theo bản vẽ 9 tab A; nhãn ô bắt buộc có `*`; ô giờ `disabled`; khung xem
+**Màn bán hàng**: ô "Giao hàng (F10)" theo bản vẽ 9 tab A; nhãn ô bắt buộc có `*`; ô giờ `disabled`; khung xem
 trước có khối "Giao tới"; thiếu địa chỉ hoặc SĐT nhận: khung xem trước không có Hoàn thành, báo đúng câu trong
 tiêu chí 1.4.
 

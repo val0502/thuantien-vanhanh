@@ -12,7 +12,7 @@
 1. **Nháp, đơn có thông tin giao**: cách giao (Khách lấy / Xe nhà / Xe ngoài), địa chỉ, người nhận, số điện
    thoại, ngày giao (mặc định hôm nay), ghi chú giao; xe ngoài thêm người chở, Xe thu. Lưu theo nháp như các ô
    khác; Hoàn thành thì chép sang bảng `deliveries` (một dòng một đơn) và tạo một chuyến `delivery_trips`.
-2. **Ô Giao hàng (F6)** trên màn bán hàng thay chỗ "Chừa chỗ" của 002 tiêu chí 11.26; gợi ý địa chỉ cũ của
+2. **Ô Giao hàng (F10)** trên màn bán hàng thay chỗ "Chừa chỗ" của 002 tiêu chí 11.26; gợi ý địa chỉ cũ của
    khách; hóa đơn (xem trước, in) có khối "Giao tới".
 3. **Trang Chờ giao** `/deliveries`: 4 cột, bấm bước, lùi bước, gán người, Xe thu, Đã nhận liên ký, Thu tiền;
    tự làm mới bằng hỏi lại mỗi 5 giây (R3).
@@ -50,7 +50,7 @@ nào; chi phí chạy không đổi (hỏi lại 5 giây/máy đang mở trang, 
 | IV | Toàn vẹn | Hoàn thành đơn, tạo `deliveries` và chuyến trong cùng giao dịch thanh toán; bấm bước có điều kiện bước cũ (R4) |
 | V | Tiền | Phụ xe vẫn là khoản Thu khác (tính vào tiền khách trả như 0.2.0); Xe thu số nguyên đồng, không tính vào đơn |
 | VI | Mở rộng | `deliveries` một đơn, `delivery_trips` nhiều chuyến được (đặc tả #6 chỉ bỏ ràng buộc một chuyến) |
-| VII | Thu ngân trước | F6 mở ô giao; Tab đi qua các ô; mặc định Khách lấy, bán tại quầy không thêm phím nào |
+| VII | Thu ngân trước | F10 mở ô giao (F6 đã là ô Mở đơn của 002); Tab đi qua các ô; mặc định Khách lấy, bán tại quầy không thêm phím nào |
 | VIII | Mất mạng | Ô giao lưu qua hàng đợi lưu nháp của sell.js; trang Chờ giao báo "mất mạng" khi hỏi lại lỗi, giữ thẻ cũ |
 | IX | Đơn giản | Không thư viện; hỏi lại thay vì đẩy (R3); nhật ký dùng `audit_log` có sẵn |
 | X | Bảo mật | Quyền mới `manage_delivery_setup` (chỉ chủ); bấm bước cần `sell`; test gửi thẳng yêu cầu nhân viên vào route bảng xe |
