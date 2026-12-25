@@ -92,7 +92,7 @@ func TestGH2_1_Bang4Cot(t *testing.T) {
 	f.sellOn(f.staff, time.Time{}) // bán tại quầy: không lên bảng
 
 	b := f.board()
-	if len(b.Cols) != 4 || b.Cols[0].Label != "Chờ soạn" || b.Cols[1].Label != "Đã soạn" || b.Cols[2].Label != "Đang giao" || b.Cols[3].Label != "Đã giao hôm nay" {
+	if len(b.Cols) != 4 || b.Cols[0].Label != "Chờ soạn" || b.Cols[1].Label != "Đã soạn" || b.Cols[2].Label != "Đang giao" || b.Cols[3].Label != "Xong hôm nay" {
 		t.Fatalf("cột: %+v", b.Cols)
 	}
 	// 2.2: ngày giao sớm trước, cùng ngày thì đơn lập trước.

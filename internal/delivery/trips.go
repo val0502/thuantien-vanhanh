@@ -28,6 +28,9 @@ var (
 // MsgNeedPeople: Gán người bỏ trống người khi chuyến đang giao (Assign trả ErrNeedAssign).
 const MsgNeedPeople = "Chuyến đang giao: phải có xe và tài xế (Xe ngoài: người chở)"
 
+// StepLabelPickup là chữ của bước Đã giao ở chuyến hẹn lấy (câu chuyện 9 tiêu chí 2).
+const StepLabelPickup = "Khách đã lấy"
+
 // StepLabel là chữ hiển thị của bước (arrived: Tới nơi, không phải cột riêng).
 func StepLabel(s string) string {
 	switch s {
@@ -221,6 +224,10 @@ func Step(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id in
 		switch {
 		case to == "prepared" && from == "waiting":
 			set = `step = 'prepared', prepared_at = $2, prepared_by = $3`
+		case to == "on_road" && t.Info.Method == "pickup":
+			return &InputError{"Khách hẹn lấy: không có bước Đang giao"}
+		case to == "delivered" && from == "prepared" && t.Info.Method == "pickup":
+			set = `step = 'delivered', departed_at = $2, departed_by = $3, delivered_at = $2, delivered_by = $3`
 		case to == "on_road" && from == "prepared":
 			if t.Info.Method == "outside" && t.Carrier == "" || t.Info.Method != "outside" && (t.VehicleID == nil || t.DriverID == nil) {
 				return ErrNeedAssign
@@ -239,6 +246,9 @@ func Step(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id in
 		}
 		if label == "" {
 			label = StepLabel(to)
+		}
+		if to == "delivered" && t.Info.Method == "pickup" {
+			label = StepLabelPickup
 		}
 		if _, err := tx.Exec(ctx, `UPDATE delivery_trips SET `+set+` WHERE id = $1`, id, now, actor.ID); err != nil {
 			return err
@@ -260,6 +270,9 @@ func Undo(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id in
 		}
 		var set, old, back string
 		switch {
+		case from == "delivered" && t.Info.Method == "pickup":
+			set, old, back = `step = 'prepared', departed_at = NULL, departed_by = NULL, delivered_at = NULL, delivered_by = NULL,
+				delivered_backfill = false, signed_at = NULL, signed_by = NULL`, StepLabelPickup, StepLabel("prepared")
 		case from == "delivered":
 			set, old, back = `step = 'on_road', delivered_at = NULL, delivered_by = NULL, delivered_backfill = false,
 				signed_at = NULL, signed_by = NULL`, StepLabel("delivered"), StepLabel("on_road")
@@ -302,6 +315,14 @@ func Assign(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 		if t.Step == "delivered" {
 			return &InputError{"Chuyến đã Đã giao, không đổi người được"}
 		}
+		switch m := in.Method; {
+		case m == "pickup":
+			return &InputError{"Cách giao Khách tự lấy: đổi ở khung Sửa"}
+		case t.Info.Method == "pickup" && (m == "" || m == "pickup"):
+			return &InputError{"Khách hẹn lấy: không có người đi giao"}
+		case t.Info.Method == "pickup" && (t.Info.Address == "" || t.Info.Phone == ""):
+			return &InputError{MsgInfoMissing}
+		}
 		return assignCrew(ctx, tx, actor.ID, now, t, in)
 	})
 }
@@ -327,8 +348,8 @@ func (in *AssignInput) Clean() error {
 func assignCrew(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, t *Trip, in AssignInput) error {
 	id := t.ID
 	if in.Method != "" && in.Method != t.Info.Method {
-		if in.Method != "own" && in.Method != "outside" {
-			return &InputError{"Cách giao không đúng: chỉ đổi Xe nhà, Xe ngoài"}
+		if in.Method != "own" && in.Method != "outside" && in.Method != "pickup" {
+			return &InputError{"Cách giao không đúng"}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE deliveries SET method = $2, updated_at = $3 WHERE order_id = $1`, t.OrderID, in.Method, now); err != nil {
 			return err
@@ -338,9 +359,12 @@ func assignCrew(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, t *T
 		}
 		t.Info.Method = in.Method
 	}
-	if t.Info.Method == "outside" {
+	switch t.Info.Method {
+	case "outside":
 		in.VehicleID, in.DriverID = nil, nil
-	} else {
+	case "pickup":
+		in.VehicleID, in.DriverID, in.Helpers, in.Carrier, in.CarrierFee = nil, nil, nil, "", nil
+	default:
 		in.Carrier, in.CarrierFee = "", nil
 	}
 	// Đang giao: không bỏ trống người được, như lúc bấm Xe đi (giao xong phải biết ai đi).

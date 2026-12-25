@@ -74,7 +74,7 @@ func TestGH2_Web_TrangChoGiao(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("trang Chờ giao: %d", code)
 	}
-	for _, want := range []string{"Chờ soạn", "Đã soạn", "Đang giao", "Đã giao hôm nay", fmt.Sprintf(`data-trip="%d"`, trip),
+	for _, want := range []string{"Chờ soạn", "Đã soạn", "Đang giao", "Xong hôm nay", fmt.Sprintf(`data-trip="%d"`, trip),
 		"Ấp 3, gần cầu sắt", "0900 000 077", a.Code + " Chủ nhà A", goods + " · 1 ", "Còn nợ 20.000", "chưa gán xe, người", `data-next="prepared"`,
 		`href="/deliveries"`, "/static/deliveries.js"} {
 		if !strings.Contains(body, want) {

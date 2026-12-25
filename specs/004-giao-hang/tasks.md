@@ -140,9 +140,12 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
   xe/người thôi dùng thì báo; bỏ người nhận; SĐT nhận mặc định số khách. Rồi code
   - Khi làm (25/12/2026): test cũ đổi theo quyết định 26 ghi trong commit của từng việc thay cho một commit
     riêng (commit riêng thì test đỏ giữa hai commit). Người nhận của đơn cũ giữ nguyên khi Sửa (TestGH6_1).
-- [ ] T034 Test `TestGH9_*` gói sales, delivery: Hẹn lấy tạo chuyến `pickup`, Lấy ngay không có chuyến; đổi
+- [x] T034 Test `TestGH9_*` gói sales, delivery: Hẹn lấy tạo chuyến `pickup`, Lấy ngay không có chuyến; đổi
   Xe nhà ↔ Xe ngoài (bỏ người không hợp), sang Khách tự lấy (chỉ Chờ soạn, Đã soạn), từ hẹn lấy sang giao
   (đòi địa chỉ, số); chuyến `pickup` không vào Đang giao, không vào số chuyến theo người. Rồi code
+  - Khi làm (25/12/2026): đổi cách giao kèm địa chỉ, số làm ở `delivery.EditInfo` (khung Sửa có sẵn các ô này)
+    thay vì thêm ô vào `Assign`; `Assign` vẫn đổi Xe nhà ↔ Xe ngoài (khối Người đi giao), từ hẹn lấy sang giao
+    chỉ khi đơn đã có địa chỉ, số. Khách đã lấy ghi lúc xe đi bằng lúc lấy (ràng buộc bước của 00026).
 - [ ] T035 Test `TestGH8_Move_*`: tới trước nhiều cột ghi đủ bước, lùi một cột, lùi xa báo, thiếu người báo,
   máy khác vừa đổi báo. Rồi code `delivery.Move`
 - [ ] T036 Test web `TestGH7_Web_*`: cột phải các khối, ô Giao hàng tóm tắt/mở, nhóm Người đi giao theo cách
