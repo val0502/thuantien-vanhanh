@@ -130,6 +130,30 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
     nhật ký chuyến có); bảng không đổi phiên bản khi chỉ sửa ghi chú. Đã hỏi anh Dũng (lọc bước ở trang Đơn hàng
     còn ra đơn trả hết; đơn đang giao mà trả hết thì chuyến để ở Đang giao): bản này giữ như vậy (quyết định 24).
 
+## Phase 8: Phần thêm 2, bản 0.5.0 (câu chuyện 7, 8, 9)
+
+- [ ] T031 Liệt kê test cũ phải đổi theo đặc tả (người nhận, khung Gán người, tên cột "Đã giao hôm nay"),
+  đổi trong một commit `test:` riêng, ghi từng test đổi gì
+- [ ] T032 Migration 00027 (ô người đi giao của nháp, `later`, `deliveries.method` có `pickup`, CHECK địa chỉ);
+  test migration lên xuống
+- [ ] T033 Test `TestGH7_*` gói sales: nháp lưu xe, tài xế, phụ; Hoàn thành mang người sang chuyến, nhật ký;
+  xe/người thôi dùng thì báo; bỏ người nhận; SĐT nhận mặc định số khách. Rồi code
+- [ ] T034 Test `TestGH9_*` gói sales, delivery: Hẹn lấy tạo chuyến `pickup`, Lấy ngay không có chuyến; đổi
+  Xe nhà ↔ Xe ngoài (bỏ người không hợp), sang Khách tự lấy (chỉ Chờ soạn, Đã soạn), từ hẹn lấy sang giao
+  (đòi địa chỉ, số); chuyến `pickup` không vào Đang giao, không vào số chuyến theo người. Rồi code
+- [ ] T035 Test `TestGH8_Move_*`: tới trước nhiều cột ghi đủ bước, lùi một cột, lùi xa báo, thiếu người báo,
+  máy khác vừa đổi báo. Rồi code `delivery.Move`
+- [ ] T036 Test web `TestGH7_Web_*`: cột phải các khối, ô Giao hàng tóm tắt/mở, nhóm Người đi giao theo cách
+  giao, Hẹn lấy, in "Khách hẹn lấy". Rồi code mẫu sell.html, CSS, sell.js
+- [ ] T037 Test web `TestGH8_Web_*`, `TestGH9_Web_*`: khung chi tiết mới (thanh bước, khối, đáy nút theo bước),
+  gán người trong khung (lưu từng lần, lỗi trong khối), khung Sửa có đổi cách giao, thẻ hẹn lấy, cột "Xong
+  hôm nay", lọc Hẹn lấy ở Đơn hàng. Rồi code
+- [ ] T038 Test trình duyệt: `TestTrinhDuyet_BanHang_CotPhai` (thu gọn, F10, chọn người lúc bán),
+  `TestTrinhDuyet_GiaoHang_ChiTiet` (trượt ra, chọn người thấy "Đã lưu", nút đáy), `TestTrinhDuyet_GiaoHang_KeoTha`
+  (kéo sang cột kế, kéo thiếu người thì về chỗ cũ và mở khung). Rồi code JS
+- [ ] T039 Chụp màn hình so với bản vẽ 10, 11; review cả phần thêm 2; cả bộ test trên GitHub xanh rồi mới merge;
+  staging; anh Dũng thử
+
 ## Phụ thuộc
 
 T001–T002 trước hết. Câu chuyện 4 (T003–T005) trước Phase 4 (gán người cần xe, người). Phase 3 trước Phase 4
