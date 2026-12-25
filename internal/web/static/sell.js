@@ -1756,6 +1756,13 @@
       if (q) q.focus();
     }
   }
+  var enterHeld = false;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter') enterHeld = true; }, true);
+  document.addEventListener('keyup', function (e) {
+    if (e.key !== 'Enter') return;
+    enterHeld = false;
+    if (sheet) sheet.hold = false;
+  }, true);
   function openSheet(html, key, kind, box) {
     if (sheet) sheet.el.remove();
     var el = document.createElement('div');
@@ -1763,7 +1770,8 @@
     el.setAttribute('data-sheet', '');
     el.innerHTML = html;
     document.body.appendChild(el);
-    sheet = { el: el, key: key, kind: kind || 'preview', box: box };
+    // hold: khung mở khi Enter chưa nhả (Enter ở ô Khách mở khung): Enter đó, hay Enter lặp khi giữ phím, không lưu.
+    sheet = { el: el, key: key, kind: kind || 'preview', box: box, hold: enterHeld };
     var f = el.querySelector('[data-cust-form] [name=name]');
     if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
     else { var c = el.querySelector('[data-complete]') || el.querySelector('[data-close]'); if (c) c.focus(); }
@@ -1840,7 +1848,7 @@
   document.addEventListener('submit', function (e) {
     if (!sheet || !sheet.el.contains(e.target)) return;
     e.preventDefault();
-    if (e.target.matches('[data-cust-form]')) saveCustForm(e.target);
+    if (e.target.matches('[data-cust-form]')) { if (!sheet.hold) saveCustForm(e.target); }
     else if (e.target.matches('[data-preview]')) complete();
   });
   document.addEventListener('click', function (e) {
