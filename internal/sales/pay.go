@@ -9,6 +9,7 @@ import (
 
 	"thuantien/internal/auth"
 	"thuantien/internal/db"
+	"thuantien/internal/delivery"
 )
 
 // Payment là khoản khách trả khi thanh toán nháp (câu chuyện 4): tiền mặt khách đưa, chuyển khoản.
@@ -30,12 +31,20 @@ var ErrDraftChanged = errors.New("Nháp vừa đổi, xem lại")
 // MsgRetailDebt: khách lẻ không được nợ (003 quyết định 7, FR-104).
 const MsgRetailDebt = "Khách lẻ không được nợ: chọn khách, hoặc thu đủ tiền"
 
+// MsgRetailPrepay: khách lẻ không được nợ (003), nên đơn đặt của khách lẻ phải trả đủ trước (005 đề xuất 25).
+const MsgRetailPrepay = "Khách lẻ phải trả đủ trước"
+
+// ErrDraftBooked: Thanh toán nháp đã lưu thành đơn đặt (bấm hai lần, hai máy): không lập hóa đơn.
+var ErrDraftBooked = errors.New("Nháp đã lưu thành đơn đặt")
+
 // paid là kết quả thanh toán (thật hoặc thử) trong một giao dịch.
 type paid struct {
 	orderID  int64
-	already  bool   // nháp đã thanh toán từ trước: orderID là hóa đơn đã có
-	revision int    // revision nháp lúc thanh toán
-	blocked  string // thử: lý do chưa cho Hoàn thành
+	already  bool           // nháp đã thanh toán từ trước: orderID là hóa đơn đã có
+	revision int            // revision nháp lúc thanh toán
+	blocked  string         // thử: lý do chưa cho Hoàn thành
+	book     bool           // thử: nháp có giao, nút là Lưu đơn đặt (005)
+	ship     *delivery.Info // thử, book: khối giao để xem trước (chưa ghi)
 }
 
 // payTx thanh toán nháp trong tx: khóa nháp, dựng OrderInput với giá lẻ đã điền trên nháp, khách, thầu, mã
@@ -45,6 +54,9 @@ func payTx(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, draf
 	ld, err := lockDraft(ctx, tx, actor, now, draftID, "thanh toán nháp")
 	if err != nil {
 		return nil, err
+	}
+	if ld.status == DraftPaid && ld.bookingID != nil {
+		return nil, ErrDraftBooked
 	}
 	if ld.status == DraftPaid {
 		return &paid{orderID: *ld.orderID, already: true}, nil
@@ -56,21 +68,11 @@ func payTx(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, draf
 	if !trial && p.Revision != nil && *p.Revision != d.Revision {
 		return nil, ErrDraftChanged
 	}
-	in := OrderInput{OrderDisc: d.OrderDisc, OrderDiscPct: d.OrderDiscPct, Note: d.Note, Cash: p.Cash, Transfer: p.Transfer,
-		code: d.ReservedCode}
-	if d.Customer != nil {
-		in.CustomerID = d.Customer.ID
+	// 005 FR-301: nháp có giao là đơn đặt (BuildBooking), không Hoàn thành.
+	if d.Shipping.Books() && !trial {
+		return nil, inputErr("%s", MsgMustBook)
 	}
-	if d.Contractor != nil {
-		in.ContractorID = d.Contractor.ID
-	}
-	for _, l := range d.Lines {
-		in.Lines = append(in.Lines, LineInput{ProductID: l.ProductID, UnitID: l.UnitID, Qty: l.Qty, Price: l.Price,
-			Disc: l.Disc, DiscPct: l.DiscPct, Note: l.Note, Pieces: l.Pieces, fromDraft: true, draftList: l.ListPrice})
-	}
-	for _, ch := range d.Charges {
-		in.Charges = append(in.Charges, ChargeInput(ch))
-	}
+	in := draftOrderInput(d, p)
 	sold, entered, err := soldAt(ctx, tx, now, d.SaleDate)
 	if err != nil {
 		return nil, err
@@ -89,6 +91,13 @@ func payTx(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, draf
 			return nil, inputErr("%s", msg)
 		}
 		r.blocked = msg // xem trước: chưa ghi thông tin giao (ô thiếu), khung xem trước vẽ theo ô của nháp
+	} else if d.Shipping.Books() {
+		// Xem trước nháp có giao: khung như hóa đơn kèm khối giao (chưa ghi gì), nút là Lưu đơn đặt.
+		r.book = true
+		r.ship = draftDelivery(d.Shipping, sold)
+		if o.Customer == nil && o.Debt > 0 {
+			r.blocked = MsgRetailPrepay
+		}
 	} else if err := createDelivery(ctx, tx, actor.ID, now, o.ID, d.Shipping, sold); err != nil {
 		return nil, err
 	} else if o.Customer == nil && o.Debt > 0 {
@@ -126,26 +135,30 @@ func Pay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, draftI
 // PayPreview là hóa đơn xem trước (câu chuyện 3 của 003): Order là hóa đơn Pay sẽ lưu (chưa lưu, ID không
 // dùng được), mang mã đã giữ. QRAmount: số tiền QR (chuyển khoản; không có thì số còn nợ; 0 = không QR).
 // Blocked: lý do không có nút Hoàn thành. PaidOrderID khác 0: nháp đã thanh toán, các trường khác trống.
+// Book: nháp có giao, nút là Lưu đơn đặt thay Hoàn thành (005 FR-301). PaidBookingID khác 0: nháp đã lưu thành đơn
+// đặt đó, các trường khác trống.
 type PayPreview struct {
-	Order       *Order
-	Revision    int
-	QRAmount    int64
-	Blocked     string
-	PaidOrderID int64
-	Day         string // ngày bán (YYYY-MM-DD, giờ Việt Nam), gửi lại lúc Hoàn thành
+	Order         *Order
+	Revision      int
+	QRAmount      int64
+	Blocked       string
+	PaidOrderID   int64
+	Book          bool
+	PaidBookingID int64
+	Day           string // ngày bán (YYYY-MM-DD, giờ Việt Nam), gửi lại lúc Hoàn thành
 }
 
 // PreviewPay giữ mã BH cho nháp ở lần đầu (giao dịch riêng, giữ cả khi tính thử lỗi; R5), rồi tính thử đúng
 // đường Pay trong một giao dịch và quay lui: không lưu gì khác. Lỗi dữ liệu, giá sàn trả như Pay.
 func PreviewPay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, draftID int64, p Payment) (*PayPreview, error) {
-	var paidID *int64
+	var paidID, bookedID *int64
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		ld, err := lockDraft(ctx, tx, actor, now, draftID, "thanh toán nháp")
 		if err != nil {
 			return err
 		}
 		if ld.status == DraftPaid {
-			paidID = ld.orderID
+			paidID, bookedID = ld.orderID, ld.bookingID
 			return nil
 		}
 		var reserved *string
@@ -168,6 +181,9 @@ func PreviewPay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time,
 	if paidID != nil {
 		return &PayPreview{PaidOrderID: *paidID}, nil
 	}
+	if bookedID != nil {
+		return &PayPreview{PaidBookingID: *bookedID}, nil
+	}
 	tx, err := c.Begin(ctx)
 	if err != nil {
 		return nil, err
@@ -184,7 +200,10 @@ func PreviewPay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time,
 	if err != nil {
 		return nil, err
 	}
-	pv := &PayPreview{Order: o, Revision: r.revision, Blocked: r.blocked, Day: vnDay(o.CreatedAt).Format(time.DateOnly)}
+	if r.ship != nil {
+		o.Delivery = r.ship
+	}
+	pv := &PayPreview{Order: o, Revision: r.revision, Blocked: r.blocked, Book: r.book, Day: vnDay(o.CreatedAt).Format(time.DateOnly)}
 	switch {
 	case o.PaidTransfer > 0:
 		pv.QRAmount = o.PaidTransfer

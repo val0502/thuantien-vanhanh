@@ -796,7 +796,10 @@ func TestMigrations_DonDat(t *testing.T) {
 
 	// Nháp nối đơn đặt; nhật ký nhận loại mới; hóa đơn cũ không đơn đặt vẫn hợp lệ.
 	d := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
-	mustExec(t, tx, `UPDATE sale_drafts SET booking_id = $2 WHERE id = $1`, d, b)
+	expectFail(t, tx, "nháp đang mở mà nối đơn đặt", `UPDATE sale_drafts SET booking_id = $2 WHERE id = $1`, d, b)
+	expectFail(t, tx, "nháp đã thanh toán mà không nối gì", `UPDATE sale_drafts SET status = 'paid' WHERE id = $1`, d)
+	expectFail(t, tx, "nháp nối cả hóa đơn lẫn đơn đặt", `UPDATE sale_drafts SET status = 'paid', booking_id = $2, order_id = $3 WHERE id = $1`, d, b, inv)
+	mustExec(t, tx, `UPDATE sale_drafts SET status = 'paid', booking_id = $2 WHERE id = $1`, d, b)
 	for _, e := range []string{"booking", "part", "run", "booking_payment"} {
 		mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'update', $2, 1)`, s.user, e)
 	}

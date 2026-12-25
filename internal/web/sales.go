@@ -22,6 +22,7 @@ func (s *Server) salesRoutes() {
 	s.draftRoutes()
 	s.sellRoutes()
 	s.printRoutes()
+	s.bookingRoutes()
 	s.returnRoutes()
 }
 

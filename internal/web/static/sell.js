@@ -13,7 +13,7 @@
   var stepsBox = root.querySelector('[data-steps]');
   var toastBox = root.querySelector('[data-toast]');
   var KEY = 'sell.tabs.' + root.dataset.user;
-  var KIND = { draft: 'Nháp', sale: 'Hóa đơn', 'return': 'Đổi trả', 'return-new': 'Đổi trả' };
+  var KIND = { draft: 'Nháp', sale: 'Hóa đơn', booking: 'Đơn đặt', 'return': 'Đổi trả', 'return-new': 'Đổi trả' };
 
   // state.tabs: [{t: loại, id: mã, name: tên}]; state.on: tab đang mở.
   var state = load();
@@ -78,9 +78,11 @@
     if (!tab || !doc) { stepsBox.innerHTML = ''; return; }
     var html = '';
     if (tab.t === 'draft') {
-      html = '<b>Nháp ' + esc(tab.id) + ' (đang lập)</b> → <span class="muted">Hóa đơn khi thanh toán · Đơn đặt <span class="later">sau</span></span>';
+      html = '<b>Nháp ' + esc(tab.id) + ' (đang lập)</b> → <span class="muted">Hóa đơn khi thanh toán · Đơn đặt khi có giao</span>';
       if (unsaved(tabKey(tab))) html += ' <span class="save-err">Chưa lưu được (mất mạng?): giữ nguyên, sẽ lưu lại</span>';
       else if (savedAt[tabKey(tab)]) html += ' <span class="save-ok">✓ Nháp tự lưu lúc ' + esc(savedAt[tabKey(tab)]) + '</span>';
+    } else if (tab.t === 'booking') {
+      html = (doc.dataset.draft ? 'Nháp ' + esc(doc.dataset.draft) + ' ✓ → ' : '') + '<b>Đơn đặt ' + esc(doc.dataset.code) + '</b> <span class="muted">→ hóa đơn khi giao</span>';
     } else if (tab.t === 'sale') {
       var d = doc.dataset.draft;
       html = (d ? 'Nháp ' + esc(d) + ' ✓ → ' : '') + '<b>Hóa đơn ' + esc(doc.dataset.code) + '</b>';
@@ -95,6 +97,7 @@
     switch (tab.t) {
       case 'draft': return '/sell/draft/' + tab.id;
       case 'sale': return '/sell/sale/' + tab.id;
+      case 'booking': return '/sell/booking/' + tab.id;
       case 'return': return '/sell/returns/' + tab.id;
       default: return '/sell/return?order=' + tab.id;
     }
@@ -599,8 +602,9 @@
     if (!r.ok || !autoBox.checked) return;
     var tmp = document.createElement('div');
     tmp.innerHTML = html;
-    var doc = tmp.querySelector('.doc[data-doc="sale"]');
-    if (doc && doc.dataset.id) window.open('/sales/' + doc.dataset.id + '/print', '_blank');
+    var doc = tmp.querySelector('.doc[data-doc="sale"], .doc[data-doc="booking"]');
+    if (!doc || !doc.dataset.id) return;
+    window.open(doc.dataset.doc === 'booking' ? '/print/booking/' + doc.dataset.id : '/sales/' + doc.dataset.id + '/print', '_blank');
   }
 
   var keysBox = root.querySelector('[data-keys-box]');
@@ -1862,7 +1866,7 @@
           tmp.innerHTML = html;
           var doc = tmp.querySelector('.doc');
           if (i >= 0 && doc) { retype(state.tabs[i], doc); renderTabs(); }
-          if (r.ok) toast('Đã thanh toán ' + (doc ? doc.dataset.code : ''));
+          if (r.ok) toast((doc && doc.dataset.doc === 'booking' ? 'Đã lưu đơn đặt ' : 'Đã thanh toán ') + (doc ? doc.dataset.code : ''));
         }
         autoPrint(r, html);
         refreshWaiting();

@@ -43,13 +43,16 @@ func TestGH7_Web_CotPhaiChiaKhoi(t *testing.T) {
 		t.Errorf("thứ tự khối: %s", got)
 	}
 	acts := page[strings.Index(page, `data-blk="acts"`):]
-	for _, want := range []string{"Xóa nháp", "In tạm tính", "Lưu đơn đặt", "data-pay-btn", `class="row due duebar"`} {
+	for _, want := range []string{"Xóa nháp", "In tạm tính", "data-pay-btn", `class="row due duebar"`} {
 		if !strings.Contains(acts, want) && !strings.Contains(page, want) {
 			t.Errorf("thiếu %q", want)
 		}
 	}
-	if strings.Contains(page, `class="later"`) || !regexp.MustCompile(`disabled[^>]*>Lưu đơn đặt</button>`).MatchString(page) {
-		t.Error("Lưu đơn đặt: mờ, không còn nhãn \"sau\" (quyết định 32)")
+	// 005 tiêu chí 1.1 (thay quyết định 32 của 004): không còn nút Lưu đơn đặt mờ; Lấy ngay thì nút cuối là
+	// Thanh toán, nháp có giao thì nút cuối là Lưu đơn đặt (TestDD1_Web_LuuDonDat).
+	if strings.Contains(page, `class="later"`) || regexp.MustCompile(`disabled[^>]*>Lưu đơn đặt</button>`).MatchString(page) ||
+		!strings.Contains(acts, "Thanh toán 120.000") {
+		t.Error("nút cuối cột nháp Lấy ngay: Thanh toán, không có Lưu đơn đặt mờ")
 	}
 	if !strings.Contains(acts, `form="pay-`) {
 		t.Error("nút Thanh toán thuộc khung trả tiền (form=)")
@@ -155,13 +158,14 @@ func TestGH9_Web_HenLay(t *testing.T) {
 	if !strings.Contains(pv, want) || strings.Contains(pv, "Giao tới") || !strings.Contains(pv, "data-complete") {
 		t.Errorf("xem trước hẹn lấy: muốn %q, không Giao tới", want)
 	}
-	staff.do("POST", path+"/pay", url.Values{"cash": {"120.000"}}, hxSell...)
+	// Từ 0.6.0 hẹn lấy là đơn đặt (005 FR-301): Lưu đơn đặt, in phiếu đơn đặt.
+	staff.do("POST", path+"/book", url.Values{"cash": {"120.000"}}, hxSell...)
 	d := draftOf(t, s, path)
-	if d.OrderID == nil {
-		t.Fatal("chưa thành hóa đơn")
+	if d.BookingID == nil {
+		t.Fatal("chưa thành đơn đặt")
 	}
-	_, prn := get(owner, fmt.Sprintf("/sales/%d/print", *d.OrderID), nil)
+	_, prn := get(owner, fmt.Sprintf("/print/booking/%d", *d.BookingID), nil)
 	if !strings.Contains(prn, want) || strings.Contains(prn, "Giao tới") {
-		t.Errorf("bản in hẹn lấy: muốn %q", want)
+		t.Errorf("phiếu đơn đặt hẹn lấy: muốn %q", want)
 	}
 }

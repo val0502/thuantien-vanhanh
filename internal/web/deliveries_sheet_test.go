@@ -133,11 +133,8 @@ func TestGH9_Web_TheHenLay(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
 	path, _ := draftWithLine(t, s, staff, pid)
 	staff.do("POST", path+"/shipping", url.Values{"method": {"pickup"}, "later": {"1"}}, hxSell...)
-	if rec := staff.do("POST", path+"/pay", url.Values{"cash": {"120.000"}}, hxSell...); rec.Code >= 400 {
-		t.Fatalf("thanh toán: %d", rec.Code)
-	}
 	var trip int64
-	if err := s.DB.QueryRow(context.Background(), `SELECT id FROM delivery_trips WHERE order_id = $1`, *draftOf(t, s, path).OrderID).Scan(&trip); err != nil {
+	if err := s.DB.QueryRow(context.Background(), `SELECT id FROM delivery_trips WHERE order_id = $1`, legacyPayWeb(t, s, path, "120.000")).Scan(&trip); err != nil {
 		t.Fatal(err)
 	}
 	_, page := get(staff, "/deliveries", nil)
@@ -195,10 +192,7 @@ func TestGH9_Web_DonHangHenLay(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
 	path, _ := draftWithLine(t, s, staff, pid)
 	staff.do("POST", path+"/shipping", url.Values{"method": {"pickup"}, "later": {"1"}}, hxSell...)
-	if rec := staff.do("POST", path+"/pay", url.Values{"cash": {"120.000"}}, hxSell...); rec.Code >= 400 {
-		t.Fatalf("thanh toán: %d", rec.Code)
-	}
-	order := *draftOf(t, s, path).OrderID
+	order := legacyPayWeb(t, s, path, "120.000") // đơn hẹn lấy kiểu 0.5.0 (005 FR-317)
 	_, page := get(staff, "/sales", url.Values{"f": {"1"}, "ship": {"later"}})
 	for _, want := range []string{`name="ship" value="later" checked`, `name="step" value="picked"`, "Hẹn lấy", "Khách đã lấy"} {
 		if !strings.Contains(page, want) {

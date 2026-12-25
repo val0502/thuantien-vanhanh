@@ -409,6 +409,7 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .tab.on { background: var(--c-bg); position: relative; top: 1px; }
 .tab-kind { font-size: var(--fs-xs); font-weight: 700; border-radius: 10px; padding: 1px 7px; background: var(--c-tag); }
 .tab-kind.k-sale { background: var(--c-tag-proc); color: var(--c-tag-proc-fg); }
+.tab-kind.k-booking { background: var(--c-tag-ret); color: var(--c-tag-ret-fg); }
 .tab-kind.k-return, .tab-kind.k-return-new { background: var(--c-tag-mto); color: var(--c-tag-mto-fg); }
 .tab-x { border: 0; background: none; color: var(--c-muted); cursor: pointer; padding: 0 2px; }
 .tab-x:hover { color: var(--c-danger); }

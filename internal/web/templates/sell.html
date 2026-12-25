@@ -145,9 +145,9 @@
     <div class="btns">
       {{if $edit}}<button type="button" class="btn btn-danger-line" data-delete-draft>Xóa nháp</button>{{end}}
       <a class="btn" href="/drafts/{{$d.ID}}/print" target="_blank" data-print-draft>In tạm tính <kbd>F8</kbd></a>
-      <button type="button" class="btn" disabled title="Đơn đặt: làm ở đặc tả #6">Lưu đơn đặt</button>
     </div>
-    <button type="submit" form="pay-{{$d.ID}}" class="btn-pay" data-pay-btn{{if or (not $d.Lines) (not $edit)}} disabled{{end}}>Thanh toán {{vnd $d.Totals.AmountDue}} <kbd>F9</kbd></button>
+    {{/* 005 FR-301: nháp có giao (Xe nhà, Xe ngoài, Hẹn lấy) lưu thành đơn đặt, Lấy ngay thì Thanh toán. */}}
+    <button type="submit" form="pay-{{$d.ID}}" class="btn-pay" data-pay-btn{{if $d.Shipping.Books}} data-book{{end}}{{if or (not $d.Lines) (not $edit)}} disabled{{end}}>{{if $d.Shipping.Books}}Lưu đơn đặt{{else}}Thanh toán{{end}} {{vnd $d.Totals.AmountDue}} <kbd>F9</kbd></button>
   </div>
 </aside>
 </section>
@@ -228,8 +228,8 @@
 
 {{/* Khung hóa đơn xem trước (003 câu chuyện 3). */}}
 {{define "sell_preview"}}{{with .Data}}{{$o := .P.Order}}
-<form class="modal preview" method="post" action="/drafts/{{.DraftID}}/pay" data-preview{{if .QR}} data-qr-amount="{{.P.QRAmount}}"{{end}}>
-  <h2>Hóa đơn {{$o.Code}} <small class="muted">(xem trước)</small>{{if $o.Backdated}} <span class="sale-day-tag" data-pv-day>Đơn ngày {{vnday $o.CreatedAt}}</span>{{end}}</h2>
+<form class="modal preview" method="post" action="/drafts/{{.DraftID}}/{{if .P.Book}}book{{else}}pay{{end}}" data-preview{{if .P.Book}} data-book{{end}}{{if .QR}} data-qr-amount="{{.P.QRAmount}}"{{end}}>
+  <h2>{{if .P.Book}}Đơn đặt{{else}}Hóa đơn{{end}} {{$o.Code}} <small class="muted">(xem trước{{if .P.Book}}, hóa đơn lập khi giao{{end}})</small>{{if $o.Backdated}} <span class="sale-day-tag" data-pv-day>Đơn ngày {{vnday $o.CreatedAt}}</span>{{end}}</h2>
   {{if .Notice}}<div class="doc-msg error" role="alert">{{.Notice}}</div>{{end}}
   <p>Khách: {{with $o.Customer}}<b>{{.Code}}</b> {{.Name}}{{if .Phone}} · {{.Phone}}{{end}}{{if .Address}} · {{.Address}}{{end}}{{else}}Khách lẻ{{end}}{{with $o.Contractor}}<br>Thầu: <b>{{.Code}}</b> {{.Name}}{{end}}</p>
   {{with $o.Delivery}}{{if eq .Method "pickup"}}<p class="pv-ship" data-pv-ship><b>Khách hẹn lấy ngày {{vnday .Date}}</b>{{if .Note}} · {{.Note}}{{end}}</p>{{else}}<p class="pv-ship" data-pv-ship><b>Giao tới:</b> {{.Address}}{{if .Receiver}} · Người nhận: {{.Receiver}}{{end}} · {{.Phone}}<br>{{.Label}} · ngày giao {{vndate .Date}}{{if .Note}} · {{.Note}}{{end}}</p>{{end}}{{end}}
@@ -239,7 +239,8 @@
   {{if .Cash}}<div class="row"><span>Tiền mặt khách đưa</span><span>{{vnd .Cash}}</span></div>{{end}}
   {{if $o.ChangeGiven}}<div class="row"><span>Tiền thối</span><span>{{vnd $o.ChangeGiven}}</span></div>{{end}}
   {{if $o.PaidTransfer}}<div class="row"><span>Chuyển khoản</span><span>{{vnd $o.PaidTransfer}}</span></div>{{end}}
-  {{if $o.Debt}}<div class="row due"><span>Còn nợ</span><b>{{vnd $o.Debt}}</b></div>{{end}}
+  {{if .P.Book}}<div class="row"><span>Trả trước</span><span>{{vnd .Prepaid}}</span></div><div class="row due"><span>Còn lại</span><b>{{vnd $o.Debt}}</b></div>
+  {{else if $o.Debt}}<div class="row due"><span>Còn nợ</span><b>{{vnd $o.Debt}}</b></div>{{end}}
   {{with .QR}}<div class="qr">{{.SVG}}<div>{{.Bank}} · {{.Account}} · {{.Holder}}<br>Số tiền {{vnd $.Data.P.QRAmount}} · nội dung {{$o.Code}}</div></div>{{end}}
   {{if .NoBank}}<p class="muted">Chưa có thông tin tài khoản để tạo mã QR</p>{{end}}
   <input type="hidden" name="cash" value="{{if .Cash}}{{.Cash}}{{end}}">
@@ -248,11 +249,50 @@
   <input type="hidden" name="pv_day" value="{{.P.Day}}">
   <input type="hidden" name="pv_due" value="{{$o.AmountDue}}">
   {{if .P.Blocked}}<p class="ln-prob" role="alert">{{.P.Blocked}}</p>{{end}}
-  <div class="acts"><button type="button" class="btn" data-close>Hủy (Esc)</button>{{if not .P.Blocked}}<button type="submit" class="btn-pay" data-complete>Hoàn thành (Enter)</button>{{end}}</div>
+  <div class="acts"><button type="button" class="btn" data-close>Hủy (Esc)</button>{{if not .P.Blocked}}<button type="submit" class="btn-pay" data-complete>{{if .P.Book}}Lưu đơn đặt{{else}}Hoàn thành{{end}} (Enter)</button>{{end}}</div>
 </form>
 {{end}}{{end}}
 
 {{/* Mảnh hóa đơn chỉ xem (AC 11.10): Thu nợ, Hủy đơn mở khung nhỏ ngay trên tab, gửi kèm back=sell. */}}
+{{/* Mảnh đơn đặt chỉ xem (005 câu chuyện 1): sau Lưu đơn đặt, tab nháp thành tab đơn đặt. */}}
+{{define "sell_booking"}}{{with .Data}}{{$b := .B}}
+<section class="doc" data-doc="booking" data-id="{{$b.ID}}" data-code="{{$b.Code}}"{{with $b.DraftID}} data-draft="{{.}}"{{end}}>
+<div class="doc-left">
+  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}
+  <div class="find"><input class="find-q" disabled placeholder="Đơn đặt chỉ xem: tách, giao, thu tiền ở trang Chờ giao" aria-label="Tìm hàng"></div>
+  <div class="lines">
+    <div class="ln ln-head"><span>#</span><span>Tên hàng</span><span>ĐVT</span><span class="r">Số lượng</span><span class="r">Giá bán</span><span class="r">Thành tiền</span><span></span></div>
+    {{range $b.Lines}}
+    <div class="ln" data-booking-line="{{.ID}}">
+      <span class="ln-n">{{.Position}}</span>
+      <div class="ln-name"><div class="nm">{{.Name}}</div><div class="sub"><code>{{.Code}}</code></div></div>
+      <span>{{.Unit}}</span><span class="r">{{qty .Qty}}</span><span class="r">{{vnd .UnitPrice}}</span><span class="r">{{vnd .Amount}}</span><span></span>
+    </div>
+    {{end}}
+  </div>
+</div>
+<aside class="doc-right">
+  {{with $b.Ship}}{{if eq .Method "pickup"}}<p class="pv-ship" data-booking-ship><b>Khách hẹn lấy ngày {{vnday .Date}}</b>{{if .Note}} · {{.Note}}{{end}}</p>{{else}}<p class="pv-ship" data-booking-ship><b>Giao tới:</b> {{.Address}} · {{.Phone}}<br>{{.Label}} · ngày giao {{vndate .Date}}{{if .Note}} · {{.Note}}{{end}}</p>{{end}}{{end}}
+  <div class="money">
+    <div class="sec">Đơn đặt {{$b.Code}}{{if eq $b.Status "no_take"}} · KHÁCH KHÔNG LẤY{{else if eq $b.Status "done"}} · ĐÃ GIAO XONG{{end}}</div>
+    <p>Khách: {{if $b.CustomerCode}}<b>{{$b.CustomerCode}}</b> {{$b.CustomerName}}{{else}}Khách lẻ{{end}}</p>
+    <div class="row"><span>Tổng tiền hàng</span><b>{{vnd $b.GoodsTotal}}</b></div>
+    {{if $b.DiscountAmount}}<div class="row"><span>Giảm đơn</span><span>{{vnd $b.DiscountAmount}}</span></div>{{end}}
+    {{range $b.Charges}}<div class="row"><span>{{.Name}}</span><span>{{vnd .Amount}}</span></div>{{end}}
+    {{if $b.RoundingAdj}}<div class="row"><span>Làm tròn</span><span>{{vnd $b.RoundingAdj}}</span></div>{{end}}
+    <div class="row due"><span>Khách cần trả</span><b>{{vnd $b.AmountDue}}</b></div>
+    <div class="row"><span>Trả trước</span><span>{{vnd $b.Paid}}</span></div>
+    <div class="row debt"><span>Còn lại</span><b>{{vnd $b.Left}}</b></div>
+    <p class="hint">Chưa có hóa đơn: hóa đơn lập khi xe đi (hoặc khách lấy); nợ tính lúc đó.</p>
+  </div>
+  <div class="btns">
+    <a class="btn" href="/print/booking/{{$b.ID}}" target="_blank" data-print-booking>In phiếu đơn đặt</a>
+    <a class="btn" href="/deliveries">Xem ở Chờ giao</a>
+  </div>
+</aside>
+</section>
+{{end}}{{end}}
+
 {{define "sell_sale"}}{{with .Data}}{{$o := .O}}
 <section class="doc" data-doc="sale" data-id="{{$o.ID}}" data-code="{{$o.Code}}"{{if $o.DraftID}} data-draft="{{deref $o.DraftID}}"{{end}}>
 <div class="doc-left">

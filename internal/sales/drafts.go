@@ -52,6 +52,7 @@ type Draft struct {
 	OrderDiscPct  *big.Rat // giảm đơn %
 	Status        string
 	OrderID       *int64    // hóa đơn tạo ra khi thanh toán
+	BookingID     *int64    // đơn đặt tạo ra khi Lưu đơn đặt (005)
 	ExpiresAt     time.Time // nháp đang soạn: lúc bị xóa nếu không ai sửa (FR-075)
 	// Khách, thầu (specs/003-khach-hang): thông tin hiện tại, nil = khách lẻ / không thầu. ContractorFrom:
 	// mã hóa đơn đã tự điền thầu (research R8), rỗng khi thầu chọn tay hoặc không tự điền.
@@ -147,10 +148,10 @@ func GetDraft(ctx context.Context, c db.Conn, id int64) (*Draft, error) {
 	var saleDate *time.Time
 	err := c.QueryRow(ctx, `SELECT d.created_by, u.username, d.created_at, d.updated_at, d.note, d.discount_amount,
 			d.discount_pct, d.status, d.order_id, d.customer_id, d.contractor_id, d.contractor_from, d.reserved_code, d.revision,
-			d.sale_date
+			d.sale_date, d.booking_id
 		FROM sale_drafts d JOIN users u ON u.id = d.created_by WHERE d.id = $1 AND d.status <> 'deleted'`, id).Scan(
 		&d.CreatedBy, &d.CreatedByName, &d.CreatedAt, &d.UpdatedAt, &d.Note, &d.OrderDisc, &pct, &d.Status, &d.OrderID,
-		&custID, &thauID, &from, &reserved, &d.Revision, &saleDate)
+		&custID, &thauID, &from, &reserved, &d.Revision, &saleDate, &d.BookingID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		var exists bool
 		if err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM sale_drafts WHERE id = $1)`, id).Scan(&exists); err != nil {
@@ -351,6 +352,7 @@ type lockedDraft struct {
 	id, createdBy int64
 	status        string
 	orderID       *int64
+	bookingID     *int64 // nháp đã lưu thành đơn đặt (005)
 }
 
 // lockDraft khóa nháp id (FOR UPDATE) và kiểm actor là người lập hoặc chủ. Nháp đã xóa hoặc đang soạn mà
@@ -361,8 +363,8 @@ func lockDraft(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, 
 	}
 	d := &lockedDraft{id: id}
 	var updated time.Time
-	err := tx.QueryRow(ctx, `SELECT created_by, status, order_id, updated_at FROM sale_drafts WHERE id = $1 FOR UPDATE`, id).Scan(
-		&d.createdBy, &d.status, &d.orderID, &updated)
+	err := tx.QueryRow(ctx, `SELECT created_by, status, order_id, booking_id, updated_at FROM sale_drafts WHERE id = $1 FOR UPDATE`, id).Scan(
+		&d.createdBy, &d.status, &d.orderID, &d.bookingID, &updated)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrDraftNotFound
 	}

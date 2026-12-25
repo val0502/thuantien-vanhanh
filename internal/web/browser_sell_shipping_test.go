@@ -9,6 +9,7 @@ import (
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 
+	"thuantien/internal/booking"
 	"thuantien/internal/sales"
 	"thuantien/internal/units"
 )
@@ -55,8 +56,8 @@ func TestTrinhDuyet_GiaoHang_OGiao(t *testing.T) {
 		if err == nil {
 			err = sales.SetDraftShipping(ctx, b.s.DB, u, time.Now(), d.ID, sales.ShippingInput{Method: "own", Address: "Ấp 5, sau trường", Phone: "0900 000 077"})
 		}
-		if err == nil {
-			_, err = sales.Pay(ctx, b.s.DB, u, time.Now(), d.ID, sales.Payment{Cash: 37000})
+		if err == nil { // từ 0.6.0 đơn có giao Lưu đơn đặt (005 FR-301)
+			_, err = booking.Book(ctx, b.s.DB, u, time.Now(), d.ID, booking.BookInput{Cash: 37000})
 		}
 		if err != nil {
 			t.Fatal(err)
@@ -107,7 +108,7 @@ func TestTrinhDuyet_GiaoHang_OGiao(t *testing.T) {
 		s := shipDraft(t, b, id)
 		return s.Method == "outside" && s.Carrier == "Anh Tám" && s.CarrierFee != nil && *s.CarrierFee == 60000
 	})
-	// Xóa SĐT: F9 không có Hoàn thành; nhập lại thì Hoàn thành, hóa đơn có giao.
+	// Xóa SĐT: F9 không có nút lưu; nhập lại thì Lưu đơn đặt (005), đơn đặt có giao.
 	b.exec(`G.f().elements.phone.select()`) // xóa bằng phím như người dùng (đặt value bằng JS không có sự kiện change)
 	b.run(chromedp.SendKeys(`#work .doc:not([hidden]) [name=phone]`, kb.Backspace+kb.Tab))
 	waitFor(t, "lưu SĐT trống", func() bool { return shipDraft(t, b, id).Phone == "" })
@@ -123,7 +124,7 @@ func TestTrinhDuyet_GiaoHang_OGiao(t *testing.T) {
 		t.Error("xem trước có Xe thu")
 	}
 	b.complete()
-	b.waitJS("tab hóa đơn có Giao tới", `!!document.querySelector('#work .doc:not([hidden]) [data-sale-ship]')`)
+	b.waitJS("tab đơn đặt có Giao tới", `!!document.querySelector('#work .doc:not([hidden]) [data-booking-ship]')`)
 }
 
 // waitFor đợi tới khi ok() đúng (tối đa 5 giây), như waitJS nhưng xem phía máy chủ.

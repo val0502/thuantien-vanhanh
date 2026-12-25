@@ -194,6 +194,10 @@ CREATE TABLE part_lines (
 CREATE INDEX part_lines_line_idx ON part_lines (booking_line_id);
 
 ALTER TABLE sale_drafts ADD COLUMN booking_id BIGINT UNIQUE REFERENCES bookings (id);
+-- Nháp đã thanh toán thành hóa đơn hoặc đã lưu thành đơn đặt (một trong hai).
+ALTER TABLE sale_drafts DROP CONSTRAINT sale_drafts_check;
+ALTER TABLE sale_drafts ADD CONSTRAINT sale_drafts_paid_check CHECK (
+    (status = 'paid') = (order_id IS NOT NULL OR booking_id IS NOT NULL) AND (order_id IS NULL OR booking_id IS NULL));
 
 -- Quy cách (00022) của dòng đơn đặt: chép từ nháp lúc lưu, không sửa (như dòng hóa đơn).
 ALTER TABLE line_pieces ADD COLUMN booking_line_id BIGINT REFERENCES booking_lines (id);
@@ -274,7 +278,9 @@ ALTER TABLE audit_log ADD CONSTRAINT audit_log_entity_type_check CHECK (entity_t
     'product', 'product_unit', 'product_family', 'category', 'brand', 'unit', 'attribute', 'import_batch',
     'product_unit_price', 'setting', 'sale_order', 'receipt', 'sale_return', 'sale_draft', 'customer',
     'delivery', 'trip', 'vehicle', 'courier'));
+ALTER TABLE sale_drafts DROP CONSTRAINT sale_drafts_paid_check;
 ALTER TABLE sale_drafts DROP COLUMN booking_id;
+ALTER TABLE sale_drafts ADD CONSTRAINT sale_drafts_check CHECK ((status = 'paid') = (order_id IS NOT NULL));
 DROP INDEX line_pieces_booking_pos;
 ALTER TABLE line_pieces DROP CONSTRAINT line_pieces_owner_check;
 ALTER TABLE line_pieces DROP COLUMN booking_line_id;

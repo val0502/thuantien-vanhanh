@@ -158,6 +158,15 @@ func (s *Server) renderSellDraft(w http.ResponseWriter, r *http.Request, status 
 		s.renderSellSale(w, r, http.StatusOK, *d.OrderID, "")
 		return
 	}
+	if d.Status == sales.DraftPaid && d.BookingID != nil {
+		if msg != "" {
+			s.renderSellBooking(w, r, http.StatusUnprocessableEntity, *d.BookingID,
+				"Nháp đã lưu thành đơn đặt: phần vừa làm không lưu. Việc tiếp theo của đơn làm ở trang Chờ giao.")
+			return
+		}
+		s.renderSellBooking(w, r, http.StatusOK, *d.BookingID, "")
+		return
+	}
 	cfg, err := settings.Sales(ctx, s.DB)
 	if err != nil {
 		s.serverError(w, "đọc thiết lập", err)

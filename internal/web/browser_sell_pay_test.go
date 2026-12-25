@@ -145,8 +145,8 @@ func TestTrinhDuyet_BanHang_CotPhai(t *testing.T) {
 		t.Errorf("sau khi lưu vẽ lại: %q, muốn \"transfer 94000 Tiền thối 1.000\"", got)
 	}
 
-	// 11.28: nút cuối (004 quyết định 32: bỏ nhãn "sau" của Lưu đơn đặt).
-	if got := evalJS[string](b, `[].map.call(P.d().querySelectorAll('.btns > *'), function (x) { return x.textContent.replace(/\s+/g, ' ').trim() + (x.disabled ? '(mờ)' : '') + (x.classList.contains('btn-danger-line') ? '(đỏ)' : ''); }).join(' | ')`); got != "Xóa nháp(đỏ) | In tạm tính F8 | Lưu đơn đặt(mờ)" {
+	// 11.28: nút cuối (005 tiêu chí 1.1 thay quyết định 32 của 004: nháp Lấy ngay không còn nút Lưu đơn đặt mờ).
+	if got := evalJS[string](b, `[].map.call(P.d().querySelectorAll('.btns > *'), function (x) { return x.textContent.replace(/\s+/g, ' ').trim() + (x.disabled ? '(mờ)' : '') + (x.classList.contains('btn-danger-line') ? '(đỏ)' : ''); }).join(' | ')`); got != "Xóa nháp(đỏ) | In tạm tính F8" {
 		t.Errorf("nút cuối = %q", got)
 	}
 

@@ -47,7 +47,8 @@ func cardCodes(cards []delivery.Card) string {
 	return strings.Join(out, ",")
 }
 
-// sellShip bán n dòng SH-3X6-12 (209.000/cây) có giao in, ngày bán on (zero = hôm nay), trả cash.
+// sellShip bán n dòng SH-3X6-12 (209.000/cây) có giao in, ngày bán on (zero = hôm nay), trả cash: đơn giao kiểu
+// bản 0.5.0 (legacyPay; 005 FR-317).
 func (f *fx) sellShip(cust int64, in sales.ShippingInput, n int, on time.Time, cash int64) *sales.Order {
 	f.t.Helper()
 	d := f.newDraft(f.staff)
@@ -65,7 +66,7 @@ func (f *fx) sellShip(cust int64, in sales.ShippingInput, n int, on time.Time, c
 		}
 	}
 	f.mustShip(d.ID, in)
-	o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: cash})
+	o, err := f.legacyPay(f.staff, d.ID, sales.Payment{Cash: cash})
 	if err != nil {
 		f.t.Fatal(err)
 	}

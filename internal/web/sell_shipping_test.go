@@ -98,8 +98,9 @@ func TestGH1_Web_DiaChiCu(t *testing.T) {
 	path, _ := draftWithLine(t, s, staff, pid)
 	staff.do("POST", path+"/customer", url.Values{"customer": {fmt.Sprint(a.ID)}}, hxSell...)
 	staff.do("POST", path+"/shipping", shipForm("own", "Ấp 5, sau trường", "0900 000 077"), hxSell...)
-	if rec := staff.do("POST", path+"/pay", url.Values{"cash": {"120.000"}}, hxSell...); rec.Code >= 400 {
-		t.Fatalf("thanh toán: %d %s", rec.Code, rec.Body.String())
+	// Từ 0.6.0 đơn có giao Lưu đơn đặt (005 FR-301); địa chỉ đơn đặt là địa chỉ giao cũ.
+	if rec := staff.do("POST", path+"/book", url.Values{"cash": {"120.000"}}, hxSell...); rec.Code >= 400 {
+		t.Fatalf("lưu đơn đặt: %d %s", rec.Code, rec.Body.String())
 	}
 	code, body := get(staff, fmt.Sprintf("/customers/%d/addresses", a.ID), nil, hxSell...)
 	if code != http.StatusOK {
@@ -130,16 +131,13 @@ func TestGH1_7_InGiaoToi(t *testing.T) {
 	f.Set("carrier", "Anh Tám")
 	f.Set("carrier_fee", "123.457")
 	staff.do("POST", path+"/shipping", f, hxSell...)
-	staff.do("POST", path+"/pay", url.Values{"cash": {"120.000"}}, hxSell...)
-	d := draftOf(t, s, path)
-	if d.OrderID == nil {
-		t.Fatal("chưa thành hóa đơn")
-	}
+	// Hóa đơn có giao: kiểu 0.5.0 (005 FR-317); hóa đơn phần của đơn đặt in cùng mẫu này.
+	order := legacyPayWeb(t, s, path, "120.000")
 	for _, paper := range []string{settings.PaperA4, settings.PaperA5} {
 		if err := settings.Set(context.Background(), s.DB, chuUser(t, s), settings.KeyPaper, paper); err != nil {
 			t.Fatal(err)
 		}
-		code, body := get(owner, fmt.Sprintf("/sales/%d/print", *d.OrderID), nil)
+		code, body := get(owner, fmt.Sprintf("/sales/%d/print", order), nil)
 		if code != http.StatusOK {
 			t.Fatalf("%s: in %d", paper, code)
 		}
@@ -157,7 +155,7 @@ func TestGH1_7_InGiaoToi(t *testing.T) {
 		}
 	}
 	// Tab hóa đơn trên màn bán hàng cũng có khối Giao tới, không có Xe thu.
-	if _, body := get(staff, fmt.Sprintf("/sell/sale/%d", *d.OrderID), nil, hxSell...); !strings.Contains(body, "data-sale-ship") || !strings.Contains(body, "Ấp 3, gần cầu sắt") || strings.Contains(body, "123.457") {
+	if _, body := get(staff, fmt.Sprintf("/sell/sale/%d", order), nil, hxSell...); !strings.Contains(body, "data-sale-ship") || !strings.Contains(body, "Ấp 3, gần cầu sắt") || strings.Contains(body, "123.457") {
 		t.Error("tab hóa đơn: khối Giao tới sai")
 	}
 	// Bán tại quầy: không có khối Giao tới.

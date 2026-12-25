@@ -37,17 +37,28 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
 
 **Kiểm độc lập**: spec câu chuyện 1.
 
-- [ ] T004 [US1] Test `TestDD1_*` (`internal/sales/book_test.go`): 1.1 (nháp Xe nhà/Xe ngoài/Hẹn lấy → Book được,
+- [x] T004 [US1] Test `TestDD1_*` (`internal/sales/book_test.go`): 1.1 (nháp Xe nhà/Xe ngoài/Hẹn lấy → Book được,
   Pay bị chặn "Đơn có giao: Lưu đơn đặt"; Lấy ngay → Book bị chặn), 1.2 (dòng, giá lúc đặt, giảm giá, phụ thu,
   thông tin giao chép đủ; nháp `paid`), 1.3 (trả trước tiền mặt + chuyển khoản → hai `booking_payments`), 1.4
   (khách lẻ trả 900.000/920.000 bị chặn, trả đủ được), 1.5 (nháp có xe+tài xế → một `runs` prep chứa phần giao;
   nháp không người → phần ở cột `order`), 1.7 (nợ khách không đổi). Biên: đổi bảng giá sau khi lưu không đổi
   `booking_lines.unit_price`; lưu hai lần cùng nháp chỉ một đơn đặt
-- [ ] T005 [US1] `booking.Book` (`internal/booking/book.go`; xem *Khi làm* T003) dùng lại cách dựng dòng của hóa đơn
-- [ ] T006 [US1] Web: `POST /sell/{draft}/book`; nút Lưu đơn đặt bấm được, Hoàn thành ẩn khi có giao
+  *Khi làm*: test ở `internal/booking/book_test.go` (Book ở gói booking). Thêm: xem trước nháp có giao (khối giao,
+  cờ `Book`, khách lẻ trả thiếu báo ngay), bấm lại sau khi lưu (xem trước trả đơn đặt, Thanh toán `ErrDraftBooked`),
+  khung xem trước cũ (ngày, số cần trả) như Hoàn thành. Ràng buộc nháp đã thanh toán sửa trong 00028 (chưa phát
+  hành): `paid` nối hóa đơn hoặc đơn đặt, không cả hai
+- [x] T005 [US1] `booking.Book` (`internal/booking/book.go`; xem *Khi làm* T003) dùng lại cách dựng dòng của hóa đơn
+  *Khi làm*: dựng bằng `sales.BuildBooking` (Create trong savepoint rồi quay lui). Kiểm xe, người qua
+  `delivery.CheckCrew` (như Gán người); nhật ký chuyến ghi người gán lúc lập. Địa chỉ giao cũ (FR-204) lấy cả đơn
+  đặt. Test cũ của 004 về bảng, Khách không lấy, hẹn lấy dựng đơn giao kiểu 0.5.0 (`legacyPay`, FR-317); test 004
+  lưu đơn có giao bằng Hoàn thành đổi sang Lưu đơn đặt (liệt kê trong commit)
+- [x] T006 [US1] Web: `POST /sell/{draft}/book`; nút Lưu đơn đặt bấm được, Hoàn thành ẩn khi có giao
   (`internal/web/sell.go`, `templates/sell.html`, `static/sell.js`); in phiếu đơn đặt `/print/booking/{id}`.
   Test web + trình duyệt `TestTrinhDuyet_DonDat_Luu` (F-phím cũ vẫn chạy, FR-320). Đổi test cũ của 004 mong
   "Lưu đơn đặt mờ" (đề xuất 32 của 004 hết hiệu lực) — liệt kê trong commit
+  *Khi làm*: đường dẫn `POST /drafts/{id}/book` (cùng chỗ `/pay`). Nút lớn cuối cột đổi chữ: "Lưu đơn đặt …
+  F9" khi có giao, "Thanh toán … F9" khi Lấy ngay; F9 mở khung xem trước như cũ, nút trong khung "Lưu đơn đặt
+  (Enter)". Sau khi lưu, tab thành tab "Đơn đặt" (`GET /sell/booking/{id}`, chỉ xem, in phiếu, link Chờ giao)
 - [ ] T007 [US1] Trang khách, trang Đơn hàng: đơn đặt đang mở, trả trước (`internal/web/customers*.go`,
   `sale_orders.html`). Test web
 

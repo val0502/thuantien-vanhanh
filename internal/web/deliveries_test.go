@@ -33,10 +33,7 @@ func shipSale(t *testing.T, s *Server, staff *client, pid, cust int64, method st
 	if rec := staff.do("POST", path+"/shipping", f, hxSell...); rec.Code != http.StatusOK {
 		t.Fatalf("ô giao: %d", rec.Code)
 	}
-	if rec := staff.do("POST", path+"/pay", url.Values{"cash": {cash}}, hxSell...); rec.Code >= 400 {
-		t.Fatalf("thanh toán: %d %s", rec.Code, rec.Body.String())
-	}
-	order := *draftOf(t, s, path).OrderID
+	order := legacyPayWeb(t, s, path, cash) // đơn giao kiểu 0.5.0 (005 FR-317)
 	var trip int64
 	if err := s.DB.QueryRow(context.Background(), `SELECT id FROM delivery_trips WHERE order_id = $1`, order).Scan(&trip); err != nil {
 		t.Fatal(err)
