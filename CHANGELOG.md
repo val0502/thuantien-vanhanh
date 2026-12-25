@@ -3,6 +3,14 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.4.1] - 2026-12-25
+
+### Sửa
+
+- Màn bán hàng: ô đơn vị tính, ô số lượng, ô giá trên dòng hàng cùng cao, thẳng hàng với tên cột; ô số
+  lượng gọn lại, nút −, ô số, nút + liền một khối; giá bán không còn sát ô số lượng [BH-02]
+- Test phím Tab trên thanh menu theo đúng menu có mục Chờ giao [GH-02]
+
 ## [0.4.0] - 2026-12-25
 
 Giao hàng một chuyến (đặc tả specs/004-giao-hang).
