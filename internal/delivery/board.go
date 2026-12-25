@@ -5,11 +5,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
+	"thuantien/internal/audit"
 	"thuantien/internal/db"
 )
 
@@ -53,6 +55,25 @@ type Column struct {
 // Board là bảng Chờ giao.
 type Board struct {
 	Cols []Column
+}
+
+// LogGoodsGone ghi vào nhật ký chuyến chưa giao của hóa đơn orderID dòng label (đơn vừa trả hết hàng,
+// quyết định 24); đơn không giao hay chuyến đã giao: không ghi.
+func LogGoodsGone(ctx context.Context, tx pgx.Tx, actor, orderID int64, label string, now time.Time) error {
+	var trip int64
+	err := tx.QueryRow(ctx, `SELECT id FROM delivery_trips WHERE order_id = $1 AND step <> 'delivered' ORDER BY id LIMIT 1`, orderID).Scan(&trip)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := audit.Record(ctx, tx, audit.Entry{ActorID: actor, Action: audit.Update, EntityType: audit.Trip, EntityID: trip,
+		Field: "goods_gone", Old: audit.Text(""), New: audit.Text(label)}); err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `UPDATE delivery_trips SET updated_at = $2 WHERE id = $1`, trip, now)
+	return err
 }
 
 // BoardGoods là số dòng hàng hiện trên thẻ.
@@ -128,16 +149,23 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 		if cd.Goods, cd.More, err = goods(ctx, c, cd.OrderID); err != nil {
 			return nil, err
 		}
+		if len(cd.Goods) == 0 && cd.Step != "delivered" { // trả hết trước khi giao: rời bảng (FR-214)
+			continue
+		}
 		col := &b.Cols[idx[cd.Step]]
 		col.Cards = append(col.Cards, cd)
 	}
 	return b, nil
 }
 
-// goods là tóm tắt hàng của đơn: BoardGoods dòng đầu ("Tôn 4 dem 5 · 12 m") và số dòng còn lại.
+// goods là tóm tắt hàng còn phải giao của đơn (hàng đơn trừ hàng trả, cộng hàng đổi mới): BoardGoods dòng đầu
+// ("Tôn 4 dem 5 · 12 m") và số dòng còn lại.
 func goods(ctx context.Context, c db.Conn, orderID int64) ([]string, int, error) {
-	rows, err := c.Query(ctx, `SELECT product_name || ' · ' || replace(trim_scale(qty)::text, '.', ',') || ' ' || unit_name
-		FROM sale_lines WHERE order_id = $1 AND return_id IS NULL ORDER BY position`, orderID)
+	rows, err := c.Query(ctx, `SELECT product_name || ' · ' || replace(trim_scale(left_qty)::text, '.', ',') || ' ' || unit_name
+		FROM (SELECT l.product_name, l.unit_name, l.position, l.return_id,
+				l.qty - COALESCE((SELECT sum(r.qty) FROM return_lines r WHERE r.sale_line_id = l.id), 0) AS left_qty
+			FROM sale_lines l WHERE l.order_id = $1) x
+		WHERE left_qty > 0 ORDER BY return_id NULLS FIRST, position`, orderID)
 	if err != nil {
 		return nil, 0, err
 	}

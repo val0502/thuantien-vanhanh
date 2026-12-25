@@ -14,6 +14,7 @@ import (
 	"thuantien/internal/auth"
 	"thuantien/internal/customers"
 	"thuantien/internal/db"
+	"thuantien/internal/delivery"
 	"thuantien/internal/money"
 	"thuantien/internal/settings"
 	"thuantien/internal/units"
@@ -309,6 +310,21 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 		}
 		if err := insertLines(ctx, tx, orderID, &id, newLines); err != nil {
 			return err
+		}
+		// Trả hết hàng của đơn có giao: nhật ký chuyến (004 quyết định 24); thẻ rời trang Chờ giao.
+		var left bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM sale_lines l WHERE l.order_id = $1 AND l.qty >
+				COALESCE((SELECT sum(r.qty) FROM return_lines r WHERE r.sale_line_id = l.id), 0))`, orderID).Scan(&left); err != nil {
+			return err
+		}
+		if !left {
+			label := "Đã trả hết hàng · " + rcode
+			if o.noTake {
+				label = "Khách không lấy · " + rcode + " · " + reason
+			}
+			if err := delivery.LogGoodsGone(ctx, tx, actor.ID, orderID, label, now); err != nil {
+				return err
+			}
 		}
 		text := fmt.Sprintf("%s đổi trả đơn %s: tiền trả %s", rcode, code, money.Format(total))
 		if newTotal > 0 {

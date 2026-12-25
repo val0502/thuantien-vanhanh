@@ -1,6 +1,7 @@
 package sales_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -108,4 +109,84 @@ func TestGH6_7_ChiTruocKhiXeDi(t *testing.T) {
 	counter := f.sellOn(f.staff, time.Time{})
 	_, err = f.noTake(counter.ID, sales.NoTakeInput{Reason: "x", Refund: sales.MethodCash})
 	wantInputError(t, "đơn không giao", err, "không giao")
+}
+
+func (f *fx) cardOf(orderCode string) *delivery.Card {
+	for _, col := range f.board().Cols {
+		for i := range col.Cards {
+			if col.Cards[i].OrderCode == orderCode {
+				return &col.Cards[i]
+			}
+		}
+	}
+	return nil
+}
+
+func goneLog(f *fx, trip int64) string {
+	tr, err := delivery.Get(f.ctx, f.tx, trip)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	for _, r := range tr.Log {
+		if r.Field == "goods_gone" {
+			return r.NewText()
+		}
+	}
+	return ""
+}
+
+// FR-214, quyết định 24: thẻ ghi hàng còn phải giao; trả hết (nút Khách không lấy hay phiếu đổi trả thường) thì rời
+// bảng, nhật ký chuyến ghi lý do; đã giao rồi mới trả thì thẻ Đã giao hôm nay vẫn còn.
+func TestGH6_TraHetRoiBang(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
+	o1 := f.sellShip(a.ID, giao, 2, time.Time{}, 0)
+	f.mustRet(f.owner, o1, "1", sales.ReturnInput{})
+	if c := f.cardOf(o1.Code); c == nil || len(c.Goods) != 1 {
+		t.Fatalf("trả một dòng: thẻ %+v, muốn còn 1 dòng hàng", c)
+	}
+	if _, err := sales.CreateReturn(f.ctx, f.tx, f.owner, f.now, o1.ID, sales.ReturnInput{Lines: []sales.ReturnLineInput{{SaleLineID: o1.Lines[1].ID, Qty: rat("1")}}}); err != nil {
+		t.Fatal(err)
+	}
+	if c := f.cardOf(o1.Code); c != nil {
+		t.Errorf("trả hết bằng phiếu thường mà thẻ còn: %+v", c)
+	}
+	if l := goneLog(f, f.tripOf(o1.ID)); !strings.Contains(l, "Đã trả hết hàng") {
+		t.Errorf("nhật ký chuyến: %q", l)
+	}
+	o2 := f.sellShip(a.ID, giao, 1, time.Time{}, 0)
+	if _, err := f.noTake(o2.ID, sales.NoTakeInput{Reason: "khách mua chỗ khác", Refund: sales.MethodCash}); err != nil {
+		t.Fatal(err)
+	}
+	if f.cardOf(o2.Code) != nil {
+		t.Error("Khách không lấy mà thẻ còn")
+	}
+	if l := goneLog(f, f.tripOf(o2.ID)); !strings.Contains(l, "Khách không lấy") || !strings.Contains(l, "khách mua chỗ khác") {
+		t.Errorf("nhật ký chuyến Khách không lấy: %q", l)
+	}
+	// Đổi hàng: thẻ ghi hàng mới.
+	o3 := f.sellShip(a.ID, giao, 1, time.Time{}, 0)
+	f.mustRet(f.owner, o3, "1", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("3", 100000)}})
+	if c := f.cardOf(o3.Code); c == nil || len(c.Goods) != 1 || !strings.Contains(c.Goods[0], "· 3 cây") {
+		t.Errorf("đổi hàng: thẻ %+v, muốn 1 dòng 3 cây", c)
+	}
+	// Đã giao rồi mới trả hết: vẫn ở Đã giao hôm nay (không có gì phải giao nữa, chuyến đã đi thật).
+	o4 := f.sellShip(a.ID, giao, 1, time.Time{}, 0)
+	tr4 := f.tripOf(o4.ID)
+	v, tai := f.mkVehicle("67C-1"), f.mkCourier("Tài")
+	if err := delivery.Assign(f.ctx, f.tx, f.staff, f.now, tr4, delivery.AssignInput{VehicleID: &v, DriverID: &tai}); err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range [][2]string{{"waiting", "prepared"}, {"prepared", "on_road"}, {"on_road", "delivered"}} {
+		if err := delivery.Step(f.ctx, f.tx, f.staff, f.now, tr4, st[0], st[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	f.mustRet(f.owner, o4, "1", sales.ReturnInput{})
+	if c := f.cardOf(o4.Code); c == nil || c.Step != "delivered" {
+		t.Errorf("đã giao rồi mới trả: thẻ %+v, muốn còn ở Đã giao hôm nay", c)
+	}
+	if l := goneLog(f, tr4); l != "" {
+		t.Errorf("đã giao rồi mới trả mà nhật ký ghi %q", l)
+	}
 }

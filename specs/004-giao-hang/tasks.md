@@ -114,8 +114,10 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
   khách nợ trừ nợ). Rồi code
   - Khi làm (25/12/2026): thiết lập "Ai được trả hàng" mặc định chỉ chủ; nút này bỏ qua thiết lập đó
     (quyết định 19: thu ngân bấm được), như bỏ phí, bỏ giới hạn số ngày.
-- [ ] T027 Test bảng: đơn trả hết rời bảng (cả phiếu đổi trả thường), thẻ ghi hàng còn phải giao, nhật ký chuyến.
+- [x] T027 Test bảng: đơn trả hết rời bảng (cả phiếu đổi trả thường), thẻ ghi hàng còn phải giao, nhật ký chuyến.
   Rồi code `GetBoard`, hook sau lập phiếu đổi trả
+  - Khi làm (25/12/2026): đơn đã giao rồi mới trả hết vẫn ở cột Đã giao hôm nay (chuyến đã đi thật; FR-214
+    nói hàng "phải giao", đơn đã giao không còn gì phải giao), nhật ký chuyến không ghi.
 - [ ] T028 Test web `TestGH6_Web_*`: khung Sửa (điền sẵn, địa chỉ cũ, 422 giữ chữ), khung Khách không lấy, nút
   trên thẻ theo cột, quyền. Rồi code routes, mẫu trang, deliveries.js
 - [ ] T029 Test trình duyệt `TestTrinhDuyet_GiaoHang_SuaKhongLay`: bấm Sửa dời ngày, Khách không lấy gõ lý do,
