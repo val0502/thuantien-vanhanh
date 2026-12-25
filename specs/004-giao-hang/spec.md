@@ -7,7 +7,7 @@
 **Trạng thái**: Bản nháp, chờ bản vẽ 9 rồi anh Dũng duyệt
 
 **Mã yêu cầu**: GH-01 (cách giao), GH-02 (phần một chuyến), GH-03 (xe, tài xế, phụ, giờ hẹn, người nhận),
-GH-04 (phụ xe thu khách gõ tay, tiền trả xe lôi), GH-08 (địa chỉ giao, chọn lại địa chỉ cũ), BH-04 (phần
+GH-04 (phụ xe thu khách gõ tay, tiền xe ngoài thu), GH-08 (địa chỉ giao, chọn lại địa chỉ cũ), BH-04 (phần
 địa chỉ giao; chưa danh mục công trình)
 
 **Vị trí trong lộ trình**: phần sau của đặc tả #5 trong docs/pham-vi.md (5b). Phần đầu (5a) là
@@ -16,7 +16,7 @@ specs/003-khach-hang. Đơn đặt, giao nhiều chuyến, giao một phần, c�
 **Giao diện**: bản vẽ 9 (docs/tai-lieu-chot/giao-dien/ban-ve-9-giao-hang.html), chờ anh Dũng xem.
 
 **Đầu vào**: cách giao hiện tại và các câu trả lời của anh Dũng 24/12/2026, ghi ở docs/yeu-cau.md (mục
-"Ghi chuyến", "Xe đi giao", "Bảng phí giao", "Xe lôi") và docs/noi-bo/phi-giao-hang.md.
+"Ghi chuyến", "Xe đi giao", "Bảng phí giao", "Xe ngoài") và docs/noi-bo/phi-giao-hang.md.
 
 ## Cách giao hiện tại (anh Dũng 24/12/2026)
 
@@ -30,9 +30,12 @@ xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn tr
 1. Thu ngân nhận đơn trước; xe, tài xế, phụ ghi sau, lúc sắp chuyến hoặc lúc xe đi.
 2. **Phụ xe** thu khách: thu ngân gõ tay (khoản "Thu khác" tên mặc định "Phụ xe", đã có ở 0.2.0); máy chưa
    tự tính theo bảng phí.
-3. **Xe lôi** tùy trường hợp: khách trả thì đưa vào phụ thu của đơn (in cho khách); cửa hàng trả thì ghi ở
-   ô riêng của chuyến, chỉ nội bộ thấy, không in. Số tiền gõ tay từng chuyến.
-4. **Bảng xe** GĐ1: biển số, tên gọi, còn dùng hay không. Xe lôi không vào bảng: ghi tên hoặc số điện thoại
+3. **Xe ngoài** (gọi thay "xe lôi", anh Dũng 25/12/2026): xe thuê ngoài, có thể là xe lôi hay xe khác. Hai số
+   riêng: **Phụ xe** là tiền thu của khách (khoản Thu khác trên đơn, in cho khách); **Xe thu** là tiền xe ngoài
+   thu cửa hàng (ô của chuyến, chỉ nội bộ, không in, để trống được, ghi bổ sung sau, kể cả sau khi giao xong).
+   Hai số khác nhau được (xe thu một giá, cửa hàng thu khách giá khác). Thay cách ghi 24/12/2026 ("khách trả
+   vào phụ thu, cửa hàng trả ghi ô nội bộ").
+4. **Bảng xe** GĐ1: biển số, tên gọi, còn dùng hay không. Xe ngoài không vào bảng: ghi tên hoặc số điện thoại
    người chở.
 5. **Tài xế, phụ** chọn từ danh sách người có dấu "đi giao"; họ chưa cần tài khoản đăng nhập.
 6. **Địa chỉ giao**: máy gợi ý các địa chỉ đã giao trước của khách. Chưa làm danh mục công trình.
@@ -50,7 +53,7 @@ xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn tr
 
 ## Đề xuất của Claude (duyệt cùng đặc tả)
 
-12. Cách giao có 3 loại: **Khách lấy** (mặc định, bán tại quầy không phải đụng tới), **Xe nhà**, **Xe lôi**.
+12. Cách giao có 3 loại: **Khách lấy** (mặc định, bán tại quầy không phải đụng tới), **Xe nhà**, **Xe ngoài**.
 13. Mỗi đơn giao có một **chuyến** với 4 bước: Chờ soạn → Đã soạn → Đang giao → Đã giao. Mỗi bước ghi lúc
     bấm và người bấm. "Tới nơi" là bước phụ, bấm được khi biết (tài xế gọi về), bỏ qua được. Bấm nhầm thì
     lùi một bước, nhật ký giữ cả lần bấm nhầm.
@@ -60,7 +63,8 @@ xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn tr
     trên đơn"). Chụp ảnh liên ký để GH-06.
 16. Bảng xe, danh sách người đi giao do chủ quản lý (thêm, sửa, ngưng dùng; không xóa người, xe đã đi
     chuyến).
-17. Đơn đã giao xong không đổi được thông tin giao, trừ ghi chú; muốn sửa thì chủ sửa, có nhật ký.
+17. Đơn đã giao xong không đổi được thông tin giao, trừ ghi chú và ô Xe thu (quyết định 3); muốn sửa thì chủ
+    sửa, có nhật ký.
 
 ## Còn để mở
 
@@ -82,19 +86,19 @@ bước Chờ soạn, hóa đơn in có khối giao.
 **Tiêu chí nghiệm thu**:
 
 1. **Khi** mở nháp mới, **thì** cách giao là Khách lấy; bán tại quầy không phải đụng tới ô giao.
-2. **Khi** chọn Xe nhà hoặc Xe lôi, **thì** hiện các ô: địa chỉ giao, người nhận, số điện thoại người nhận,
+2. **Khi** chọn Xe nhà hoặc Xe ngoài, **thì** hiện các ô: địa chỉ giao, người nhận, số điện thoại người nhận,
    giờ hẹn (ngày và giờ, để trống được), ghi chú giao. Địa chỉ, người nhận, số điện thoại điền sẵn theo lần
    giao gần nhất của khách, chưa có thì theo thông tin khách; sửa được.
 3. **Khi** bấm vào ô địa chỉ giao của đơn có khách, **thì** hiện các địa chỉ khách từng được giao (mới
    trước, không trùng), chọn một cái thì điền cả người nhận, số điện thoại của lần đó.
 4. **Khi** đơn giao mà thiếu địa chỉ giao hoặc số điện thoại người nhận, **thì** không Hoàn thành được,
    báo "Đơn giao cần địa chỉ và số điện thoại người nhận"; khung xem trước không có nút Hoàn thành.
-5. **Khi** bấm "+ Phụ xe", **thì** thêm khoản Thu khác tên "Phụ xe", con trỏ vào ô số tiền (gõ tay). Xe lôi
-   khách trả cũng thêm bằng nút này (tên "Phụ xe", đổi tên được, không dùng chữ "phí giao", "vận chuyển").
+5. **Khi** bấm "+ Phụ xe", **thì** thêm khoản Thu khác tên "Phụ xe", con trỏ vào ô số tiền (gõ tay). Xe ngoài
+   cũng thu khách bằng khoản này (tên "Phụ xe", đổi tên được, không dùng chữ "phí giao", "vận chuyển").
 6. **Khi** Hoàn thành đơn giao, **thì** đơn có một chuyến ở bước Chờ soạn, hiện trên trang Chờ giao.
 7. **Khi** xem trước và in hóa đơn đơn giao, **thì** có khối "Giao tới" ngay dưới dòng khách: địa chỉ,
-   người nhận, số điện thoại, giờ hẹn (nếu có), ghi chú giao, cách giao (Xe nhà / Xe lôi). Tờ hóa đơn này
-   dán lên bảng để soạn rồi theo xe để khách ký (quyết định 10). Không in tiền trả xe lôi, không in chữ "phí giao", "vận chuyển", "cước".
+   người nhận, số điện thoại, giờ hẹn (nếu có), ghi chú giao, cách giao (Xe nhà / Xe ngoài). Tờ hóa đơn này
+   dán lên bảng để soạn rồi theo xe để khách ký (quyết định 10). Không in tiền xe ngoài thu, không in chữ "phí giao", "vận chuyển", "cước".
 8. Cách giao, các ô giao lưu vào nháp như các ô khác (đổi là lưu); đổi cách giao về Khách lấy thì các ô giao
    ẩn đi nhưng vẫn giữ trong nháp tới khi Hoàn thành (Hoàn thành Khách lấy thì không lưu thông tin giao).
 
@@ -114,7 +118,7 @@ chuyển cột, ghi lúc và người bấm.
 2. Thứ tự trong cột: có giờ hẹn trước (sớm trước), rồi đơn không hẹn (cũ trước).
 3. **Khi** bấm bước tiếp theo trên thẻ (Đã soạn, Xe đi, Giao xong), **thì** thẻ sang cột đó, máy ghi lúc
    và người bấm; "Tới nơi" bấm được ở cột Đang giao, không bắt buộc.
-4. **Khi** bấm "Xe đi" mà chuyến chưa có xe và tài xế (Xe nhà) hoặc chưa có người chở (Xe lôi), **thì** mở
+4. **Khi** bấm "Xe đi" mà chuyến chưa có xe và tài xế (Xe nhà) hoặc chưa có người chở (Xe ngoài), **thì** mở
    khung gán người (câu chuyện 3), gán xong mới sang Đang giao.
 5. **Khi** bấm nhầm, **thì** "Lùi một bước" đưa thẻ về cột trước; nhật ký giữ cả lần bấm nhầm và lần lùi.
 6. Trang tự làm mới khi máy khác đổi (thu ngân kia, máy ở kho), trong vòng 10 giây, không mất chỗ đang xem.
@@ -132,13 +136,15 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 
 1. **Khi** mở khung Gán người của chuyến Xe nhà, **thì** chọn xe (danh sách xe còn dùng: biển số, tên gọi),
    tài xế (một người đi giao), phụ (không hoặc nhiều người, không trùng tài xế).
-2. **Khi** chuyến là Xe lôi, **thì** ô Người chở (tên hoặc số điện thoại, gõ tay, máy gợi ý tên đã gõ
-   trước), ô **Trả xe lôi** (tiền cửa hàng trả, gõ tay, để trống được), phụ của cửa hàng đi kèm (không hoặc
-   nhiều). Ô Trả xe lôi ghi rõ "Nội bộ, không in".
+2. **Khi** chuyến là Xe ngoài, **thì** ô Người chở (tên hoặc số điện thoại, gõ tay, máy gợi ý tên đã gõ
+   trước), ô **Xe thu** (tiền xe ngoài thu cửa hàng, gõ tay, để trống được), phụ của cửa hàng đi kèm (không
+   hoặc nhiều). Ô Xe thu ghi rõ "Nội bộ, không in"; bên cạnh hiện Phụ xe thu khách của đơn để so.
+   Ô Xe thu sửa được cả sau Đã giao (mỗi lần sửa ghi nhật ký); thẻ Đã giao của chuyến xe ngoài chưa ghi Xe
+   thu có nhãn "chưa ghi xe thu".
 3. Gán, đổi người được ở mọi bước trước Đã giao; mỗi lần đổi ghi nhật ký (ai, cũ, mới, lúc nào).
 4. Một người đi nhiều chuyến cùng lúc được (giao ghép nhiều nhà một chuyến xe); máy không chặn, thẻ ghi
    "cùng xe với BH…" khi hai chuyến Đang giao cùng xe.
-5. Tiền Trả xe lôi không hiện trên hóa đơn, phiếu in, khung xem trước cho khách; hiện ở khung chi tiết
+5. Tiền Xe thu không hiện trên hóa đơn, phiếu in, khung xem trước cho khách; hiện ở khung chi tiết
    chuyến và trang Đơn hàng (cột ẩn, bật được) cho tài khoản bán hàng.
 
 ### Câu chuyện 4 - Bảng xe, người đi giao (Ưu tiên: P2)
@@ -158,7 +164,7 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 
 1. Lọc "Giao hàng" (Có giao, Không giao) ở thanh lọc trái (đặc tả 002 tiêu chí 9.8) dùng được; thêm lọc theo bước
    (Chờ soạn, Đã soạn, Đang giao, Đã giao, Chưa nhận liên ký), theo xe, theo người đi giao.
-2. Khung chi tiết đơn có khối giao: cách giao, địa chỉ, người nhận, giờ hẹn, xe, tài xế, phụ, Trả xe lôi
+2. Khung chi tiết đơn có khối giao: cách giao, địa chỉ, người nhận, giờ hẹn, xe, tài xế, phụ, Xe thu
    (nội bộ), các bước (lúc, ai), Đã nhận liên ký (lúc, ai).
 3. **Khi** lọc theo người đi giao và một khoảng ngày, **thì** ra các chuyến người đó đi (làm tài xế hay phụ),
    có số chuyến (dữ liệu tính lương sau).
@@ -177,7 +183,7 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 
 ## Yêu cầu *(bắt buộc)*
 
-- **FR-201**: Mỗi đơn MUST có cách giao: Khách lấy (mặc định), Xe nhà, Xe lôi.
+- **FR-201**: Mỗi đơn MUST có cách giao: Khách lấy (mặc định), Xe nhà, Xe ngoài.
 - **FR-202**: Đơn giao MUST có địa chỉ giao và số điện thoại người nhận lúc Hoàn thành; người nhận, giờ hẹn,
   ghi chú giao không bắt buộc.
 - **FR-203**: Thông tin giao MUST lưu theo đơn lúc Hoàn thành; sửa thông tin khách sau này không đổi thông
@@ -185,9 +191,9 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 - **FR-204**: Máy MUST gợi ý các địa chỉ giao trước của khách (mới trước, không trùng).
 - **FR-205**: Mỗi đơn giao MUST có đúng một chuyến (GĐ1) với các bước Chờ soạn, Đã soạn, Đang giao, Tới nơi
   (không bắt buộc), Đã giao; mỗi bước MUST ghi lúc bấm và người bấm; lùi bước MUST ghi nhật ký.
-- **FR-206**: Chuyến Xe nhà MUST có xe và tài xế trước khi sang Đang giao; chuyến Xe lôi MUST có người chở.
+- **FR-206**: Chuyến Xe nhà MUST có xe và tài xế trước khi sang Đang giao; chuyến Xe ngoài MUST có người chở.
   Phụ: không hoặc nhiều người, không trùng tài xế.
-- **FR-207**: Tiền Trả xe lôi MUST không hiện ở bất kỳ phiếu in nào và khung xem trước cho khách; không tính
+- **FR-207**: Tiền Xe thu MUST không hiện ở bất kỳ phiếu in nào và khung xem trước cho khách; không tính
   vào tiền khách cần trả.
 - **FR-208**: Không mẫu in nào MUST có chữ "phí giao", "phí vận chuyển", "cước" (mau-in.md).
 - **FR-209**: Bảng xe, danh sách người đi giao MUST chỉ chủ sửa; xe, người đã đi chuyến MUST không xóa được.
@@ -200,7 +206,7 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 - **Người đi giao (courier)**: tên, số điện thoại, còn làm; sau này nối với tài khoản nhân viên (NS-01).
 - **Thông tin giao trên nháp, đơn (đã có đơn)**: cách giao, địa chỉ giao, người nhận, số điện thoại, giờ
   hẹn, ghi chú giao.
-- **Chuyến (trip)**: thuộc một đơn (GĐ1); xe hoặc người chở xe lôi, tài xế, phụ, Trả xe lôi, các bước
+- **Chuyến (trip)**: thuộc một đơn (GĐ1); xe hoặc người chở xe ngoài, tài xế, phụ, Xe thu, các bước
   (lúc, ai), đã nhận liên ký (lúc, ai). Đặc tả #6 cho một đơn nhiều chuyến.
 
 ## API và MCP *(bắt buộc, QT-09)*
@@ -208,7 +214,7 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 - **Đọc**: các chuyến và bước, thông tin giao của đơn, bảng xe, người đi giao, số chuyến theo người.
 - **Ghi ngay**: không có.
 - **Ghi chờ duyệt**: thêm, sửa xe, người đi giao: agent soạn, chủ duyệt.
-- **Không mở**: bấm bước chuyến, gán người, Trả xe lôi (GĐ2 mở cho app tài xế, GH-06).
+- **Không mở**: bấm bước chuyến, gán người, Xe thu (GĐ2 mở cho app tài xế, GH-06).
 
 ## Tiêu chí thành công *(bắt buộc)*
 

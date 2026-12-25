@@ -151,7 +151,7 @@ Hẹn: <span id="invAt">24/12 14:00</span> · <span id="invWay">Xe nhà</span> �
 <tr><td>Cát chấm 4</td><td class="n">2 khối</td><td class="n">700.000</td></tr>
 <tr><td colspan="2">Phụ xe</td><td class="n">50.000</td></tr>
 <tr><td colspan="2"><b>Khách cần trả</b></td><td class="n"><b>2.920.000</b></td></tr></table>
-<p class="hint">Hóa đơn in như 0.2.0, thêm khối "Giao tới". Không in "Trả xe lôi", không có chữ "phí giao", "vận chuyển". Tờ này dán bảng để soạn, rồi theo xe cho khách ký.</p>
+<p class="hint">Hóa đơn in như 0.2.0, thêm khối "Giao tới". Không in "Xe thu", không có chữ "phí giao", "vận chuyển". Tờ này dán bảng để soạn, rồi theo xe cho khách ký.</p>
 </div>
 </div>
 <div class="right">
@@ -165,7 +165,7 @@ Hẹn: <span id="invAt">24/12 14:00</span> · <span id="invWay">Xe nhà</span> �
 <div class="seg">
 <label><input type="radio" name="way" value="lay">Khách lấy</label>
 <label><input type="radio" name="way" value="nha" checked>Xe nhà</label>
-<label><input type="radio" name="way" value="loi">Xe lôi</label>
+<label><input type="radio" name="way" value="loi">Xe ngoài</label>
 </div>
 <div id="shipFields">
 <div class="fld"><span>Địa chỉ giao</span><div class="sug"><input class="t" id="addr" value="Ấp 3, gần cầu sắt" autocomplete="off">
@@ -186,7 +186,7 @@ Hẹn: <span id="invAt">24/12 14:00</span> · <span id="invWay">Xe nhà</span> �
 <div class="lbl">Tiền</div>
 <div class="row"><span>Tổng tiền hàng</span><b>2.870.000</b></div>
 <div class="row" id="pxRow"><span>Phụ xe</span><input class="t" value="50.000"></div>
-<div class="row"><button class="link" id="addPx">+ Phụ xe</button><span class="hint">gõ tay; xe lôi khách trả cũng ghi ở đây</span></div>
+<div class="row"><button class="link" id="addPx">+ Phụ xe</button><span class="hint">gõ tay; xe ngoài thu khách cũng ghi ở đây</span></div>
 <div class="row due"><span>Khách cần trả</span><span id="due">2.920.000</span></div>
 </div>
 <button class="btn-pay" id="pay">Thanh toán (F9)</button>
@@ -215,7 +215,7 @@ Hẹn: <span id="invAt">24/12 14:00</span> · <span id="invWay">Xe nhà</span> �
 <tr><td>67C-123.45</td><td>Xe tải nhỏ</td><td>✓</td><td>182</td><td><a>Sửa</a></td></tr>
 <tr><td>67C-678.90</td><td>Xe ben</td><td>✓</td><td>96</td><td><a>Sửa</a></td></tr>
 <tr><td>67H-111.22</td><td>Xe ba gác máy</td><td>—</td><td>14</td><td><a>Sửa</a></td></tr></table>
-<p><button class="btn">+ Xe</button> <span class="hint">Xe lôi thuê ngoài không vào bảng: ghi người chở trên chuyến.</span></p>
+<p><button class="btn">+ Xe</button> <span class="hint">Xe ngoài (xe ngoài, xe thuê) không vào bảng: ghi người chở trên chuyến.</span></p>
 </div>
 <div><h3>Người đi giao</h3>
 <table class="list"><tr><th>Tên</th><th>Số điện thoại</th><th>Còn làm</th><th>Chuyến (tháng 12)</th><th></th></tr>
@@ -249,11 +249,11 @@ function syncShip() {
   $('shipFields').classList.toggle('hide', !ship);
   $('invShip').classList.toggle('hide', !ship);
   var at = $('time').value ? ' · ' + $('time').value : '';
-  $('sumText').textContent = ship ? (w === 'nha' ? 'Xe nhà' : 'Xe lôi') + ' · ' + ($('addr').value || 'chưa có địa chỉ') + at : 'Khách lấy';
+  $('sumText').textContent = ship ? (w === 'nha' ? 'Xe nhà' : 'Xe ngoài') + ' · ' + ($('addr').value || 'chưa có địa chỉ') + at : 'Khách lấy';
   $('invAddr').textContent = $('addr').value; $('invRcv').textContent = $('rcv').value; $('invPhone').textContent = $('phone').value;
   var d = $('day').value.split('-');
   $('invAt').textContent = $('time').value ? d[2] + '/' + d[1] + ' ' + $('time').value : 'không hẹn';
-  $('invWay').textContent = w === 'nha' ? 'Xe nhà' : 'Xe lôi';
+  $('invWay').textContent = w === 'nha' ? 'Xe nhà' : 'Xe ngoài';
   $('invNote').textContent = $('note').value || '—';
   var bad = ship && (!$('addr').value.trim() || !$('phone').value.trim());
   $('shipErr').classList.toggle('hide', !bad);
@@ -279,7 +279,8 @@ var T = [
   { code: 'BH000812', cust: 'KH000019 Chủ nhà A', addr: 'Ấp 3, gần cầu sắt', rcv: 'Chủ nhà A · 0900 000 019', at: '14:00', goods: ['Tôn 4 dem 5 · 12 m', 'Sắt hộp 20x40 · 10 cây', 'Cát chấm 4 · 2 khối'], more: 0, px: 50000, debt: 0, st: 0, way: 'nha', car: '', drv: '', helpers: [], log: [['Lập đơn', '09:40', 'thu ngân 1']] },
   { code: 'BH000809', cust: 'KH000233 Chủ nhà C', addr: 'Ấp 2, nhà tường xanh', rcv: 'Anh C · 0900 000 233', at: '09:30', goods: ['Xi măng · 20 bao', 'Cát xây · 3 khối'], more: 2, px: 80000, debt: 1450000, st: 1, way: 'nha', car: '', drv: '', helpers: [], log: [['Lập đơn', '08:15', 'thu ngân 2'], ['Đã soạn', '09:05', 'thu ngân 2']] },
   { code: 'BH000803', cust: 'KH000101 Thầu D', addr: 'Công trình chợ, lô 4', rcv: 'Thầu D · 0900 000 101', at: '', goods: ['Sắt phi 10 · 30 cây', 'Kẽm buộc · 5 kg'], more: 0, px: 0, debt: 3200000, st: 2, way: 'nha', car: cars[1], drv: 'Tài', helpers: ['Hậu'], log: [['Lập đơn', '07:50', 'thu ngân 1'], ['Đã soạn', '08:20', 'thu ngân 1'], ['Xe đi', '08:55', 'thu ngân 1']] },
-  { code: 'BH000805', cust: 'Khách lẻ', addr: 'Ấp 6, gần đình', rcv: 'Chị E · 0900 000 555', at: '', goods: ['Gạch ống · 500 viên'], more: 0, px: 0, debt: 0, st: 2, way: 'loi', carrier: 'Chú Bảy xe lôi · 0900 000 777', pay: 60000, drv: '', helpers: ['Lộc'], log: [['Lập đơn', '08:05', 'thu ngân 2'], ['Đã soạn', '08:40', 'thu ngân 2'], ['Xe đi', '09:10', 'thu ngân 2']] },
+  { code: 'BH000805', cust: 'Khách lẻ', addr: 'Ấp 6, gần đình', rcv: 'Chị E · 0900 000 555', at: '', goods: ['Gạch ống · 500 viên'], more: 0, debt: 0, st: 2, way: 'loi', carrier: 'Chú Bảy xe lôi · 0900 000 777', pay: 60000, px: 80000, drv: '', helpers: ['Lộc'], log: [['Lập đơn', '08:05', 'thu ngân 2'], ['Đã soạn', '08:40', 'thu ngân 2'], ['Xe đi', '09:10', 'thu ngân 2']] },
+  { code: 'BH000790', cust: 'KH000312 Chủ nhà G', addr: 'Ấp 4, kênh 2', rcv: 'Chủ nhà G · 0900 000 312', at: '', goods: ['Đá 1x2 · 3 khối'], more: 0, px: 150000, debt: 0, st: 3, way: 'loi', carrier: 'Anh Tám · 0900 000 888', pay: 0, drv: '', helpers: [], signed: true, log: [['Lập đơn', '06:50', 'thu ngân 1'], ['Đã soạn', '07:00', 'thu ngân 1'], ['Xe đi', '07:15', 'thu ngân 1'], ['Giao xong', '08:10', 'thu ngân 2'], ['Đã nhận liên ký', '08:40', 'thu ngân 2']] },
   { code: 'BH000798', cust: 'KH000045 Chủ nhà F', addr: 'Ấp 1, cuối hẻm 3', rcv: 'Chủ nhà F · 0900 000 045', at: '08:00', goods: ['Tôn 4 dem 5 · 30 m', 'Vít tôn · 2 bịch'], more: 0, px: 50000, debt: 1300000, st: 3, way: 'nha', car: cars[0], drv: 'Phúc', helpers: ['Hậu'], signed: false, log: [['Lập đơn', '07:10', 'thu ngân 1'], ['Đã soạn', '07:30', 'thu ngân 1'], ['Xe đi', '07:45', 'thu ngân 1'], ['Giao xong', '08:35', 'thu ngân 2']] }
 ];
 function vnd(n) { return n.toLocaleString('vi-VN'); }
@@ -287,7 +288,7 @@ function hhmm() { now += 3; return Math.floor(now / 60) + ':' + ('0' + now % 60)
 function late(t) { if (!t.at || t.st > 1) return false; var p = t.at.split(':'); return +p[0] * 60 + +p[1] < now; }
 function sortKey(t) { return t.at ? '0' + t.at : '1' + t.log[0][1]; }
 function who(t) {
-  if (t.way === 'loi') return 'Xe lôi: ' + (t.carrier || '<i>chưa có người chở</i>') + (t.helpers.length ? ' · phụ ' + t.helpers.join(', ') : '');
+  if (t.way === 'loi') return 'Xe ngoài: ' + (t.carrier || '<i>chưa có người chở</i>') + (t.helpers.length ? ' · phụ ' + t.helpers.join(', ') : '');
   if (!t.car) return '<i>chưa gán xe, người</i>';
   return t.car.split(' ')[0] + ' · ' + t.drv + (t.helpers.length ? ' · phụ ' + t.helpers.join(', ') : '');
 }
@@ -299,13 +300,13 @@ function draw() {
     col.querySelector('h3 span').textContent = list.length;
     list.forEach(function (t) {
       var d = document.createElement('div'); d.className = 'tk';
-      d.innerHTML = '<div class="top"><span>' + t.code + (t.way === 'loi' ? ' <span class="tag">xe lôi</span>' : '') + '</span><span class="' + (late(t) ? 'late' : '') + '">' + (t.at ? 'hẹn ' + t.at + (late(t) ? ' · trễ' : '') : 'không hẹn') + '</span></div>' +
+      d.innerHTML = '<div class="top"><span>' + t.code + (t.way === 'loi' ? ' <span class="tag">xe ngoài</span>' : '') + '</span><span class="' + (late(t) ? 'late' : '') + '">' + (t.at ? 'hẹn ' + t.at + (late(t) ? ' · trễ' : '') : 'không hẹn') + '</span></div>' +
         '<div><b>' + t.addr + '</b></div><div>' + t.rcv + '</div><div class="who">' + t.cust + '</div>' +
         '<div>' + t.goods.join('<br>') + (t.more ? '<br><span class="who">+ ' + t.more + ' hàng</span>' : '') + '</div>' +
         '<div class="who">' + who(t) + '</div>' +
         (t.px ? '<div class="who">Phụ xe thu khách ' + vnd(t.px) + '</div>' : '') +
         (t.debt ? '<div class="owe">Còn nợ ' + vnd(t.debt) + '</div>' : '') +
-        (c === 3 && !t.signed ? '<div><span class="tag warn">chưa nhận liên ký</span></div>' : '') +
+        (c === 3 && (!t.signed || (t.way === 'loi' && !t.pay)) ? '<div>' + (!t.signed ? '<span class="tag warn">chưa nhận liên ký</span> ' : '') + (t.way === 'loi' && !t.pay ? '<span class="tag warn">chưa ghi xe thu</span>' : '') + '</div>' : '') +
         '<div class="acts">' + (c < 3 ? '<button class="btn primary" data-next>' + next[c] + '</button>' : '') +
         (c === 2 && !t.arrived ? '<button class="btn" data-arrive>Tới nơi</button>' : '') +
         (c > 0 ? '<button class="btn" data-undo title="Bấm nhầm">↶ Lùi</button>' : '') + '</div>';
@@ -327,10 +328,10 @@ function detail(t) {
   var L = document.getElementById('layer');
   L.innerHTML = '<div class="back"><div class="sheet">' +
     '<div style="display:flex;justify-content:space-between"><h2>' + t.code + ' · ' + steps[t.st] + '</h2><button class="btn" data-x>✕</button></div>' +
-    '<p>' + t.cust + '<br><b>Giao tới:</b> ' + t.addr + ' · ' + t.rcv + '<br>Hẹn: ' + (t.at || 'không hẹn') + ' · ' + (t.way === 'loi' ? 'Xe lôi' : 'Xe nhà') + '</p>' +
+    '<p>' + t.cust + '<br><b>Giao tới:</b> ' + t.addr + ' · ' + t.rcv + '<br>Hẹn: ' + (t.at || 'không hẹn') + ' · ' + (t.way === 'loi' ? 'Xe ngoài' : 'Xe nhà') + '</p>' +
     '<p><b>Hàng:</b><br>' + t.goods.join('<br>') + '</p>' +
     '<p><b>Người đi:</b> ' + who(t) + ' <button class="link" data-as>Gán người</button></p>' +
-    (t.way === 'loi' ? '<p class="internal">Trả xe lôi: <b>' + vnd(t.pay || 0) + '</b> · nội bộ, không in</p>' : '') +
+    (t.way === 'loi' ? '<div class="internal">Xe thu: <input class="t" style="width:110px" data-xethu value="' + (t.pay ? vnd(t.pay) : '') + '" placeholder="để trống, ghi sau"> <button class="btn" data-savexethu>Lưu</button><div class="hint">Nội bộ, không in. Phụ xe thu khách: ' + vnd(t.px) + (t.pay ? ' · chênh ' + vnd(t.px - t.pay) : '') + '. Sửa được cả sau khi giao xong.</div></div>' : '') +
     '<b>Các bước</b><ul class="steps">' + t.log.map(function (l) { return '<li class="' + (l[3] || '') + '">' + l[0] + ' · ' + l[1] + ' · ' + l[2] + '</li>'; }).join('') + '</ul>' +
     (t.debt ? '<p class="owe" style="color:var(--c-danger)"><b>Còn nợ ' + vnd(t.debt) + '</b> <button class="btn primary" data-pay>Thu tiền</button></p><div data-payform class="hide box">Thu <input class="t" style="width:120px" value="' + vnd(t.debt) + '"> <select class="t" style="width:140px"><option>Tiền mặt</option><option>Chuyển khoản</option></select><div class="hint">Người giao đưa tiền mặt, hoặc kiểm chuyển khoản (người giao chụp lại) rồi lập phiếu thu. Phiếu thu ghi thêm người giao: ' + (t.drv || t.helpers.join(', ') || '—') + '.</div><button class="btn primary" data-dopay>Lập phiếu thu</button></div>' : '<p class="who">Đã trả đủ.</p>') +
     '<p><button class="btn">In hóa đơn</button> ' + (t.st === 3 ? (t.signed ? '<span class="tag">đã nhận liên ký</span>' : '<button class="btn" data-sign>Đã nhận liên ký</button>') : '') + '</p>' +
@@ -340,6 +341,7 @@ function detail(t) {
   L.querySelector('[data-as]').onclick = function () { assign(t, function () { detail(t); }); };
   var p = L.querySelector('[data-pay]'); if (p) p.onclick = function () { L.querySelector('[data-payform]').classList.remove('hide'); };
   var dp = L.querySelector('[data-dopay]'); if (dp) dp.onclick = function () { t.log.push(['Phiếu thu TN… ' + vnd(t.debt), hhmm(), 'thu ngân 1']); t.debt = 0; draw(); detail(t); };
+  var sx = L.querySelector('[data-savexethu]'); if (sx) sx.onclick = function () { var v = +L.querySelector('[data-xethu]').value.replace(/\D/g, '') || 0; t.log.push(['Xe thu ' + (v ? vnd(v) : 'để trống'), hhmm(), 'thu ngân 1']); t.pay = v; draw(); detail(t); };
   var s = L.querySelector('[data-sign]'); if (s) s.onclick = function () { t.signed = true; t.log.push(['Đã nhận liên ký', hhmm(), 'thu ngân 1']); draw(); detail(t); };
 }
 function assign(t, done) {
@@ -347,12 +349,13 @@ function assign(t, done) {
   var opt = function (list, v) { return '<option value="">—</option>' + list.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join(''); };
   var chips = people.map(function (p) { return '<label><input type="checkbox" value="' + p + '"' + (t.helpers.indexOf(p) >= 0 ? ' checked' : '') + '>' + p + '</label>'; }).join('');
   L.innerHTML = '<div class="dlg"><div class="in"><h3 style="margin-top:0">Gán người · ' + t.code + '</h3>' +
-    '<div class="seg" style="margin-bottom:8px"><label><input type="radio" name="aw" value="nha"' + (t.way === 'nha' ? ' checked' : '') + '>Xe nhà</label><label><input type="radio" name="aw" value="loi"' + (t.way === 'loi' ? ' checked' : '') + '>Xe lôi</label><label style="color:#b8bec9">Khách lấy</label></div>' +
+    '<div class="seg" style="margin-bottom:8px"><label><input type="radio" name="aw" value="nha"' + (t.way === 'nha' ? ' checked' : '') + '>Xe nhà</label><label><input type="radio" name="aw" value="loi"' + (t.way === 'loi' ? ' checked' : '') + '>Xe ngoài</label><label style="color:#b8bec9">Khách lấy</label></div>' +
     '<div data-nha><div class="fld"><span>Xe</span><select class="t" data-car>' + opt(cars, t.car) + '</select></div>' +
     '<div class="fld"><span>Tài xế</span><select class="t" data-drv>' + opt(people, t.drv) + '</select></div></div>' +
     '<div data-loi><div class="fld"><span>Người chở</span><input class="t" data-carrier value="' + (t.carrier || '') + '" placeholder="tên hoặc số điện thoại" list="carriers"></div>' +
     '<datalist id="carriers"><option value="Chú Bảy xe lôi · 0900 000 777"><option value="Anh Tám · 0900 000 888"></datalist>' +
-    '<div class="fld internal"><span>Trả xe lôi</span><input class="t" data-payloi value="' + (t.pay ? vnd(t.pay) : '') + '" placeholder="nội bộ, không in"></div></div>' +
+    '<div class="fld internal"><span>Xe thu</span><input class="t" data-payloi value="' + (t.pay ? vnd(t.pay) : '') + '" placeholder="nội bộ, để trống được"></div>' +
+    '<div class="hint">Phụ xe thu khách của đơn: ' + vnd(t.px) + '. Xe thu khác Phụ xe được.</div></div>' +
     '<div class="fld"><span>Phụ</span><div class="chips" data-help>' + chips + '</div></div>' +
     '<div class="err hide" data-err></div>' +
     '<p style="text-align:right"><button class="btn" data-cancel>Thôi</button> <button class="btn primary" data-ok>Lưu</button></p></div></div>';

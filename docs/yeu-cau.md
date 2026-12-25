@@ -372,6 +372,8 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Xe lôi: cửa hàng trả hay khách trả? Mức trả cố định hay thỏa thuận từng chuyến? Trả lời 24/12/2026:
   tùy trường hợp. Khách trả thì đưa vào phụ thu của đơn (in ra cho khách); cửa hàng trả thì ghi ở ô
   thông tin riêng, chỉ nội bộ biết, không in. Số tiền gõ tay từng chuyến.
+  Đổi 25/12/2026: gọi là **xe ngoài**; Phụ xe là tiền thu khách (in), ô Xe thu của chuyến là tiền xe ngoài
+  thu cửa hàng (nội bộ, để trống được, ghi bổ sung sau); hai số khác nhau được (specs/004-giao-hang quyết định 3).
 - [ ] Hàng nào cho đổi trả (ghi 20/12/2026)? Ví dụ tôn đã cắt thì không trả, chưa cắt thì đổi sang tôn
   mỏng hơn được. Ghi theo nhóm hàng, từng mặt hàng, hay theo cách bán (bán theo mét = đã cắt)? Hiện máy
   không chặn, nhân viên quyết định (đặc tả 002 tiêu chí 6.13).
