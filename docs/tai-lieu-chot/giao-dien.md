@@ -250,6 +250,31 @@ Bản vẽ: [giao-dien/ban-ve-9-giao-hang.html](giao-dien/ban-ve-9-giao-hang.htm
 5. **Trang Đơn hàng**: mục lọc **Giao hàng** (Có giao, Không giao; Bước; Xe; Người đi giao). Lọc theo người
    thì dòng tổng ghi thêm số chuyến. Khung chi tiết đơn có khối giao (Xe thu nền cam).
 
+## Giao hàng phần thêm 2 (bản vẽ 10, 11, anh Dũng chốt 25/12/2026, bản 0.5.0)
+
+Bản vẽ: [giao-dien/ban-ve-10-cot-phai.html](giao-dien/ban-ve-10-cot-phai.html) (kiểu D),
+[giao-dien/ban-ve-11-chi-tiet-chuyen.html](giao-dien/ban-ve-11-chi-tiet-chuyen.html). Tiêu chí: đặc tả 004
+câu chuyện 7, 8. Thay mục "Giao hàng" 1, 2, 4 ở các chỗ khác nhau dưới đây.
+
+1. **Cột phải màn bán hàng**: nền cột xám nhạt (biến mới `--c-gutter`), mỗi phần một khối nền trắng, viền
+   `--c-line`, bo 8px, đệm 10px 12px, cách nhau 8px. Tiêu đề khối `--fs-sm` in hoa đậm `--c-muted`, nút của
+   khối (Đổi, Sửa (F10)) bên phải tiêu đề. "Khách cần trả" nền `--c-tint`. Ba nút phụ trên một hàng.
+2. **Ô Giao hàng**: không còn ô Người nhận. Đủ địa chỉ và số thì thu thành hai dòng tóm tắt (dòng hai chữ
+   `--c-muted`). Nhóm **Người đi giao · điền sau được**: nền `--c-tint-soft`, viền đứt `--c-tint-line`, bo
+   6px; nhãn 96px trái; Phụ là nút viên thuốc chọn nhiều (đang chọn nền `--c-tint`). Xe ngoài: Người chở, Xe
+   thu (nhãn "nội bộ, không in"), Phụ.
+3. **Khung chi tiết chuyến**: trượt từ phải (0,28 giây), rộng 520px, cách mép 8px, bo 14px, nền `--c-gutter`,
+   bóng đổ; chữ 15px, mã đơn 20px đậm, nhãn bước viên thuốc nền `--c-tint`. Thanh bước 5 ô, gạch trên 3px
+   (đã qua, đang ở: `--c-primary`; đang ở chữ đậm). Thân cuộn, các khối như mục 1 (bo 10px). Đáy khung
+   nền trắng, dính dưới: nút bước kế tiếp (nền màu chính, cao 38px, kèm phím Enter), ↶ Lùi, Sửa, Khách
+   không lấy (chữ đỏ viền đỏ nhạt), In hóa đơn bên phải. Khối Người đi giao lưu ngay khi đổi, chữ "✓ Đã
+   lưu" `--c-ok` hiện 1,5 giây cạnh tiêu đề khối.
+4. **Kéo thả thẻ**: đang kéo thì thẻ mờ 50%, cột thả được nền `--c-tint-soft` viền đứt `--c-tint-line`, cột
+   không thả được mờ đi. Khung Sửa, Khách không lấy bo 14px, chữ 15px.
+5. **Khách lấy · Hẹn lấy** (câu chuyện 9): dưới ba nút cách giao, khi chọn Khách lấy có hai nút chọn một
+   Lấy ngay / Hẹn lấy, Hẹn lấy kèm ô ngày. Thẻ hẹn lấy có nhãn "khách lấy" (nền `--c-tag`); cột cuối trang Chờ
+   giao tên "Xong hôm nay". Khung Sửa trên thẻ có hàng nút Xe nhà / Xe ngoài / Khách tự lấy ở đầu khung.
+
 ## Chưa chốt
 
 - Độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng: giữ như hiện nay, anh Dũng chưa yêu cầu

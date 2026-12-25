@@ -5,7 +5,8 @@
 **Ngày tạo**: 2026-12-24
 
 **Trạng thái**: Đã duyệt (anh Dũng 25/12/2026); phần thêm (quyết định 19–24, câu chuyện 6) anh Dũng duyệt
-25/12/2026 tối
+25/12/2026 tối; bản 0.4.0 đã phát hành. **Phần thêm 2** (quyết định 25–37, câu chuyện 7, 8, 9, FR-215–225,
+bản 0.5.0): anh Dũng duyệt 25/12/2026
 
 **Mã yêu cầu**: GH-01 (cách giao), GH-02 (phần một chuyến), GH-03 (xe, tài xế, phụ, giờ hẹn để sau, người nhận),
 GH-04 (phụ xe thu khách gõ tay, tiền xe ngoài thu), GH-08 (địa chỉ giao, chọn lại địa chỉ cũ), BH-04 (phần
@@ -15,6 +16,8 @@ GH-04 (phụ xe thu khách gõ tay, tiền xe ngoài thu), GH-08 (địa chỉ g
 specs/003-khach-hang. Đơn đặt, giao nhiều chuyến, giao một phần, cọc: đặc tả #6. Bản 0.4.0.
 
 **Giao diện**: bản vẽ 9 (docs/tai-lieu-chot/giao-dien/ban-ve-9-giao-hang.html), anh Dũng đã xem 25/12/2026.
+Phần thêm 2: bản vẽ 10 (cột phải màn bán hàng, anh Dũng chọn kiểu D) và bản vẽ 11 (khung chi tiết chuyến),
+cùng thư mục, anh Dũng chốt 25/12/2026.
 
 **Đầu vào**: cách giao hiện tại và các câu trả lời của anh Dũng 24/12/2026, ghi ở docs/yeu-cau.md (mục
 "Ghi chuyến", "Xe đi giao", "Bảng phí giao", "Xe ngoài") và docs/noi-bo/phi-giao-hang.md.
@@ -86,10 +89,50 @@ xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn tr
     đơn đang giao mà trả hết cũng rời bảng, chuyến để ở Đang giao. Đơn đã giao rồi mới trả hết thì thẻ còn ở cột
     Đã giao hôm nay.
 
+## Phần thêm 2 (anh Dũng 25/12/2026, bản 0.5.0)
+
+25. **Cột phải màn bán hàng chia khối** (bản vẽ 10 kiểu D): mỗi phần (Ngày bán, Khách, Tiền, Trả tiền, Giao
+    hàng, nút) một khối trắng bo góc trên nền xám nhạt; tiêu đề nhỏ in hoa, nút của phần (Đổi, Sửa) bên phải
+    tiêu đề; "Khách cần trả" có nền nhấn; bỏ các dòng chú thích thừa; ba nút Xóa nháp · In tạm tính · Lưu đơn
+    đặt trên một hàng, không còn nhãn "sau".
+26. **Bỏ ô Người nhận**: người nhận là khách. Ô SĐT nhận tự điền số của khách (lần giao gần nhất nếu có), sửa
+    được. Bỏ cả ở khung Sửa trên thẻ. Đơn cũ đã ghi người nhận giữ nguyên trong dữ liệu, chỉ không có ô nhập.
+27. **Chọn người đi giao ngay lúc bán**: ô Giao hàng có nhóm "Người đi giao · điền sau được" (Xe nhà: Xe, Tài
+    xế, Phụ; Xe ngoài: Người chở, Xe thu, Phụ). Thường tới lúc giao mới điền, nhưng đơn ít thì sắp ngay lúc bán.
+28. **Ô Giao hàng thu gọn** khi đã đủ địa chỉ và số điện thoại: hai dòng tóm tắt, bấm "Sửa (F10)" mới mở ra;
+    nhóm Người đi giao luôn hiện dưới phần tóm tắt.
+29. **Khung chi tiết chuyến làm lại** (bản vẽ 11): trượt ra từ bên phải, bo góc, chữ lớn hơn, chia khối như
+    cột phải kiểu D; có thanh bước; các nút bước, Sửa, Khách không lấy, In hóa đơn luôn nằm ở đáy khung.
+30. **Bỏ khung Gán người riêng**: chọn Xe nhà / Xe ngoài, xe, tài xế, phụ ngay trong khung chi tiết, đổi là lưu.
+31. **Kéo thả thẻ** giữa các cột ở trang Chờ giao (thêm vào các nút, không thay).
+
+Đề xuất của Claude trong phần thêm 2 (anh Dũng duyệt cùng đặc tả):
+
+32. Nút Lưu đơn đặt vẫn mờ, chưa bấm được tới đặc tả #6; rê chuột vào hiện "Làm ở phần đơn đặt hàng".
+33. Kéo thả theo đúng luật của nút: kéo tới Đang giao mà chưa đủ người thì thẻ về chỗ cũ, khung chi tiết mở
+    ra và báo ngay ở phần Người đi giao; kéo tới trước nhiều cột (vd Chờ soạn sang Đã giao) thì máy ghi đủ các
+    bước ở giữa cùng lúc; kéo lùi chỉ được một cột (như ↶ Lùi), xa hơn thì báo. Kéo thả chỉ cho chuột; điện
+    thoại, máy tính bảng dùng nút.
+34. Khung Sửa, Khách không lấy cũng bo góc, chữ lớn hơn theo cùng kiểu; trên thẻ ở bảng vẫn giữ các nút.
+
+Thêm sau (anh Dũng 25/12/2026, theo đề xuất của Claude):
+
+35. **Đổi cách giao trên thẻ**: đơn đang chờ giao đổi được Xe nhà ↔ Xe ngoài (vd xe nhà kẹt, phải kêu xe ngoài)
+    ở khối Người đi giao của khung chi tiết và ở khung Sửa trên thẻ, mọi bước trước Đã giao (cả khi xe đã đi:
+    xe nhà hư giữa đường). Đổi không đổi tiền khách trả (Phụ xe giữ nguyên; Xe thu là nội bộ).
+36. **Khách lấy có hai loại**: **Lấy ngay** (mặc định, như hiện nay, không lên trang Chờ giao) và **Hẹn lấy**
+    (khách đặt trước, cửa hàng soạn sẵn, khách tới lấy sau; có ngày hẹn; lên trang Chờ giao). Thẻ hẹn lấy có
+    nhãn "khách lấy", đi Chờ soạn → Đã soạn → **Khách đã lấy** (không Đang giao, Tới nơi, không người đi giao,
+    không tính chuyến). Cột cuối trang Chờ giao đổi tên **"Xong hôm nay"** (đã giao và khách đã lấy).
+37. **Đổi sang Khách tự lấy** (khách gọi báo tự tới lấy): đơn giao đổi thành hẹn lấy, giữ bước đang ở (Chờ
+    soạn, Đã soạn); xe đã đi thì không đổi được (chờ xe về, Lùi rồi đổi). Ngược lại, đơn hẹn lấy đổi sang Xe
+    nhà, Xe ngoài được (điền thêm địa chỉ, số điện thoại).
+
 ## Còn để mở
 
 - [x] Giấy dán bảng, giấy đưa tài xế: hóa đơn dùng luôn làm phiếu giao (quyết định 10, 24/12/2026).
 - [x] Khách trả tiền lúc nhận hàng: quyết định 11 (24/12/2026).
+- [ ] Đơn đặt hàng và chia chuyến (giao nhiều đợt): anh Dũng bàn sau phần thêm 2, đặc tả #6.
 - [ ] Bảng phí phụ xe: khi anh Dũng chốt (docs/noi-bo/phi-giao-hang.md), máy gợi ý số theo bảng (GH-04).
 - [ ] Lương tài xế, phụ (yeu-cau.md): dữ liệu chuyến của đặc tả này đủ để tính sau.
 
@@ -112,6 +155,7 @@ bước Chờ soạn, hóa đơn in có khối giao.
    giao gần nhất của khách, chưa có thì theo thông tin khách; sửa được. Chọn Xe ngoài thì có thêm ô Người chở
    và ô **Xe thu** (nội bộ, không in, để trống được; quyết định 3), cả hai ghi bổ sung sau được ở trang Chờ giao.
    Ô ngày giao nằm gọn trong ô giao, không tràn ra ngoài.
+   *Phần thêm 2: bỏ ô người nhận (câu chuyện 7 tiêu chí 2); Người chở, Xe thu vào nhóm Người đi giao (7.4).*
 3. **Khi** bấm vào ô địa chỉ giao của đơn có khách, **thì** hiện các địa chỉ khách từng được giao (mới
    trước, không trùng), chọn một cái thì điền cả người nhận, số điện thoại của lần đó.
 4. **Khi** đơn giao mà thiếu địa chỉ giao hoặc số điện thoại người nhận, **thì** không Hoàn thành được,
@@ -138,16 +182,19 @@ chuyển cột, ghi lúc và người bấm.
    Đang giao · Đã giao hôm nay. Mỗi thẻ: mã đơn, ngày giao (chỉ ghi khi khác hôm nay; đỏ "trễ" khi qua ngày mà chưa giao), địa chỉ giao,
    người nhận, số điện thoại, khách, tóm tắt hàng (3 dòng đầu, "+ n hàng"), xe, tài xế, phụ, Phụ xe thu khách,
    "Còn nợ X" (đỏ) khi đơn chưa trả đủ.
+   *Phần thêm 2: thẻ không còn dòng người nhận (đơn cũ có người nhận vẫn hiện).*
 2. Thứ tự trong cột: ngày giao sớm trước; cùng ngày thì đơn lập trước đứng trước.
 3. **Khi** bấm bước tiếp theo trên thẻ (Đã soạn, Xe đi, Giao xong), **thì** thẻ sang cột đó, máy ghi lúc
    và người bấm; "Tới nơi" bấm được ở cột Đang giao, không bắt buộc.
 4. **Khi** bấm "Xe đi" mà chuyến chưa có xe và tài xế (Xe nhà) hoặc chưa có người chở (Xe ngoài), **thì** mở
    khung gán người (câu chuyện 3), gán xong mới sang Đang giao.
+   *Phần thêm 2: thay bằng câu chuyện 8 tiêu chí 5 (báo ở khối Người đi giao của khung chi tiết).*
 5. **Khi** bấm nhầm, **thì** "Lùi một bước" đưa thẻ về cột trước; nhật ký giữ cả lần bấm nhầm và lần lùi.
 6. Trang tự làm mới khi máy khác đổi (thu ngân kia, máy ở kho), trong vòng 10 giây, không mất chỗ đang xem.
 7. **Khi** bấm vào thẻ, **thì** mở khung chi tiết: thông tin giao, các hàng, lịch sử các bước (lúc, ai),
    nút In hóa đơn, Gán người, Đã nhận liên ký, **Thu tiền** (khi còn nợ: mở khung lập phiếu thu của đơn như
    trang Đơn hàng, tiền mặt hoặc chuyển khoản; phiếu thu ghi thêm người giao của chuyến, quyết định 11).
+   *Phần thêm 2: khung chi tiết làm lại theo câu chuyện 8; nút Gán người bỏ, gán ngay trong khung.*
 8. Cột Đã giao chỉ hiện đơn giao xong hôm nay; đơn cũ hơn xem ở trang Đơn hàng (câu chuyện 5).
 9. Đơn bị hủy rời trang Chờ giao.
 
@@ -159,6 +206,8 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 
 1. **Khi** mở khung Gán người của chuyến Xe nhà, **thì** chọn xe (danh sách xe còn dùng: biển số, tên gọi),
    tài xế (một người đi giao), phụ (không hoặc nhiều người, không trùng tài xế).
+   *Phần thêm 2: không còn khung Gán người riêng; chọn trong khung chi tiết (câu chuyện 8 tiêu chí 4) hoặc lúc
+   bán (câu chuyện 7 tiêu chí 4).*
 2. **Khi** chuyến là Xe ngoài, **thì** ô Người chở (tên hoặc số điện thoại, gõ tay, máy gợi ý tên đã gõ
    trước), ô **Xe thu** (tiền xe ngoài thu cửa hàng, gõ tay, để trống được), phụ của cửa hàng đi kèm (không
    hoặc nhiều). Ô Xe thu ghi rõ "Nội bộ, không in"; bên cạnh hiện Phụ xe thu khách của đơn để so.
@@ -220,6 +269,92 @@ hóa đơn thấy số mới; một đơn khác bấm Khách không lấy, gõ l
    có số chuyến (dữ liệu tính lương sau). Chỉ đếm chuyến **Đã giao**, khoảng ngày tính theo **ngày đã giao**
    (anh Dũng 25/12/2026); chuyến chưa giao không vào số chuyến.
 
+### Câu chuyện 7 - Cột phải gọn, chọn người đi giao lúc bán (Ưu tiên: P1)
+
+Cột phải màn bán hàng có nhiều ô; thêm người đi giao thì càng rối. Chia khối cho dễ nhìn, ô Giao hàng thu
+gọn khi đã điền, và cho sắp xe, người ngay lúc bán khi đơn ít (quyết định 25–28, bản vẽ 10 kiểu D).
+
+**Kiểm độc lập**: lập đơn Xe nhà cho khách có số điện thoại; ô SĐT nhận tự có số khách; điền địa chỉ, ô Giao
+hàng thu thành hai dòng; chọn xe, tài xế Tài, phụ Hậu; Hoàn thành; thẻ ở Chờ soạn đã ghi xe, Tài, phụ Hậu.
+
+**Tiêu chí nghiệm thu**:
+
+1. Cột phải chia khối theo bản vẽ 10 kiểu D: Ngày bán · Khách · Tiền · Trả tiền · Giao hàng · nút; mỗi khối
+   nền trắng bo góc, khoảng giữa nền xám nhạt; "Khách cần trả" có nền nhấn; ba nút Xóa nháp · In tạm tính ·
+   Lưu đơn đặt trên một hàng (Lưu đơn đặt mờ, quyết định 32).
+2. Ô Giao hàng không còn ô Người nhận. Chọn Xe nhà hoặc Xe ngoài cho đơn có khách thì ô SĐT nhận tự điền số
+   của lần giao gần nhất, chưa có thì số của khách; sửa được. Chọn địa chỉ cũ thì điền số của lần đó.
+3. **Khi** đã có địa chỉ và số điện thoại, **thì** ô Giao hàng thu thành hai dòng: "địa chỉ · số" và "Giao
+   hôm nay 25/12 · ghi chú"; tiêu đề ghi cách giao ("Giao hàng · Xe nhà") và nút "Sửa (F10)". Bấm Sửa hoặc
+   F10 thì mở các ô; thiếu địa chỉ hay số thì ô mở sẵn.
+4. Dưới phần tóm tắt là nhóm **"Người đi giao · điền sau được"** (nền nhạt, viền đứt): Xe nhà có Xe, Tài
+   xế, Phụ (chọn nhiều, không trùng tài xế); Xe ngoài có Người chở, Xe thu (nội bộ, không in), Phụ. Khách
+   lấy thì không có nhóm này. Không ô nào bắt buộc lúc Hoàn thành.
+5. Chọn người lưu vào nháp như các ô khác. **Khi** Hoàn thành, **thì** chuyến mang luôn xe, tài xế, phụ
+   (hoặc người chở, Xe thu) đã chọn; thẻ vẫn vào cột Chờ soạn; nhật ký chuyến ghi người đã gán lúc lập.
+6. Xe, người đã thôi dùng không có trong danh sách chọn; nháp đang chọn một xe, người vừa bị thôi dùng thì
+   khi Hoàn thành máy báo, không lưu.
+
+### Câu chuyện 8 - Khung chi tiết chuyến dễ thao tác, kéo thả thẻ (Ưu tiên: P1)
+
+Bấm vào thẻ để xem và làm mọi việc của chuyến ở một chỗ: bấm bước, sửa, gán người, thu tiền (quyết định
+29–31, 33, 34; bản vẽ 11).
+
+**Kiểm độc lập**: mở thẻ một đơn Chờ soạn; khung trượt ra; chọn xe, tài xế, phụ ngay trong khung, thấy "✓ Đã
+lưu"; bấm Đã soạn rồi Xe đi ở đáy khung; kéo một thẻ khác từ Chờ soạn sang Đã soạn bằng chuột.
+
+**Tiêu chí nghiệm thu**:
+
+1. **Khi** bấm vào thẻ (hoặc Enter trên thẻ), **thì** khung chi tiết trượt ra từ bên phải, bo góc, phía sau
+   tối mờ; đầu khung: mã đơn cỡ lớn, nhãn bước, nút đóng; dưới là thanh bước Chờ soạn → Đã soạn → Đang giao
+   → Tới nơi → Giao xong, bước đang ở tô đậm.
+2. Thân khung chia khối: Giao tới (địa chỉ lớn, số, khách, ngày giao, cách giao, nút Sửa) · Hàng còn phải
+   giao · Người đi giao · Tiền (còn nợ, lập phiếu thu) · Nhật ký.
+3. Đáy khung luôn hiện (không cuộn mất): nút bước kế tiếp nổi bật (Đã soạn / Xe đi / Giao xong; Tới nơi khi
+   Đang giao chưa tới), ↶ Lùi (trừ Chờ soạn), Sửa (Đã giao: Sửa ghi chú, chỉ chủ), Khách không lấy (chỉ Chờ
+   soạn, Đã soạn), In hóa đơn. Bấm xong khung vẫn mở, cập nhật theo bước mới.
+4. Khối Người đi giao: Xe nhà / Xe ngoài, Xe, Tài xế, Phụ (Xe ngoài: Người chở, Xe thu, Phụ) chọn ngay;
+   mỗi lần đổi là lưu, hiện "✓ Đã lưu"; lỗi (vd phụ trùng tài xế) báo ngay trong khối, không lưu. Không còn
+   khung Gán người riêng. Đã giao thì chỉ còn sửa Xe thu (như câu chuyện 3 tiêu chí 2).
+5. **Khi** bấm Xe đi mà chưa đủ xe và tài xế (Xe nhà) hoặc người chở (Xe ngoài), **thì** không sang Đang
+   giao, khối Người đi giao báo thiếu gì và con trỏ vào ô thiếu đầu tiên.
+6. Máy khác vừa đổi chuyến đang mở: bấm bước hay đổi người thì báo "Chuyến vừa đổi ở máy khác", khung nạp
+   lại (như câu chuyện 2 hiện nay).
+7. **Kéo thả** (chuột): kéo thẻ sang cột khác là bấm bước tương ứng theo quyết định 33; trong lúc kéo, cột
+   thả được tô nhạt, cột không thả được (lùi quá một cột) mờ đi; thả thành công thì thẻ nằm ở cột mới, nhật
+   ký ghi như bấm nút; thả không được thì thẻ về chỗ cũ, báo lý do.
+8. Khung Sửa, Khách không lấy: bo góc, chữ lớn hơn theo cùng kiểu; Esc đóng khung trên cùng.
+
+### Câu chuyện 9 - Khách hẹn lấy, đổi cách giao trên thẻ (Ưu tiên: P1)
+
+Khách đặt hàng rồi hẹn lát nữa, hôm sau tới lấy; cửa hàng cần biết soạn chưa, khách lấy chưa. Đơn giao mà xe
+nhà kẹt phải kêu xe ngoài, hay khách báo tự tới lấy (quyết định 35–37).
+
+**Kiểm độc lập**: lập đơn Khách lấy · Hẹn lấy ngày mai; thẻ ở Chờ soạn có nhãn "khách lấy"; bấm Đã soạn rồi
+Khách đã lấy, thẻ sang Xong hôm nay. Một đơn Xe nhà ở Đã soạn: đổi sang Xe ngoài, ghi người chở; một đơn khác
+đổi sang Khách tự lấy, thẻ vẫn ở Đã soạn, nút chính là Khách đã lấy.
+
+**Tiêu chí nghiệm thu**:
+
+1. Ô Giao hàng chọn Khách lấy thì có hai lựa chọn: **Lấy ngay** (mặc định) và **Hẹn lấy** kèm ô ngày hẹn (mặc
+   định hôm nay, không trước ngày bán). Lấy ngay: như hiện nay, không có chuyến. Hẹn lấy: không cần địa chỉ,
+   số điện thoại (có thì ghi), không có nhóm Người đi giao; Hoàn thành thì đơn có một chuyến hẹn lấy ở Chờ soạn.
+2. Thẻ hẹn lấy: nhãn "khách lấy", ngày hẹn (như ngày giao), khách, số điện thoại (nếu có), tóm tắt hàng, còn
+   nợ. Nút: Đã soạn (Chờ soạn), **Khách đã lấy** (Đã soạn), ↶ Lùi, Sửa, Khách không lấy. Khách đã lấy thì thẻ
+   sang cột **Xong hôm nay**; máy ghi lúc và người bấm. Kéo thả theo cùng luật (không có cột Đang giao cho thẻ
+   này: kéo vào Đang giao thì thẻ về chỗ cũ, báo).
+3. Cột cuối đổi tên "Xong hôm nay"; thẻ đã giao và thẻ khách đã lấy cùng nằm đây (thẻ khách lấy có nhãn).
+   Chuyến hẹn lấy không vào số chuyến theo người.
+4. Đổi cách giao (khung Sửa trên thẻ, khối Người đi giao của khung chi tiết): Xe nhà ↔ Xe ngoài ở mọi bước
+   trước Đã giao; đổi thì bỏ người không còn hợp (Xe nhà → Xe ngoài: bỏ xe, tài xế; Xe ngoài → Xe nhà: bỏ người
+   chở, Xe thu), giữ phụ; nhật ký ghi "Cách giao: Xe nhà → Xe ngoài" và người bị bỏ.
+5. Đổi sang **Khách tự lấy** ở Chờ soạn, Đã soạn: chuyến thành hẹn lấy, giữ bước, bỏ người đi giao, giữ địa
+   chỉ, số điện thoại trong dữ liệu (không còn in khối "Giao tới"). Đang giao thì nút đổi sang Khách tự lấy
+   mờ, ghi "Xe đã đi: Lùi về Đã soạn rồi đổi".
+6. Đổi đơn hẹn lấy sang Xe nhà, Xe ngoài: phải có địa chỉ, số điện thoại (khung báo thiếu như ô Giao hàng).
+7. Hóa đơn in, khung xem trước của đơn hẹn lấy ghi "Khách hẹn lấy ngày 26/12" thay khối "Giao tới". Trang Đơn
+   hàng: mục lọc Giao hàng có thêm "Hẹn lấy"; bước "Khách đã lấy" lọc được.
+
 ### Trường hợp biên
 
 - Đơn lùi ngày (003 câu chuyện 9) có giao: giao đã xong từ hôm đó; thu ngân bấm thẳng Giao xong, máy ghi
@@ -258,6 +393,21 @@ hóa đơn thấy số mới; một đơn khác bấm Khách không lấy, gõ l
   sau Đã giao chỉ chủ sửa ghi chú giao.
 - **FR-213**: Nút Khách không lấy MUST lập đúng một phiếu đổi trả toàn bộ hàng còn phải giao, lý do bắt buộc,
   không phí; chỉ ở Chờ soạn, Đã soạn.
+- **FR-215**: Ô Người nhận MUST không còn ở màn bán hàng và khung Sửa; người nhận in trên hóa đơn là khách.
+- **FR-216**: Ô Giao hàng MUST cho chọn người đi giao lúc bán, không bắt buộc; Hoàn thành MUST chuyển người
+  đã chọn sang chuyến.
+- **FR-217**: Khung chi tiết chuyến MUST có các nút bước, Sửa, Khách không lấy (theo bước) luôn hiện ở đáy.
+- **FR-218**: Gán người MUST làm được ngay trong khung chi tiết, đổi là lưu, cùng luật FR-206, FR-209.
+- **FR-219**: Kéo thả thẻ MUST theo đúng luật của nút (FR-205, FR-206), ghi nhật ký như nút.
+- **FR-220**: Cột phải màn bán hàng, khung chi tiết chuyến MUST theo bản vẽ 10 (kiểu D), bản vẽ 11.
+- **FR-221**: Màu, cỡ chữ mới MUST đặt ở biến :root (TestStyle_ChiDungBien).
+- **FR-222**: Mọi việc đã làm được bằng bàn phím ở màn bán hàng, trang Chờ giao (F10, Enter, Esc, Tab) MUST
+  vẫn làm được.
+- **FR-223**: Cách giao của chuyến MUST đổi được Xe nhà ↔ Xe ngoài trước Đã giao, sang Khách tự lấy trước
+  Đang giao; mỗi lần đổi ghi nhật ký.
+- **FR-224**: Đơn Khách lấy · Hẹn lấy MUST có một chuyến hẹn lấy (Chờ soạn → Đã soạn → Khách đã lấy) trên trang
+  Chờ giao; đơn Lấy ngay MUST không có chuyến.
+- **FR-225**: Chuyến hẹn lấy MUST không có người đi giao và không vào số chuyến theo người.
 - **FR-214**: Đơn không còn hàng phải giao MUST không hiện ở trang Chờ giao và chuyến của nó MUST không vào số
   chuyến theo người.
 
