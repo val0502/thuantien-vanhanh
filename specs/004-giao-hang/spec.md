@@ -4,8 +4,8 @@
 
 **Ngày tạo**: 2026-12-24
 
-**Trạng thái**: Đã duyệt (anh Dũng 25/12/2026); phần thêm 25/12/2026 tối (quyết định 19–21, câu chuyện 6)
-chờ duyệt
+**Trạng thái**: Đã duyệt (anh Dũng 25/12/2026); phần thêm (quyết định 19–24, câu chuyện 6) anh Dũng duyệt
+25/12/2026 tối
 
 **Mã yêu cầu**: GH-01 (cách giao), GH-02 (phần một chuyến), GH-03 (xe, tài xế, phụ, giờ hẹn để sau, người nhận),
 GH-04 (phụ xe thu khách gõ tay, tiền xe ngoài thu), GH-08 (địa chỉ giao, chọn lại địa chỉ cũ), BH-04 (phần
@@ -77,9 +77,9 @@ xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn tr
 18. Đơn đã giao xong không đổi được thông tin giao, trừ ghi chú và ô Xe thu (quyết định 3); muốn sửa thì chủ
     sửa, có nhật ký.
 22. **Khách không lấy** chỉ có ở bước **Chờ soạn, Đã soạn** (hàng chưa lên xe). Xe đã đi mà khách không lấy:
-    chờ xe về rồi làm phiếu đổi trả thường. *(Đề xuất, anh Dũng xem lại.)*
+    chờ xe về rồi làm phiếu đổi trả thường. *(Anh Dũng duyệt 25/12/2026.)*
 23. Phiếu đổi trả của nút Khách không lấy **không tính phí trả hàng** và không chặn theo số ngày được trả, vì
-    hàng chưa rời cửa hàng. *(Đề xuất, anh Dũng xem lại.)*
+    hàng chưa rời cửa hàng. *(Anh Dũng duyệt 25/12/2026.)*
 24. Đơn không còn hàng phải giao (đã trả hết, bằng nút Khách không lấy hay phiếu đổi trả thường) thì rời trang
     Chờ giao; chuyến giữ bước cũ, nhật ký ghi "Khách không lấy" hoặc "Đã trả hết hàng", không vào số chuyến.
 

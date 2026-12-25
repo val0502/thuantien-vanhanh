@@ -93,6 +93,20 @@ internal/
 **Quyết định cấu trúc**: `sales` gọi `delivery` trong giao dịch thanh toán (`delivery.CreateForOrder(tx, …)`);
 `delivery` đọc đơn bằng SQL, không gọi `sales`. Không vòng import.
 
+## Phần thêm 25/12/2026 (câu chuyện 6, quyết định 19–24)
+
+- **Sửa thông tin giao**: `delivery.EditInfo(ctx, c, actor, now, tripID, InfoInput)` trong gói `delivery` (gói
+  giữ bảng `deliveries`): kiểm như ô Giao hàng lúc bán (địa chỉ, số, ngày bắt buộc; ngày không trước ngày bán),
+  khóa chuyến, ghi nhật ký từng ô. Đã giao: chỉ ô ghi chú, chỉ chủ. Không đổi mã đơn, không đụng `sale_orders`.
+- **Khách không lấy**: `sales.NoTake(ctx, c, actor, now, orderID, NoTakeInput{Reason, RefundMethod})` dựng
+  `ReturnInput` trả hết hàng còn lại rồi gọi đường lập phiếu đổi trả sẵn có, với cờ nội bộ bỏ phí và bỏ giới
+  hạn số ngày (quyết định 23). Kiểm chuyến ở Chờ soạn, Đã soạn trong cùng giao dịch; bấm hai lần: lần sau
+  báo "đã trả hết hàng". Tiền hoàn lấy từ xem trước phiếu (PreviewReturn).
+- **Bảng**: thẻ ghi hàng còn phải giao; đơn không còn hàng thì không lên bảng (FR-214). Phiếu đổi trả làm hết
+  hàng của đơn có giao thì ghi nhật ký chuyến "Khách không lấy" / "Đã trả hết hàng".
+- **Đếm chuyến theo người (5.3)**: lọc theo người thì chỉ chuyến Đã giao, khoảng ngày theo lúc giao xong.
+- Không bảng mới, không migration, không thư viện mới.
+
 ## Theo dõi độ phức tạp
 
 Không có chỗ lệch constitution.

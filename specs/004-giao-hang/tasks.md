@@ -103,6 +103,23 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
 - [ ] T022 Cả bộ test trên GitHub; đưa lên staging (không nạp khách thật); ghi giao-dien.md mục giao hàng (đã ghi)
 - [ ] T023 Anh Dũng thử trên staging; release 0.4.0 khi anh nói "release" (sau 0.2.0, 0.3.0)
 
+## Phase 7: Câu chuyện 6, phần thêm 25/12/2026 (anh Dũng duyệt cùng đặc tả)
+
+- [ ] T024 Test `TestGH5_3_*`: lọc theo người chỉ đếm chuyến Đã giao, khoảng ngày theo lúc giao xong. Rồi code
+  `SearchDocs`
+- [ ] T025 Test `TestGH6_1_*`–`6_4`: `delivery.EditInfo` (bắt buộc, ngày trước ngày bán, nhật ký từng ô, Đang
+  giao sửa được, Đã giao chỉ chủ chỉ ghi chú, đơn hủy chặn). Rồi code
+- [ ] T026 Test `TestGH6_5_*`–`6_8`: `sales.NoTake` (trả hết hàng còn lại kể cả hàng đổi mới, không phí, quá số
+  ngày vẫn được, lý do bắt buộc, chỉ Chờ soạn/Đã soạn, bấm hai lần chỉ một phiếu, hoàn tiền mặt/chuyển khoản,
+  khách nợ trừ nợ). Rồi code
+- [ ] T027 Test bảng: đơn trả hết rời bảng (cả phiếu đổi trả thường), thẻ ghi hàng còn phải giao, nhật ký chuyến.
+  Rồi code `GetBoard`, hook sau lập phiếu đổi trả
+- [ ] T028 Test web `TestGH6_Web_*`: khung Sửa (điền sẵn, địa chỉ cũ, 422 giữ chữ), khung Khách không lấy, nút
+  trên thẻ theo cột, quyền. Rồi code routes, mẫu trang, deliveries.js
+- [ ] T029 Test trình duyệt `TestTrinhDuyet_GiaoHang_SuaKhongLay`: bấm Sửa dời ngày, Khách không lấy gõ lý do,
+  thẻ rời bảng. Rồi code
+- [ ] T030 Review lần hai (phần thêm), cả bộ test trên GitHub, staging
+
 ## Phụ thuộc
 
 T001–T002 trước hết. Câu chuyện 4 (T003–T005) trước Phase 4 (gán người cần xe, người). Phase 3 trước Phase 4
