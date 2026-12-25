@@ -320,27 +320,28 @@ func TestGH5_LocGiaoHang(t *testing.T) {
 		mod  func(*sales.DocQuery)
 		want string
 	}{
-		"Có giao":            {func(x *sales.DocQuery) { x.Ship = []string{"yes"} }, join(o3, o2, o1)},
-		"Không giao":         {func(x *sales.DocQuery) { x.Ship = []string{"no"} }, join(o4)},
-		"Có và không":        {func(x *sales.DocQuery) { x.Ship = []string{"yes", "no"} }, join(o4, o3, o2, o1)},
-		"Chờ soạn":           {func(x *sales.DocQuery) { x.Steps = []string{"waiting"} }, join(o3)},
-		"Đang giao, Đã giao": {func(x *sales.DocQuery) { x.Steps = []string{"on_road", "delivered"} }, join(o2, o1)},
-		"Chưa nhận liên ký":  {func(x *sales.DocQuery) { x.Steps = []string{"unsigned"} }, join(o1)},
-		"Xe 2":               {func(x *sales.DocQuery) { x.Vehicle = v2 }, join(o2)},
-		"Tài (lái, phụ)":     {func(x *sales.DocQuery) { x.Courier = tai }, join(o2, o1)},
-		"Tài, Chờ soạn":      {func(x *sales.DocQuery) { x.Courier, x.Steps = tai, []string{"waiting"} }, ""},
+		"Có giao":                       {func(x *sales.DocQuery) { x.Ship = []string{"yes"} }, join(o3, o2, o1)},
+		"Không giao":                    {func(x *sales.DocQuery) { x.Ship = []string{"no"} }, join(o4)},
+		"Có và không":                   {func(x *sales.DocQuery) { x.Ship = []string{"yes", "no"} }, join(o4, o3, o2, o1)},
+		"Chờ soạn":                      {func(x *sales.DocQuery) { x.Steps = []string{"waiting"} }, join(o3)},
+		"Đang giao, Đã giao":            {func(x *sales.DocQuery) { x.Steps = []string{"on_road", "delivered"} }, join(o2, o1)},
+		"Chưa nhận liên ký":             {func(x *sales.DocQuery) { x.Steps = []string{"unsigned"} }, join(o1)},
+		"Xe 2":                          {func(x *sales.DocQuery) { x.Vehicle = v2 }, join(o2)},
+		"Tài (chỉ chuyến Đã giao, 5.3)": {func(x *sales.DocQuery) { x.Courier = tai }, join(o1)},
+		"Tài, Chờ soạn":                 {func(x *sales.DocQuery) { x.Courier, x.Steps = tai, []string{"waiting"} }, ""},
 	} {
 		if got := q(c.mod); got != c.want {
 			t.Errorf("%s: %q, muốn %q", name, got, c.want)
 		}
 	}
-	// 5.3: người đi giao trong khoảng ngày: số chuyến (lái hay phụ đều tính, mỗi chuyến một lần).
+	// 5.3: người đi giao trong khoảng ngày: số chuyến Đã giao (lái hay phụ đều tính, mỗi chuyến một lần); o2 Hậu
+	// lái đang giao chưa tính (anh Dũng 25/12/2026).
 	l, err := sales.SearchDocs(f.ctx, f.tx, sales.DocQuery{Kind: sales.KindSale, Time: sales.TimeRange, From: day(12, 18), To: day(12, 18), Courier: hau}, f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Count != 2 {
-		t.Errorf("Hậu: %d chuyến, muốn 2", l.Count)
+	if l.Count != 1 {
+		t.Errorf("Hậu: %d chuyến, muốn 1 (o1 đã giao; o2 đang giao không tính)", l.Count)
 	}
 	l, _ = sales.SearchDocs(f.ctx, f.tx, sales.DocQuery{Kind: sales.KindSale, Time: sales.TimeRange, From: day(12, 19), To: day(12, 20), Courier: hau}, f.now)
 	if l.Count != 0 {
@@ -397,5 +398,32 @@ func TestGH2_R3_PhienBan(t *testing.T) {
 	}
 	if today == tomorrow {
 		t.Error("sang ngày mới mà phiên bản không đổi (thẻ Đã giao hôm qua còn)")
+	}
+}
+
+// 5.3 (anh Dũng 25/12/2026): lọc theo người, khoảng ngày theo lúc giao xong, không theo ngày bán.
+func TestGH5_3_DemTheoNgayGiao(t *testing.T) {
+	f := newFx(t)
+	v, tai := f.mkVehicle("67C-1"), f.mkCourier("Tài")
+	old := f.sellShip(0, giao, 1, day(12, 17), 209000) // bán hôm qua (lùi ngày), giao xong hôm nay
+	tr := f.tripOf(old.ID)
+	if err := delivery.Assign(f.ctx, f.tx, f.staff, f.now, tr, delivery.AssignInput{VehicleID: &v, DriverID: &tai}); err != nil {
+		t.Fatal(err)
+	}
+	if err := delivery.Step(f.ctx, f.tx, f.staff, f.now, tr, "waiting", "delivered"); err != nil {
+		t.Fatal(err)
+	}
+	count := func(from, to time.Time) int {
+		l, err := sales.SearchDocs(f.ctx, f.tx, sales.DocQuery{Kind: sales.KindSale, Time: sales.TimeRange, From: from, To: to, Courier: tai}, f.now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return l.Count
+	}
+	if n := count(day(12, 18), day(12, 18)); n != 1 {
+		t.Errorf("ngày giao 18/12: %d chuyến, muốn 1", n)
+	}
+	if n := count(day(12, 17), day(12, 17)); n != 0 {
+		t.Errorf("ngày bán 17/12 (chưa giao hôm đó): %d chuyến, muốn 0", n)
 	}
 }

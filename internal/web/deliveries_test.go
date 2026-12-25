@@ -264,7 +264,6 @@ func TestGH5_Web_DonHang(t *testing.T) {
 		"Có giao":    {url.Values{"ship": {"yes"}}, o1, o2, ""},
 		"Không giao": {url.Values{"ship": {"no"}}, o2, o1, ""},
 		"Chờ soạn":   {url.Values{"step": {"waiting"}}, o1, o2, ""},
-		"Hậu":        {url.Values{"nguoi": {fmt.Sprint(hau)}}, o1, o2, "data-trips><b>1</b> chuyến"},
 	} {
 		c.q.Set("f", "1")
 		c.q.Set("status", "completed")
@@ -276,6 +275,19 @@ func TestGH5_Web_DonHang(t *testing.T) {
 			t.Errorf("%s: thiếu số chuyến %q", name, c.trips)
 		}
 	}
+	// Lọc theo người: chỉ chuyến Đã giao (5.3, anh Dũng 25/12/2026): chưa giao thì chưa có.
+	byHau := url.Values{"f": {"1"}, "status": {"completed"}, "nguoi": {fmt.Sprint(hau)}}
+	if _, body := get(staff, "/sales", byHau, hxSell...); strings.Contains(body, code(o1)) {
+		t.Error("Hậu: chuyến chưa giao mà đã có trong lọc theo người")
+	}
+	for _, st := range [][2]string{{"waiting", "prepared"}, {"prepared", "on_road"}, {"on_road", "delivered"}} {
+		if err := delivery.Step(ctx, s.DB, u, s.Now(), t1, st[0], st[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, body := get(staff, "/sales", byHau, hxSell...); !strings.Contains(body, code(o1)) || strings.Contains(body, code(o2)) || !strings.Contains(body, "data-trips><b>1</b> chuyến") {
+		t.Error("Hậu sau khi giao xong: phải có đơn o1, 1 chuyến")
+	}
 	if code, _ := get(staff, "/sales", url.Values{"f": {"1"}, "xe": {"abc"}}); code != http.StatusUnprocessableEntity {
 		t.Errorf("xe sai: %d", code)
 	}
@@ -284,7 +296,7 @@ func TestGH5_Web_DonHang(t *testing.T) {
 	}
 	// Khung chi tiết đơn: khối giao có Xe thu (nội bộ), các bước.
 	_, det := get(staff, fmt.Sprintf("/sales/%d", o1), nil, hxSell...)
-	for _, want := range []string{"data-detail-ship", "Xe ngoài", "Ấp 3, gần cầu sắt", "Chị B", "Chú Bảy", "Hậu", "Xe thu 60.000", "Chờ soạn", "Lập đơn"} {
+	for _, want := range []string{"data-detail-ship", "Xe ngoài", "Ấp 3, gần cầu sắt", "Chị B", "Chú Bảy", "Hậu", "Xe thu 60.000", "Đã giao", "Lập đơn"} {
 		if !strings.Contains(det, want) {
 			t.Errorf("khung chi tiết thiếu %q", want)
 		}

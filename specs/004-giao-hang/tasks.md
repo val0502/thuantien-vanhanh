@@ -105,7 +105,7 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
 
 ## Phase 7: Câu chuyện 6, phần thêm 25/12/2026 (anh Dũng duyệt cùng đặc tả)
 
-- [ ] T024 Test `TestGH5_3_*`: lọc theo người chỉ đếm chuyến Đã giao, khoảng ngày theo lúc giao xong. Rồi code
+- [x] T024 Test `TestGH5_3_*`: lọc theo người chỉ đếm chuyến Đã giao, khoảng ngày theo lúc giao xong. Rồi code
   `SearchDocs`
 - [ ] T025 Test `TestGH6_1_*`–`6_4`: `delivery.EditInfo` (bắt buộc, ngày trước ngày bán, nhật ký từng ô, Đang
   giao sửa được, Đã giao chỉ chủ chỉ ghi chú, đơn hủy chặn). Rồi code

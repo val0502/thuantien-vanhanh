@@ -325,8 +325,9 @@ func (b *sqlb) custMatch(c string) string {
 	return cond
 }
 
-// shipConds thêm điều kiện lọc giao của q (004 câu chuyện 5) cho hóa đơn o.
-func (b *sqlb) shipConds(q DocQuery) {
+// shipConds thêm điều kiện lọc giao của q (004 câu chuyện 5) cho hóa đơn o. Lọc theo người: chỉ chuyến Đã giao,
+// lúc giao xong trong [from, to) (anh Dũng 25/12/2026; from zero = mọi lúc).
+func (b *sqlb) shipConds(q DocQuery, from, to time.Time) {
 	var or []string
 	for _, v := range q.Ship {
 		or = append(or, map[string]string{"yes": "EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = o.id)",
@@ -354,7 +355,11 @@ func (b *sqlb) shipConds(q DocQuery) {
 	}
 	if q.Courier != 0 {
 		a := b.arg(q.Courier)
-		trip("(t.driver_id = " + a + " OR EXISTS (SELECT 1 FROM trip_helpers h WHERE h.trip_id = t.id AND h.courier_id = " + a + "))")
+		cond := "t.step = 'delivered' AND (t.driver_id = " + a + " OR EXISTS (SELECT 1 FROM trip_helpers h WHERE h.trip_id = t.id AND h.courier_id = " + a + "))"
+		if !from.IsZero() {
+			cond += " AND t.delivered_at >= " + b.arg(from) + " AND t.delivered_at < " + b.arg(to)
+		}
+		trip("(" + cond + ")")
 	}
 }
 
@@ -369,7 +374,9 @@ const lineText = `l.product_code || ' ' || l.product_name`
 
 func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, to time.Time, l *DocList, size, page int, paged bool) ([]DocRow, error) {
 	b := &sqlb{}
-	b.timeIn("o.created_at", from, to)
+	if q.Courier == 0 { // lọc theo người: khoảng ngày là lúc giao xong (shipConds, 5.3)
+		b.timeIn("o.created_at", from, to)
+	}
 	if code != "" {
 		b.add("o.code = " + b.arg(code))
 	}
@@ -382,7 +389,7 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 	if c := strings.TrimSpace(q.Cust); c != "" {
 		b.add(b.custMatch(c))
 	}
-	b.shipConds(q)
+	b.shipConds(q, from, to)
 	var or []string
 	for _, p := range q.Pay {
 		or = append(or, map[string]string{PayDebt: "b.debt > 0", PayPaid: "b.debt <= 0"}[p])
