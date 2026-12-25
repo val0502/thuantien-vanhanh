@@ -10,11 +10,11 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
 
 ## Phase 1: Nền
 
-- [ ] T001 Migration `00026_delivery.sql` theo data-model.md. Test (`internal/db`): biển số trùng (khác hoa
+- [x] T001 Migration `00026_delivery.sql` theo data-model.md. Test (`internal/db`): biển số trùng (khác hoa
   thường, khoảng trắng) bị chặn; xóa xe, người đã có chuyến bị khóa ngoại chặn; chuyến `on_road` thiếu
   `departed_at/by` bị chặn; chuyến `waiting` có `delivered_at` bị chặn; hai chuyến cùng đơn bị chặn (GĐ1);
   `deliveries` thiếu địa chỉ hoặc SĐT bị chặn; Xe thu âm bị chặn; nháp cũ, đơn cũ vẫn hợp lệ (`pickup`)
-- [ ] T002 `auth.PermManageDeliverySetup` (chủ có, nhân viên không); `audit` thêm Delivery, Trip, Vehicle,
+- [x] T002 `auth.PermManageDeliverySetup` (chủ có, nhân viên không); `audit` thêm Delivery, Trip, Vehicle,
   Courier. Test quyền theo vai trò
 
 ## Phase 2: Câu chuyện 4, bảng xe, người đi giao (gói `delivery`)
