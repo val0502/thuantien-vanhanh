@@ -495,3 +495,32 @@ func TestGH6_Web_KhachKhongLay(t *testing.T) {
 		t.Errorf("nhân viên sửa ghi chú chuyến đã giao: %d", rec.Code)
 	}
 }
+
+// Review 004 phần thêm, lỗi 1: hàng đổi mới rồi trả bớt thì khung Khách không lấy (và chi tiết chuyến) kê số còn lại,
+// đúng với phiếu máy sẽ lập.
+func TestGH6_Web_KhachKhongLay_HangDoiTraBot(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	order, trip := shipSale(t, s, staff, pid, 0, "own", "120.000")
+	ctx, u := context.Background(), chuUser(t, s)
+	o, err := sales.Get(ctx, s.DB, order)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := int64(40000) // đổi 1 lấy 3, ngang tiền
+	r1, err := sales.CreateReturn(ctx, s.DB, u, s.Now(), order, sales.ReturnInput{
+		Lines:    []sales.ReturnLineInput{{SaleLineID: o.Lines[0].ID, Qty: units.MustDecimal("1")}},
+		NewLines: []sales.LineInput{{ProductID: pid, Qty: units.MustDecimal("3"), Price: &p}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := sales.CreateReturn(ctx, s.DB, u, s.Now(), order, sales.ReturnInput{
+		Lines: []sales.ReturnLineInput{{SaleLineID: r1.NewLines[0].ID, Qty: units.MustDecimal("1")}}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{fmt.Sprintf("/deliveries/%d/notake", trip), fmt.Sprintf("/deliveries/%d", trip)} {
+		_, b := get(staff, path, nil, hxSell...)
+		if !strings.Contains(b, "· 2 ") || strings.Contains(b, "· 3 ") {
+			t.Errorf("%s: phải kê 2 (đổi 3, trả lại 1), không kê 3", path)
+		}
+	}
+}

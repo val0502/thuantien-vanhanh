@@ -157,11 +157,7 @@ func (s *Server) tripView(r *http.Request, id int64) (*tripView, error) {
 	}
 	v := &tripView{T: t, O: o, Log: tripLog(t, o)}
 	for _, l := range o.Lines {
-		left := new(big.Rat).Set(l.Qty)
-		if l.ReturnedQty != nil {
-			left.Sub(left, l.ReturnedQty)
-		}
-		if left.Sign() > 0 {
+		if left := leftQty(l); left.Sign() > 0 {
 			v.Goods = append(v.Goods, l.ProductName+" · "+qtyText(left)+" "+l.UnitName)
 		}
 	}
@@ -171,7 +167,9 @@ func (s *Server) tripView(r *http.Request, id int64) (*tripView, error) {
 			return nil, err
 		}
 		for _, l := range ret.NewLines {
-			v.Goods = append(v.Goods, l.ProductName+" · "+qtyText(l.Qty)+" "+l.UnitName+" (đổi "+ret.Code+")")
+			if left := leftQty(l); left.Sign() > 0 {
+				v.Goods = append(v.Goods, l.ProductName+" · "+qtyText(left)+" "+l.UnitName+" (đổi "+ret.Code+")")
+			}
 		}
 	}
 	for _, c := range o.Charges {
@@ -451,3 +449,12 @@ func (s *Server) tripSigned(w http.ResponseWriter, r *http.Request) {
 
 // qtyText viết số lượng kiểu Việt Nam (10,3), như hàm qty của mẫu trang.
 func qtyText(r *big.Rat) string { return funcs["qty"].(func(*big.Rat) string)(r) }
+
+// leftQty là số còn phải giao của dòng l: số bán trừ số đã trả qua phiếu đổi trả.
+func leftQty(l sales.Line) *big.Rat {
+	left := new(big.Rat).Set(l.Qty)
+	if l.ReturnedQty != nil {
+		left.Sub(left, l.ReturnedQty)
+	}
+	return left
+}

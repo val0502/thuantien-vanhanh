@@ -123,6 +123,12 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
 - [x] T029 Test trình duyệt `TestTrinhDuyet_GiaoHang_SuaKhongLay`: bấm Sửa dời ngày, Khách không lấy gõ lý do,
   thẻ rời bảng. Rồi code
 - [ ] T030 Review lần hai (phần thêm), cả bộ test trên GitHub, staging
+  - Review 25/12/2026: không lỗi nặng. Đã sửa: khung Khách không lấy và chi tiết chuyến kê hàng đổi mới chưa trừ
+    số trả lại (TestGH6_Web_KhachKhongLay_HangDoiTraBot). Để sau: báo lỗi khi mở Khách không lấy thì khung không
+    đóng, bảng chờ lượt hỏi sau; sửa thông tin giao ở hai máy cùng lúc thì lần lưu sau thắng (nhật ký ghi cả hai);
+    sales.ErrNotFound ở Khách không lấy ra 500; nhật ký đơn của phiếu Khách không lấy chưa ghi lý do (phiếu và
+    nhật ký chuyến có); bảng không đổi phiên bản khi chỉ sửa ghi chú. Hỏi anh Dũng: lọc bước Chờ soạn, Đã soạn ở
+    trang Đơn hàng có nên bỏ đơn đã trả hết; đơn đang giao mà trả hết thì thẻ rời bảng, chuyến kẹt ở Đang giao.
 
 ## Phụ thuộc
 
