@@ -172,7 +172,8 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 2. Khung chi tiết đơn có khối giao: cách giao, địa chỉ, người nhận, ngày giao, xe, tài xế, phụ, Xe thu
    (nội bộ), các bước (lúc, ai), Đã nhận liên ký (lúc, ai).
 3. **Khi** lọc theo người đi giao và một khoảng ngày, **thì** ra các chuyến người đó đi (làm tài xế hay phụ),
-   có số chuyến (dữ liệu tính lương sau).
+   có số chuyến (dữ liệu tính lương sau). Chỉ đếm chuyến **Đã giao**, khoảng ngày tính theo **ngày đã giao**
+   (anh Dũng 25/12/2026); chuyến chưa giao không vào số chuyến.
 
 ### Trường hợp biên
 
