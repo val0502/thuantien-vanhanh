@@ -59,3 +59,5 @@ func (f *fx) exec(sql string, args ...any) {
 		f.t.Fatal(err)
 	}
 }
+
+func itoa(n int) string { return fmt.Sprint(n) }

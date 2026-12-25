@@ -1,0 +1,268 @@
+package sales_test
+
+import (
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"thuantien/internal/customers"
+	"thuantien/internal/sales"
+)
+
+// Câu chuyện 1 của specs/004-giao-hang phía máy chủ: ô giao trên nháp, Hoàn thành tạo thông tin giao và một
+// chuyến (FR-201–203, FR-207) [GH-01, GH-03, GH-08]. f.now = 18/12/2026 9:30; SH-3X6-12 giá 209.000 đ/cây.
+
+func (f *fx) custAt(name, phone, addr string) *customers.Customer {
+	f.t.Helper()
+	c, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: name, Phone: phone, Address: addr, ConfirmPhone: true})
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	return c
+}
+
+func (f *fx) ship(draftID int64, in sales.ShippingInput) error {
+	return sales.SetDraftShipping(f.ctx, f.tx, f.staff, f.now, draftID, in)
+}
+
+func (f *fx) mustShip(draftID int64, in sales.ShippingInput) {
+	f.t.Helper()
+	if err := f.ship(draftID, in); err != nil {
+		f.t.Fatalf("ô giao: %v", err)
+	}
+}
+
+// shipDraft: nháp 1 cây SH-3X6-12 của khách cust (0 = khách lẻ) có ô giao in.
+func (f *fx) shipDraft(cust int64, in sales.ShippingInput) *sales.Draft {
+	f.t.Helper()
+	d := f.newDraft(f.staff)
+	f.addLine(f.staff, d.ID, "SH-3X6-12", "cây", "1")
+	if cust != 0 {
+		if err := f.setCust(d.ID, cust); err != nil {
+			f.t.Fatal(err)
+		}
+	}
+	f.mustShip(d.ID, in)
+	return f.draft(d.ID)
+}
+
+var giao = sales.ShippingInput{Method: "own", Address: "Ấp 3, gần cầu sắt", Receiver: "Chị B", Phone: "0900 000 077", Note: "đổ cát trước cổng"}
+
+func TestGH1_1_NhapMoiKhachLay(t *testing.T) {
+	f := newFx(t)
+	d := f.newDraft(f.staff)
+	if s := f.draft(d.ID).Shipping; s.Method != "pickup" || s.Address != "" {
+		t.Errorf("nháp mới: %+v, muốn Khách lấy, trống", s)
+	}
+	// Bán tại quầy không đụng ô giao: hóa đơn không có giao, không có chuyến.
+	f.addLine(f.staff, d.ID, "SH-3X6-12", "cây", "1")
+	o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Delivery != nil || f.count(`SELECT count(*) FROM delivery_trips`) != 0 {
+		t.Errorf("bán tại quầy mà có giao: %+v", o.Delivery)
+	}
+}
+
+func TestGH1_2_DienSanTheoLanGiaoGanNhat(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
+	// Chưa giao lần nào: theo danh bạ.
+	d := f.shipDraft(a.ID, sales.ShippingInput{Method: "own"})
+	if s := d.Shipping; s.Address != "Ấp 1" || s.Receiver != "Chủ nhà A" || s.Phone != "0900 000 019" {
+		t.Errorf("điền theo danh bạ: %+v", s)
+	}
+	f.mustShip(d.ID, giao)
+	if _, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000}); err != nil {
+		t.Fatal(err)
+	}
+	// Đơn sau: theo lần giao gần nhất, không theo danh bạ.
+	f.now = f.now.Add(time.Hour)
+	d2 := f.shipDraft(a.ID, sales.ShippingInput{Method: "outside"})
+	if s := d2.Shipping; s.Address != giao.Address || s.Receiver != giao.Receiver || s.Phone != giao.Phone {
+		t.Errorf("điền theo lần giao gần nhất: %+v", s)
+	}
+	// Đã gõ tay thì đổi cách giao không ghi đè; chọn khách sau khi đã chọn Xe nhà cũng điền.
+	d3 := f.newDraft(f.staff)
+	f.mustShip(d3.ID, sales.ShippingInput{Method: "own", Phone: "0911"})
+	f.mustShip(d3.ID, sales.ShippingInput{Method: "outside", Phone: "0911"})
+	if err := f.setCust(d3.ID, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.draft(d3.ID).Shipping; s.Phone != "0911" || s.Address != "" {
+		t.Errorf("đã gõ số mà vẫn bị điền đè: %+v", s)
+	}
+	d4 := f.newDraft(f.staff)
+	f.mustShip(d4.ID, sales.ShippingInput{Method: "own"})
+	if err := f.setCust(d4.ID, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.draft(d4.ID).Shipping; s.Address != giao.Address {
+		t.Errorf("chọn khách sau khi chọn Xe nhà: %+v", s)
+	}
+}
+
+func TestGH1_2_NgayGiaoMacDinhNgayBan(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
+	d := f.shipDraft(a.ID, giao)
+	o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := o.Delivery.Date.Format("02/01/2006"); got != "18/12/2026" {
+		t.Errorf("ngày giao mặc định %s, muốn hôm nay 18/12/2026", got)
+	}
+	// Nháp lùi ngày: ngày giao mặc định là ngày bán đã chọn.
+	d2 := f.shipDraft(a.ID, giao)
+	if err := sales.SetDraftSaleDate(f.ctx, f.tx, f.staff, f.now, d2.ID, day(12, 16)); err != nil {
+		t.Fatal(err)
+	}
+	o2, err := f.pay(f.staff, d2.ID, sales.Payment{Cash: 209000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := o2.Delivery.Date.Format("02/01"); got != "16/12" {
+		t.Errorf("đơn lùi ngày: ngày giao %s, muốn 16/12", got)
+	}
+	// Ngày giao trước ngày bán bị chặn; sau ngày bán thì được.
+	d3 := f.shipDraft(a.ID, giao)
+	in := giao
+	in.Date = day(12, 17)
+	if err := f.ship(d3.ID, in); err == nil || !strings.Contains(err.Error(), "Ngày giao không được trước ngày bán") {
+		t.Errorf("ngày giao trước ngày bán: %v", err)
+	}
+	in.Date = day(12, 20)
+	f.mustShip(d3.ID, in)
+	o3, err := f.pay(f.staff, d3.ID, sales.Payment{Cash: 209000})
+	if err != nil || o3.Delivery.Date.Format("02/01") != "20/12" {
+		t.Errorf("ngày giao 20/12: %+v, %v", o3.Delivery, err)
+	}
+}
+
+func TestGH1_4_ThieuDiaChiHoacSoDienThoai(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà A", "", "")
+	for name, in := range map[string]sales.ShippingInput{
+		"thiếu địa chỉ":          {Method: "own", Address: "   ", Phone: "0900 000 077"},
+		"thiếu số điện thoại":    {Method: "outside", Address: "Ấp 3", Phone: "  "},
+		"thiếu cả hai, xe ngoài": {Method: "outside"},
+	} {
+		d := f.shipDraft(a.ID, in)
+		pv := f.preview(f.staff, d.ID, sales.Payment{Cash: 209000})
+		if pv.Blocked != sales.MsgShipMissing {
+			t.Errorf("%s: xem trước Blocked = %q", name, pv.Blocked)
+		}
+		_, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000})
+		var ie *sales.InputError
+		if !errors.As(err, &ie) || ie.Msg != "Đơn giao cần địa chỉ và số điện thoại người nhận" {
+			t.Errorf("%s: Hoàn thành: %v", name, err)
+		}
+	}
+	if f.count(`SELECT count(*) FROM sale_orders`) != 0 {
+		t.Error("đơn thiếu thông tin giao vẫn được lưu")
+	}
+}
+
+func TestGH1_6_HoanThanhTaoMotChuyen(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
+	in := giao
+	in.Method, in.Carrier, in.CarrierFee = "outside", "Anh Tám · 0900 000 888", i64(60000)
+	d := f.shipDraft(a.ID, in)
+	if err := sales.UpdateDraftOrder(f.ctx, f.tx, f.staff, f.now, d.ID, sales.DraftOrderEdit{
+		Charges: []sales.ChargeInput{{Name: "Phụ xe", Amount: 80000}}}); err != nil {
+		t.Fatal(err)
+	}
+	pv := f.preview(f.staff, d.ID, sales.Payment{Cash: 289000})
+	if pv.Blocked != "" || pv.Order.Delivery == nil || pv.Order.Delivery.Address != giao.Address {
+		t.Errorf("xem trước: blocked %q, giao %+v", pv.Blocked, pv.Order.Delivery)
+	}
+	if f.count(`SELECT count(*) FROM delivery_trips`) != 0 {
+		t.Error("xem trước mà để lại chuyến")
+	}
+	o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 289000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// FR-207: Xe thu không vào tiền khách cần trả; Phụ xe thì có.
+	if o.AmountDue != 289000 {
+		t.Errorf("khách cần trả %d, muốn 209.000 + phụ xe 80.000", o.AmountDue)
+	}
+	g := o.Delivery
+	if g == nil || g.Method != "outside" || g.Address != giao.Address || g.Receiver != "Chị B" || g.Phone != giao.Phone || g.Note != giao.Note {
+		t.Fatalf("thông tin giao: %+v", g)
+	}
+	var step, carrier string
+	var fee *int64
+	if err := f.tx.QueryRow(f.ctx, `SELECT step, carrier, carrier_fee FROM delivery_trips WHERE order_id = $1`, o.ID).Scan(&step, &carrier, &fee); err != nil {
+		t.Fatal(err)
+	}
+	if step != "waiting" || carrier != "Anh Tám · 0900 000 888" || fee == nil || *fee != 60000 {
+		t.Errorf("chuyến: %s %q %v", step, carrier, fee)
+	}
+	if f.count(`SELECT count(*) FROM delivery_trips`) != 1 {
+		t.Error("phải đúng một chuyến")
+	}
+	// FR-203: sửa danh bạ sau đó không đổi thông tin giao của đơn cũ.
+	if _, err := customers.Update(f.ctx, f.tx, f.staff, f.now, a.ID, customers.Input{Name: "Chủ nhà A", Phone: "0999", Address: "Ấp 9"}); err != nil {
+		t.Fatal(err)
+	}
+	if g := f.get(o.ID).Delivery; g.Address != giao.Address || g.Phone != giao.Phone {
+		t.Errorf("sửa danh bạ làm đổi giao của đơn cũ: %+v", g)
+	}
+}
+
+// Thanh toán hỏng (khách lẻ còn nợ) thì không có thông tin giao, không có chuyến.
+func TestGH1_6_ThanhToanHongKhongCoChuyen(t *testing.T) {
+	f := newFx(t)
+	d := f.shipDraft(0, giao)
+	if _, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 100000}); err == nil {
+		t.Fatal("khách lẻ còn nợ mà vẫn thanh toán được")
+	}
+	if f.count(`SELECT count(*) FROM deliveries`)+f.count(`SELECT count(*) FROM delivery_trips`) != 0 {
+		t.Error("thanh toán hỏng mà để lại giao, chuyến")
+	}
+	// Khách lẻ trả đủ thì đơn giao được (quyết định 11).
+	if o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000}); err != nil || o.Delivery == nil {
+		t.Errorf("khách lẻ trả đủ: %v", err)
+	}
+}
+
+func TestGH1_8_DoiVeKhachLayGiuO(t *testing.T) {
+	f := newFx(t)
+	d := f.shipDraft(0, giao)
+	back := giao
+	back.Method = "pickup"
+	f.mustShip(d.ID, back)
+	if s := f.draft(d.ID).Shipping; s.Method != "pickup" || s.Address != giao.Address || s.Phone != giao.Phone {
+		t.Errorf("đổi về Khách lấy: %+v, muốn giữ các ô", s)
+	}
+	o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o.Delivery != nil || f.count(`SELECT count(*) FROM deliveries`) != 0 {
+		t.Errorf("Hoàn thành Khách lấy mà lưu giao: %+v", o.Delivery)
+	}
+}
+
+func TestGH1_OGiaoSai(t *testing.T) {
+	f := newFx(t)
+	d := f.newDraft(f.staff)
+	for name, in := range map[string]sales.ShippingInput{
+		"cách giao lạ": {Method: "bike"},
+		"địa chỉ dài":  {Method: "own", Address: strings.Repeat("a", 301)},
+		"Xe thu âm":    {Method: "outside", CarrierFee: i64(-1)},
+	} {
+		wantInputErr(t, f.ship(d.ID, in), name)
+	}
+	// Ô giao lưu vào nháp: mỗi lần lưu tăng số lần sửa (xem trước cũ thành cũ).
+	rev := f.draft(d.ID).Revision
+	f.mustShip(d.ID, giao)
+	if f.draft(d.ID).Revision != rev+1 {
+		t.Error("lưu ô giao không tăng revision")
+	}
+}

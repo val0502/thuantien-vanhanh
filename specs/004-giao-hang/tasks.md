@@ -29,18 +29,19 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
 
 ## Phase 3: Câu chuyện 1, ghi giao lúc bán
 
-- [ ] T006 Test `TestGH1_*` (gói `sales`): 1.1 (nháp mới `pickup`), 1.2 (chọn khách: điền sẵn theo lần giao gần
+- [x] T006 Test `TestGH1_*` (gói `sales`): 1.1 (nháp mới `pickup`), 1.2 (chọn khách: điền sẵn theo lần giao gần
   nhất, chưa có thì theo danh bạ; ngày giao mặc định là ngày bán của nháp, kể cả nháp lùi ngày), 1.4 (Hoàn
   thành thiếu địa chỉ hoặc SĐT: lỗi đúng câu; chỉ khoảng trắng cũng là thiếu; xem trước không có Hoàn
   thành), 1.6 (Hoàn thành: một `deliveries`, một chuyến `waiting`, cùng giao dịch: thanh toán hỏng thì không
   có chuyến), 1.8 (đổi về `pickup` giữ các ô; Hoàn thành `pickup` không tạo gì). FR-203: sửa danh bạ khách
   sau đó không đổi giao của đơn. FR-207: Xe thu không vào tiền khách cần trả. Biên: khách lẻ đơn giao còn
   nợ vẫn bị chặn (003 FR-104); `ship_date` trước ngày bán bị chặn
-- [ ] T007 `sales.SetDraftShipping`, đọc ô giao vào `Draft`; `Pay` kiểm FR-202, gọi `delivery.CreateForOrder`
-- [ ] T008 Test `TestGH1_3_*` (gói `delivery`): `PastAddresses` mới trước, không trùng (khác hoa thường, khoảng
+- [x] T007 `sales.SetDraftShipping`, đọc ô giao vào `Draft`; `Pay` kiểm FR-202, gọi `delivery.CreateForOrder`
+- [x] T008 Test `TestGH1_3_*` (gói `delivery`): `PastAddresses` mới trước, không trùng (khác hoa thường, khoảng
   trắng là trùng), tối đa 8, có cả địa chỉ danh bạ; không lẫn địa chỉ khách khác; đơn hủy không tính.
   Rồi code `PastAddresses`
-- [ ] T009 Đổi test cũ theo đặc tả (commit riêng): test kiểm ô "Khách và giao hàng" còn "Chừa chỗ" (002 11.26)
+- [x] T009 Đổi test cũ theo đặc tả (commit riêng): test kiểm ô "Khách và giao hàng" còn "Chừa chỗ" (002 11.26)
+  - Khi làm (25/12/2026): không còn test cũ nào kiểm "Chừa chỗ" (đặc tả 003 đã thay chỗ đó bằng ô Khách), không phải đổi
 - [ ] T010 Web: `POST /drafts/{id}/shipping`, `GET /customers/{id}/addresses`; `sell.html` ô Giao hàng theo bản
   vẽ 9 tab A (F10, dấu *, ô giờ mờ, Người chở, Xe thu khi Xe ngoài); khung xem trước có khối "Giao tới". Test
   web từng route, lỗi 422 đúng câu
