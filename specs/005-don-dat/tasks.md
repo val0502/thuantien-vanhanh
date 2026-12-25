@@ -68,12 +68,15 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
 
 ## Phase 3: Câu chuyện 2 - Tách, gom, soạn hàng (P1)
 
-- [ ] T008 [US2] Test `TestDD2_*` (`internal/booking/parts_test.go`): 2.1–2.2 (tách 40/60 m tôn: hai phần, tổng
+- [x] T008 [US2] Test `TestDD2_*` (`internal/booking/parts_test.go`): 2.1–2.2 (tách 40/60 m tôn: hai phần, tổng
   giữ), 2.3 (gom khi tới cột có phần cùng đơn chưa lên xe; không gom với phần đã lên xe; soạn xong chỉ giữ khi cả
   hai đã soạn — research R6), 2.4 (ready, back gom về order), 2.5 (bỏ chọn về Đơn đặt), 2.6 (số 0, số âm, quá số
   ở thẻ, chọn hết = chuyển cả thẻ, không thẻ rỗng), 2.7 (version cũ → `ErrStale`). Biên: số lẻ 0,5 m giữ đúng
   NUMERIC; đơn `no_take` không thao tác được
-- [ ] T009 [US2] `booking.Move`, `Ready`, `Back` (`internal/booking/parts.go`)
+- [x] T009 [US2] `booking.Move`, `Ready`, `Back` (`internal/booking/parts.go`)
+  *Khi làm*: phần bị gom thành `gone` (giữ dấu vết), số chuyển sang phần còn lại; về Đơn đặt thì rời chuyến
+  (chuyến rỗng xử lý ở T010–T011). Test viết trước nhưng chạy lần đầu cùng code: đã thử làm hỏng gom và luật
+  soạn xong, test bắt cả hai
 
 ## Phase 4: Câu chuyện 3 - Chuyến, lên xe một phần, Xe đi (P1)
 
