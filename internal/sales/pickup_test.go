@@ -1,6 +1,7 @@
 package sales_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -99,5 +100,25 @@ func TestGH9_7_LocHenLay(t *testing.T) {
 		if got := q(c.mod); got != c.want {
 			t.Errorf("%s: %q, muốn %q", name, got, c.want)
 		}
+	}
+}
+
+// Review phần thêm 2 (25/12/2026): chuyến hẹn lấy không có liên ký: thẻ "Khách đã lấy" không mang nhãn "chưa
+// nhận liên ký", không bấm Đã nhận liên ký được.
+func TestGH9_3_KhachDaLayKhongLienKy(t *testing.T) {
+	f := newFx(t)
+	o := f.sellShip(0, sales.ShippingInput{Method: "later"}, 1, time.Time{}, 209000)
+	tr := f.tripOf(o.ID)
+	for _, s := range [][2]string{{"waiting", "prepared"}, {"prepared", "delivered"}} {
+		if err := delivery.Step(f.ctx, f.tx, f.staff, f.now, tr, s[0], s[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if c := f.board().Cols[3].Cards; len(c) != 1 || c[0].NotSigned {
+		t.Errorf("thẻ khách đã lấy: %+v, muốn không có nhãn chưa nhận liên ký", c)
+	}
+	var ie *delivery.InputError
+	if err := delivery.MarkSigned(f.ctx, f.tx, f.staff, f.now, tr); !errors.As(err, &ie) {
+		t.Errorf("Đã nhận liên ký chuyến hẹn lấy: %v, muốn báo lỗi", err)
 	}
 }

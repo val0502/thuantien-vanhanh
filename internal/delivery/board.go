@@ -138,7 +138,7 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 			cd.Customer = "Khách lẻ"
 		}
 		cd.NeedFee = cd.Method == "outside" && cd.Step == "delivered" && x.feeNull
-		cd.NotSigned = cd.Step == "delivered" && x.signNull
+		cd.NotSigned = cd.Step == "delivered" && x.signNull && cd.Method != "pickup" // hẹn lấy: không có liên ký
 		if cd.Step == "on_road" && x.vehicle != nil {
 			for _, code := range byCar[*x.vehicle] {
 				if code != cd.OrderCode {

@@ -484,6 +484,9 @@ func MarkSigned(ctx context.Context, c db.Conn, actor *auth.User, now time.Time,
 		if t.Step != "delivered" {
 			return &InputError{"Chuyến chưa Đã giao, chưa nhận liên ký được"}
 		}
+		if t.Info.Method == "pickup" {
+			return &InputError{"Khách hẹn lấy: không có liên ký"}
+		}
 		if t.SignedAt != nil {
 			return nil
 		}

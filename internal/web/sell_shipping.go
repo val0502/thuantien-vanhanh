@@ -41,7 +41,7 @@ type shipBox struct {
 func (b shipBox) IsVehicle(id int64) bool { return b.vehicle != nil && *b.vehicle == id }
 func (b shipBox) IsDriver(id int64) bool  { return b.driver != nil && *b.driver == id }
 
-func newShipBox(d *sales.Draft, day saleDay) shipBox {
+func newShipBox(d *sales.Draft, day saleDay, now time.Time) shipBox {
 	sh := d.Shipping
 	b := shipBox{Date: day.Value, Min: day.Value, Helpers: map[int64]bool{}, vehicle: sh.VehicleID, driver: sh.DriverID}
 	if !sh.Date.IsZero() {
@@ -56,7 +56,7 @@ func newShipBox(d *sales.Draft, day saleDay) shipBox {
 	b.Sum = sh.Delivers() && sh.Address != "" && sh.Phone != ""
 	if dt, err := time.ParseInLocation(time.DateOnly, b.Date, vnZone); err == nil {
 		b.DayText = "Giao " + dt.Format("02/01")
-		if n := time.Now().In(vnZone); dt.Year() == n.Year() && dt.YearDay() == n.YearDay() {
+		if n := now.In(vnZone); dt.Year() == n.Year() && dt.YearDay() == n.YearDay() {
 			b.DayText = "Giao hôm nay " + dt.Format("02/01")
 		}
 	}

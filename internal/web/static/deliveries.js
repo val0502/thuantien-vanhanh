@@ -40,7 +40,16 @@
     return true;
   }
   // setLayer vẽ khung; keep: tên ô đang gõ trong khối Người đi giao (giữ con trỏ khi lưu xong vẽ lại).
+  // Đang nhấn chuột trong khung: chưa vẽ lại (vẽ lại giữa lúc nhấn và nhả thì mất cú bấm); nhả chuột thì vẽ.
+  var mouseDown = false, heldLayer = null;
+  layer.addEventListener('mousedown', function () { mouseDown = true; });
+  document.addEventListener('mouseup', function () {
+    mouseDown = false;
+    setTimeout(function () { if (heldLayer && !mouseDown) { var h = heldLayer; heldLayer = null; setLayer(h[0], h[1]); } }, 0);
+  });
   function setLayer(html, keep) {
+    if (mouseDown) { heldLayer = [html, keep]; return; }
+    heldLayer = null;
     var was = layer.querySelector('[data-trip-detail]');
     var scroll = was && was.querySelector('.sh-body').scrollTop;
     layer.innerHTML = html;
@@ -56,7 +65,7 @@
 
   // poll: R3. 204 = chưa đổi.
   function poll() {
-    if (busy || document.hidden) return;
+    if (busy || drag || document.hidden) return; // đang gửi, đang kéo: thôi thay bảng lần này
     req('GET', '/deliveries/board?v=' + encodeURIComponent(board().dataset.v)).then(function (r) {
       if (r.status === 401) { location.href = '/login'; return; }
       online(r.ok);
@@ -75,11 +84,13 @@
 
   // act gửi một thao tác của chuyến trip. Trả lời: bảng (200, 409), khung chi tiết (200, 422), khung Sửa (422),
   // câu báo (422).
-  function act(trip, url, body, after, keep) {
+  // stale(): kết quả này đã cũ (có lần lưu mới hơn đang chờ gửi), bỏ, không vẽ.
+  function act(trip, url, body, after, keep, stale) {
     busy = true;
     return req('POST', url, body).then(function (r) {
       return r.text().then(function (html) {
         busy = false;
+        if (stale && stale()) return;
         online(true);
         if (r.status === 401) { location.href = '/login'; return; }
         if (r.status === 409) { setBoard(html); toast('Chuyến vừa đổi ở máy khác; bảng đã cập nhật'); if (openTrip) showDetail(openTrip); return; }
@@ -108,6 +119,11 @@
     var host = card || sheet;
     if (host && b && (b.matches('[data-next]') || b.matches('[data-undo]'))) {
       e.stopPropagation();
+      if (sheet && crewBusy) { // khối Người đi giao đang lưu: lưu xong mới bấm (không thì Xe đi báo thiếu người)
+        var sel = b.matches('[data-next]') ? '[data-next="' + b.dataset.next + '"]' : '[data-undo]';
+        crewThen = function () { var nb = layer.querySelector('[data-sheet-foot] ' + sel); if (nb) nb.click(); };
+        return;
+      }
       var hid = +(card ? card.dataset.trip : sheet.dataset.tripDetail);
       var next = b.matches('[data-next]');
       var body = new URLSearchParams(next ? { from: host.dataset.seen, to: b.dataset.next } : { from: host.dataset.seen });
@@ -168,8 +184,20 @@
     var f = e.target.closest('[data-crew-form]');
     if (!f) return;
     var id = +f.getAttribute('action').match(/deliveries\/(\d+)\/assign/)[1];
-    act(id, f.getAttribute('action'), new URLSearchParams(new FormData(f)), null, e.target.name);
+    saveCrew(id, f.getAttribute('action'), new URLSearchParams(new FormData(f)), e.target.name);
   });
+  // saveCrew: mỗi lúc một lần lưu; đổi tiếp khi đang lưu thì chỉ gửi bản mới nhất sau đó, bỏ kết quả cũ (kết quả
+  // cũ vẽ lại khung thì mất chữ vừa chọn). Lưu xong mới chạy nút đáy khung đã bấm lúc đang lưu (crewThen).
+  var crewBusy = false, crewNext = null, crewThen = null;
+  function saveCrew(id, url, body, keep) {
+    if (crewBusy) { crewNext = [id, url, body, keep]; return; }
+    crewBusy = true;
+    act(id, url, body, null, keep, function () { return !!crewNext; }).then(function () {
+      crewBusy = false;
+      if (crewNext) { var q = crewNext; crewNext = null; saveCrew(q[0], q[1], q[2], q[3]); return; }
+      if (crewThen) { var fn = crewThen; crewThen = null; setTimeout(fn, 0); }
+    });
+  }
 
   // ---------- kéo thả thẻ (câu chuyện 8 tiêu chí 7, quyết định 33) ----------
   var COLS = ['waiting', 'prepared', 'on_road', 'delivered'];
@@ -187,7 +215,6 @@
     drag = { trip: +card.dataset.trip, seen: card.dataset.seen, method: card.dataset.method };
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', card.dataset.trip);
-    busy = true; // đang kéo: thôi thay bảng
     setTimeout(function () {
       card.classList.add('dragging');
       board().classList.add('dragmode');
@@ -197,7 +224,6 @@
   function endDrag() {
     if (!drag) return;
     drag = null;
-    busy = false;
     [].forEach.call(root.querySelectorAll('.dragging'), function (x) { x.classList.remove('dragging'); });
     [].forEach.call(root.querySelectorAll('[data-col]'), function (c) { c.classList.remove('drop-ok', 'drop-no', 'drop-on'); });
     board().classList.remove('dragmode');
