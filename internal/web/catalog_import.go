@@ -41,6 +41,9 @@ type importPage struct {
 
 // importRender vẽ trang nhập: htmx gọi thì chỉ trả mảnh cho popup, mở thẳng thì trang đủ.
 func (s *Server) importRender(w http.ResponseWriter, r *http.Request, status int, title string, d importPage) {
+	if d.Preview != nil && d.Preview.PriceChanges && d.Error == "" && !auth.Can(currentUser(r), auth.PermEditPrice) {
+		d.Error = "File có đổi giá; tài khoản này không có quyền sửa giá nên không nhập được file này."
+	}
 	if isHX(r) {
 		d.Popup = true
 		s.renderBlock(w, r, status, "import", "body", title, d)
@@ -83,8 +86,10 @@ func (s *Server) importUpload(w http.ResponseWriter, r *http.Request) {
 // ghi log, chỉ báo chung để không lộ chi tiết kỹ thuật.
 func (s *Server) userMessage(err error) string {
 	var fe *catalogfile.FormatError
+	var forbidden *auth.ForbiddenError
 	switch {
-	case errors.As(err, &fe), errors.Is(err, catalog.ErrHasErrors), errors.Is(err, catalog.ErrBatchClosed):
+	case errors.As(err, &fe), errors.Is(err, catalog.ErrHasErrors), errors.Is(err, catalog.ErrBatchClosed),
+		errors.As(err, &forbidden):
 		return err.Error()
 	}
 	s.Log.Error("nhập danh mục", "err", err)
@@ -105,8 +110,12 @@ func (s *Server) importConfirm(w http.ResponseWriter, r *http.Request) {
 	res, err := s.importer().Confirm(r.Context(), s.DB, op(r), id, opts)
 	if err != nil {
 		status := http.StatusBadRequest
-		if errors.Is(err, catalog.ErrHasErrors) {
+		var forbidden *auth.ForbiddenError
+		switch {
+		case errors.Is(err, catalog.ErrHasErrors):
 			status = http.StatusConflict
+		case errors.As(err, &forbidden):
+			status = http.StatusForbidden
 		}
 		pv, perr := s.importer().PreviewBatch(r.Context(), s.DB, id)
 		if perr != nil {

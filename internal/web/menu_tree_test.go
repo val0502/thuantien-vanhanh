@@ -52,7 +52,7 @@ func TestMenu_Chu(t *testing.T) {
 	if g.Path != "" {
 		t.Fatalf("nhóm nhiều trang không phải link thẳng: %q", g.Path)
 	}
-	if want := []string{"/admin/login-log"}; !sameList(paths(n.Settings), want) {
+	if want := []string{"/admin/login-log", "/settings/sales"}; !sameList(paths(n.Settings), want) {
 		t.Fatalf("Thiết lập: %v", paths(n.Settings))
 	}
 	if n.Role != "Chủ cửa hàng" {
@@ -120,5 +120,62 @@ func TestMenu_TrangDangMo(t *testing.T) {
 	n := buildNav(siteMenu(false), ownerUser, "/admin/login-log")
 	if groupByLabel(t, n, "Hàng hóa").On || !n.SettingsOn || !n.Settings[0].On {
 		t.Fatalf("Nhật ký đăng nhập phải đánh dấu ở ⚙: %+v", n)
+	}
+}
+
+// FR-088 (22/12/2026): thứ tự Bán hàng, Đơn hàng (link thẳng /sales), Hàng hóa ▾; không có mục "Đơn còn nợ";
+// ⚙ có Thiết lập bán hàng chỉ cho chủ; trang con của /sales (xem đơn, thu nợ, đổi trả) đánh dấu Đơn hàng,
+// không đánh dấu Bán hàng (/sell, /sales cùng chữ đầu "/s").
+func TestMenu_BanHangDonHang(t *testing.T) {
+	for _, u := range []*auth.User{ownerUser, staffUser} {
+		n := buildNav(siteMenu(false), u, "/sales")
+		var labels []string
+		for _, it := range n.Items {
+			labels = append(labels, it.Label)
+		}
+		if want := []string{"Bán hàng", "Đơn hàng", "Hàng hóa"}; !sameList(labels, want) {
+			t.Fatalf("%s: thứ tự nhóm %v, muốn %v", u.Username, labels, want)
+		}
+		g := groupByLabel(t, n, "Đơn hàng")
+		if g.Path != "/sales" || len(g.Pages) != 0 || !g.On {
+			t.Errorf("%s: Đơn hàng phải là link thẳng /sales, đang mở: %+v", u.Username, g)
+		}
+		for _, it := range n.Items {
+			for _, p := range append([]navPage{{Path: it.Path, Label: it.Label}}, it.Pages...) {
+				if p.Path == "/sales/debts" || p.Label == "Đơn còn nợ" {
+					t.Errorf("%s: không được có mục Đơn còn nợ riêng", u.Username)
+				}
+			}
+		}
+	}
+	for _, cur := range []string{"/sales/12", "/sales/12/return", "/sales/debts"} {
+		n := buildNav(siteMenu(false), ownerUser, cur)
+		if !groupByLabel(t, n, "Đơn hàng").On || groupByLabel(t, n, "Bán hàng").On {
+			t.Errorf("%s: phải đánh dấu Đơn hàng, không đánh dấu Bán hàng", cur)
+		}
+	}
+	if n := buildNav(siteMenu(false), ownerUser, "/sell"); groupByLabel(t, n, "Đơn hàng").On {
+		t.Error("/sell không được đánh dấu Đơn hàng")
+	}
+	n := buildNav(siteMenu(false), ownerUser, "/settings/sales")
+	if len(n.Settings) != 2 || n.Settings[1].Label != "Thiết lập bán hàng" || !n.Settings[1].On || n.Settings[0].On || !n.SettingsOn {
+		t.Errorf("⚙ phải có Thiết lập bán hàng, đánh dấu khi đang mở: %+v", n.Settings)
+	}
+	if n := buildNav(siteMenu(false), staffUser, "/settings/sales"); len(n.Settings) != 0 {
+		t.Errorf("nhân viên không thấy Thiết lập bán hàng trên menu: %v", paths(n.Settings))
+	}
+	// Chế độ thử menu: trang ảo đơn hàng gộp vào nhóm Đơn hàng thật, không thành hai nhóm trùng tên.
+	d := buildNav(siteMenu(true), ownerUser, "/sales")
+	count := 0
+	for _, it := range d.Items {
+		if it.Label == "Đơn hàng" {
+			count++
+			if len(it.Pages) == 0 || it.Pages[0].Path != "/sales" {
+				t.Errorf("thử menu: nhóm Đơn hàng phải mở đầu bằng trang thật /sales: %+v", it.Pages)
+			}
+		}
+	}
+	if count != 1 {
+		t.Errorf("thử menu: %d nhóm Đơn hàng, muốn 1", count)
 	}
 }

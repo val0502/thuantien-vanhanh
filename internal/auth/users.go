@@ -47,6 +47,18 @@ func CreateUser(ctx context.Context, c db.Conn, username, password string, role 
 	return u, nil
 }
 
+// UserByID đọc tài khoản theo mã số (để kiểm quyền người ghi khi chỉ có mã, vd lần nhập file).
+func UserByID(ctx context.Context, c db.Conn, id int64) (*User, error) {
+	u := &User{ID: id}
+	var role string
+	err := c.QueryRow(ctx, `SELECT username, role, active FROM users WHERE id = $1`, id).Scan(&u.Username, &role, &u.Active)
+	if err != nil {
+		return nil, fmt.Errorf("tài khoản %d: %w", id, err)
+	}
+	u.Role = Role(role)
+	return u, nil
+}
+
 // Authenticate kiểm tên đăng nhập (không phân biệt hoa thường) và mật khẩu.
 func Authenticate(ctx context.Context, c db.Conn, username, password string) (*User, error) {
 	var u User
@@ -70,6 +82,9 @@ func Authenticate(ctx context.Context, c db.Conn, username, password string) (*U
 
 // SetPassword đổi mật khẩu một tài khoản và hủy mọi phiên của nó (tiêu chí 6.4).
 func SetPassword(ctx context.Context, c db.Conn, username, password string) error {
+	if err := notSystem(username); err != nil {
+		return err
+	}
 	if err := CheckPassword(username, password); err != nil {
 		return err
 	}
@@ -82,7 +97,21 @@ func SetPassword(ctx context.Context, c db.Conn, username, password string) erro
 
 // SetActive khóa (false) hoặc mở khóa (true) một tài khoản; khóa hay mở đều hủy mọi phiên của nó.
 func SetActive(ctx context.Context, c db.Conn, username string, active bool) error {
+	if err := notSystem(username); err != nil {
+		return err
+	}
 	return updateUser(ctx, c, username, `UPDATE users SET active = $2 WHERE lower(username) = lower($1) RETURNING id`, active)
+}
+
+// SystemUsername là tài khoản của việc máy tự làm (migration 00021): không đăng nhập, không mở khóa, không
+// đặt mật khẩu được.
+const SystemUsername = "he_thong"
+
+func notSystem(username string) error {
+	if strings.EqualFold(strings.TrimSpace(username), SystemUsername) {
+		return errors.New("tài khoản he_thong là của hệ thống, không sửa được")
+	}
+	return nil
 }
 
 // updateUser sửa tài khoản, hủy mọi phiên và máy quen của nó trong một giao dịch.

@@ -21,6 +21,7 @@ import (
 	"thuantien/internal/catalogfile"
 	"thuantien/internal/db"
 	"thuantien/internal/images"
+	"thuantien/internal/money"
 	"thuantien/internal/units"
 )
 
@@ -78,6 +79,9 @@ func New(conn db.Conn) (*Server, error) {
 	s.editRoutes()
 	s.statusRoutes()
 	s.bulkRoutes()
+	s.settingsRoutes()
+	s.priceRoutes()
+	s.salesRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
@@ -181,9 +185,14 @@ func (s *Server) route(pattern string, perm auth.Perm, h http.HandlerFunc) {
 }
 
 var permNames = map[auth.Perm]string{
-	auth.PermView:        "xem danh mục",
-	auth.PermEditCatalog: "sửa danh mục hàng hóa",
-	auth.PermAdmin:       "sửa thiết lập",
+	auth.PermView:           "xem danh mục",
+	auth.PermEditCatalog:    "sửa danh mục hàng hóa",
+	auth.PermAdmin:          "sửa thiết lập",
+	auth.PermSell:           "bán hàng",
+	auth.PermEditPrice:      "sửa giá",
+	auth.PermSellBelowFloor: "bán dưới giá sàn",
+	auth.PermReturnAny:      "trả hàng",
+	auth.PermCancelSale:     "hủy đơn",
 }
 
 func (s *Server) forbidden(w http.ResponseWriter, r *http.Request, perm auth.Perm) {
@@ -210,6 +219,8 @@ var funcs = template.FuncMap{
 	"attrRow": func(d productListData, a catalog.AttributeOption) attrRowData { return attrRowData{D: d, A: a} },
 	// vntime viết thời điểm theo giờ Việt Nam: 03/02/2026 09:15.
 	"vntime": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006 15:04") },
+	// vnclock: giờ trước ngày, "15:04 02/01/2006" (hạn giá trên phiếu tạm tính).
+	"vnclock": func(t time.Time) string { return t.In(vnZone).Format("15:04 02/01/2006") },
 	// num viết số nguyên có dấu chấm ngăn hàng nghìn: 2.356.
 	"num": formatInt,
 	// vndate: ngày theo giờ Việt Nam: 03/02/2026.
@@ -219,7 +230,29 @@ var funcs = template.FuncMap{
 		return cellView{H: h, E: t.Extras[h.ID], C: c}
 	},
 	"add": func(a, b int) int { return a + b },
+	// priceTab: dữ liệu tab Giá trong dòng mở chi tiết (prices.go).
+	"priceTab": priceTab,
+	// money: số tiền đồng kiểu Việt Nam (209.000); nil = trống.
+	"money": catalog.MoneyText,
+	// vnd: số tiền đồng (int64) có dấu chấm ngăn nghìn: 1.284.500.
+	"vnd": money.Format,
 	"sub": func(a, b int) int { return a - b },
+	// orderItems, orderWhen: dòng của trang Đơn hàng (sales_orders.go).
+	"orderItems": orderItems,
+	"orderWhen":  orderWhen,
+	// subi, deref: số tiền int64 (phiếu in: giảm = giá lẻ − giá bán).
+	"subi":  func(a, b int64) int64 { return a - b },
+	"addi":  func(a, b int64) int64 { return a + b },
+	"inc":   func(i int) int { return i + 1 },
+	"deref": func(p *int64) int64 { return *p },
+	// qty: số lượng kiểu Việt Nam, dấu phẩy thập phân (10,3).
+	"qty": func(r *big.Rat) string {
+		if r == nil {
+			return ""
+		}
+		s, _ := units.FormatDecimal(r)
+		return strings.Replace(s, ".", ",", 1)
+	},
 	// pageSizeOpts: các lựa chọn "Mỗi trang" theo thứ tự.
 	"pageSizeOpts": func() []string { return []string{"20", "50", "100", "all"} },
 	// dec viết số thập phân (big.Rat) để hiển thị.
@@ -242,10 +275,14 @@ func (s *Server) loadTemplates() error {
 	}
 	for _, e := range entries {
 		name := strings.TrimSuffix(e.Name(), ".html")
-		if name == "layout" {
+		if name == "layout" || name == "print_parts" {
 			continue
 		}
-		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFS, "templates/layout.html", "templates/"+e.Name())
+		files := []string{"templates/layout.html", "templates/" + e.Name()}
+		if strings.HasPrefix(name, "print_") { // trang in: phần dùng chung (print_parts.html)
+			files = append(files, "templates/print_parts.html")
+		}
+		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFS, files...)
 		if err != nil {
 			return fmt.Errorf("template %s: %w", e.Name(), err)
 		}

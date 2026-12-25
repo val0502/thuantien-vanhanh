@@ -7,7 +7,9 @@ chữ, màu ngoài bảng này thì sửa file này trước (anh Dũng duyệt)
 **Bản vẽ đã duyệt:** [giao-dien/ban-ve-1-co-chu.html](giao-dien/ban-ve-1-co-chu.html) (kiểu A),
 [giao-dien/ban-ve-2-menu.html](giao-dien/ban-ve-2-menu.html) (thanh menu màu 2),
 [giao-dien/ban-ve-3-thanh-loc.html](giao-dien/ban-ve-3-thanh-loc.html) (thanh lọc trái),
-[giao-dien/ban-ve-4-bang-hang.html](giao-dien/ban-ve-4-bang-hang.html) (bảng danh sách). Mở bằng trình duyệt.
+[giao-dien/ban-ve-4-bang-hang.html](giao-dien/ban-ve-4-bang-hang.html) (bảng danh sách),
+[giao-dien/ban-ve-5-ban-hang.html](giao-dien/ban-ve-5-ban-hang.html) (màn hình bán hàng),
+[giao-dien/ban-ve-6-hoa-don-a4.html](giao-dien/ban-ve-6-hoa-don-a4.html) (hóa đơn A4). Mở bằng trình duyệt.
 **Trong code:** biến CSS ở đầu `internal/web/static/style.css` (`--fs-*`, `--c-*`); mọi chỗ khác dùng
 biến, không gõ cỡ chữ, mã màu trực tiếp.
 
@@ -71,6 +73,9 @@ Nhìn vào là biết thanh điều hướng: nền màu `--c-nav`, cao 48px, ch
    - Trang tài khoản không có quyền vào thì không hiện; nhóm không còn trang nào thì không hiện.
    - Nhóm chứa trang đang mở: chữ đậm, có vạch `--c-nav-on` bên dưới; trang đang mở trong danh sách
      thả xuống in đậm.
+   - Thứ tự (sửa 22/12/2026): **Bán hàng** (một trang `/sell`, bấm vào thẳng), **Đơn hàng** (một
+     trang `/sales`, bấm vào thẳng; không có mục "Đơn còn nợ" riêng, anh Dũng 22/12/2026), rồi
+     **Hàng hóa ▾**; ⚙ Thiết lập có thêm Thiết lập bán hàng (chỉ chủ). Chế độ thử menu thêm trang ảo vào nhóm Bán hàng (thành ▾) và nhóm Đơn hàng ngay sau.
    - Ví dụ: "Hàng hóa" hôm nay có Danh mục hàng hóa, Nhóm-thương hiệu-đơn vị, Hàng đã xóa nên là
      danh sách thả xuống; về sau thêm Bảng giá, Nhập hàng… vào nhóm phù hợp.
 3. **Không đủ chỗ:** mục cuối dãy dồn vào nút **Thêm ▾** đứng cuối dãy mục. Trong danh sách của
@@ -147,6 +152,76 @@ bắt mở danh sách, không thấy đang lọc gì nếu không cuộn).
    18/12/2026, hướng 1). Cụm có "Đã chọn N", "Chọn cả M đang lọc", "Bỏ chọn", rồi các nút việc (nút xóa
    viền đỏ). Bỏ chọn hết thì các nút hiện lại. Dòng đã chọn nền `--c-tint-soft`. Việc làm nhiều dòng luôn
    hỏi lại, ghi số dòng sẽ làm và dòng bị từ chối kèm lý do.
+
+## Màn hình bán hàng (duyệt trên bản vẽ 20–21/12/2026)
+
+Bản vẽ: [giao-dien/ban-ve-5-ban-hang.html](giao-dien/ban-ve-5-ban-hang.html) (màn hình),
+[giao-dien/ban-ve-6-hoa-don-a4.html](giao-dien/ban-ve-6-hoa-don-a4.html) (hóa đơn in). Hành vi ở đặc tả
+002 câu chuyện 11; ở đây là cách nhìn. Dùng đúng chữ, màu đã chốt ở trên.
+
+1. **Bố cục B** (anh Dũng chọn 20/12/2026): thanh menu; thanh tab chứng từ; dải bước; bên dưới hai phần,
+   trái co giãn (ô tìm, dòng hàng), phải rộng 360px (khách, tiền, nút). Hai phần là khung trắng viền
+   `--c-line`, bo 8px, trên nền `--c-bg-soft`. Trang không cuộn cả trang: dòng hàng và cột phải cuộn
+   riêng; nút Thanh toán luôn thấy.
+2. **Tab chứng từ:** nhãn loại tròn chữ `--fs-xs` đậm: Nháp nền `--c-tag`, Hóa đơn nền `--c-tag-proc`,
+   Đổi trả nền `--c-tag-mto` (vàng). Tab đang mở nền trắng, nối liền khung bên dưới; tab khác nền
+   `--c-bg-soft`. Bên phải thanh tab: "Nháp chờ (n) ▾", ô "Mở đơn", rồi cụm công cụ ↩ Đổi trả, 🖨 In, ⌨,
+   ngăn bằng vạch đứng `--c-line`. Phím tắt ghi trong ô `kbd` nhỏ (`--fs-xs`, viền, chữ đơn cách).
+3. **Màu vàng** (`--c-tag-mto`): ở danh mục là "hàng đặt"; ở màn hình bán hàng dùng cho những gì cần để
+   ý: tab đổi trả, chữ khớp khi tìm hóa đơn, "quá N ngày", nhãn "sau" của phần chưa làm. Không dùng vàng
+   cho thuộc tính hàng.
+4. **Dòng hàng:** lưới 7 cột `28px | tên co giãn | ĐVT 92px | Số lượng 124px | Giá bán 132px | Thành tiền
+   112px | 30px thùng rác`, cách cột 12px; số căn phải, chữ số đều (`tabular-nums`); dòng tên cột theo
+   "Bảng danh sách" mục 2. Ô tên: tên `--fs-base` đậm vừa; dưới là mã (chữ đơn cách, `--c-muted`) rồi
+   các thuộc tính, mỗi cái một **nhãn xanh nhạt** (nền `--c-tint`, chữ `--c-primary` đậm, `--fs-sm`, bo
+   tròn, cách nhau 4px; anh Dũng chọn 21/12/2026 trong 4 cách để nhân viên dễ nhìn); bấm nhãn mở khung chi
+   tiết, rê thì viền `--c-primary`. Trang in vẫn ghi thuộc tính bằng chữ thường; rồi quy cách; ghi chú nghiêng;
+   hàng nút mờ "📐 Quy cách · ⓘ Chi tiết · ✎ Ghi chú" rõ khi rê dòng. Dòng cách nhau đường `--c-line-soft`.
+5. **Số lượng:** nút − và + rộng 30px nền `--c-bg-soft` chữ `--c-primary`, ô số ở giữa; dòng theo quy cách
+   thì cả ô thành chữ "32,4 📐 theo QC" bấm được. **Giá bán:** trông như ô nhập; dưới ô chữ `--fs-xs`:
+   "giảm …" màu `--c-muted`, "cao hơn lẻ …" màu `--c-ok`. **Thùng rác** xám, rê thì đỏ `--c-danger`.
+6. **Khung nổi** (giá, Nháp chờ, In, gợi ý tìm): nền trắng, viền `--c-line`, bo 8px, bóng menu; khung giá
+   rộng 300px, nhãn trái 74px. **Hộp giữa màn hình** (quy cách, chọn hóa đơn, phím tắt): nền phía sau tối
+   mờ. **Khung chi tiết** trượt từ phải, rộng nửa màn hình, phía sau tối mờ, bấm ra ngoài là đóng; trong
+   khung hai cột (ảnh 180px | thông tin), dòng thông tin nhãn 110px, ngăn bằng gạch đứt; giá trị thuộc
+   tính là nút viền, đang dùng nền `--c-tint` viền `--c-primary`, không có mẫu khớp đủ thì viền đứt.
+7. **Cột phải:** mỗi phần một tiêu đề `--fs-sm` in hoa `--c-muted` như dòng tên cột; dòng tiền cao 36px,
+   nhãn trái, số phải; ô nhập tiền rộng 140px căn phải thẳng với các số; "Khách cần trả" `--fs-lg` đậm;
+   Còn nợ chữ `--c-danger`, Tiền thối `--c-ok`. Ba tab trả tiền là một dải nút liền (đang chọn nền
+   `--c-tint`). Link ("+ Thu khác", "Khách trả đủ …") căn trái. Ô "Chừa chỗ" của đặc tả sau: mờ, nhãn
+   "Chừa chỗ" nhỏ.
+8. **Nút cuối cột phải:** hàng nút phụ (Xóa nháp viền đỏ, In tạm tính, Lưu đơn đặt mờ) rồi nút lớn
+   Thanh toán nền `--c-primary`, chữ trắng, cao 44px, ghi số tiền và (F9).
+9. **Viền khi bấm vào ô** (focus): vòng 2px `--c-tint-line`, không dùng viền đen mặc định của trình duyệt;
+   ô chọn (select) cùng kiểu ô nhập.
+10. **Màn hình hẹp** (bản vẽ có nút thử "Điện thoại"): một cột, cột phải xuống dưới; làm sau ("Còn để mở"
+    của đặc tả 002).
+
+### Hóa đơn in (bản vẽ 6, anh Dũng xem 21/12/2026: "tạm được")
+
+A4 dọc, lề trái phải 14mm; chữ 10pt, phụ 8,5pt; chỉ đen trắng, kẻ bảng 1px đen. Cột: STT 9mm, Mã hàng 30mm,
+Tên hàng co giãn, ĐVT 14mm, SL 14mm, Đơn giá 20mm, Giảm 15mm, Thành tiền 24mm. Góc trên phải ô "Liên …";
+chân trang "<mã> · Trang i/n · <liên>" và giờ in; trang sau ghi "(tiếp theo trang trước)". Khối cuối: QR
+và thông tin chuyển khoản bên trái, bảng tiền 72mm bên phải; câu xác nhận nghiêng; hai ô ký cao 24mm.
+Luật ở mau-in.md và contracts/phieu-in.md của đặc tả 002.
+
+## Danh sách đơn (bản vẽ 7, anh Dũng duyệt 22/12/2026)
+
+Bản vẽ: [giao-dien/ban-ve-7-danh-sach-don.html](giao-dien/ban-ve-7-danh-sach-don.html). Tiêu chí: đặc tả
+002 câu chuyện 9 (9.3–9.11). Bố cục như trang Hàng hóa: thanh lọc trái, thanh nút trên bảng (ô tìm, Xuất
+Excel), dòng tổng, bảng, phân trang.
+
+1. **Ô tìm chính** tìm mã đơn; nút ☰ cạnh ô mở khung thêm ô Hàng, Khách, Ghi chú-giao hàng (kiểu khung
+   tìm của KiotViet). Ô có chữ thì nhãn có × dưới ô tìm, nút ☰ nền màu nhấn.
+2. **Thanh lọc:** mục **chọn một** dùng ô chọn (Loại, Người bán) hoặc chấm tròn (Thời gian); mục **chọn
+   nhiều** dùng nút viên thuốc có ✓ (Thanh toán, Cách trả, Trạng thái, Giao hàng), đang chọn nền
+   `--c-primary` chữ trắng (anh Dũng 22/12/2026: chọn một thì không làm dạng nút như chọn nhiều).
+3. **Thời gian** hai dòng như KiotViet: chấm tròn + ô "Tháng này ›" (bấm mở danh sách mốc chia nhóm Theo
+   ngày, Theo tuần, Theo tháng, Khác; khung nổi ra ngoài thanh lọc, không bị cắt), chấm tròn + ô "Tùy
+   chỉnh 📅" (bấm mở khung từ ngày-đến ngày, nút Hủy, Áp dụng; áp dụng xong ô ghi khoảng đã chọn).
+4. **Dòng tổng** trên bảng: số đơn, khách cần trả, đã trả, còn nợ (số đỏ). Tiền chỉ cộng hóa đơn: Loại Nháp, Phiếu đổi
+   trả chỉ ghi số đơn; Loại Tất cả ghi thêm "tiền chỉ tính hóa đơn" (tiêu chí 9.9).
+5. **Đơn đã hủy** (khi tick Đã hủy): chữ gạch, mờ, nhãn đỏ "Đã hủy".
 
 ## Chưa chốt
 

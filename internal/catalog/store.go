@@ -111,7 +111,59 @@ func loadProducts(ctx context.Context, c db.Conn, where string, args ...any) ([]
 	if err := loadImages(ctx, c, ids, byID); err != nil {
 		return nil, err
 	}
+	if err := loadPrices(ctx, c, ids, byID, unitByID); err != nil {
+		return nil, err
+	}
 	return out, nil
+}
+
+// loadPrices đọc giá lẻ (bảng giá retail) và dấu cho bán dưới giá sàn.
+func loadPrices(ctx context.Context, c db.Conn, ids []int64, byID map[int64]*Product, unitByID map[int64]*ProductUnit) error {
+	rows, err := c.Query(ctx, `SELECT id FROM products WHERE id = ANY($1) AND allow_below_floor`, ids)
+	if err != nil {
+		return err
+	}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return err
+		}
+		byID[id].Prices.AllowBelowFloor = true
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	rows, err = c.Query(ctx, `SELECT i.product_id, i.product_unit_id, i.price, i.floor_price
+		FROM price_list_items i JOIN price_lists l ON l.id = i.price_list_id
+		WHERE l.code = 'retail' AND i.product_id = ANY($1)`, ids)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var pid int64
+		var pu *int64
+		var cell PriceCell
+		if err := rows.Scan(&pid, &pu, &cell.Price, &cell.Floor); err != nil {
+			return err
+		}
+		p := byID[pid]
+		if pu == nil {
+			p.Prices.Base = cell
+			continue
+		}
+		u, ok := unitByID[*pu]
+		if !ok {
+			continue
+		}
+		if p.Prices.Units == nil {
+			p.Prices.Units = map[string]PriceCell{}
+		}
+		p.Prices.Units[u.Unit] = cell
+	}
+	return rows.Err()
 }
 
 func loadImages(ctx context.Context, c db.Conn, ids []int64, byID map[int64]*Product) error {

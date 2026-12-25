@@ -45,7 +45,7 @@ func WriteReport(w io.Writer, rep *Report) error {
 		}
 	}
 	s := rep.Summary
-	put(SheetSummary, [][]any{
+	summary := [][]any{
 		{"Mục", "Số"},
 		{"Số dòng đọc", s.Lines},
 		{"Số hàng", s.Products},
@@ -58,7 +58,24 @@ func WriteReport(w io.Writer, rep *Report) error {
 		{"Mã vạch", s.Barcodes},
 		{"Nhóm cùng loại", s.Families},
 		{"Dòng lỗi", len(rep.Errors)},
-	})
+		{"Đơn vị chưa có giá lẻ", s.Unpriced},
+	}
+	put(SheetSummary, summary)
+	// Danh sách đơn vị chưa có giá lẻ ngay dưới bảng số (giữ 7 trang như cũ).
+	if len(rep.Unpriced) > 0 && err == nil {
+		start := len(summary) + 2 // một dòng trống sau bảng số
+		rows := [][]any{{"Đơn vị chưa có giá lẻ (Giá bán 0 hoặc trống trong KiotViet)"}, {"Mã hàng", "Đơn vị"}}
+		for _, u := range rep.Unpriced {
+			rows = append(rows, []any{u.Code, u.Unit})
+		}
+		for i, r := range rows {
+			if err != nil {
+				break
+			}
+			cell, _ := excelize.CoordinatesToCellName(1, start+i)
+			err = x.SetSheetRow(SheetSummary, cell, &r)
+		}
+	}
 	rows := [][]any{{"Mã hàng", "Đơn vị", "Mã KiotViet", "Quy đổi KiotViet", "Quy đổi mới", "Cách đổi"}}
 	for _, c := range rep.Conversions {
 		rows = append(rows, []any{c.Code, c.Unit, c.OldCode, c.KiotViet, c.Sentence, c.How})

@@ -1,0 +1,10 @@
+# Không đưa vào ảnh: bí mật, dữ liệu thật, dữ liệu máy phát triển.
+.env
+.neon
+.git
+docs/du-lieu-nhay-cam
+docs/noi-bo
+images
+logs
+tmp
+data

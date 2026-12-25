@@ -1,6 +1,8 @@
 # Hợp đồng: Mẫu nhập, xuất danh mục (HH-09, FR-024 đến FR-026)
 
-File `.xlsx`. Công cụ chuyển đổi tạo ra, hệ thống xuất ra và nhập vào đúng một mẫu này. Tên cột
+File `.xlsx`. Công cụ chuyển đổi tạo ra, hệ thống xuất ra và nhập vào đúng một mẫu này. Các cột giá
+(giá lẻ, giá sàn, dấu cho bán dưới giá sàn) thêm ở đặc tả bán hàng: xem
+specs/002-ban-hang-tai-quay/contracts/mau-nhap-gia.md. Tên cột
 bằng tiếng Việt vì chủ, quản lý sửa trực tiếp trong Excel. Dòng 1 là tiêu đề; thứ tự cột không quan
 trọng (đọc theo tên cột); cột thừa thì bỏ qua và báo trong xem trước.
 

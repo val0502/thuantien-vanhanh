@@ -47,6 +47,9 @@ func Pool(t testing.TB) *pgxpool.Pool {
 		if poolErr = db.Migrate(ctx, url); poolErr != nil {
 			return
 		}
+		if poolErr = quietSchema(ctx, url); poolErr != nil {
+			return
+		}
 		pool, poolErr = db.Open(ctx, url)
 	})
 	if poolErr != nil {
@@ -142,4 +145,36 @@ func Tx(t testing.TB) pgx.Tx {
 	}
 	t.Cleanup(func() { _ = tx.Rollback(ctx) })
 	return tx
+}
+
+// quietSchema tắt autovacuum trên mọi bảng của schema test rồi dọn một lần (lúc này chưa test nào mở giao
+// dịch). Lý do: test ghi trong giao dịch rồi hủy; autovacuum chạy giữa lúc một test giữ danh mục mẫu chưa
+// commit sẽ ghi thống kê "N trang, 0 dòng", máy lập kế hoạch như bảng một dòng và câu tìm hàng chạy hàng
+// phút (lỗi chỉ gặp khi chạy cả bộ, dò ra 23/12/2026). VACUUM mỗi lần mở cũng dọn dòng chết các lần trước.
+func quietSchema(ctx context.Context, url string) error {
+	conn, err := pgx.Connect(ctx, url)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(ctx)
+	rows, err := conn.Query(ctx, `SELECT quote_ident(relname) FROM pg_class
+		WHERE relnamespace = current_schema()::regnamespace AND relkind = 'r'`)
+	if err != nil {
+		return err
+	}
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
+	}
+	for _, n := range names {
+		if _, err := conn.Exec(ctx, "ALTER TABLE "+n+" SET (autovacuum_enabled = false, toast.autovacuum_enabled = false)"); err != nil {
+			return err
+		}
+	}
+	if len(names) > 0 {
+		if _, err := conn.Exec(ctx, "VACUUM "+strings.Join(names, ", ")); err != nil {
+			return err
+		}
+	}
+	return nil
 }

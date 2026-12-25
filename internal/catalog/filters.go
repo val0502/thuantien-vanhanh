@@ -41,6 +41,34 @@ func AttributeOptions(ctx context.Context, c db.Conn) ([]AttributeOption, error)
 	return out, rows.Err()
 }
 
+// AttributeOptionsIn trả các thuộc tính (và giá trị) mà hàng đang bán trong các nhóm cats, kể cả mọi nhóm
+// con, đang dùng; xếp theo tên (khung lọc màn hình bán hàng, đặc tả 002 tiêu chí 11.15).
+func AttributeOptionsIn(ctx context.Context, c db.Conn, cats []int64) ([]AttributeOption, error) {
+	rows, err := c.Query(ctx, `WITH RECURSIVE cat AS (
+			SELECT id FROM categories WHERE id = ANY($1)
+			UNION SELECT c.id FROM categories c JOIN cat ON c.parent_id = cat.id)
+		SELECT a.id, a.name, array_agg(DISTINCT pa.value COLLATE "C" ORDER BY pa.value COLLATE "C"),
+			count(DISTINCT pa.product_id)
+		FROM attributes a JOIN product_attributes pa ON pa.attribute_id = a.id
+		JOIN products p ON p.id = pa.product_id AND p.deleted_at IS NULL AND p.status = 'active'
+		WHERE p.category_id IN (SELECT id FROM cat)
+		GROUP BY a.id, a.name ORDER BY a.name, a.id`, cats)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []AttributeOption
+	for rows.Next() {
+		var o AttributeOption
+		if err := rows.Scan(&o.ID, &o.Name, &o.Values, &o.Products); err != nil {
+			return nil, err
+		}
+		sort.SliceStable(o.Values, func(i, j int) bool { return NaturalLess(o.Values[i], o.Values[j]) })
+		out = append(out, o)
+	}
+	return out, rows.Err()
+}
+
 // NaturalLess so hai giá trị như người đọc: phần số so theo giá trị ("1.2mm" < "10mm", "2" < "10"),
 // phần chữ so theo chữ.
 func NaturalLess(a, b string) bool {

@@ -1,0 +1,18 @@
+{{define "content"}}{{template "results" .}}{{end}}
+{{define "results"}}
+<table class="sale-products">
+<thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>Đơn vị</th><th>Giá lẻ</th><th>Giá sàn</th></tr></thead>
+<tbody>
+{{range .Data}}{{$h := .}}{{range $i, $u := .Units}}
+<tr data-product="{{$h.ID}}" data-unit="{{$u.UnitID}}">
+  {{if eq $i 0}}<td rowspan="{{len $h.Units}}">{{$h.Code}}</td><td rowspan="{{len $h.Units}}">{{$h.Name}}{{if $h.Attrs}}<div class="note">{{$h.Attrs}}</div>{{end}}</td>{{end}}
+  <td>{{$u.UnitName}}</td>
+  <td>{{if $u.Price}}{{money $u.Price}}{{else}}<span class="note">chưa có giá</span>{{end}}</td>
+  <td>{{if $u.Floor}}{{money $u.Floor}}{{end}}</td>
+</tr>
+{{end}}{{else}}
+<tr><td colspan="5">Không tìm thấy hàng đang kinh doanh.</td></tr>
+{{end}}
+</tbody>
+</table>
+{{end}}

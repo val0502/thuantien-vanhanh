@@ -1,0 +1,41 @@
+{{define "content"}}
+{{with .Data}}{{$o := .O}}
+<h1>Đổi trả đơn {{$o.Code}}</h1>
+<p class="note">Trang tạm để kiểm (câu chuyện 6). <a href="/sales/{{$o.ID}}">← Đơn {{$o.Code}}</a> · Bán {{vntime $o.CreatedAt}} ·
+được trả trong {{.Cfg.ReturnDays}} ngày{{if .Cfg.ReturnFeePct.Sign}}, phí trả {{dec .Cfg.ReturnFeePct}}%{{end}}.</p>
+{{if .Error}}<div class="error">{{.Error}}</div>{{end}}
+<form method="post" action="/sales/{{$o.ID}}/returns">
+<h2>Hàng trả</h2>
+<table class="sale-lines">
+<thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>Đã bán</th><th>Còn trả được</th><th>Trả</th></tr></thead>
+<tbody>
+{{range .Lines}}
+<tr>
+  <td>{{.ProductCode}}</td><td>{{.ProductName}}</td><td>{{.UnitName}}</td><td>{{qty .Qty}}</td><td>{{qty .Returnable}}</td>
+  <td><input type="hidden" name="line" value="{{.ID}}"><input name="qty" size="6" aria-label="Số lượng trả {{.ProductCode}}"></td>
+</tr>
+{{end}}
+</tbody>
+</table>
+<h2>Hàng mới lấy (nếu đổi)</h2>
+<table class="sale-lines">
+<thead><tr><th>Mã hàng</th><th>ĐVT (trống = đơn vị cơ bản)</th><th>SL</th><th>Giá bán (trống = giá lẻ)</th></tr></thead>
+<tbody>
+<tr><td><input name="new_code" size="14" aria-label="Mã hàng mới"></td><td><input name="new_unit" size="8" aria-label="Đơn vị hàng mới"></td>
+<td><input name="new_qty" size="6" aria-label="Số lượng hàng mới"></td><td><input name="new_price" size="10" aria-label="Giá bán hàng mới"></td></tr>
+<tr><td><input name="new_code" size="14" aria-label="Mã hàng mới"></td><td><input name="new_unit" size="8" aria-label="Đơn vị hàng mới"></td>
+<td><input name="new_qty" size="6" aria-label="Số lượng hàng mới"></td><td><input name="new_price" size="10" aria-label="Giá bán hàng mới"></td></tr>
+<tr><td><input name="new_code" size="14" aria-label="Mã hàng mới"></td><td><input name="new_unit" size="8" aria-label="Đơn vị hàng mới"></td>
+<td><input name="new_qty" size="6" aria-label="Số lượng hàng mới"></td><td><input name="new_price" size="10" aria-label="Giá bán hàng mới"></td></tr>
+</tbody>
+</table>
+<p>Hàng mới nhiều tiền hơn hàng trả: khách trả thêm (làm tròn như khách cần trả; trả thiếu thì cộng vào nợ đơn {{$o.Code}}).<br>
+Khách đưa tiền mặt <input name="cash" size="10"> · Chuyển khoản <input name="transfer" size="10"></p>
+<p>Hàng trả nhiều tiền hơn: số hoàn trừ vào nợ đơn {{$o.Code}} trước (còn nợ {{vnd $o.Debt}}), phần dư hoàn khách; để trống cả
+hai ô thì hoàn hết tiền mặt.<br>
+Hoàn tiền mặt <input name="refund_cash" size="10"> · Hoàn chuyển khoản <input name="refund_transfer" size="10"></p>
+<p>Lý do (bắt buộc khi quá hạn) <input name="reason" size="40"></p>
+<p><button type="submit">Lưu phiếu đổi trả</button></p>
+</form>
+{{end}}
+{{end}}

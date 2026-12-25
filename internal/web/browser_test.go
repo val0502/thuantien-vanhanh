@@ -14,6 +14,7 @@ import (
 
 	cdpage "github.com/chromedp/cdproto/page"
 	"github.com/chromedp/chromedp"
+	"github.com/jackc/pgx/v5"
 	"github.com/chromedp/chromedp/kb"
 
 	"thuantien/internal/catalog"
@@ -57,6 +58,16 @@ type browser struct {
 	t    *testing.T
 	ctx  context.Context
 	base string
+	s    *Server // máy chủ thử, để test tạo dữ liệu trực tiếp
+	mu   *sync.Mutex
+}
+
+// locked chạy fn khi máy chủ thử không xử lý yêu cầu nào: máy chủ và test dùng chung một giao dịch, trang
+// có thể đang gửi yêu cầu nền (tự lưu, Nháp chờ) lúc test đọc, ghi cơ sở dữ liệu.
+func (b *browser) locked(fn func()) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	fn()
 }
 
 // newBrowser mở máy chủ thử (danh mục mẫu thật nếu sample) và một trình duyệt chạy ngầm cỡ w×h, đã đăng
@@ -101,6 +112,9 @@ func newBrowserAs(t *testing.T, w, h int, sample bool, demo bool, user, pass str
 	var mu sync.Mutex
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
+		done := make(chan struct{})
+		defer close(done)
+		go watchSlow(t, r, done)
 		mu.Lock()
 		defer mu.Unlock()
 		// Trình duyệt hủy yêu cầu (htmx hx-sync replace) thì truy vấn bị hủy giữa chừng làm hỏng cả giao
@@ -121,7 +135,7 @@ func newBrowserAs(t *testing.T, w, h int, sample bool, demo bool, user, pass str
 	}
 	ctx, cancelT := context.WithTimeout(bctx, 90*time.Second)
 	t.Cleanup(cancelT)
-	b := &browser{t: t, ctx: ctx, base: srv.URL}
+	b := &browser{t: t, ctx: ctx, base: srv.URL, s: s, mu: &mu}
 	b.run(chromedp.EmulateViewport(int64(w), int64(h)),
 		chromedp.Navigate(srv.URL+"/login"),
 		chromedp.SendKeys(chromedp.CSS(`input[name=username]`), user),
@@ -372,7 +386,13 @@ func TestTrinhDuyet_MenuBanPhim(t *testing.T) {
 	if !b.truthy(`window.HH`) {
 		t.Fatal("thiếu nhóm Hàng hóa ▾")
 	}
+	// Tab đi lần lượt các mục: logo → Bán hàng (trang /sell) → Đơn hàng (/sales, FR-088 22/12/2026) → Hàng
+	// hóa ▾ (anh Dũng duyệt 21/12/2026 khi thêm mục Bán hàng đứng đầu).
 	b.run(chromedp.Focus(chromedp.CSS(`.nav-logo`)), chromedp.KeyEvent(kb.Tab))
+	b.waitJS("Tab tới Bán hàng", `document.activeElement && document.activeElement.getAttribute('href') === '/sell'`)
+	b.run(chromedp.KeyEvent(kb.Tab))
+	b.waitJS("Tab tới Đơn hàng", `document.activeElement && document.activeElement.getAttribute('href') === '/sales'`)
+	b.run(chromedp.KeyEvent(kb.Tab))
 	b.waitJS("Tab tới Hàng hóa", `document.activeElement === HH.querySelector('button')`)
 	b.run(chromedp.KeyEvent(kb.Enter))
 	b.waitJS("Enter mở danh sách", `HH.classList.contains('open') && HH.querySelector('button').getAttribute('aria-expanded') === 'true'`)
@@ -411,4 +431,41 @@ func TestTrinhDuyet_MenuDienThoai(t *testing.T) {
 	b.waitJS("mở lại lần nữa", `N.visible('#nav-drawer')`)
 	b.run(chromedp.EmulateViewport(900, 780))
 	b.waitJS("rộng quá 600px: danh sách ☰ ẩn, thanh menu hiện", `!N.visible('#nav-drawer') && N.visible('[data-nav-items]')`)
+}
+
+// watchSlow: yêu cầu chạy quá 20 giây thì ghi các phiên PostgreSQL đang chạy (chờ khóa gì, câu lệnh nào), để dò
+// lỗi tìm hàng chờ ~150 giây chỉ gặp khi chạy cả bộ test (ghi 23/12/2026). Nối riêng, ngoài giao dịch test.
+func watchSlow(t *testing.T, r *http.Request, done <-chan struct{}) {
+	select {
+	case <-done:
+		return
+	case <-time.After(20 * time.Second):
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c, err := pgx.Connect(ctx, os.Getenv("TEST_DATABASE_URL"))
+	if err != nil {
+		t.Logf("CHẬM %s: không nối được để dò: %v", r.URL, err)
+		return
+	}
+	defer c.Close(ctx)
+	rows, err := c.Query(ctx, `SELECT pid, state, coalesce(wait_event_type,'')||':'||coalesce(wait_event,''),
+		now()-xact_start, now()-query_start, pg_blocking_pids(pid)::text, left(regexp_replace(query, '\s+', ' ', 'g'), 300)
+		FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid() AND state <> 'idle'`)
+	if err != nil {
+		t.Logf("CHẬM %s: %v", r.URL, err)
+		return
+	}
+	defer rows.Close()
+	t.Logf("CHẬM %s quá 20 giây; các phiên đang chạy:", r.URL)
+	for rows.Next() {
+		var pid int
+		var state, wait, block, q string
+		var xa, qa time.Duration
+		if err := rows.Scan(&pid, &state, &wait, &xa, &qa, &block, &q); err != nil {
+			t.Logf("  lỗi đọc: %v", err)
+			return
+		}
+		t.Logf("  pid=%d %s chờ=%s giao dịch=%v câu=%v bị chặn bởi=%s | %s", pid, state, wait, xa.Round(time.Second), qa.Round(time.Second), block, q)
+	}
 }

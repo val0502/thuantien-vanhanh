@@ -41,13 +41,48 @@ const (
 	ColUnitOldCodes = "Mã cũ đơn vị"
 )
 
+// Cột giá (specs/002-ban-hang-tai-quay contracts/mau-nhap-gia.md): ở dòng hàng là giá đơn vị cơ bản, ở
+// dòng đơn vị là giá đơn vị đó. Cho bán dưới giá sàn là của cả hàng (ghi ở dòng hàng).
+const (
+	ColPrice      = "Giá lẻ"
+	ColFloor      = "Giá sàn"
+	ColAllowBelow = "Cho bán dưới giá sàn"
+)
+
+// PriceColumns cho biết file có cột giá nào. Cột không có thì nhập không đổi giá đang có.
+type PriceColumns struct {
+	Price, Floor, Allow bool
+}
+
+// AllPriceColumns: file có đủ ba cột giá (file xuất, file mẫu để điền).
+var AllPriceColumns = PriceColumns{Price: true, Floor: true, Allow: true}
+
+// Any: có ít nhất một cột giá.
+func (pc PriceColumns) Any() bool { return pc.Price || pc.Floor || pc.Allow }
+
+// columns trả tên các cột giá có, theo thứ tự ghi.
+func (pc PriceColumns) columns() []string {
+	var out []string
+	for _, c := range []struct {
+		on   bool
+		name string
+	}{{pc.Price, ColPrice}, {pc.Floor, ColFloor}, {pc.Allow, ColAllowBelow}} {
+		if c.on {
+			out = append(out, c.name)
+		}
+	}
+	return out
+}
+
 var productColumns = []string{ColCode, ColName, ColCategory, ColBrand, ColBaseUnit, ColBarcode, ColWeight,
 	ColAttributes, ColFamily, ColMaterial, ColMaterialQty, ColMadeToOrder, ColActive, ColImages, ColDescription, ColOldCodes}
 
 var unitColumns = []string{ColUnit, ColBigUnit, ColN, ColUnitBarcode, ColUnitOldCodes}
 
-// allColumns là mọi cột theo thứ tự ghi ra.
-var allColumns = append(append([]string(nil), productColumns...), unitColumns...)
+var priceColumns = AllPriceColumns.columns()
+
+// allColumns là mọi cột theo thứ tự ghi ra (cột giá cuối cùng, chỉ ghi các cột File.PriceColumns có).
+var allColumns = append(append(append([]string(nil), productColumns...), unitColumns...), priceColumns...)
 
 // requiredColumns có dấu * ở tiêu đề khi ghi.
 var requiredColumns = []string{ColCode, ColName, ColCategory, ColBaseUnit}
@@ -56,6 +91,8 @@ var requiredColumns = []string{ColCode, ColName, ColCategory, ColBaseUnit}
 type File struct {
 	Products []ProductRow
 	Units    []UnitRow
+	// PriceColumns: các cột giá có trong file (đọc), hoặc sẽ ghi (ghi).
+	PriceColumns PriceColumns
 	// Materials: nguyên liệu thứ hai trở đi của hàng chế biến, mỗi cái một dòng cùng Mã hàng (nguyên liệu
 	// đầu ghi ở dòng hàng; sửa 15/12/2026).
 	Materials []MaterialRow
@@ -84,6 +121,9 @@ type ProductRow struct {
 	ImageURLs    []string
 	Description  string
 	OldCodes     []string
+	// Giá đơn vị cơ bản (nil = chưa có giá / không giới hạn) và dấu cho bán dưới giá sàn.
+	Price, Floor    *int64
+	AllowBelowFloor bool
 }
 
 // UnitRow là một đơn vị quy đổi: "1 [BigUnit] = N [đơn vị còn lại]".
@@ -95,6 +135,8 @@ type UnitRow struct {
 	N           *big.Rat
 	Barcode     string
 	OldCodes    []string
+	Price       *int64 // giá lẻ đơn vị này (nil = chưa có giá)
+	Floor       *int64 // giá sàn đơn vị này (nil = không giới hạn)
 }
 
 // MaterialRow là một nguyên liệu thêm của hàng ProductCode: Qty đơn vị cơ bản nguyên liệu Code cho 1

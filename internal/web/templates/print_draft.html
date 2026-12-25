@@ -1,0 +1,20 @@
+{{define "content"}}{{end}}
+{{define "print"}}{{$d := .Data.D}}{{$c := .Data.Cfg}}<!DOCTYPE html>
+<html lang="vi">
+<head>
+{{template "print_head" $c}}
+<title>Phiếu tạm tính · Nháp #{{$d.ID}}</title>
+</head>
+<body>
+{{template "print_store" $c}}
+<h1>PHIẾU TẠM TÍNH - CHƯA THANH TOÁN</h1>
+<p>Nháp #{{$d.ID}} · In lúc {{vntime .Data.PrintedAt}} · Người lập: {{$d.CreatedByName}} · Khách lẻ</p>
+{{template "print_lines" .Data.Lines}}
+<table class="totals">
+{{template "print_goods" .Data.Totals}}
+</table>
+{{if $d.Note}}<p>Ghi chú: {{$d.Note}}</p>{{end}}
+<p>Giá có hiệu lực đến {{vnclock $d.ExpiresAt}}</p>
+</body>
+</html>
+{{end}}

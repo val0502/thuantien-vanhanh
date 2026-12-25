@@ -23,6 +23,7 @@ const (
 	Restore     Action = "restore"
 	ChangeCode  Action = "change_code"
 	Import      Action = "import"
+	Cancel      Action = "cancel"
 )
 
 // EntityType là loại đối tượng (data-model.md audit_log.entity_type).
@@ -37,6 +38,14 @@ const (
 	Unit          EntityType = "unit"
 	Attribute     EntityType = "attribute"
 	ImportBatch   EntityType = "import_batch"
+
+	// Bán hàng (specs/002-ban-hang-tai-quay/data-model.md "Nhật ký").
+	ProductUnitPrice EntityType = "product_unit_price"
+	Setting          EntityType = "setting"
+	SaleOrder        EntityType = "sale_order"
+	Receipt          EntityType = "receipt"
+	SaleReturn       EntityType = "sale_return"
+	SaleDraft        EntityType = "sale_draft"
 )
 
 // Value là giá trị cũ hoặc mới: máy đọc được (ID hoặc Value hoặc Snapshot) kèm chữ hiển thị Text

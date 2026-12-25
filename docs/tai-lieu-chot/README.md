@@ -13,10 +13,11 @@ nào dựa vào file CHƯA CHỐT thì đặc tả của tính năng đó phải
 
 | File | Nội dung | Trạng thái |
 | --- | --- | --- |
-| [quy-tac-gia.md](quy-tac-gia.md) | Bảng giá, công thức giá, làm tròn | CHƯA CHỐT |
 | [mau-in.md](mau-in.md) | Mẫu hóa đơn, phiếu giao, báo giá… | CHƯA CHỐT |
-| [phi-giao-hang.md](phi-giao-hang.md) | Bảng phí giao, phí xe lôi | CHƯA CHỐT |
-| [noi-quy.md](noi-quy.md) | Nội quy nhân viên | CHƯA CHỐT |
-| [luong.md](luong.md) | Phiếu lương, bảng lương | CHƯA CHỐT |
 | [phan-quyen.md](phan-quyen.md) | Vai trò, chức vụ, quyền mặc định | ĐANG CHỐT |
 | [giao-dien.md](giao-dien.md) | Chữ, màu, thanh menu, thanh lọc, bảng dùng chung | ĐANG CHỐT |
+
+Tài liệu nội bộ của cửa hàng nằm ở `docs/noi-bo/` (git bỏ qua, chỉ trên máy; anh Dũng sao lưu riêng;
+chuyển ra khỏi repo 23/12/2026 để sau này repo công khai được): quy-tac-gia.md (bảng giá, công thức giá,
+làm tròn), phi-giao-hang.md (bảng phí phụ xe, xe lôi), noi-quy.md, luong.md. Số liệu thật khi đã làm tính
+năng nằm trong cơ sở dữ liệu (trang Thiết lập), không ghi vào tài liệu.

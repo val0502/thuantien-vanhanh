@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bản vẽ 7 · Danh sách đơn: tìm đơn, bộ lọc</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ecf1; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #1d2433; font-size: 14.5px; }
+  .page { max-width: 1320px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .intro p, .intro li { font-size: 15px; color: #444; line-height: 1.5; }
+  .intro b { color: #1d2433; }
+  .app { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); margin-top: 16px; overflow: hidden; }
+  a { color: #1d6b67; text-decoration: none; }
+  button { font: inherit; }
+
+  /* Thanh menu (bản vẽ 2, màu 2) */
+  .nav { display: flex; align-items: stretch; height: 48px; background: #22605e; color: #d5ebe8; }
+  .nav .logo { display: flex; align-items: center; gap: 9px; padding: 0 18px 0 14px; font-weight: 700; font-size: 16px; color: #fff; }
+  .nav .mark { width: 30px; height: 30px; border-radius: 7px; background: #fff; color: #22605e; display: grid; place-items: center; font-size: 13px; }
+  .nav .it { position: relative; display: flex; align-items: center; padding: 0 14px; cursor: pointer; }
+  .nav .it:hover { background: rgba(255,255,255,.1); }
+  .nav .it.on { color: #fff; box-shadow: inset 0 -3px 0 #8fdccf; }
+  .nav .it .menu { display: none; position: absolute; top: 48px; left: 0; background: #fff; color: #1d2433; border-radius: 0 0 8px 8px; box-shadow: 0 8px 24px rgba(20,30,50,.18); min-width: 200px; padding: 6px 0; z-index: 30; }
+  .nav .it:hover .menu { display: block; }
+  .nav .menu a { display: block; padding: 7px 14px; color: #1d2433; }
+  .nav .menu a:hover { background: #eef5f4; }
+  .nav .menu a.on { font-weight: 600; color: #1d6b67; }
+  .nav .right { margin-left: auto; display: flex; }
+
+  .frame { display: flex; height: 760px; }
+  /* Thanh lọc trái (bản vẽ 3) */
+  .f { width: 262px; flex: none; overflow-y: auto; border-right: 1px solid #e3e6ec; background: #f7f9fa; font-size: 13.6px; padding: 10px 12px 30px; }
+  .f-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .f-head strong { font-size: 14.5px; }
+  .sec { padding: 9px 0 10px; border-top: 1px solid #e3e8ea; }
+  .sec h3 { margin: 0 0 6px; font-size: 13.6px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+  .sec h3 a { font-size: 12px; font-weight: 400; }
+  .opts label { display: flex; gap: 6px; align-items: center; padding: 2px 0; cursor: pointer; }
+  .opts.inline { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  /* Nút chọn dạng viên thuốc: radio, ô tick ẩn, cả nhãn là nút; đang chọn nền màu nhấn */
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pills.grid { display: grid; grid-template-columns: 1fr 1fr; }
+  .pills label { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 11px; border: 1px solid #cfd5df; border-radius: 16px; background: #fff; cursor: pointer; user-select: none; transition: background .12s, border-color .12s; }
+  .pills label:hover { border-color: #9aa6ba; }
+  .pills input { position: absolute; opacity: 0; pointer-events: none; }
+  .pills label:has(input:checked) { background: #22605e; border-color: #22605e; color: #fff; }
+  .pills label:has(input[type=checkbox]:checked)::before { content: "✓"; font-size: 11px; }
+  .pills label:has(input:focus-visible) { box-shadow: 0 0 0 2px #cfe6e3; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #cfd5df; border-radius: 8px; overflow: hidden; background: #fff; }
+  .seg label { display: flex; justify-content: center; padding: 6px 4px; cursor: pointer; border-right: 1px solid #e3e6ec; border-bottom: 1px solid #e3e6ec; position: relative; }
+  .seg label:nth-child(2n) { border-right: 0; }
+  .seg label:nth-last-child(-n+2) { border-bottom: 0; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label:has(input:checked) { background: #22605e; color: #fff; font-weight: 600; }
+  /* Thời gian kiểu hai dòng (như KiotViet, anh Dũng chọn 22/12/2026): chấm tròn chọn cách lọc, ô bên phải mở
+     danh sách mốc có sẵn hoặc khung chọn khoảng ngày */
+  .trow { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; position: relative; }
+  .trow input[type=radio] { width: 17px; height: 17px; accent-color: #22605e; margin: 0; flex: none; cursor: pointer; }
+  .tbox { flex: 1; display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid #cfd5df; border-radius: 7px; padding: 6px 10px; cursor: pointer; text-align: left; }
+  .tbox:hover { border-color: #9aa6ba; }
+  .trow.on .tbox { border-color: #22605e; }
+  .tbox .ic { color: #667; }
+  .tpop { display: none; position: absolute; left: 25px; top: calc(100% + 3px); z-index: 25; background: #fff; border: 1px solid #e3e6ec; border-radius: 10px; box-shadow: 0 10px 30px rgba(20,30,50,.18); padding: 8px 10px 10px; width: 372px; }
+  .tpop.open { display: block; }
+  .tpop .grp { display: grid; grid-template-columns: 76px 1fr; gap: 6px; padding: 5px 0; border-bottom: 1px solid #f0f1f4; align-items: start; }
+  .tpop .grp:last-child { border-bottom: 0; }
+  .tpop .gl { color: #667; font-size: 12.5px; padding-top: 4px; }
+  .tpop .go { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tpop .go button { border: 1px solid #e3e6ec; background: #fff; border-radius: 6px; padding: 3px 8px; cursor: pointer; font-size: 13px; }
+  .tpop .go button:hover { border-color: #9aa6ba; }
+  .tpop .go button.on { background: #22605e; border-color: #22605e; color: #fff; }
+  .tpop .dates { margin: 4px 0 8px; }
+  .tpop .dates input { width: 50%; font-size: 13.6px; padding: 5px; }
+  .tpop .foot { display: flex; justify-content: flex-end; gap: 6px; }
+  .f .sub { font-size: 12px; color: #667; margin: 8px 0 4px; }
+  .dates { display: flex; gap: 4px; margin-top: 4px; }
+  .dates input { width: 50%; font: inherit; font-size: 12.8px; padding: 3px; border: 1px solid #cfd5df; border-radius: 5px; }
+  .dates[hidden] { display: none; }
+  select.small { font: inherit; padding: 5px 6px; border: 1px solid #cfd5df; border-radius: 6px; width: 100%; background: #fff; }
+  .later { color: #8a94a3; font-size: 12.5px; }
+
+  /* Phần danh sách */
+  .pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .bar { display: flex; gap: .5rem; padding: .8rem 1rem; align-items: center; background: #f7f8fa; border-bottom: 1px solid #e3e6ec; }
+  .sbox { position: relative; flex: 1; max-width: 560px; }
+  .sbox .in { display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #cfd5df; border-radius: 8px; padding: 0 4px 0 10px; height: 36px; }
+  .sbox .in:focus-within { border-color: #22605e; box-shadow: 0 0 0 2px #cfe6e3; }
+  .sbox .in input { border: 0; outline: 0; flex: 1; font: inherit; min-width: 0; }
+  .sbox .tog { border: 0; background: #eef0f4; border-radius: 6px; width: 30px; height: 28px; cursor: pointer; color: #445; }
+  .sbox .tog.has { background: #22605e; color: #fff; }
+  .pop { display: none; position: absolute; left: 0; right: 0; top: 40px; background: #fff; border: 1px solid #e3e6ec; border-radius: 10px; box-shadow: 0 10px 30px rgba(20,30,50,.18); z-index: 20; padding: 14px; }
+  .pop.open { display: block; }
+  .pop label { display: block; font-size: 12.8px; color: #667; margin: 0 0 3px; }
+  .pop input { width: 100%; font: inherit; padding: 7px 10px; border: 1px solid #cfd5df; border-radius: 7px; margin-bottom: 10px; }
+  .pop .note { font-size: 12.5px; color: #8a94a3; margin: -6px 0 10px; }
+  .pop .foot { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid #f0f1f4; padding-top: 10px; }
+  .btn { border: 1px solid #cfd5df; background: #fff; border-radius: 7px; padding: 6px 14px; cursor: pointer; }
+  .btn.pri { background: #22605e; border-color: #22605e; color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 1rem 0; }
+  .chips:empty { display: none; }
+  .chip { display: inline-flex; align-items: center; gap: 2px; background: #e6f2f1; border: 1px solid #bcdcd8; border-radius: 12px; padding: 1px 3px 1px 9px; font-size: 12.8px; }
+  .chip button { border: 0; background: none; cursor: pointer; color: #5d6b7a; padding: 0 5px; }
+  .chip button:hover { color: #c62828; }
+  .hint { padding: 6px 1rem 0; font-size: 12.8px; color: #8a5a00; }
+  .hint:empty { display: none; }
+
+  .sum { display: flex; gap: 22px; padding: 8px 1rem; font-size: 13.6px; color: #444; border-bottom: 1px solid #e3e6ec; flex-wrap: wrap; }
+  .sum b { color: #1d2433; }
+  .sum .debt b { color: #c62828; }
+  .scroll { flex: 1; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 600; color: #667; font-size: 12.8px; text-transform: uppercase; letter-spacing: .02em; padding: .5rem .6rem; border-bottom: 1px solid #e3e6ec; background: #fff; position: sticky; top: 0; white-space: nowrap; }
+  td { padding: .5rem .6rem; border-bottom: 1px solid #f0f1f4; white-space: nowrap; }
+  td.items { white-space: normal; max-width: 300px; color: #444; font-size: 13.6px; }
+  tr:hover td { background: #f2f8f7; cursor: pointer; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .debt-c { color: #c62828; font-weight: 600; }
+  .tag { display: inline-block; font-size: 12px; padding: 0 7px; border-radius: 10px; background: #eef0f4; }
+  .tag.draft { background: #fff1d6; color: #8a5a00; }
+  .tag.ret { background: #e8eefc; color: #2b4ea2; }
+  .tag.cancel { background: #fde8e8; color: #c62828; }
+  tr.cancelled td { color: #9aa3b2; text-decoration: line-through; }
+  tr.cancelled td .tag { text-decoration: none; }
+  mark { background: #ffe9a8; padding: 0 1px; border-radius: 2px; }
+  .empty { padding: 30px; text-align: center; color: #8a94a3; }
+  .pager { padding: 8px 1rem; border-top: 1px solid #e3e6ec; font-size: 13.6px; color: #667; display: flex; justify-content: space-between; }
+
+  .notes { margin-top: 18px; background: #fff; border-radius: 10px; padding: 14px 20px; }
+  .notes h2 { font-size: 17px; margin: 6px 0; }
+  .notes li { margin: 4px 0; line-height: 1.45; }
+  .try { background: #fff8e6; border: 1px solid #f0d9a0; border-radius: 8px; padding: 8px 14px; margin-top: 10px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="intro">
+  <h1>Bản vẽ 7 · Danh sách đơn: tìm đơn, bộ lọc</h1>
+  <p>Trang <b>Đơn hàng</b> (link thẳng trên thanh menu). Mặc định: <b>Hóa đơn</b>, <b>Tháng này</b>, mới nhất trước. Các ô tìm và các mục lọc
+  là <b>AND</b>: ô trống, mục không chọn thì bỏ qua. Dữ liệu dưới đây là giả để thử; bấm, gõ được thật.</p>
+  <div class="try">Thử: gõ <b>30</b> (hoặc <b>bh30</b>) vào ô tìm (ra đơn tháng trước dù đang lọc "Tháng này") · bấm nút <b>☰</b> cạnh ô tìm, gõ
+  <b>ton 4 dem</b> vào ô Hàng · tick <b>Còn nợ</b> · đổi Loại sang <b>Nháp</b> · bấm ô <b>Tháng này</b> chọn mốc khác, hoặc <b>Tùy chỉnh</b> chọn khoảng ngày.</div>
+</div>
+
+<div class="app">
+  <div class="nav">
+    <div class="logo"><span class="mark">TT</span>Thuận Tiến</div>
+    <div class="it">Bán hàng</div>
+    <div class="it on">Đơn hàng</div>
+    <div class="it">Hàng hóa ▾
+      <div class="menu"><a href="#">Danh mục hàng hóa</a><a href="#">Nhóm, thương hiệu, đơn vị</a></div></div>
+    <div class="right">
+      <div class="it">⚙ Thiết lập ▾<div class="menu" style="left:auto;right:0"><a href="#">Thiết lập bán hàng</a><a href="#">Nhật ký đăng nhập</a></div></div>
+      <div class="it">dung ▾</div>
+    </div>
+  </div>
+
+  <div class="frame">
+    <aside class="f">
+      <div class="f-head"><strong>Bộ lọc</strong><a href="#" id="clearAll">Bỏ lọc</a></div>
+      <div class="sec"><h3>Loại</h3>
+        <select class="small" id="kind"><option value="sale" selected>Hóa đơn</option><option value="draft">Nháp</option><option value="return">Phiếu đổi trả</option><option value="all">Tất cả</option></select>
+        <div class="later" style="margin-top:4px">Đơn đặt: thêm khi làm phần đơn đặt</div></div>
+      <div class="sec"><h3>Thời gian</h3>
+        <div class="trow on" id="rowPreset"><input type="radio" name="tmode" value="preset" checked aria-label="Theo mốc có sẵn">
+          <button type="button" class="tbox" id="presetBox"><span id="presetLabel">Tháng này</span><span class="ic">›</span></button>
+          <div class="tpop" id="presetPop">
+            <div class="grp"><div class="gl">Theo ngày</div><div class="go"><button data-t="today">Hôm nay</button><button data-t="yday">Hôm qua</button></div></div>
+            <div class="grp"><div class="gl">Theo tuần</div><div class="go"><button data-t="week">Tuần này</button><button data-t="lweek">Tuần trước</button><button data-t="7d">7 ngày qua</button></div></div>
+            <div class="grp"><div class="gl">Theo tháng</div><div class="go"><button data-t="month" class="on">Tháng này</button><button data-t="lmonth">Tháng trước</button><button data-t="30d">30 ngày qua</button></div></div>
+            <div class="grp"><div class="gl">Khác</div><div class="go"><button data-t="year">Năm nay</button><button data-t="any">Toàn thời gian</button></div></div>
+          </div></div>
+        <div class="trow" id="rowRange"><input type="radio" name="tmode" value="range" aria-label="Khoảng ngày tự chọn">
+          <button type="button" class="tbox" id="rangeBox"><span id="rangeLabel">Tùy chỉnh</span><span class="ic">📅</span></button>
+          <div class="tpop" id="rangePop" style="width:290px">
+            <div class="gl" style="color:#667;font-size:12.5px">Từ ngày – đến ngày</div>
+            <div class="dates"><input type="date" id="dFrom" value="2026-12-01"><input type="date" id="dTo" value="2026-12-22"></div>
+            <div class="foot"><button type="button" class="btn" id="rangeCancel">Hủy</button><button type="button" class="btn pri" id="rangeOk">Áp dụng</button></div>
+          </div></div>
+      </div>
+      <div class="sec"><h3>Thanh toán <a href="#" data-reset="pay">Bỏ chọn</a></h3><div class="pills">
+        <label><input type="checkbox" name="pay" value="debt"> Còn nợ</label>
+        <label><input type="checkbox" name="pay" value="paid"> Đã trả đủ</label></div>
+        <div class="sub">Cách trả</div><div class="pills">
+        <label><input type="checkbox" name="method" value="cash"> Tiền mặt</label>
+        <label><input type="checkbox" name="method" value="bank"> Chuyển khoản</label>
+        <label><input type="checkbox" name="method" value="mix"> Hỗn hợp</label></div></div>
+      <div class="sec"><h3>Trạng thái <a href="#" data-reset="status">Về mặc định</a></h3><div class="pills">
+        <label><input type="checkbox" name="status" value="done" checked> Hoàn thành</label>
+        <label><input type="checkbox" name="status" value="cancel"> Đã hủy</label>
+        <label><input type="checkbox" name="status" value="ret"> Có đổi trả</label></div></div>
+      <div class="sec"><h3>Người bán</h3>
+        <select class="small" id="seller"><option value="">Tất cả</option><option>dung</option><option>thu ngân 1</option><option>thu ngân 2</option></select></div>
+      <div class="sec"><h3>Giao hàng <a href="#" data-reset="ship">Bỏ chọn</a></h3><div class="pills">
+        <label><input type="checkbox" name="ship" value="yes"> Có giao</label>
+        <label><input type="checkbox" name="ship" value="no"> Không giao</label></div></div>
+    </aside>
+
+    <section class="pane">
+      <div class="bar">
+        <div class="sbox">
+          <div class="in"><span>🔍</span><input id="q" placeholder="Tìm mã đơn (12, bh12, 000012)" autocomplete="off">
+            <button class="tog" id="tog" title="Tìm theo hàng, khách, ghi chú">☰</button></div>
+          <div class="pop" id="pop">
+            <label>Mã đơn</label><input data-f="code" placeholder="12, bh12, 000012">
+            <label>Hàng</label><input data-f="item" placeholder="Mã, tên hàng (gõ không dấu)">
+            <label>Khách</label><input data-f="cust" placeholder="Mã, tên, số điện thoại khách">
+            <div class="note">Hiện khách chỉ có mã (KH000123); tên, số điện thoại tìm được khi làm xong phần khách hàng.</div>
+            <label>Ghi chú, giao hàng</label><input data-f="note" placeholder="Ghi chú đơn, người nhận, số điện thoại giao">
+            <div class="foot"><button class="btn" id="popClear">Xóa các ô</button><button class="btn pri" id="popGo">Tìm</button></div>
+          </div>
+        </div>
+        <span style="margin-left:auto"></span>
+        <button class="btn">Xuất Excel</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="hint" id="hint"></div>
+      <div class="sum" id="sum"></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Mã đơn</th><th>Lúc bán</th><th>Khách</th><th>Người bán</th><th>Hàng</th><th class="num">Khách cần trả</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th>Giao</th><th></th></tr></thead>
+        <tbody id="rows"></tbody></table></div>
+      <div class="pager" id="pager"></div>
+    </section>
+  </div>
+</div>
+
+<div class="notes">
+  <h2>Cách chạy (đề xuất, anh Dũng đồng ý hướng 22/12/2026)</h2>
+  <ul>
+    <li><b>Ô tìm chính</b> tìm mã đơn, nhận <code>12</code>, <code>bh12</code>, <code>000012</code> (như khung đổi trả F7). Gõ ô chính và ô "Mã đơn" trong khung ☰ là cùng một ô.</li>
+    <li><b>Mã đơn có chữ thì bỏ qua Thời gian, Loại, Trạng thái</b> (mã là duy nhất; đơn tháng trước, đơn đã hủy vẫn ra; sửa 22/12/2026). Dòng vàng dưới ô tìm báo điều đó. Các mục lọc khác vẫn áp dụng.</li>
+    <li><b>Khung ☰</b>: ô Hàng, Khách, Ghi chú. Ô nào có chữ thì hiện <b>nhãn có ×</b> dưới ô tìm, nút ☰ đổi màu, để không quên đang tìm gì; bấm × bỏ đúng ô đó. Enter ở bất kỳ ô nào là tìm; Esc đóng khung.</li>
+    <li><b>Nhiều chữ trong một ô</b> là AND, gõ không dấu: <code>ton 4 dem</code> ra đơn có một hàng chứa đủ "tôn", "4", "dem". Phần khớp được tô vàng trong cột Hàng.</li>
+    <li><b>Không có trang, mục menu "Đơn còn nợ" riêng</b> (anh Dũng 22/12/2026): xem đơn nợ thì tick Thanh toán = Còn nợ (chọn Thời gian = Toàn thời gian nếu cần). Dòng tổng phía trên luôn có: số đơn, khách cần trả, đã trả, <b>tổng còn nợ</b> của mọi đơn khớp (không chỉ trang đang xem).</li>
+    <li><b>Chọn một</b> (Loại, Thời gian, Người bán) dùng ô chọn; <b>chọn nhiều</b> (Thanh toán, Trạng thái, Giao hàng) dùng nút có ✓. Thời gian hai dòng như KiotViet: chấm tròn trên là mốc có sẵn (mặc định Tháng này, bấm ô để đổi), dưới là khoảng ngày tự chọn.</li>
+    <li><b>Trạng thái mặc định chỉ "Hoàn thành"</b> (anh Dũng 22/12/2026): đơn đã hủy không hiện, kể cả đơn bị hủy do sửa (sửa đơn = hủy đơn cũ, lập đơn mới giữ ngày bán cũ). Muốn xem thì tick "Đã hủy"; đơn hủy do sửa ghi "thay bằng BH…".</li>
+    <li>Nháp: không có mã đơn, cột mã ghi "Nháp" + giờ sửa cuối; bấm mở lại nháp ở màn bán hàng. Hóa đơn, phiếu đổi trả: bấm mở trang xem đơn. Đơn đã hủy chữ gạch, mờ.</li>
+    <li>Địa chỉ trang giữ các lựa chọn (gửi link, bấm Quay lại về đúng chỗ). Điện thoại: thanh lọc gập vào nút "Bộ lọc" như trang Hàng hóa.</li>
+  </ul>
+</div>
+</div>
+
+<script>
+(function () {
+  var TODAY = new Date(2026, 11, 22);
+  var ITEMS = ["Tôn 4 dem 5 xanh ngọc", "Tôn 3 dem 5 lạnh", "Sắt hộp 20x40 1 ly 2", "Sắt hộp 30x60", "Cát chấm 4", "Cát vàng xây", "Xi măng Hà Tiên PCB40", "Gạch ống 8x18", "Đá 1x2", "Ống nhựa Bình Minh 90", "Tấm ốp nhựa vân gỗ", "Vít bắn tôn 5 phân", "Sơn chống sét xám"];
+  var SELLERS = ["dung", "thu ngân 1", "thu ngân 2"];
+  var seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+  function pick(a) { return a[Math.floor(rnd() * a.length)]; }
+  var orders = [];
+  for (var i = 1; i <= 64; i++) {
+    var d = new Date(TODAY); d.setDate(d.getDate() - Math.floor((64 - i) * 0.9)); d.setHours(7 + Math.floor(rnd() * 10), Math.floor(rnd() * 60));
+    var n = 1 + Math.floor(rnd() * 3), its = [];
+    for (var k = 0; k < n; k++) { var it = pick(ITEMS); if (its.indexOf(it) < 0) { its.push(it); } }
+    var total = Math.round((200 + rnd() * 9000)) * 1000;
+    var r = rnd(), paid = r < .22 ? Math.round(total * (r * 2) / 1000) * 1000 : total;
+    var kind = i % 17 === 0 ? "return" : (i > 61 ? "draft" : "sale");
+    orders.push({
+      kind: kind, code: kind === "draft" ? "" : (kind === "return" ? "TR" : "BH") + String(i).padStart(6, "0"), num: i, at: d,
+      cust: rnd() < .55 ? "KH" + String(100 + Math.floor(rnd() * 400)).padStart(6, "0") : "", seller: pick(SELLERS), items: its,
+      total: total, paid: kind === "draft" ? 0 : paid, method: pick(["cash", "cash", "bank", "mix"]),
+      cancel: kind === "sale" && i % 13 === 0, ret: kind === "sale" && i % 11 === 0, ship: rnd() < .35,
+      note: rnd() < .3 ? pick(["giao trước 9 giờ", "người nhận: thợ Tâm", "gọi trước khi giao", "lấy tại cửa hàng"]) : ""
+    });
+  }
+
+  var S = { code: "", item: "", cust: "", note: "" };
+  var T = { mode: "preset", preset: "month", rangeSet: false };
+  var $ = function (s) { return document.querySelector(s); };
+  function strip(s) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase(); }
+  function words(s) { return strip(s).split(/\s+/).filter(Boolean); }
+  function codeNum(s) { var m = strip(s).replace(/\s/g, "").match(/^(?:bh|tr)?0*(\d+)$/); return m ? parseInt(m[1], 10) : null; }
+  function fmt(n) { return n.toLocaleString("vi-VN"); }
+  function radio(name) { return document.querySelector('input[name=' + name + ']:checked').value; }
+  function checks(name) { return [].map.call(document.querySelectorAll('input[name=' + name + ']:checked'), function (x) { return x.value; }); }
+  function day(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function inTime(o, t) {
+    var a = day(o.at), diff = (day(TODAY) - a) / 864e5;
+    switch (t) {
+      case "today": return diff === 0;
+      case "yday": return diff === 1;
+      case "7d": return diff < 7;
+      case "30d": return diff < 30;
+      case "week": var wd = (TODAY.getDay() + 6) % 7; return diff <= wd;
+      case "lweek": var wd2 = (TODAY.getDay() + 6) % 7; return diff > wd2 && diff <= wd2 + 7;
+      case "year": return a.getFullYear() === TODAY.getFullYear();
+      case "month": return a.getMonth() === TODAY.getMonth() && a.getFullYear() === TODAY.getFullYear();
+      case "lmonth": return a.getMonth() === (TODAY.getMonth() + 11) % 12;
+      case "range": var f = new Date($("#dFrom").value), to = new Date($("#dTo").value); f.setHours(0); to.setHours(23, 59); return o.at >= f && o.at <= to;
+      default: return true;
+    }
+  }
+  function allWords(hay, q) { var h = strip(hay); return words(q).every(function (w) { return h.indexOf(w) >= 0; }); }
+  function hl(text, q) {
+    if (!q) { return text; }
+    var ws = words(q), out = "", s = strip(text), marks = new Array(text.length).fill(false);
+    ws.forEach(function (w) { var p = s.indexOf(w); if (p >= 0) { for (var j = p; j < p + w.length; j++) { marks[j] = true; } } });
+    for (var j = 0; j < text.length; j++) { out += (marks[j] && !marks[j - 1] ? "<mark>" : "") + text[j] + (marks[j] && !marks[j + 1] ? "</mark>" : ""); }
+    return out;
+  }
+
+  function draw() {
+    var kind = $("#kind").value, time = T.mode === "range" ? "range" : T.preset, pay = checks("pay"), method = checks("method"), st = checks("status"), ship = checks("ship"), seller = $("#seller").value;
+    var cn = S.code ? codeNum(S.code) : null;
+    $("#rowPreset").classList.toggle("on", T.mode === "preset"); $("#rowRange").classList.toggle("on", T.mode === "range");
+    document.querySelector('input[name=tmode][value=' + T.mode + ']').checked = true;
+    var list = orders.filter(function (o) {
+      if (kind !== "all" && o.kind !== kind) { return false; }
+      if (S.code) { if (cn === null || o.num !== cn || !o.code) { return false; } } else if (!inTime(o, time)) { return false; }
+      var debt = o.total - o.paid;
+      if (pay.length && !((pay.indexOf("debt") >= 0 && debt > 0 && !o.cancel) || (pay.indexOf("paid") >= 0 && debt <= 0))) { return false; }
+      if (method.length && method.indexOf(o.method) < 0) { return false; }
+      if (st.length && !((st.indexOf("cancel") >= 0 && o.cancel) || (st.indexOf("ret") >= 0 && o.ret) || (st.indexOf("done") >= 0 && !o.cancel))) { return false; }
+      if (ship.length === 1 && (ship[0] === "yes") !== o.ship) { return false; }
+      if (seller && o.seller !== seller) { return false; }
+      if (S.item && !o.items.some(function (x) { return allWords(x, S.item); })) { return false; }
+      if (S.cust && !allWords(o.cust, S.cust)) { return false; }
+      if (S.note && !allWords(o.note, S.note)) { return false; }
+      return true;
+    }).sort(function (a, b) { return b.at - a.at; });
+
+    var tot = 0, paid = 0, debt = 0;
+    list.forEach(function (o) { if (o.cancel || o.kind === "draft") { return; } tot += o.total; paid += o.paid; debt += Math.max(0, o.total - o.paid); });
+    $("#sum").innerHTML = "<span><b>" + list.length + "</b> đơn</span><span>Khách cần trả <b>" + fmt(tot) + "</b></span><span>Đã trả <b>" + fmt(paid) + "</b></span><span class='debt'>Còn nợ <b>" + fmt(debt) + "</b></span>";
+    var page = list.slice(0, 50);
+    $("#rows").innerHTML = page.length ? page.map(function (o) {
+      var dbt = o.total - o.paid, t = o.at;
+      var when = String(t.getDate()).padStart(2, "0") + "/" + String(t.getMonth() + 1).padStart(2, "0") + " " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0");
+      var code = o.kind === "draft" ? '<span class="tag draft">Nháp</span>' : (S.code ? "<mark>" + o.code + "</mark>" : o.code);
+      var tag = o.cancel ? '<span class="tag cancel">Đã hủy · thay bằng BH' + String(o.num + 40).padStart(6, "0") + '</span>' : o.kind === "return" ? '<span class="tag ret">Đổi trả</span>' : o.ret ? '<span class="tag ret">Có đổi trả</span>' : "";
+      return '<tr class="' + (o.cancel ? "cancelled" : "") + '"><td>' + code + "</td><td>" + when + "</td><td>" + (o.cust ? hl(o.cust, S.cust) : '<span style="color:#9aa3b2">khách lẻ</span>') + "</td><td>" + o.seller +
+        '</td><td class="items">' + o.items.map(function (x) { return hl(x, S.item); }).join(", ") + (o.note && S.note ? ' <span style="color:#8a94a3">· ' + hl(o.note, S.note) + "</span>" : "") +
+        '</td><td class="num">' + fmt(o.total) + '</td><td class="num">' + (o.kind === "draft" ? "" : fmt(o.paid)) + '</td><td class="num ' + (dbt > 0 && o.kind !== "draft" && !o.cancel ? "debt-c" : "") + '">' + (dbt > 0 && o.kind !== "draft" ? fmt(dbt) : "") +
+        "</td><td>" + (o.ship ? "🚚" : "") + "</td><td>" + tag + "</td></tr>";
+    }).join("") : '<tr><td colspan="10" class="empty">Không có đơn khớp. Thử bỏ bớt ô tìm hoặc mục lọc.</td></tr>';
+    $("#pager").innerHTML = "<span>Mới nhất trước</span><span>Trang 1/" + Math.max(1, Math.ceil(list.length / 50)) + "</span>";
+
+    var names = { code: "Mã đơn", item: "Hàng", cust: "Khách", note: "Ghi chú" };
+    $("#chips").innerHTML = ["item", "cust", "note"].filter(function (k) { return S[k]; }).map(function (k) {
+      return '<span class="chip">' + names[k] + ": " + S[k].replace(/</g, "&lt;") + ' <button data-x="' + k + '" title="Bỏ">×</button></span>';
+    }).join("");
+    $("#hint").textContent = S.code ? (cn === null ? "Mã đơn chỉ nhận số, có thể kèm bh/tr ở đầu." : "Đang tìm theo mã đơn: bỏ qua Thời gian, Loại, Trạng thái.") : "";
+    $("#tog").classList.toggle("has", !!(S.item || S.cust || S.note));
+  }
+
+  function syncPop() { document.querySelectorAll("#pop [data-f]").forEach(function (x) { x.value = S[x.dataset.f]; }); }
+  function readPop() { document.querySelectorAll("#pop [data-f]").forEach(function (x) { S[x.dataset.f] = x.value.trim(); }); $("#q").value = S.code; }
+  $("#q").addEventListener("input", function () { S.code = this.value.trim(); syncPop(); draw(); });
+  $("#tog").addEventListener("click", function () { syncPop(); $("#pop").classList.toggle("open"); if ($("#pop").classList.contains("open")) { $('#pop [data-f="item"]').focus(); } });
+  $("#popGo").addEventListener("click", function () { readPop(); $("#pop").classList.remove("open"); draw(); });
+  $("#popClear").addEventListener("click", function () { document.querySelectorAll("#pop [data-f]").forEach(function (x) { x.value = ""; }); });
+  $("#pop").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { readPop(); $("#pop").classList.remove("open"); draw(); }
+    if (e.key === "Escape") { $("#pop").classList.remove("open"); $("#q").focus(); }
+  });
+  document.addEventListener("click", function (e) {
+    var x = e.target.closest("[data-x]");
+    if (x) { S[x.dataset.x] = ""; syncPop(); draw(); return; }
+    if (!e.target.closest(".sbox")) { $("#pop").classList.remove("open"); }
+    var r = e.target.closest("[data-reset]");
+    if (r) { e.preventDefault(); document.querySelectorAll("input[name=" + r.dataset.reset + "]" + (r.dataset.reset === "pay" ? ",input[name=method]" : "")).forEach(function (c) { c.checked = r.dataset.reset === "status" && c.value === "done"; }); draw(); }
+    var p = e.target.closest("[data-preset]");
+    if (p) {
+      e.preventDefault(); reset();
+      if (p.dataset.preset === "debt") { document.querySelector('input[name=pay][value=debt]').checked = true; setPreset("any"); }
+      document.querySelectorAll("[data-preset]").forEach(function (a) { a.classList.toggle("on", a === p); }); draw();
+    }
+  });
+  function reset() {
+    S = { code: "", item: "", cust: "", note: "" }; $("#q").value = ""; syncPop();
+    document.querySelectorAll(".f input[type=checkbox]").forEach(function (c) { c.checked = false; });
+    $("#kind").value = "sale"; setPreset("month"); document.querySelector('input[name=status][value=done]').checked = true; $("#seller").value = "";
+  }
+  function setPreset(t) {
+    T.mode = "preset"; T.preset = t;
+    document.querySelectorAll("#presetPop [data-t]").forEach(function (b) { b.classList.toggle("on", b.dataset.t === t); if (b.dataset.t === t) { $("#presetLabel").textContent = b.textContent; } });
+  }
+  // Khung nổi ra ngoài thanh lọc (thanh lọc cuộn được nên cắt mất phần tràn): đặt theo vị trí ô trên màn hình.
+  function place(pop, box) { var r = box.getBoundingClientRect(); pop.style.position = "fixed"; pop.style.left = r.left + "px"; pop.style.top = (r.bottom + 4) + "px"; }
+  function closePops() { $("#presetPop").classList.remove("open"); $("#rangePop").classList.remove("open"); }
+  $("#presetBox").addEventListener("click", function (e) { e.stopPropagation(); var o = !$("#presetPop").classList.contains("open"); closePops(); place($("#presetPop"), $("#presetBox")); $("#presetPop").classList.toggle("open", o); });
+  $("#rangeBox").addEventListener("click", function (e) { e.stopPropagation(); var o = !$("#rangePop").classList.contains("open"); closePops(); place($("#rangePop"), $("#rangeBox")); $("#rangePop").classList.toggle("open", o); });
+  $("#presetPop").addEventListener("click", function (e) { e.stopPropagation(); var b = e.target.closest("[data-t]"); if (!b) { return; } setPreset(b.dataset.t); closePops(); draw(); });
+  $("#rangePop").addEventListener("click", function (e) { e.stopPropagation(); });
+  $("#rangeCancel").addEventListener("click", closePops);
+  $("#rangeOk").addEventListener("click", function () {
+    var f = $("#dFrom").value.split("-"), t = $("#dTo").value.split("-");
+    T.mode = "range"; T.rangeSet = true; $("#rangeLabel").textContent = f[2] + "/" + f[1] + " – " + t[2] + "/" + t[1] + "/" + t[0]; closePops(); draw();
+  });
+  document.querySelectorAll("input[name=tmode]").forEach(function (r) { r.addEventListener("change", function () {
+    if (r.value === "range" && !T.rangeSet) { closePops(); place($("#rangePop"), $("#rangeBox")); $("#rangePop").classList.add("open"); document.querySelector('input[name=tmode][value=' + T.mode + ']').checked = true; return; }
+    T.mode = r.value; draw();
+  }); });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".tpop")) { closePops(); } });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closePops(); } });
+  document.querySelector(".f").addEventListener("scroll", closePops);
+  $("#clearAll").addEventListener("click", function (e) { e.preventDefault(); reset(); draw(); });
+  document.querySelector(".f").addEventListener("change", draw);
+  draw();
+})();
+</script>
+</body>
+</html>

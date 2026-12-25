@@ -1,0 +1,70 @@
+{{define "content"}}{{end}}
+{{define "print"}}{{$r := .Data.R}}{{$c := .Data.Cfg}}<!DOCTYPE html>
+<html lang="vi">
+<head>
+{{template "print_head" $c}}
+<title>Phiếu đổi trả {{$r.Code}}</title>
+</head>
+<body>
+{{range $lien := .Data.Copies}}<section class="copy" data-lien="{{$lien}}" data-code="{{$r.Code}}">
+<div class="lien"><span>{{$lien}}</span></div>
+{{template "return_doc" $}}</section>
+{{end}}</body>
+</html>
+{{end}}
+
+{{define "return_doc"}}{{$r := .Data.R}}{{$c := .Data.Cfg}}
+{{template "print_store" $c}}
+<h1>{{if $r.NewLines}}PHIẾU ĐỔI TRẢ HÀNG{{else}}PHIẾU TRẢ HÀNG{{end}}</h1>
+<p>Mã phiếu: <strong>{{$r.Code}}</strong> · {{vntime $r.CreatedAt}} · Người lập: {{$r.CreatedByName}}<br>
+Đơn gốc: {{$r.OrderCode}}, bán {{vntime $r.OrderCreatedAt}}</p>
+<table>
+<thead><tr><th>STT</th><th>Mã hàng</th><th>Tên hàng</th><th>ĐVT</th><th>SL trả</th><th>Giá bán thực</th><th>Tiền trả</th></tr></thead>
+<tbody>
+{{range $i, $l := $r.Lines}}
+<tr><td>{{add $i 1}}</td><td class="code">{{$l.ProductCode}}</td><td>{{$l.ProductName}}</td><td>{{$l.UnitName}}</td>
+<td class="n">{{qty $l.Qty}}</td><td class="n">{{vnd $l.UnitPrice}}</td><td class="n">{{vnd $l.Amount}}</td></tr>
+{{end}}
+</tbody>
+</table>
+<table class="totals">
+<tr><th>Tổng tiền hàng trả</th><td class="n">{{vnd $r.GoodsAmount}}</td></tr>
+{{if $r.RoundingAdj}}<tr><th>Điều chỉnh (không vượt số khách đã trả)</th><td class="n">{{vnd $r.RoundingAdj}}</td></tr>{{end}}
+{{if $r.FeeAmount}}<tr><th>Phí trả hàng ({{dec $r.FeePct}}%)</th><td class="n">{{vnd $r.FeeAmount}}</td></tr>{{end}}
+<tr class="key"><th>Tiền trả</th><td class="n">{{vnd $r.RefundTotal}}</td></tr>
+</table>
+{{if $r.NewLines}}
+<h2>Hàng mới</h2>
+{{template "print_lines" .Data.NewLines}}
+<table class="totals">
+<tr class="key"><th>Tiền hàng mới</th><td class="n">{{vnd $r.NewGoodsTotal}}</td></tr>
+<tr><th>Chênh lệch</th><td class="n">{{vnd $r.Diff}}</td></tr>
+</table>
+{{end}}
+<div class="end">
+<table class="totals">
+{{if $r.ExtraDue}}
+{{if $r.ExtraRoundingAdj}}<tr><th>Làm tròn</th><td class="n">{{vnd $r.ExtraRoundingAdj}}</td></tr>{{end}}
+<tr class="key"><th>Khách trả thêm</th><td class="n">{{vnd $r.ExtraDue}}</td></tr>
+{{if $r.CashGiven}}<tr><th>Tiền mặt</th><td class="n">{{vnd $r.CashGiven}}</td></tr>{{end}}
+{{if $r.PaidTransfer}}<tr><th>Chuyển khoản</th><td class="n">{{vnd $r.PaidTransfer}}</td></tr>{{end}}
+{{if $r.ChangeGiven}}<tr><th>Tiền thối</th><td class="n">{{vnd $r.ChangeGiven}}</td></tr>{{end}}
+{{else if $r.Refund}}
+<tr class="key"><th>Tiền hoàn khách</th><td class="n">{{vnd $r.Refund}}</td></tr>
+{{if $r.AppliedToDebt}}<tr><th>Trừ nợ đơn gốc</th><td class="n">{{vnd $r.AppliedToDebt}}</td></tr>{{end}}
+{{if $r.RefundCash}}<tr><th>Tiền mặt</th><td class="n">{{vnd $r.RefundCash}}</td></tr>{{end}}
+{{if $r.RefundTransfer}}<tr><th>Chuyển khoản</th><td class="n">{{vnd $r.RefundTransfer}}</td></tr>{{end}}
+{{end}}
+<tr class="key"><th>Còn nợ của đơn gốc</th><td class="n">{{vnd .Data.Debt}}</td></tr>
+</table>
+{{if $r.Reason}}<p>Lý do: {{$r.Reason}}</p>{{end}}
+{{if .Data.Debt}}{{with .Data.QR}}
+<div class="pay-qr">
+  {{.SVG}}
+  <div>Chuyển khoản: {{.Bank}}<br>Số tài khoản: {{.Account}}<br>Tên tài khoản: {{.Holder}}<br>
+  Số tiền: {{vnd $.Data.Debt}}<br>Nội dung: {{$r.OrderCode}}</div>
+</div>
+{{else}}<p>Chưa có thông tin tài khoản để tạo mã QR</p>{{end}}{{end}}
+{{template "print_sign" .Data}}
+</div>
+{{end}}

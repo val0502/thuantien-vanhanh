@@ -52,6 +52,7 @@ type Product struct {
 	Recipes      []Recipe // hàng chế biến: theo mã nguyên liệu
 	MadeToOrder  bool
 	Status       Status
+	Prices       Prices // giá lẻ (specs/002-ban-hang-tai-quay); sửa qua gói pricing hoặc nhập file
 	DeletedAt    *time.Time
 	DeletedBy    string
 }

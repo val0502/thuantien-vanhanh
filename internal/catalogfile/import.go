@@ -36,6 +36,8 @@ type Preview struct {
 	BadProducts   int // số hàng sẽ bị bỏ qua nếu chọn "bỏ qua các dòng lỗi"
 	NewNames      catalog.NewNames
 	ExtraColumns  []string
+	// PriceChanges: xác nhận lần nhập này sẽ đổi giá, cần quyền sửa giá (contracts/mau-nhap-gia.md).
+	PriceChanges bool
 }
 
 // FormatError: file không đúng mẫu (không đọc được, thiếu trang, thiếu cột). Lời báo dành cho người
@@ -120,7 +122,8 @@ func preview(ctx context.Context, c db.Conn, f *File, imgs map[string]imageResul
 	if err != nil {
 		return nil, err
 	}
-	pv := &Preview{Errors: res.Errors, ImageWarnings: warns, NewNames: plan.NewNames, ExtraColumns: f.ExtraColumns, BadProducts: countBad(f, res.Bad)}
+	pv := &Preview{Errors: res.Errors, ImageWarnings: warns, NewNames: plan.NewNames, ExtraColumns: f.ExtraColumns,
+		BadProducts: countBad(f, res.Bad), PriceChanges: plan.PriceChanges()}
 	for _, it := range plan.Items {
 		item := Item{Code: it.Input.Code, Name: it.Input.Name, Changes: it.Changes}
 		switch it.Kind {
@@ -229,7 +232,7 @@ func ExportProducts(ctx context.Context, c db.Conn, w io.Writer, imageBase strin
 
 // FromProducts đổi các hàng đã lưu sang nội dung file mẫu.
 func FromProducts(ps []*catalog.Product, imageBase string) *File {
-	f := &File{}
+	f := &File{PriceColumns: AllPriceColumns}
 	for _, p := range ps {
 		in := p.Input()
 		var links []string
@@ -250,13 +253,16 @@ func FromProducts(ps []*catalog.Product, imageBase string) *File {
 			Barcode: in.Barcode, WeightKg: in.WeightKg, Attributes: in.Attributes, FamilyCode: in.FamilyCode,
 			MaterialCode: matCode, MaterialQty: matQty, MadeToOrder: in.MadeToOrder, Active: in.Active,
 			ImageURLs: links, Description: in.Description, OldCodes: in.OldCodes,
+			Price: p.Prices.Base.Price, Floor: p.Prices.Base.Floor, AllowBelowFloor: p.Prices.AllowBelowFloor,
 		})
 		for _, u := range in.Units {
 			big := in.BaseUnit
 			if u.BigSide == units.BigUnit {
 				big = u.Unit
 			}
-			f.Units = append(f.Units, UnitRow{ProductCode: in.Code, Unit: u.Unit, BigUnit: big, N: u.Factor, Barcode: u.Barcode, OldCodes: u.OldCodes})
+			pc := p.Prices.Units[u.Unit]
+			f.Units = append(f.Units, UnitRow{ProductCode: in.Code, Unit: u.Unit, BigUnit: big, N: u.Factor, Barcode: u.Barcode,
+				OldCodes: u.OldCodes, Price: pc.Price, Floor: pc.Floor})
 		}
 	}
 	return f
@@ -266,7 +272,12 @@ func FromProducts(ps []*catalog.Product, imageBase string) *File {
 // thêm số dòng Excel của từng mã để báo lỗi.
 func toInputs(f *File, bad map[string]bool) ([]catalog.ProductInput, map[string]int) {
 	unitsBy := map[string][]catalog.UnitInput{}
+	pricesBy := map[string]map[string]catalog.PriceCell{}
 	for _, u := range f.Units {
+		if pricesBy[u.ProductCode] == nil {
+			pricesBy[u.ProductCode] = map[string]catalog.PriceCell{}
+		}
+		pricesBy[u.ProductCode][u.Unit] = catalog.PriceCell{Price: u.Price, Floor: u.Floor}
 		side := units.BigUnit
 		if u.BigUnit != u.Unit {
 			side = units.BigBase
@@ -291,12 +302,18 @@ func toInputs(f *File, bad map[string]bool) ([]catalog.ProductInput, map[string]
 			mats = []catalog.MaterialLine{{Code: p.MaterialCode, Qty: p.MaterialQty}}
 		}
 		mats = append(mats, matsBy[p.Code]...)
-		out = append(out, catalog.ProductInput{
+		in := catalog.ProductInput{
 			Code: p.Code, Name: p.Name, CategoryPath: p.CategoryPath, Brand: p.Brand, BaseUnit: p.BaseUnit, Barcode: p.Barcode,
 			WeightKg: p.WeightKg, Description: p.Description, FamilyCode: p.FamilyCode,
 			Attributes: p.Attributes, Units: unitsBy[p.Code], OldCodes: p.OldCodes, Materials: mats,
 			MadeToOrder: p.MadeToOrder, Active: p.Active,
-		})
+		}
+		if pc := f.PriceColumns; pc.Any() {
+			in.Prices = &catalog.PriceInput{HasPrice: pc.Price, HasFloor: pc.Floor, HasAllow: pc.Allow,
+				Prices: catalog.Prices{Base: catalog.PriceCell{Price: p.Price, Floor: p.Floor}, Units: pricesBy[p.Code],
+					AllowBelowFloor: p.AllowBelowFloor}}
+		}
+		out = append(out, in)
 	}
 	return out, rows
 }

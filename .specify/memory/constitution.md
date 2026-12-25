@@ -123,6 +123,9 @@ Lý do: anh Dũng muốn rút khỏi vận hành; tiền mặt eo hẹp.
 - KHÔNG đưa tên khách, số điện thoại thật, CCCD, hợp đồng lao động vào repo; dữ liệu đó chỉ nằm
   trong `docs/du-lieu-nhay-cam/`, thư mục này không bao giờ được commit.
 - Thao tác vượt quyền (giảm giá vượt mức, cho nợ) MUST có người có quyền duyệt.
+- AI agent (QT-09) là một loại tài khoản: khóa riêng, thu hồi được, quyền cấp theo từng phần như nhân
+  viên, mọi việc ghi nhật ký đứng tên agent. Mặc định agent chỉ đọc; ghi phải chờ người duyệt, trừ khi
+  đặc tả của phần đó cho phép rõ; việc dính tiền agent chỉ soạn, người xác nhận.
 
 Lý do: dữ liệu nhân viên và khách là dữ liệu thật của người thật; giá vốn lộ ra là mất lợi thế
 bán hàng.
@@ -140,7 +143,8 @@ Lý do: làm nhỏ, kiểm bằng số thật thì sai sót lộ sớm, khi còn
 ### XII. Luật nghiệp vụ lấy từ tài liệu đã chốt
 
 - Luật nghiệp vụ (quy tắc giá, mẫu chứng từ, nội quy, phiếu lương, phân quyền) MUST lấy từ tài
-  liệu đã chốt trong `docs/tai-lieu-chot/`; đặc tả MUST dẫn nguồn. File ghi CHƯA CHỐT là
+  liệu đã chốt trong `docs/tai-lieu-chot/` hoặc `docs/noi-bo/` (tài liệu nội bộ, git bỏ qua; sửa
+  23/12/2026); đặc tả MUST dẫn nguồn. File ghi CHƯA CHỐT là
   placeholder, không phải luật.
 - KHÔNG tự đặt luật nghiệp vụ. Thiếu, mơ hồ hoặc mâu thuẫn MUST hỏi anh Dũng, rồi ghi câu trả lời
   vào đặc tả.
@@ -193,6 +197,9 @@ lại phụ thuộc một người (nguyên tắc IX).
   mở pull request, squash merge vào `main`, ghi `CHANGELOG.md` (Thêm / Sửa / Thay đổi + mã yêu
   cầu), tag `vX.Y.Z`, push tag, tạo GitHub Release.
 
+- Mỗi đặc tả (từ 22/12/2026) MUST có mục "API và MCP" (QT-09): agent được đọc gì, được làm gì, việc
+  nào làm ngay, việc nào chờ người duyệt. Phần chưa mở cho agent thì ghi rõ "chưa mở" và lý do.
+
 ## Governance
 
 - Constitution này đứng trên mọi thói quen làm việc khác. `CLAUDE.md` là hướng dẫn hằng ngày và
@@ -206,4 +213,4 @@ lại phụ thuộc một người (nguyên tắc IX).
   MUST kiểm đúng các nguyên tắc này. Vi phạm có chủ đích MUST ghi lý do trong kế hoạch (mục độ
   phức tạp) và được anh Dũng chấp nhận.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-12
+**Version**: 1.1.1 | **Ratified**: 2026-12-12 | **Last Amended**: 2026-12-23

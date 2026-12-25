@@ -35,9 +35,9 @@
 | --- | --- | --- | --- | --- |
 | 1 | Danh mục hàng hóa, nhập từ KiotViet | HH-01, 02, 03, 04, 06, 07, 08, 09 | — | 0.1.0 |
 | 2 | Tài khoản, phân quyền, nhật ký, thiết lập | QT-01, 02, 07, 08; NS-01 (phần tài khoản) | phan-quyen.md | 0.2.0 |
-| 3 | Bảng giá (lẻ, thầu) nhập tay và làm tròn | HH-05 (giá tay), 13 | quy-tac-gia.md | 0.3.0 |
+| 3 | Bảng giá (lẻ, thầu) nhập tay và làm tròn | HH-05 (giá tay), 13 | noi-bo/quy-tac-gia.md | 0.3.0 |
 | 4 | Bán hàng tại quầy, in phiếu mẫu mặc định | BH-01, 02, 07, 09, 12 (mẫu mặc định); TC-02 | mau-in.md | 0.4.0 |
-| 5 | Khách, công trình, thông tin giao trên đơn | KHG-01; BH-03, 04; GH-01, 02, 03, 04, 08 | phi-giao-hang.md | 0.5.0 |
+| 5 | Khách, công trình, thông tin giao trên đơn | KHG-01; BH-03, 04; GH-01, 02, 03, 04, 08 | noi-bo/phi-giao-hang.md | 0.5.0 |
 | 6 | Đơn đặt, giao nhiều đợt, cọc | BH-05 (đơn đặt), 06; HD-01 | mau-in.md | 0.6.0 |
 | 7 | Nhập hàng, nhà cung cấp, kiểm kho | NH-01 (không lô), 02, 04; KH-04 | — | 0.7.0 |
 | 8 | Sơn pha | SP-01, 02, 03; NH-03 | quy tắc tiền màu 08/11/2026 | 0.8.0 |

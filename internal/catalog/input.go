@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 
+	"thuantien/internal/money"
 	"thuantien/internal/units"
 )
 
@@ -28,6 +29,56 @@ type ProductInput struct {
 	Materials    []MaterialLine // hàng chế biến: một hoặc nhiều nguyên liệu (FR-012)
 	MadeToOrder  bool
 	Active       bool
+	// Prices: giá trong file nhập (specs/002-ban-hang-tai-quay contracts/mau-nhap-gia.md). nil = không
+	// đụng tới giá (màn hình sửa hàng, file không có cột giá).
+	Prices *PriceInput
+}
+
+// PriceCell là giá lẻ, giá sàn của một đơn vị bán (nil = chưa có giá / không giới hạn).
+type PriceCell struct {
+	Price, Floor *int64
+}
+
+// Prices là giá lẻ của một hàng: đơn vị cơ bản, từng đơn vị quy đổi (theo tên), dấu cho bán dưới giá sàn.
+type Prices struct {
+	Base            PriceCell
+	Units           map[string]PriceCell
+	AllowBelowFloor bool
+}
+
+// PriceInput là giá đọc từ file. Has*: file có cột đó; cột không có thì giữ giá đang có.
+type PriceInput struct {
+	Prices
+	HasPrice, HasFloor, HasAllow bool
+}
+
+// Cell trả giá của đơn vị unit (base là tên đơn vị cơ bản).
+func (p Prices) Cell(base, unit string) PriceCell {
+	if unit == base {
+		return p.Base
+	}
+	return p.Units[unit]
+}
+
+// current trả giá đang có để so với giá mới của hàng có đơn vị cơ bản newBase: đổi đơn vị cơ bản thì giá
+// đơn vị cơ bản cũ không còn (tiêu chí 1.7, SaveProduct xóa nó).
+func (p Prices) current(oldBase, newBase string) Prices {
+	if oldBase != newBase {
+		p.Base = PriceCell{}
+	}
+	return p
+}
+
+// merge trả giá sau khi áp in lên giá đang có cur: cột file không có thì giữ cur.
+func (in PriceInput) merge(cur PriceCell, n PriceCell) PriceCell {
+	out := cur
+	if in.HasPrice {
+		out.Price = n.Price
+	}
+	if in.HasFloor {
+		out.Floor = n.Floor
+	}
+	return out
 }
 
 // MaterialLine là một nguyên liệu của hàng chế biến: mã và số đơn vị cơ bản nguyên liệu cho 1 đơn vị
@@ -91,6 +142,7 @@ func (p *Product) Input() ProductInput {
 		Images: append([]ImageRef(nil), p.Images...), FamilyCode: p.FamilyCode,
 		Attributes: append([]Attr(nil), p.Attributes...), OldCodes: append([]string(nil), p.OldCodes...),
 		MadeToOrder: p.MadeToOrder, Active: p.Status == StatusActive,
+		Prices: &PriceInput{Prices: p.Prices.clone(), HasPrice: true, HasFloor: true, HasAllow: true},
 	}
 	for _, u := range p.Units {
 		in.Units = append(in.Units, UnitInput{Unit: u.Unit, BigSide: u.BigSide, Factor: u.Factor, Barcode: u.Barcode,
@@ -127,7 +179,70 @@ const (
 	LabelDescription = "Mô tả"
 	LabelOldCodes    = "Mã cũ"
 	LabelUnits       = "Đơn vị quy đổi"
+	LabelAllowBelow  = "Cho bán dưới giá sàn"
 )
+
+// Khóa trường giá trong FieldChange, trùng field của nhật ký giá (data-model.md "Nhật ký sửa giá").
+const (
+	FieldPricePrefix = "price:"
+	FieldFloorPrefix = "floor_price:"
+	FieldAllowBelow  = "allow_below_floor"
+)
+
+// IsPriceField: trường giá (ghi qua gói pricing, nhật ký product_unit_price; cần quyền edit_price).
+func IsPriceField(field string) bool {
+	return strings.HasPrefix(field, FieldPricePrefix) || strings.HasPrefix(field, FieldFloorPrefix) || field == FieldAllowBelow
+}
+
+// MoneyText viết giá: trống khi chưa có.
+func MoneyText(v *int64) string {
+	if v == nil {
+		return ""
+	}
+	return money.Format(*v)
+}
+
+func (p Prices) clone() Prices {
+	out := p
+	if p.Units != nil {
+		out.Units = make(map[string]PriceCell, len(p.Units))
+		for k, v := range p.Units {
+			out.Units[k] = v
+		}
+	}
+	return out
+}
+
+func int64Eq(a, b *int64) bool { return a == nil && b == nil || a != nil && b != nil && *a == *b }
+
+// priceDiff liệt kê giá khác giữa old và new (new.Prices nil: không so). Đơn vị cơ bản trước, rồi theo
+// thứ tự đơn vị quy đổi của new.
+func priceDiff(old, new ProductInput, add func(field, label, o, n string)) {
+	if new.Prices == nil {
+		return
+	}
+	var cur Prices
+	if old.Prices != nil {
+		cur = old.Prices.Prices.current(old.BaseUnit, new.BaseUnit)
+	}
+	np := *new.Prices
+	cmp := func(unit string, o, n PriceCell) {
+		m := np.merge(o, n)
+		if !int64Eq(o.Price, m.Price) {
+			add(FieldPricePrefix+unit, "Giá lẻ ("+unit+")", MoneyText(o.Price), MoneyText(m.Price))
+		}
+		if !int64Eq(o.Floor, m.Floor) {
+			add(FieldFloorPrefix+unit, "Giá sàn ("+unit+")", MoneyText(o.Floor), MoneyText(m.Floor))
+		}
+	}
+	cmp(new.BaseUnit, cur.Base, np.Base)
+	for _, u := range new.Units {
+		cmp(u.Unit, cur.Units[u.Unit], np.Units[u.Unit])
+	}
+	if np.HasAllow && cur.AllowBelowFloor != np.AllowBelowFloor {
+		add(FieldAllowBelow, LabelAllowBelow, yesNo(cur.AllowBelowFloor), yesNo(np.AllowBelowFloor))
+	}
+}
 
 // Diff liệt kê các trường khác giữa old và new (cả hai đã Normalize). So giá trị, không so chữ: số so
 // như số, tên nhóm, thương hiệu, thuộc tính không phân biệt hoa thường. Mã cũ chỉ tính phần thêm:
@@ -183,6 +298,7 @@ func Diff(old, new ProductInput) []FieldChange {
 		all := allOldCodes(old)
 		add("old_codes", LabelOldCodes, strings.Join(all, ", "), strings.Join(append(all, added...), ", "))
 	}
+	priceDiff(old, new, add)
 	return out
 }
 

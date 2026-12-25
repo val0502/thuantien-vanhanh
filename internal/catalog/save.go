@@ -10,6 +10,8 @@ import (
 
 	"thuantien/internal/audit"
 	"thuantien/internal/db"
+	"thuantien/internal/money"
+	"thuantien/internal/pricing"
 )
 
 // SaveProduct ghi một hàng: existing nil thì thêm, có thì sửa cho giống in. Tạo tên còn thiếu (nhóm,
@@ -54,7 +56,7 @@ func SaveProduct(ctx context.Context, c db.Conn, op Op, in ProductInput, existin
 	if err := saveAttributes(ctx, c, id, in, r); err != nil {
 		return 0, err
 	}
-	unitIDs, err := saveUnits(ctx, c, id, in, r, existing)
+	unitIDs, err := saveUnits(ctx, c, op, id, in, r, existing)
 	if err != nil {
 		return 0, err
 	}
@@ -76,11 +78,23 @@ func SaveProduct(ctx context.Context, c db.Conn, op Op, in ProductInput, existin
 	if err := saveImages(ctx, c, op, id, in.Images); err != nil {
 		return 0, err
 	}
+	if existing != nil && existing.BaseUnit != in.BaseUnit {
+		// Tiêu chí 1.7: giá đơn vị cơ bản cũ không thành giá đơn vị cơ bản mới.
+		if err := dropPrices(ctx, c, op, id, nil, existing.BaseUnit); err != nil {
+			return 0, err
+		}
+	}
+	if err := savePrices(ctx, c, op, id, in, unitIDs, existing); err != nil {
+		return 0, err
+	}
 	if existing == nil {
 		return id, op.record(ctx, c, audit.Entry{Action: audit.Create, EntityType: audit.Product, EntityID: id,
 			New: audit.Snapshot(in.Code+" "+in.Name, Snapshot(in))})
 	}
 	for _, ch := range Diff(existing.Input(), in) {
+		if IsPriceField(ch.Field) {
+			continue // savePrices đã ghi nhật ký giá
+		}
 		oldV, newV := audit.Text(ch.Old), audit.Text(ch.New)
 		switch ch.Field {
 		case "category":
@@ -301,11 +315,13 @@ func saveAttributes(ctx context.Context, c db.Conn, id int64, in ProductInput, r
 // saveUnits cập nhật đơn vị quy đổi theo tên đơn vị: giữ id của đơn vị còn, thêm đơn vị mới, bỏ đơn vị
 // không còn (mã vạch của nó được giải phóng; mã cũ của nó thành mã cũ của hàng). Trả id theo thứ tự
 // in.Units.
-func saveUnits(ctx context.Context, c db.Conn, id int64, in ProductInput, r *resolved, existing *Product) ([]int64, error) {
-	have := map[int64]int64{} // unit_id → product_units.id
+func saveUnits(ctx context.Context, c db.Conn, op Op, id int64, in ProductInput, r *resolved, existing *Product) ([]int64, error) {
+	have := map[int64]int64{}   // unit_id → product_units.id
+	names := map[int64]string{} // product_units.id → tên đơn vị
 	if existing != nil {
 		for _, u := range existing.Units {
 			have[u.UnitID] = u.ID
+			names[u.ID] = u.Unit
 		}
 	}
 	keep := map[int64]bool{}
@@ -334,11 +350,94 @@ func saveUnits(ctx context.Context, c db.Conn, id int64, in ProductInput, r *res
 		if _, err := c.Exec(ctx, `UPDATE barcodes SET released_at = now() WHERE product_unit_id = $1 AND released_at IS NULL`, puID); err != nil {
 			return nil, err
 		}
+		if err := dropPrices(ctx, c, op, id, &puID, names[puID]); err != nil {
+			return nil, err
+		}
 		if _, err := c.Exec(ctx, `DELETE FROM product_units WHERE id = $1`, puID); err != nil {
 			return nil, err
 		}
 	}
 	return out, nil
+}
+
+// savePrices ghi giá trong in.Prices (nil: không đụng) qua pricing.Apply: cột file không có thì giữ giá
+// đang có. Quyền edit_price do nơi gọi kiểm (ApplyImport).
+func savePrices(ctx context.Context, c db.Conn, op Op, id int64, in ProductInput, unitIDs []int64, existing *Product) error {
+	if in.Prices == nil {
+		return nil
+	}
+	var cur Prices
+	if existing != nil {
+		cur = existing.Prices.current(existing.BaseUnit, in.BaseUnit)
+		changed := false
+		priceDiff(existing.Input(), in, func(string, string, string, string) { changed = true })
+		if !changed {
+			return nil
+		}
+	}
+	var ups []pricing.UnitPriceInput
+	put := func(unitID int64, o, n PriceCell) {
+		m := in.Prices.merge(o, n)
+		if existing == nil && m.Price == nil && m.Floor == nil {
+			return
+		}
+		ups = append(ups, pricing.UnitPriceInput{UnitID: unitID, Price: m.Price, Floor: m.Floor})
+	}
+	put(0, cur.Base, in.Prices.Base)
+	for i, u := range in.Units {
+		put(unitIDs[i], cur.Units[u.Unit], in.Prices.Units[u.Unit])
+	}
+	var allow *bool
+	if in.Prices.HasAllow && (existing != nil || in.Prices.AllowBelowFloor) {
+		allow = &in.Prices.AllowBelowFloor
+	}
+	if len(ups) == 0 && allow == nil {
+		return nil
+	}
+	if err := pricing.Apply(ctx, c, op.ActorID, op.BatchID, id, ups, allow); err != nil {
+		return fmt.Errorf("giá của %s: %w", in.Code, err)
+	}
+	return nil
+}
+
+// dropPrices xóa giá (mọi bảng giá) của một đơn vị không còn: đơn vị quy đổi puID sắp bị bỏ (tiêu chí 1.8),
+// hoặc đơn vị cơ bản cũ khi đổi đơn vị cơ bản (puID nil, tiêu chí 1.7). Nhật ký ghi giá cũ như sửa giá
+// tay (specs/002-ban-hang-tai-quay data-model.md price_list_items, "Nhật ký sửa giá").
+func dropPrices(ctx context.Context, c db.Conn, op Op, productID int64, puID *int64, unit string) error {
+	rows, err := c.Query(ctx, `DELETE FROM price_list_items WHERE product_id = $1
+		AND product_unit_id IS NOT DISTINCT FROM $2 RETURNING price, floor_price`, productID, puID)
+	if err != nil {
+		return err
+	}
+	type old struct{ price, floor *int64 }
+	var gone []old
+	for rows.Next() {
+		var o old
+		if err := rows.Scan(&o.price, &o.floor); err != nil {
+			rows.Close()
+			return err
+		}
+		gone = append(gone, o)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for _, o := range gone {
+		for _, f := range []struct {
+			field string
+			v     *int64
+		}{{"price:" + unit, o.price}, {"floor_price:" + unit, o.floor}} {
+			if f.v == nil {
+				continue
+			}
+			if err := op.record(ctx, c, audit.Entry{Action: audit.Update, EntityType: audit.ProductUnitPrice, EntityID: productID,
+				Field: f.field, Old: &audit.Value{Value: *f.v, Text: money.Format(*f.v)}, New: &audit.Value{Text: ""}}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // saveBarcode đặt mã vạch của hàng (unit nil) hoặc của một đơn vị: mã vạch cũ khác thì giải phóng.

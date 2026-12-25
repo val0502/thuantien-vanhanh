@@ -1,0 +1,5 @@
+# Mã nguồn gửi lên Cloud Build (gcloud run deploy --source .): bỏ mọi thứ git bỏ qua (.env, .neon,
+# docs/du-lieu-nhay-cam, images, logs…) và lịch sử git.
+.gcloudignore
+.git
+#!include:.gitignore

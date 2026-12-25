@@ -38,6 +38,14 @@ type menuDef struct {
 func siteMenu(demo bool) menuDef {
 	m := menuDef{
 		Groups: []menuGroup{
+			{Label: "Bán hàng", Pages: []menuPage{
+				{Label: "Bán hàng", Path: "/sell", Prefix: "/sell", Perm: auth.PermSell},
+			}},
+			// Đơn hàng: một trang, link thẳng; đơn còn nợ là lọc "Còn nợ" của trang này, không có mục riêng
+			// (FR-088, anh Dũng 22/12/2026). Prefix "/sales/" để trang xem đơn, thu nợ, đổi trả đánh dấu nhóm.
+			{Label: "Đơn hàng", Pages: []menuPage{
+				{Label: "Đơn hàng", Path: "/sales", Prefix: "/sales/", Perm: auth.PermSell},
+			}},
 			{Label: "Hàng hóa", Pages: []menuPage{
 				{Label: "Danh mục hàng hóa", Path: "/products", Perm: auth.PermView},
 				{Label: "Nhóm, thương hiệu, đơn vị", Path: "/lists/categories", Prefix: "/lists/", Perm: auth.PermView},
@@ -46,6 +54,7 @@ func siteMenu(demo bool) menuDef {
 		},
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
+			{Label: "Thiết lập bán hàng", Path: "/settings/sales", Perm: auth.PermAdmin},
 		},
 	}
 	if demo {
@@ -138,13 +147,16 @@ func demoPage(label, slug string) menuPage {
 // withDemo chèn nhóm, trang ảo vào menu thật m (giữ thứ tự gần với lộ trình giai đoạn 1).
 func withDemo(m menuDef) menuDef {
 	var groups []menuGroup
-	groups = append(groups,
-		menuGroup{Label: "Bán hàng", Pages: []menuPage{demoPage("Bán hàng", "ban-hang")}},
-		menuGroup{Label: "Đơn hàng", Pages: []menuPage{demoPage("Đơn bán", "don-ban"), demoPage("Đơn đặt, giao nhiều đợt", "don-dat"), demoPage("Đơn sơn pha", "don-son-pha")}},
-	)
+	orders := menuGroup{Label: "Đơn hàng", Pages: []menuPage{demoPage("Đơn bán", "don-ban"), demoPage("Đơn đặt, giao nhiều đợt", "don-dat"), demoPage("Đơn sơn pha", "don-son-pha")}}
 	for _, g := range m.Groups {
+		if g.Label == "Bán hàng" { // trang thật /sell; giữ trang ảo để thử danh sách thả xuống
+			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Bán hàng (trang ảo)", "ban-hang"))
+		}
 		if g.Label == "Hàng hóa" {
 			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Bảng giá", "bang-gia"))
+		}
+		if g.Label == "Đơn hàng" { // nhóm thật: gộp trang ảo vào sau trang thật, không thêm nhóm trùng tên
+			g.Pages = append(append([]menuPage(nil), g.Pages...), orders.Pages...)
 		}
 		groups = append(groups, g)
 	}

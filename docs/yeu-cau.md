@@ -2,6 +2,8 @@
 
 Dec 12, 2026 · @Dung · Bản nháp v0.5
 
+> v0.6 (20/12/2026, xong đặc tả #4 bán hàng tại quầy, bản 0.2.0): đã làm BH-01 (tìm hàng khi bán), BH-02 (khách lẻ; chưa khách đứng tên, công trình), BH-07, BH-09 (hóa đơn bán, phiếu trả, phiếu tạm tính có QR; chưa phiếu giao, báo giá), BH-12 (mẫu mặc định), TC-02, HH-05 (giá tay: giá lẻ, giá sàn), HH-13, QT-07 (phần thiết lập bán hàng). Chi tiết: specs/002-ban-hang-tai-quay.
+
 > v0.5 (16/12/2026): thêm HD-06 (giá vốn theo đơn nhập cho hàng đặt chưa biết trước mẫu, giá; chưa xếp giai đoạn) và câu hỏi mở kèm theo.
 
 > v0.4 (12/12/2026, khi viết đặc tả #1): HH-04 bỏ combo, chỉ còn hàng chế biến một bước; HH-08 thêm xóa mềm cho hàng nhập sai chưa có chứng từ; HH-09 nhập qua công cụ chuyển file KiotViet sang mẫu nhập của hệ thống; thêm KH-07 (hàng nguyên / lẻ, GĐ2).
@@ -169,12 +171,12 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | Mã | Yêu cầu | GĐ |
 | --- | --- | --- |
 | BH-01 | Tìm hàng gõ không dấu, theo mã, thuộc tính, kích thước (tìm cả phần dư) | 1 |
-| BH-02 | Hóa đơn bán: nhiều đơn vị tính, giảm giá theo dòng và theo đơn, thu khác (phí giao), nhiều hình thức trả | 1 |
+| BH-02 | Hóa đơn bán: nhiều đơn vị tính, giảm giá theo dòng và theo đơn, thu khác (phụ xe; không in chữ "phí giao", xem mau-in.md), nhiều hình thức trả | 1 |
 | BH-03 | Khách đứng tên hóa đơn (thường là chủ nhà) tách với người liên quan nội bộ: thầu, thợ, người dẫn khách, người trả tiền | 1 |
 | BH-04 | Công trình: địa chỉ, chủ nhà, thầu, thợ; một thầu nhiều công trình; tạo công trình ngay lúc bán | 1 |
 | BH-05 | Báo giá → đơn đặt → hóa đơn, theo mẫu đã chốt | 1 (đơn đặt) · 2 (báo giá) |
 | BH-06 | Đơn đặt giao nhiều đợt, mỗi đợt một hóa đơn; tự tính phần còn lại | 1 |
-| BH-07 | Trả hàng, đổi hàng | 1 |
+| BH-07 | Trả hàng, đổi hàng (đã làm ở 0.2.0) | 1 |
 | BH-08 | Hóa đơn điện tử: kết nối nhà cung cấp HĐĐT, đúng thuế suất từng nhóm (sắt 10%, hàng khác 8% tới 31/12/2026) | 2 (GĐ1 làm tay) |
 | BH-09 | In hóa đơn, phiếu giao, báo giá có các trường riêng và mã QR chuyển khoản | 1 |
 | BH-10 | Cảnh báo bán dưới giá vốn, giảm vượt mức, đơn vị bất thường; giảm vượt mức cần người duyệt | 2 |
@@ -220,7 +222,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | TC-01 | Sổ quỹ tách tiền mặt và ngân hàng; mọi khoản chi có phiếu và loại (xăng theo xe, sửa xe, lương, hoa hồng, trả NCC) | 1 |
 | TC-02 | Mã QR VietQR trên hóa đơn, nội dung chuyển khoản = mã đơn | 1 |
 | TC-03 | Công nợ khách theo khách, theo công trình, theo đợt giao. GĐ1 (chốt 12/12/2026): nợ tính theo đơn; khách trả tiền thì chọn trả đơn nào cũng được, không chọn thì trừ vào đơn cũ nhất trước | 1 (theo đơn) · 2 (theo công trình) |
-| TC-04 | Đối soát chuyển khoản tự động: tiền vào đúng tài khoản Sacombank 0000000000, nội dung có mã đơn, đủ tiền → đơn tự chuyển "đã thanh toán". Lệch tiền hoặc sai cú pháp → danh sách chờ xử lý | 2 |
+| TC-04 | Đối soát chuyển khoản tự động: tiền vào đúng tài khoản ngân hàng của cửa hàng (thiết lập trong hệ thống), nội dung có mã đơn, đủ tiền → đơn tự chuyển "đã thanh toán". Lệch tiền hoặc sai cú pháp → danh sách chờ xử lý | 2 |
 | TC-05 | Hạn mức nợ theo khách; người bán không tự duyệt nợ | 2 |
 | TC-06 | Hoa hồng thầu/thợ theo công trình, tính trên tiền đã thu; chủ duyệt trước khi chi | 2 |
 
@@ -231,7 +233,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | GH-01 | Mỗi đơn có cách giao bắt buộc: khách tự lấy / xe nhà / xe lôi | 1 |
 | GH-02 | Chia đơn thành nhiều chuyến: hàng, số lượng, địa chỉ, ngày | 1 |
 | GH-03 | Mỗi chuyến ghi xe, tài xế, 0 đến nhiều phụ, giờ hẹn, người nhận, số điện thoại | 1 |
-| GH-04 | Phí giao: phần thu khách, phần trả xe lôi; gợi ý theo bảng phí | 1 |
+| GH-04 | Phí giao (in ra gọi là "phụ xe", xem mau-in.md): phần thu khách, phần trả xe lôi; gợi ý theo bảng phí | 1 |
 | GH-05 | Bảng điều phối theo ngày: chuyến chờ giao, gán xe và người, xe nào đang bận | 2 |
 | GH-06 | Tài xế xem chuyến trên điện thoại, bấm "đã giao", chụp ảnh | 2 |
 | GH-07 | Chi phí chuyến (xăng dầu, phí xe lôi) → chi phí một chuyến | 2 |
@@ -264,6 +266,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | QT-06 | Báo cáo ngày gửi Zalo: đơn, chuyến, tiền, cảnh báo | 2 |
 | QT-07 | Màn hình thiết lập cho quản trị viên (bảng giá, làm tròn, mẫu in, quyền…); mỗi thiết lập có giá trị mặc định; đổi thiết lập có nhật ký (ai, từ giá trị nào sang giá trị nào, lúc nào) | 1 |
 | QT-08 | Quyền chi tiết bật/tắt theo chức vụ và quyền riêng từng tài khoản: xem giá vốn, xem lãi, xem lương và hồ sơ, giảm giá vượt mức, cho nợ, điều chỉnh tồn, sửa thiết lập. Kiểm quyền ở máy chủ | 1 |
+| QT-09 | API và MCP cho toàn hệ thống (anh Dũng chốt 22/12/2026): mọi phần (hàng hóa, bán hàng, khách hàng, công nợ, kho, giao hàng, nhân sự, báo cáo, thiết lập) có API có bảo mật và công cụ MCP để AI agent (Claude hoặc bên thứ ba) đọc và làm việc thay người, vd agent chuyên quản lý danh mục hàng. Mỗi agent một tài khoản, khóa riêng, thu hồi được; quyền theo từng phần, cùng hệ thống quyền với nhân viên (QT-01, QT-08), kiểm ở máy chủ; mọi việc ghi nhật ký đứng tên agent; giới hạn số lần gọi. Mặc định: đọc tự do; ghi chờ người duyệt (theo lô, xem cũ → mới rồi áp dụng); việc dính tiền (hóa đơn, phiếu thu, hủy đơn, lương) agent chỉ soạn, người xác nhận; từng đặc tả quyết riêng. Làm phần nền (tài khoản agent, khóa, máy chủ MCP) sau phân quyền và tài khoản nhân viên, rồi tới các phần đã xong (hàng hóa, bán hàng trước) | 1 |
 
 ### L. Mở rộng sau
 
@@ -327,18 +330,60 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 
 **Vấn đề và mục tiêu**
 
+- [ ] **Sửa đơn cũ** (ghi 22/12/2026): anh nói sửa = hủy đơn cũ, lập đơn mới thay thế, giữ ngày bán cũ, chỉ
+  ngày cập nhật khác. Còn hỏi: đưa vào đặc tả bán hàng (#4) trước khi dùng thật hay để đặc tả đơn hàng (#6);
+  ai được sửa; đơn mới mã mới hay giữ mã cũ kèm đuôi; tiền đã trả, phiếu thu chuyển sang đơn mới thế nào;
+  đơn đã có phiếu đổi trả có sửa được không.
 - [ ] Phân việc giao hàng hiện mất khoảng bao nhiêu giờ mỗi ngày, gồm những việc gì (gọi khách, xếp xe, gọi tài xế, xếp hàng lên xe…)? (điền M3)
 - [x] Đã chốt 12/12/2026: ưu tiên bán hàng → hàng hóa, tồn kho → điều phối giao hàng. Dự báo tồn kho làm sau.
 - [ ] Ai là người quản lý sẽ dùng hệ thống: đã có người dự kiến chưa? Ba có dùng không?
 
 **Luật nghiệp vụ cần chốt**
 
+- [x] Khách trên đơn (đặc tả #5a; trả lời 23/12/2026):
+  - Trùng số điện thoại: cho phép, lọc lại sau khi có dữ liệu.
+  - Nhân viên được tạo khách, tạo ngay ở màn hình bán hàng (khách mới tới đặt hàng luôn).
+  - Hóa đơn luôn đứng tên khách (chủ nhà); áp thành nội quy. Thầu tự kêu đồ, tự xây thì thầu là khách.
+  - Một khách nhiều công trình; một thầu nhiều công trình của nhiều khách. Chọn khách thì địa chỉ giao tự
+    điền theo lần giao gần nhất, sửa tay được.
+  - Thầu bảo lãnh mà khách trả, hoặc thầu kêu đồ, thu tiền khách rồi trả cửa hàng: đơn cần ghi thầu nào và
+    vai trò của thầu; ai chịu nợ tùy người trả tiền.
+  - Không có đơn khách trả một phần, thầu trả một phần: mỗi đơn một người chịu nợ (thầu đứng ra thay thì
+    thầu chịu nợ).
+  - Gộp thầu và thợ làm một (tính chất như nhau). Khách tự tới mua mà biết thầu của khách thì vẫn ghi thầu
+    vào đơn (vai trò "khách tự kêu"), để biết mối kết nối.
+  - Sửa cùng ngày, thay các ý về vai trò ở trên: chỉ có hai loại, **khách** và **thầu** (thợ gộp vào thầu).
+    Thầu đứng ra kêu đồ thì thầu là khách của đơn đó (đứng tên, chịu nợ). Thầu dẫn khách tới thì thầu bảo
+    đảm cho đơn. Khách tự tìm tới thì không có thầu. Người chịu nợ luôn là khách của đơn.
+  - Ô Thầu trên đơn chỉ có một nghĩa: thầu dẫn khách, bảo đảm cho đơn (cách A). Quen thầu của khách sau đó
+    thì chỉ ghi thầu vào các đơn sau, đơn trước không tính. Chọn khách thì ô Thầu (như địa chỉ giao) tự điền
+    theo đơn gần nhất của khách, sửa được.
+  - Bán nợ phải chọn khách: ô Khách trống là khách lẻ, khách lẻ không được nợ (máy không cho thanh toán thiếu).
+  - Thanh toán có bước xem trước (anh Dũng đề xuất 23/12/2026, làm ở 5a): F9 hiện hóa đơn xem trước, chưa
+    lưu, có QR theo tiền chuyển khoản hoặc còn nợ; thu ngân kiểm tiền rồi bấm Hoàn thành (F9/Enter) hoặc Hủy
+    (Esc, về màn hình như cũ). Lần xem trước đầu tiên giữ sẵn mã BH cho nháp, Hủy rồi xem lại dùng đúng mã đó;
+    dãy số hóa đơn nhảy cóc khi nháp đã giữ mã bị xóa: chấp nhận. Khách chuyển khoản lúc nhận hàng hoặc vài
+    ngày sau: lập phiếu thu chuyển khoản (đã có), QR trên hóa đơn in.
+
 - [ ] Lương tài xế và phụ: cố định theo ngày công, hay có thêm khoản theo chuyến? Theo chuyến thì tính theo số chuyến, khoảng cách, hay tải nặng?
 - [ ] Bảng phí giao thu khách: theo cách giao, khoảng cách, hay giá trị đơn? Đơn bao nhiêu thì miễn phí?
 - [ ] Xe lôi: cửa hàng trả hay khách trả? Mức trả cố định hay thỏa thuận từng chuyến?
+- [ ] Hàng nào cho đổi trả (ghi 20/12/2026)? Ví dụ tôn đã cắt thì không trả, chưa cắt thì đổi sang tôn
+  mỏng hơn được. Ghi theo nhóm hàng, từng mặt hàng, hay theo cách bán (bán theo mét = đã cắt)? Hiện máy
+  không chặn, nhân viên quyết định (đặc tả 002 tiêu chí 6.13).
+- [ ] Ghi chuyến (ghi 21/12/2026): nhân viên quen ghi hết những gì khách đặt ra giấy hoặc ghi chú, không
+  lập đơn đặt; cơ chế đơn đặt, chia chuyến (GH-02, GH-03) cần làm lại cho hợp thói quen đó. Anh Dũng dời
+  việc này tới sau khi xong công nợ và khách hàng; tới đó hỏi lại cách nhân viên đang ghi.
+- [ ] Xe đi giao (ghi 21/12/2026): anh Dũng muốn ô giao hàng ở màn hình bán hàng có chọn xe theo biển số,
+  xe lấy từ một bảng xe riêng trong cơ sở dữ liệu (GH-03, GH-09). Còn hỏi khi viết đặc tả #5: bảng xe GĐ1
+  cần những trường nào (GH-09 đủ là GĐ2); xe lôi thuê ngoài có nằm trong bảng không; đơn chia nhiều
+  chuyến thì chọn xe theo đơn hay theo từng chuyến. Anh Dũng (21/12/2026): để sau nhưng giữ trong phạm vi;
+  màn hình bán hàng chừa chỗ ô Xe (đặc tả 002 tiêu chí 11.26) để sau này thảo luận.
 - [ ] Hoa hồng thầu/thợ: tỷ lệ bao nhiêu, tính trên nhóm hàng nào, trả khi nào? Thầu không dẫn khách có được không (nhật ký ghi: không trả)?
 - [x] Công nợ công trình giao nhiều đợt: tính theo hóa đơn hay theo đợt đã giao? Đã chốt 12/12/2026 cho GĐ1: theo đơn, đơn sơ trước; khách chọn trả đơn nào cũng được, mặc định trừ đơn cũ nhất trước (TC-03).
-- [ ] Mức giảm giá tối đa thu ngân được tự cho, theo nhóm hàng?
+- [x] Mức giảm giá tối đa thu ngân được tự cho, theo nhóm hàng? Trả lời 18/12/2026: là thiết lập; có
+  thiết lập cho phép thu ngân bán dưới giá sàn hay không, cho mọi tài khoản hoặc cho từng mặt hàng (bán
+  tháo). Giá sàn thuộc bảng giá. Xem docs/noi-bo/quy-tac-gia.md.
 
 **Kỹ thuật và nguồn lực**
 
@@ -352,7 +397,8 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Đã chốt 12/12/2026: quyền = việc được làm; chức vụ = chức vụ hành chính, mang bộ quyền; tài khoản có thêm quyền riêng khi cần.
 - [x] Đã chốt 12/12/2026: một tài khoản một chức vụ; quyền riêng = bộ quyền sao từ chức vụ, id mới, sửa tự do; quản trị viên = người có quyền sửa thiết lập và sửa phân quyền; quyền có thời hạn để sau (MR-06).
 
-- [ ] Tài xế, công nhân có điện thoại thông minh không? Máy in ở quầy khổ gì?
+- [ ] Tài xế, công nhân có điện thoại thông minh không? Máy in ở quầy khổ gì? (Máy in: trả lời 18/12/2026,
+  hiện A4, khổ giấy là thiết lập; xem docs/tai-lieu-chot/mau-in.md. Điện thoại: chưa trả lời.)
 
 **Phân quyền** (chi tiết: docs/tai-lieu-chot/phan-quyen.md; trả lời khi viết đặc tả QT-01, QT-08)
 
@@ -363,6 +409,10 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 
 **Hàng hóa, cắt hàng, hàng đặt**
 
+- [ ] Gia công trên dòng bán (chẻ 2/3/4, vòm 20/25/30, máng xối, bo đầu…; ghi 21/12/2026): anh Dũng có ý riêng,
+  hỏi lại khi làm chi tiết. Dữ liệu KiotViet 22/7–10/12/2026: 40 hóa đơn có cùng mã tôn ở 2 dòng (một dòng cắt
+  theo quy cách, một dòng ghi gia công), có đơn hai dòng khác giá (100.000 và 34.000). Cần biết gia công có tính
+  thêm tiền không, ghi ở đâu (đoạn quy cách, dòng riêng, hàng chế biến HH-04).
 - [ ] Tôn: khổ cuộn đang nhập là bao nhiêu, khách hay chẻ khổ nào? Phần dư nhỏ hơn bao nhiêu thì bỏ, không đưa vào kho?
 - [ ] Giá phần dư tính theo công thức nào cho sắt đoạn, tấm nano, poly (tôn lẻ đã có quy tắc theo tấc)?
 - [ ] Ngoài gạch, tôn cuộn, sơn pha, hàng nào cần quản lý theo lô? Lô cần ghi gì (số lô in trên thùng, tông màu, số cuộn)?
@@ -379,7 +429,12 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   - Đặt về không bán hết: phần dư vào tồn bán lẻ với giá vốn của đơn nhập đó? Mẫu không nhập lại nữa thì
     ngừng kinh doanh khi hết tồn? Có hạ giá phần dư không?
   - Khách không lấy hoặc lấy ít hơn số đã đặt: hàng thành tồn kho, tiền cọc xử lý thế nào?
+- [ ] Tồn kho (đặc tả #7; ghi 18/12/2026): hàng đã có hóa đơn bán theo đơn vị cơ bản cũ (vd cây) rồi đổi
+  đơn vị cơ bản sang mét: tồn kho quy các dòng hóa đơn cũ về đơn vị mới thế nào (dòng hóa đơn có lưu số
+  quy đổi lúc bán)? Hay cấm đổi đơn vị cơ bản khi hàng đã có hóa đơn hoặc tồn?
 - [ ] Đối soát chuyển khoản: cú pháp nội dung anh muốn (vd chỉ mã đơn, hay mã đơn + tên)? Khách trả gộp nhiều đơn thì xử lý thế nào?
+- [x] Trả lời 18/12/2026: chưa cần lo mất mạng, cửa hàng đang lắp hệ thống mạng mới ổn định hơn; đặc tả
+  bán hàng (#4) không làm phần này. Câu gốc giữ dưới đây để xét lại khi cần.
 - [ ] PN-03 mất mạng vẫn bán (anh Dũng muốn đánh giá, 14/12/2026; chốt khi viết đặc tả #4): cửa hàng mất
   mạng bao lâu một lần, mỗi lần bao lâu? Chọn: (a) phiếu tay nhập lại; (b) màn hình bán hàng chạy trên
   máy khi mất mạng rồi đồng bộ (kiểu Odoo POS); (c) máy chủ đặt tại cửa hàng, mạng nội bộ vẫn chạy khi
