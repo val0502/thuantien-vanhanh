@@ -135,7 +135,7 @@ func pieceTexts(ps []units.Piece) []string {
 func (s *Server) renderSellDraft(w http.ResponseWriter, r *http.Request, status int, id int64, msg, notice string) {
 	ctx := r.Context()
 	d, err := sales.GetDraft(ctx, s.DB, id)
-	if errors.Is(err, sales.ErrDraftGone) || err == nil && d.Expired(time.Now()) {
+	if errors.Is(err, sales.ErrDraftGone) || err == nil && d.Expired(s.Now()) {
 		s.sellGone(w, r, fmt.Sprintf("Nháp %d không còn (đã xóa hoặc quá hạn giữ nháp).", id))
 		return
 	}
@@ -294,7 +294,7 @@ func (s *Server) sellWaiting(w http.ResponseWriter, r *http.Request) {
 			open[id] = true
 		}
 	}
-	now := time.Now()
+	now := s.Now()
 	ds, err := sales.ListDrafts(r.Context(), s.DB, now)
 	if err != nil {
 		s.serverError(w, "đọc nháp", err)
@@ -682,7 +682,7 @@ func (s *Server) draftLineUnit(w http.ResponseWriter, r *http.Request) {
 		s.draftFail(w, r, id, &sales.InputError{Msg: "Chưa chọn đơn vị"})
 		return
 	}
-	ch, err := sales.ChangeDraftUnit(r.Context(), s.DB, currentUser(r), time.Now(), id, line, unit)
+	ch, err := sales.ChangeDraftUnit(r.Context(), s.DB, currentUser(r), s.Now(), id, line, unit)
 	s.draftChanged(w, r, id, lineChangeNotice(ch), err)
 }
 
@@ -697,7 +697,7 @@ func (s *Server) draftLineProduct(w http.ResponseWriter, r *http.Request) {
 		s.draftFail(w, r, id, &sales.InputError{Msg: "Chưa chọn mẫu"})
 		return
 	}
-	ch, err := sales.ChangeDraftProduct(r.Context(), s.DB, currentUser(r), time.Now(), id, line, pid)
+	ch, err := sales.ChangeDraftProduct(r.Context(), s.DB, currentUser(r), s.Now(), id, line, pid)
 	s.draftChanged(w, r, id, lineChangeNotice(ch), err)
 }
 
@@ -729,7 +729,7 @@ func (s *Server) draftLinePieces(w http.ResponseWriter, r *http.Request) {
 		s.draftFail(w, r, id, &sales.InputError{Msg: err.Error()})
 		return
 	}
-	s.draftChanged(w, r, id, "", sales.SetDraftPieces(r.Context(), s.DB, currentUser(r), time.Now(), id, line, ps))
+	s.draftChanged(w, r, id, "", sales.SetDraftPieces(r.Context(), s.DB, currentUser(r), s.Now(), id, line, ps))
 }
 
 // draftLineForm đọc {id}, {line} và biểu mẫu.

@@ -52,7 +52,7 @@ func timeLeft(d time.Duration) (string, bool) {
 }
 
 func (s *Server) draftNew(w http.ResponseWriter, r *http.Request) {
-	d, err := sales.NewDraft(r.Context(), s.DB, currentUser(r), time.Now())
+	d, err := sales.NewDraft(r.Context(), s.DB, currentUser(r), s.Now())
 	if err != nil {
 		s.draftFail(w, r, 0, err)
 		return
@@ -129,7 +129,7 @@ func (s *Server) draftAddLine(w http.ResponseWriter, r *http.Request) {
 		s.renderDraft(w, r, http.StatusUnprocessableEntity, id, "Số lượng: "+err.Error())
 		return
 	}
-	_, err = sales.AddDraftLine(r.Context(), s.DB, currentUser(r), time.Now(), id, sales.DraftLineAdd{ProductID: pid, UnitID: unit, Qty: qty})
+	_, err = sales.AddDraftLine(r.Context(), s.DB, currentUser(r), s.Now(), id, sales.DraftLineAdd{ProductID: pid, UnitID: unit, Qty: qty})
 	s.draftDone(w, r, id, err)
 }
 
@@ -164,7 +164,7 @@ func (s *Server) draftUpdateLine(w http.ResponseWriter, r *http.Request) {
 		s.renderDraft(w, r, http.StatusUnprocessableEntity, id, err.Error())
 		return
 	}
-	s.draftDone(w, r, id, sales.UpdateDraftLine(r.Context(), s.DB, currentUser(r), time.Now(), id, line, e))
+	s.draftDone(w, r, id, sales.UpdateDraftLine(r.Context(), s.DB, currentUser(r), s.Now(), id, line, e))
 }
 
 func (s *Server) draftRemoveLine(w http.ResponseWriter, r *http.Request) {
@@ -176,7 +176,7 @@ func (s *Server) draftRemoveLine(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	s.draftDone(w, r, id, sales.RemoveDraftLine(r.Context(), s.DB, currentUser(r), time.Now(), id, line))
+	s.draftDone(w, r, id, sales.RemoveDraftLine(r.Context(), s.DB, currentUser(r), s.Now(), id, line))
 }
 
 func (s *Server) draftUpdateOrder(w http.ResponseWriter, r *http.Request) {
@@ -218,7 +218,7 @@ func (s *Server) draftUpdateOrder(w http.ResponseWriter, r *http.Request) {
 		s.renderDraft(w, r, http.StatusUnprocessableEntity, id, err.Error())
 		return
 	}
-	s.draftDone(w, r, id, sales.UpdateDraftOrder(r.Context(), s.DB, currentUser(r), time.Now(), id, e))
+	s.draftDone(w, r, id, sales.UpdateDraftOrder(r.Context(), s.DB, currentUser(r), s.Now(), id, e))
 }
 
 func at(v []string, i int) string {
@@ -261,7 +261,7 @@ func (s *Server) draftDelete(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := sales.DeleteDraft(r.Context(), s.DB, currentUser(r), time.Now(), id); err != nil {
+	if err := sales.DeleteDraft(r.Context(), s.DB, currentUser(r), s.Now(), id); err != nil {
 		s.draftFail(w, r, id, err)
 		return
 	}
@@ -284,7 +284,7 @@ func (s *Server) draftPrint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d, err := sales.GetDraft(r.Context(), s.DB, id)
-	if errors.Is(err, sales.ErrDraftNotFound) || err == nil && d.Expired(time.Now()) { // hết hạn: như đã xóa (FR-075)
+	if errors.Is(err, sales.ErrDraftNotFound) || err == nil && d.Expired(s.Now()) { // hết hạn: như đã xóa (FR-075)
 		http.NotFound(w, r)
 		return
 	}
@@ -297,7 +297,7 @@ func (s *Server) draftPrint(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "đọc thiết lập", err)
 		return
 	}
-	data := draftPrintData{D: d, Cfg: cfg, PrintedAt: time.Now(), Totals: printTotals{Goods: d.Totals.GoodsTotal,
+	data := draftPrintData{D: d, Cfg: cfg, PrintedAt: s.Now(), Totals: printTotals{Goods: d.Totals.GoodsTotal,
 		Disc: d.Totals.DiscountAmount, Charges: d.Charges, Rounding: d.Totals.RoundingAdj, Due: d.Totals.AmountDue}}
 	for _, l := range d.Lines {
 		data.Lines = append(data.Lines, newPrintLine(l.ProductCode, l.ProductName, l.UnitName, l.Note, l.Qty, l.ListPrice, l.UnitPrice, l.Amount))

@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"time"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/sales"
@@ -101,7 +100,7 @@ func (s *Server) saleCancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fromSell := r.PostForm.Get("back") == "sell" // từ tab hóa đơn ở màn hình bán hàng: trả mảnh (AC 11.10)
-	_, err := sales.Cancel(r.Context(), s.DB, currentUser(r), time.Now(), id, sales.CancelInput{
+	_, err := sales.Cancel(r.Context(), s.DB, currentUser(r), s.Now(), id, sales.CancelInput{
 		Reason: r.PostForm.Get("reason"), RefundMethod: r.PostForm.Get("refund_method")})
 	var ie *sales.InputError
 	var fe *auth.ForbiddenError
