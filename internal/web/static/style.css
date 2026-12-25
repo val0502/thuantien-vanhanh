@@ -686,7 +686,7 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .odetail-cancel { color: var(--c-danger); }
 .odetail-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; background: var(--c-tint); border-radius: 6px; }
 .order-list tr.on td { background: var(--c-tint); }
-.doc-right .row.order-note input { width: 100%; }
+.doc-right .row.order-note input { width: 100%; text-align: left; }
 .keys-modal { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 14px 16px; width: 420px; }
 .keys-table td { padding: 4px 8px; }
 .keys-table td:first-child { white-space: nowrap; }

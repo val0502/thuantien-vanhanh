@@ -33,6 +33,10 @@ func TestTrinhDuyet_BanHang_CotPhaiNguoiDiGiao(t *testing.T) {
 	if got := evalJS[string](b, `G.f().querySelector('[data-ship-sum]').textContent.replace(/\s+/g, ' ').trim()`); !hasAll(got, "Ấp 3, gần cầu sắt", "0900 000 077") {
 		t.Errorf("tóm tắt: %q", got)
 	}
+	// Ô ghi chú đơn dưới Khách cần trả là ô chữ: canh trái (anh Dũng thử 25/12/2026).
+	if al := evalJS[string](b, `getComputedStyle(document.querySelector('#work .doc:not([hidden]) [data-blk=money] input[name=note]')).textAlign`); al != "left" && al != "start" {
+		t.Errorf("ô ghi chú đơn canh %q, muốn trái", al)
+	}
 	b.key(kb.F10)
 	b.waitJS("F10 mở ô, con trỏ ở cách giao", `G.shown('[data-ship-crew]') && G.shown('[data-ship-own]') && document.activeElement.name === 'method'`)
 	pick := func(name, v string) {
