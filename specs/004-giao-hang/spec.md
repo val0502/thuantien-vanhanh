@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-24
 
-**Trạng thái**: Bản nháp, chờ bản vẽ 9 rồi anh Dũng duyệt
+**Trạng thái**: Đã duyệt (anh Dũng 25/12/2026)
 
 **Mã yêu cầu**: GH-01 (cách giao), GH-02 (phần một chuyến), GH-03 (xe, tài xế, phụ, giờ hẹn, người nhận),
 GH-04 (phụ xe thu khách gõ tay, tiền xe ngoài thu), GH-08 (địa chỉ giao, chọn lại địa chỉ cũ), BH-04 (phần
@@ -13,7 +13,7 @@ GH-04 (phụ xe thu khách gõ tay, tiền xe ngoài thu), GH-08 (địa chỉ g
 **Vị trí trong lộ trình**: phần sau của đặc tả #5 trong docs/pham-vi.md (5b). Phần đầu (5a) là
 specs/003-khach-hang. Đơn đặt, giao nhiều chuyến, giao một phần, cọc: đặc tả #6. Bản 0.4.0.
 
-**Giao diện**: bản vẽ 9 (docs/tai-lieu-chot/giao-dien/ban-ve-9-giao-hang.html), chờ anh Dũng xem.
+**Giao diện**: bản vẽ 9 (docs/tai-lieu-chot/giao-dien/ban-ve-9-giao-hang.html), anh Dũng đã xem 25/12/2026.
 
 **Đầu vào**: cách giao hiện tại và các câu trả lời của anh Dũng 24/12/2026, ghi ở docs/yeu-cau.md (mục
 "Ghi chuyến", "Xe đi giao", "Bảng phí giao", "Xe ngoài") và docs/noi-bo/phi-giao-hang.md.
