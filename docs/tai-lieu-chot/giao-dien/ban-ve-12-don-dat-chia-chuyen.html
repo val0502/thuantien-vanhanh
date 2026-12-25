@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Bản vẽ 12 — Chờ giao: đơn đặt, tách phần, gom chuyến (thử)</title>
+<style>
+:root{--c-nav:#22605e;--c-primary:#22605e;--c-tint:#e6f2f1;--c-tint-soft:#f2f8f7;--c-tint-line:#bcdcd8;--c-text:#1d2433;--c-muted:#667;--c-bg:#fff;--c-bg-soft:#f7f8fa;--c-gutter:#eceef2;--c-line:#e3e6ec;--c-input:#cfd5df;--c-danger:#c62828;--c-danger-line:#e0a5a5;--c-ok:#1d6b1d;--c-warn:#fff1d6;--c-warn-fg:#8a5a00;--c-tag:#eef0f4}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,"Segoe UI",Roboto,sans-serif;color:var(--c-text);background:var(--c-bg-soft);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+nav{height:48px;background:var(--c-nav);color:#fff;display:flex;align-items:center;gap:22px;padding:0 16px;font-size:15px}nav .on{border-bottom:3px solid #8fdccf;padding:13px 0 10px}
+.bar{display:flex;align-items:center;gap:12px;margin:10px 16px}.bar h1{font-size:20px;margin:0}.bar .grow{flex:1}
+.board{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 16px 12px;padding:10px;background:#e4e7ec;border-radius:10px}
+.colm{background:var(--c-gutter);border-radius:9px;padding:0 8px 8px;min-height:0;overflow-y:auto;transition:background .15s;scrollbar-width:thin}.colm h3{position:sticky;top:0;z-index:2;background:inherit;padding:8px 4px 6px;margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between}.colm h3 span{color:var(--c-muted);font-weight:400}
+.colm.drop-ok{background:var(--c-tint-soft);outline:2px dashed var(--c-tint-line);outline-offset:-2px}.colm.drop-no{opacity:.45}
+.tk{background:#fff;border:1px solid var(--c-line);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13.6px;line-height:1.45;cursor:pointer;position:relative}
+.tk:hover{border-color:#9aa6b8}.tk.sel{outline:2px solid var(--c-primary)}.tk.flash{animation:fl 1.2s}.tk.dragging{opacity:.5}
+@keyframes fl{0%{background:#fff7c2}100%{background:#fff}}
+.tk .top{display:flex;justify-content:space-between;font-weight:600;gap:6px}.tk .who{color:var(--c-muted)}.tk .owe{color:var(--c-danger);font-weight:600}
+.tag{background:var(--c-tag);border-radius:6px;padding:0 6px;font-size:12px;font-weight:600}.tag.part{background:var(--c-tint);color:var(--c-primary)}.tag.warn{background:var(--c-warn);color:var(--c-warn-fg)}.tag.ok{background:#e3f3e3;color:var(--c-ok)}
+.tk .acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center}.tk .acts .btn{padding:3px 9px;font-size:12.8px}
+.tk .pick{margin-left:auto;font-size:12.8px;color:var(--c-muted);display:flex;gap:3px;align-items:center}
+/* chuyến xe: mỗi chuyến một màu viền, nền */
+.trip{border:2px solid var(--tc);background:var(--tb);border-radius:11px;padding:6px;margin-bottom:10px}
+.trip.drop-on{box-shadow:0 0 0 3px var(--tc)}
+.trip .th{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13.6px;margin:0 2px 6px;gap:6px;cursor:pointer}
+.trip .th .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--tc);margin-right:5px}
+.trip .th small{font-weight:400;color:var(--c-muted)}.trip .ta{display:flex;gap:5px;flex-wrap:wrap;margin:0 2px 6px}.trip .ta .btn{padding:3px 9px;font-size:12.8px}
+.trip{cursor:pointer}.trip:hover{box-shadow:0 0 0 1px var(--tc)}.trip .tk{border-left:4px solid var(--tc);cursor:pointer}
+.more{position:relative}.more>summary{list-style:none;cursor:pointer}.more>summary::-webkit-details-marker{display:none}
+.more .menu{position:absolute;right:0;bottom:calc(100% + 6px);background:#fff;border:1px solid var(--c-line);border-radius:9px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:4px;min-width:220px;z-index:3}
+.more .menu button{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;padding:7px 10px;border-radius:6px;cursor:pointer}.more .menu button:hover{background:var(--c-tint-soft)}.more .menu .danger{color:var(--c-danger)}
+.pay{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 4px}.pay input{width:130px;text-align:right;font:inherit;padding:4px 6px;border:1px solid var(--c-input);border-radius:6px}.pay select{font:inherit;padding:4px;border:1px solid var(--c-input);border-radius:6px}
+.rows{font-size:13.6px;margin-top:6px}.rows div{display:flex;gap:8px;padding:3px 0;border-top:1px solid #f0f2f5}.rows time{color:var(--c-muted)}.rows .r{margin-left:auto;font-variant-numeric:tabular-nums}
+.dlg{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:20;display:grid;place-items:center}.dlg .in{background:#fff;border-radius:14px;padding:16px 18px;width:520px;max-width:calc(100% - 20px);font-size:15px}.dlg h3{margin:0 0 8px}.dlg .fld input{width:100%}
+.secacts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--c-line)}
+.trip .hint{font-size:12.5px;color:var(--c-warn-fg);margin:0 2px 6px}
+.btn{font:inherit;border:1px solid var(--c-input);background:#fff;border-radius:7px;padding:4px 10px;cursor:pointer}.btn:hover{border-color:#8894a8}
+.btn.primary{background:var(--c-primary);color:#fff;border-color:var(--c-primary)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.danger{color:var(--c-danger);border-color:var(--c-danger-line)}.link{border:0;background:none;color:var(--c-primary);cursor:pointer;font:inherit;padding:0}
+.selbar{position:sticky;top:0;z-index:4;margin:0 16px 8px;background:#fff;border:1px solid var(--c-tint-line);border-radius:9px;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.back{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:10}
+.sheet{position:fixed;top:8px;right:8px;bottom:8px;width:540px;max-width:calc(100% - 16px);z-index:11;background:var(--c-gutter);border-radius:14px;box-shadow:0 10px 40px rgba(15,23,42,.25);display:flex;flex-direction:column;font-size:15px;overflow:hidden}
+.sheet.anim{animation:sin .28s ease-out}@keyframes sin{from{transform:translateX(105%)}to{transform:none}}
+.sh-head{background:#fff;padding:14px 16px 8px;display:flex;align-items:center;gap:10px}.sh-head h2{margin:0;font-size:20px}.badge{background:var(--c-tint);color:var(--c-primary);border-radius:12px;padding:2px 10px;font-weight:600;font-size:13px}
+.stepbar{display:flex;gap:4px;padding:0 16px 12px;background:#fff;border-bottom:1px solid var(--c-line)}.stepbar span{flex:1;border-top:3px solid var(--c-line);padding-top:5px;font-size:12.8px;color:var(--c-muted);text-align:center}.stepbar .done,.stepbar .cur{border-top-color:var(--c-primary);color:var(--c-text)}.stepbar .cur{font-weight:700}
+.sh-body{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:8px}
+.s{background:#fff;border:1px solid var(--c-line);border-radius:10px;padding:10px 12px}.s .t{font-size:12.8px;font-weight:700;text-transform:uppercase;color:var(--c-muted);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.s .t .link,.s .t .saved{text-transform:none;font-weight:600}.saved{color:var(--c-ok)}
+.s.tripsec{border:2px solid var(--tc);background:var(--tb)}
+table.ln{width:100%;border-collapse:collapse}table.ln td,table.ln th{padding:5px 4px;border-bottom:1px solid #f0f2f5;text-align:left}table.ln th{font-size:12.5px;color:var(--c-muted);font-weight:600}
+table.ln .r{text-align:right}table.ln input[type=number]{width:72px;text-align:right;font:inherit;padding:2px 4px;border:1px solid var(--c-input);border-radius:5px}
+.sh-foot{background:#fff;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--c-line);align-items:center}.sh-foot .grow{flex:1}.sh-foot .primary{min-height:38px;padding:0 16px;font-weight:600}
+.muted{color:var(--c-muted)}.ok{color:var(--c-ok);font-weight:600}.err{background:#fdecec;color:var(--c-danger);border-radius:7px;padding:6px 9px;margin-bottom:6px}
+.fld{display:grid;grid-template-columns:96px 1fr;gap:6px;align-items:center;margin:6px 0}.fld>span{font-size:13px;color:var(--c-muted)}.fld select,.fld input{font:inherit;padding:4px 6px;border:1px solid var(--c-input);border-radius:6px}
+.seg{display:flex;border:1px solid var(--c-input);border-radius:7px;overflow:hidden;margin-bottom:6px}.seg label{flex:1;text-align:center;padding:5px 0;cursor:pointer}.seg label+label{border-left:1px solid var(--c-input)}.seg label:has(input:checked){background:var(--c-primary);color:#fff}.seg input{display:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips label{border:1px solid var(--c-input);border-radius:14px;padding:3px 10px;cursor:pointer}.chips label:has(input:checked){background:var(--c-tint);border-color:var(--c-tint-line);color:var(--c-primary);font-weight:600}.chips input{display:none}
+.log{list-style:none;padding:0;margin:0;font-size:13.6px}.log li{padding:3px 0;border-bottom:1px solid #f0f2f5}.log time{color:var(--c-muted);margin-right:6px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1d2433;color:#fff;padding:8px 14px;border-radius:8px;z-index:30}
+.note{position:fixed;right:16px;bottom:12px;z-index:5;background:#fffbe6;border:1px solid #e0c060;border-radius:8px;padding:8px 12px;font-size:12.8px;max-width:600px;line-height:1.5}
+</style></head><body>
+<nav><span>Bán hàng</span><span>Đơn hàng</span><span class="on">Chờ giao</span><span>Hàng hóa</span><span>Khách hàng</span></nav>
+<div class="bar"><h1>Chờ giao</h1><span class="muted">Bản vẽ 12 (thử): dữ liệu mẫu, bấm thử được, không lưu</span><span class="grow"></span><button class="btn" onclick="reset()">Làm lại từ đầu</button></div>
+<div id="selbar"></div>
+<div class="board" id="board"></div>
+<div id="layer"></div>
+<div class="note" id="note"><b>Thử:</b> (1) Bấm thẻ BH000012 → bớt món ở bảng hàng → "Đưa món đã chọn sang Soạn hàng" (tách). Bấm lần nữa phần còn lại → gom vào thẻ có sẵn.
+(2) Soạn hàng: "Soạn xong"; mở thẻ, chọn món → "Lên xe mới"/"Lên chuyến N"; tích ô chọn ở vài thẻ → "Xếp lên xe mới" (mỗi chuyến một màu) hoặc "Thêm vào chuyến …"; kéo thẻ thả vào khung chuyến cũng được.
+(3) Bấm đầu khung chuyến: chọn xe, tài xế, phụ (lưu ngay). "Xe đi" cả chuyến. (4) Đang giao: "Giao xong" từng thẻ, "Giao thiếu…" thì phần thiếu về Đơn đặt.
+(5) BH000015 là hẹn lấy: không lên xe, có nút "Khách đã lấy". <button class="link" onclick="this.parentNode.remove()">Ẩn</button></div>
+<script>
+'use strict';
+var COLS = [['order', 'Đơn đặt'], ['prep', 'Soạn hàng'], ['road', 'Đang giao'], ['done', 'Xong hôm nay']];
+var CI = { order: 0, prep: 1, road: 2, done: 3 };
+var VEH = ['67C-123.45 Xe tải nhỏ', '67C-678.90 Xe ba gác'], PEOPLE = ['Tài', 'Hậu', 'Phúc', 'Lộc'];
+var PAL = [['#2f7d6d', '#eaf6f2'], ['#c0782b', '#fdf2e6'], ['#5b5fc7', '#eeeffc'], ['#b0407a', '#fbeaf3'], ['#4f7f2a', '#eef6e6']];
+var S;
+function now() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function seed() {
+  return {
+    orders: {
+      BH000012: { cust: 'KH000012', addr: 'Ấp 3, gần cầu sắt', phone: '0900 000 077', date: '25/12', method: 'own', paid: 2000000, rc: [['08:10', 2000000, 'Tiền mặt', 'Trả trước lúc đặt']], rt: [],
+        lines: [['Tôn 4 dem 5 xanh ngọc', 'mét', 60, 85000], ['Sắt hộp 20x40 mạ kẽm', 'cây', 20, 68000], ['Xi măng Hà Tiên', 'bao', 15, 92000]] },
+      BH000013: { cust: 'KH000031', addr: 'Kênh 7, nhà có cây xoài', phone: '0900 000 088', date: '25/12', method: 'own', paid: 0, rc: [], rt: [],
+        lines: [['Cát chấm 4', 'khối', 2, 380000], ['Gạch ống 8x18', 'viên', 500, 1400]] },
+      BH000014: { cust: 'Khách lẻ', addr: 'Chợ Vĩnh Thạnh Trung, sạp 12', phone: '0900 000 099', date: '25/12', method: 'own', paid: 920000, rc: [['08:10', 920000, 'Tiền mặt', 'Trả trước lúc đặt']], rt: [],
+        lines: [['Xi măng Hà Tiên', 'bao', 10, 92000]] },
+      BH000015: { cust: 'KH000044', addr: '', phone: '0900 000 055', date: '26/12', method: 'pickup', paid: 1360000, rc: [['08:10', 1360000, 'Tiền mặt', 'Trả trước lúc đặt']], rt: [],
+        lines: [['Sắt hộp 20x40 mạ kẽm', 'cây', 20, 68000]] }
+    },
+    parts: [
+      { id: 1, order: 'BH000012', q: [60, 20, 15], col: 'order', trip: 0, ready: false, log: [] },
+      { id: 2, order: 'BH000013', q: [2, 500], col: 'order', trip: 0, ready: false, log: [] },
+      { id: 3, order: 'BH000014', q: [10], col: 'order', trip: 0, ready: false, log: [] },
+      { id: 4, order: 'BH000015', q: [20], col: 'order', trip: 0, ready: false, log: [] }
+    ],
+    trips: {}, nextPart: 5, nextTrip: 1, sel: {}, open: null
+  };
+}
+function reset() { S = seed(); closeSheet(); render(); }
+function vnd(n) { return n.toLocaleString('vi-VN'); }
+function part(id) { return S.parts.filter(function (p) { return p.id === id; })[0]; }
+function ord(p) { return S.orders[p.order]; }
+function pk(p) { return ord(p).method === 'pickup'; }
+function siblings(p) { return S.parts.filter(function (x) { return x.order === p.order; }); }
+function partNo(p) { var sb = siblings(p); if (sb.length < 2 && isWhole(p)) return ''; return 'phần ' + (sb.indexOf(p) + 1); }
+function isWhole(p) { return ord(p).lines.every(function (l, i) { return p.q[i] === l[2]; }); }
+function goods(p) { return ord(p).lines.map(function (l, i) { return p.q[i] ? l[0] + ' · ' + p.q[i] + ' ' + l[1] : ''; }).filter(Boolean); }
+function amount(p) { return ord(p).lines.reduce(function (s, l, i) { return s + p.q[i] * l[3]; }, 0); }
+function delivered(order) { return S.parts.filter(function (x) { return x.order === order && x.col === 'done'; }).reduce(function (s, x) { return s + amount(x); }, 0); }
+function owe(p) { var o = ord(p); return Math.max(0, delivered(p.order) + (p.col !== 'done' ? amount(p) : 0) - o.paid); }
+function totalOf(order) { return S.parts.filter(function (x) { return x.order === order; }).reduce(function (s, x) { return s + amount(x); }, 0); }
+function log(p, t) { p.log.push([now(), t + ' · thungan']); }
+function toast(m) { var t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600); }
+function trip(id) { return S.trips[id]; }
+function tripParts(id) { return S.parts.filter(function (p) { return p.trip === id; }); }
+function tripName(t) { return t.method === 'outside' ? 'Xe ngoài' + (t.carrier ? ': ' + t.carrier : '') : (t.veh ? t.veh.split(' ')[0] : 'chưa chọn xe'); }
+function crewOk(t) { return t.method === 'outside' ? !!t.carrier : !!(t.veh && t.driver); }
+function style(t) { return '--tc:' + PAL[t.c][0] + ';--tb:' + PAL[t.c][1]; }
+
+// ---------- thẻ ----------
+function card(p) {
+  var o = ord(p), pn = partNo(p);
+  var h = '<div class="tk' + (S.sel[p.id] ? ' sel' : '') + '" data-p="' + p.id + '" draggable="true" onclick="event.stopPropagation();openPart(' + p.id + ')">';
+  h += '<div class="top"><span>' + p.order + (pn ? ' <span class="tag part">' + pn + '</span>' : '') + (pk(p) ? ' <span class="tag">khách lấy</span>' : '') + '</span><span class="muted">' + (pk(p) ? 'hẹn ' : 'giao ') + o.date + '</span></div>';
+  if (o.addr) h += '<div><b>' + o.addr + '</b></div>';
+  h += '<div class="who">' + o.cust + ' · ' + o.phone + '</div>';
+  var g = goods(p); h += '<div>' + g.slice(0, 3).join('<br>') + (g.length > 3 ? '<br><span class="who">+ ' + (g.length - 3) + ' hàng</span>' : '') + '</div>';
+  var others = siblings(p).filter(function (x) { return x !== p && x.col !== 'done'; });
+  if (others.length) h += '<div class="who">' + (p.col === 'order' ? 'đã tách ' + others.length + ' phần đi trước' : 'còn ' + others.length + ' phần chưa giao') + '</div>';
+  if (owe(p)) h += '<div class="owe">Còn nợ ' + vnd(owe(p)) + '</div>';
+  if (o.rt.length) h += '<div><span class="tag warn">có đổi trả</span></div>';
+  if (p.col === 'prep' && p.ready) h += '<div><span class="tag ok">✓ soạn xong</span></div>';
+  if (p.col === 'done' && !pk(p)) h += '<div>' + (p.signed ? '<span class="tag ok">đã nhận liên ký</span>' : '<span class="tag warn">chưa nhận liên ký</span>') + '</div>';
+  var a = cardActs(p); if (a) h += '<div class="acts" onclick="event.stopPropagation()">' + a + '</div>';
+  h += '</div>';
+  return h;
+}
+function cardActs(p) { // mỗi thẻ chỉ việc chính; việc khác trong khung chi tiết
+  var a = '';
+  if (p.col === 'order') a += '<button class="btn primary" onclick="toPrep(' + p.id + ')">Soạn cả đơn</button>';
+  if (p.col === 'prep') {
+    if (pk(p)) a += '<button class="btn primary" onclick="picked(' + p.id + ')">Khách đã lấy</button>';
+    else if (!p.ready) a += '<button class="btn primary" onclick="ready(' + p.id + ')">Soạn xong</button>';
+    if (!p.trip && !pk(p)) a += '<label class="pick"><input type="checkbox"' + (S.sel[p.id] ? ' checked' : '') + ' onchange="toggleSel(' + p.id + ',this.checked)">chọn</label>';
+  }
+  if (p.col === 'road') a += '<button class="btn primary" onclick="deliverAll(' + p.id + ')">Giao xong</button>';
+  if (p.col === 'done' && !pk(p) && !p.signed) a += '<button class="btn" onclick="sign(' + p.id + ')">Đã nhận liên ký</button>';
+  return a;
+}
+function tripBox(id, col) { // cả khung chuyến bấm được: mở khung chuyến
+  var t = trip(id), ps = tripParts(id).filter(function (p) { return p.col === col; });
+  if (!ps.length) return '';
+  var h = '<div class="trip" style="' + style(t) + '" data-trip="' + id + '" onclick="openTrip(' + id + ')" title="Bấm để xem chuyến, chọn người đi giao"><div class="th"><span><span class="dot"></span>Chuyến ' + id + ' · ' + tripName(t) +
+    ' <small>' + (t.driver ? t.driver : '') + (t.helpers.length ? ' · phụ ' + t.helpers.join(', ') : '') + '</small></span><span class="muted" style="font-weight:400">' + ps.length + ' thẻ</span></div>';
+  if (col === 'prep') {
+    var notReady = ps.filter(function (p) { return !p.ready; }).length;
+    h += '<div class="ta" onclick="event.stopPropagation()"><button class="btn primary" onclick="tripGo(' + id + ')"' + (notReady ? ' disabled' : '') + '>Xe đi</button>' + (notReady ? '<span class="hint" style="margin:0">còn ' + notReady + ' thẻ chưa soạn xong</span>' : '') + '</div>';
+  }
+  return h + ps.map(card).join('') + '</div>';
+}
+function render() {
+  var b = '';
+  COLS.forEach(function (c) {
+    var ps = S.parts.filter(function (p) { return p.col === c[0]; });
+    b += '<div class="colm" data-col="' + c[0] + '"><h3>' + c[1] + ' <span>' + ps.length + '</span></h3>';
+    Object.keys(S.trips).forEach(function (id) { b += tripBox(+id, c[0]); });
+    b += ps.filter(function (p) { return !p.trip; }).map(card).join('') + '</div>';
+  });
+  document.getElementById('board').innerHTML = b;
+  var ids = selIds();
+  var open = Object.keys(S.trips).filter(function (id) { return tripParts(+id).some(function (p) { return p.col === 'prep'; }); });
+  document.getElementById('selbar').innerHTML = ids.length ? '<div class="selbar">Đã chọn <b>' + ids.length + '</b> thẻ: <button class="btn primary" onclick="newTrip()">Xếp lên xe mới</button>' +
+    open.map(function (id) { var t = trip(+id); return '<button class="btn" style="border-color:' + PAL[t.c][0] + ';background:' + PAL[t.c][1] + '" onclick="addTrip(' + id + ')">Thêm vào chuyến ' + id + ' · ' + tripName(t) + '</button>'; }).join('') +
+    '<button class="btn" onclick="S.sel={};render()">Bỏ chọn</button></div>' : '';
+  if (S.open) refreshSheet();
+}
+function selIds() { return Object.keys(S.sel).filter(function (k) { return S.sel[k]; }).map(Number); }
+function toggleSel(id, on) { S.sel[id] = on; render(); }
+function flash(id) { var e = document.querySelector('[data-p="' + id + '"]'); if (e) { e.classList.add('flash'); e.scrollIntoView({ block: 'nearest' }); } }
+
+// ---------- thao tác ----------
+function mergeInto(order, col, q, except) {
+  var t = S.parts.filter(function (x) { return x.order === order && x.col === col && !x.trip && x.id !== except; })[0];
+  if (!t) return null;
+  t.q = t.q.map(function (v, i) { return v + q[i]; }); t.ready = false;
+  return t;
+}
+function moveQty(p, q, col, msg) { // đưa q (một phần hàng của p) sang col; gom nếu có
+  var rest = p.q.map(function (v, i) { return v - q[i]; });
+  var whole = !rest.some(Boolean);
+  var m = mergeInto(p.order, col, q, p.id), target;
+  if (m) { target = m; if (whole) S.parts.splice(S.parts.indexOf(p), 1); else p.q = rest; log(m, 'Gom thêm ' + q.filter(Boolean).length + ' món'); toast('Gom vào thẻ ' + p.order + ' có sẵn ở ' + COLS[CI[col]][1]); }
+  else if (whole) { target = p; p.col = col; p.trip = 0; p.ready = false; log(p, msg); toast(p.order + ': ' + msg); }
+  else { p.q = rest; target = { id: S.nextPart++, order: p.order, q: q, col: col, trip: 0, ready: false, log: [] }; S.parts.splice(S.parts.indexOf(p) + 1, 0, target); log(target, 'Tách từ ' + p.order + ', ' + msg); toast('Đã tách: ' + goods(target).length + ' món sang ' + COLS[CI[col]][1] + ', phần còn lại giữ chỗ cũ'); }
+  delete S.sel[p.id];
+  return target;
+}
+function toPrep(id) { var p = part(id); var t = moveQty(p, p.q.slice(), 'prep', 'Đưa sang Soạn hàng'); render(); flash(t.id); }
+function ready(id) { var p = part(id); p.ready = true; log(p, 'Soạn xong'); render(); }
+function back(id) {
+  var p = part(id);
+  if (p.col === 'done') { p.col = pk(p) ? 'prep' : 'road'; p.signed = false; log(p, '↶ Lùi về ' + COLS[CI[p.col]][1]); render(); return; }
+  var t = moveQty(p, p.q.slice(), 'order', '↶ Lùi về Đơn đặt'); render(); flash(t.id);
+}
+function picked(id) { var p = part(id); p.col = 'done'; log(p, 'Khách đã lấy'); render(); toast('Khách đã lấy'); }
+function sign(id) { var p = part(id); p.signed = true; log(p, 'Đã nhận liên ký'); render(); }
+function deliverAll(id) { var p = part(id); p.col = 'done'; log(p, 'Giao xong'); tripDoneCheck(p.trip); render(); toast('Giao xong: khách ký hóa đơn phần này'); }
+function tripDoneCheck(id) { if (id && tripParts(id).every(function (x) { return x.col === 'done'; })) trip(id).col = 'done'; }
+
+// chuyến
+function newTrip() {
+  var ids = selIds(), id = makeTrip();
+  ids.forEach(function (i) { part(i).trip = id; log(part(i), 'Xếp lên chuyến ' + id); });
+  S.sel = {}; render(); openTrip(id); toast('Chuyến ' + id + ': chọn xe, tài xế, phụ');
+}
+function addTrip(id) { selIds().forEach(function (i) { part(i).trip = id; log(part(i), 'Xếp lên chuyến ' + id); }); S.sel = {}; render(); toast('Đã thêm vào chuyến ' + id); }
+function openTrips() { return Object.keys(S.trips).map(Number).filter(function (id) { return trip(id).col === 'prep'; }); }
+function makeTrip() { var id = S.nextTrip++; S.trips[id] = { c: (id - 1) % PAL.length, method: 'own', veh: '', driver: '', helpers: [], carrier: '', col: 'prep' }; return id; }
+// splitToTrip: món, số lượng đã chọn ở khung thẻ lên xe (id = 0: chuyến mới); phần còn lại ở lại Soạn hàng, giữ dấu soạn xong
+function splitToTrip(id) {
+  var p = part(S.open[1]), c = chosen(p);
+  if (!c.some(Boolean)) { toast('Chưa chọn món nào'); return; }
+  var rest = p.q.map(function (v, i) { return v - c[i]; }), fresh = !id;
+  if (fresh) id = makeTrip();
+  var on = p;
+  if (rest.some(Boolean)) { p.q = rest; on = { id: S.nextPart++, order: p.order, q: c, col: 'prep', trip: id, ready: p.ready, log: [] }; S.parts.splice(S.parts.indexOf(p) + 1, 0, on); log(on, 'Tách từ ' + p.order + ', lên chuyến ' + id); }
+  else { p.trip = id; log(p, 'Lên chuyến ' + id); }
+  delete S.sel[p.id]; render(); flash(on.id);
+  if (fresh) { openTrip(id); toast('Chuyến ' + id + ': chọn xe, tài xế, phụ'); }
+  else { closeSheet(); toast(rest.some(Boolean) ? 'Đã tách: ' + goods(on).length + ' món lên chuyến ' + id + ', phần còn lại ở Soạn hàng' : 'Cả thẻ lên chuyến ' + id); }
+}
+// rút khỏi xe: gom lại với phần cùng đơn đang ở Soạn hàng (chưa lên xe) nếu có
+function unTrip(id) {
+  var p = part(id), t = p.trip; p.trip = 0;
+  var m = S.parts.filter(function (x) { return x !== p && x.order === p.order && x.col === 'prep' && !x.trip; })[0];
+  if (m) { m.q = m.q.map(function (v, i) { return v + p.q[i]; }); m.ready = m.ready && p.ready; S.parts.splice(S.parts.indexOf(p), 1); log(m, 'Rút khỏi chuyến ' + t + ', gom lại'); toast('Rút khỏi xe, gom lại với phần đang soạn'); }
+  else log(p, 'Rút khỏi chuyến ' + t);
+  if (!tripParts(t).length) delete S.trips[t]; render();
+}
+function tripBreak(id) { tripParts(id).forEach(function (p) { p.trip = 0; }); delete S.trips[id]; closeSheet(); render(); }
+function tripGo(id) {
+  var t = trip(id);
+  if (!crewOk(t)) { openTrip(id, 'Chưa đủ người đi giao: chọn xe và tài xế (Xe ngoài: người chở) rồi bấm Xe đi'); return; }
+  t.col = 'road'; tripParts(id).forEach(function (p) { p.col = 'road'; log(p, 'Xe đi · chuyến ' + id); }); render();
+  toast('Chuyến ' + id + ' xe đi: in hóa đơn từng phần (' + tripParts(id).length + ' tờ)');
+}
+function tripBackRoad(id) { trip(id).col = 'prep'; tripParts(id).forEach(function (p) { if (p.col === 'road') { p.col = 'prep'; log(p, '↶ Lùi về Soạn hàng'); } }); render(); }
+
+// ---------- khung chi tiết: thẻ (phần giao) ----------
+function bar(cols, cur) { return '<div class="stepbar">' + cols.map(function (l, i) { return '<span' + (i < cur ? ' class="done"' : i === cur ? ' class="cur"' : '') + '>' + l + '</span>'; }).join('') + '</div>'; }
+function sheetHTML(head, body, foot) { return '<div class="back" onclick="closeSheet()"></div><aside class="sheet' + (S.anim ? ' anim' : '') + '">' + head + '<div class="sh-body">' + body + '</div><div class="sh-foot">' + foot + '</div></aside>'; }
+function openPart(id) { S.anim = !S.open; S.open = ['p', id]; S.err = ''; refreshSheet(); }
+function openTrip(id, err) { S.anim = !S.open; S.open = ['t', id]; S.err = err || ''; refreshSheet(); }
+function closeSheet() { S && (S.open = null); document.getElementById('layer').innerHTML = ''; }
+function refreshSheet() {
+  var L = document.getElementById('layer'), sc = L.querySelector('.sh-body'), top = sc ? sc.scrollTop : 0;
+  if (S.open[0] === 'p') { var p = part(S.open[1]); if (!p) { closeSheet(); return; } L.innerHTML = partSheet(p); }
+  else { if (!trip(S.open[1])) { closeSheet(); return; } L.innerHTML = tripSheet(S.open[1]); }
+  var nb = L.querySelector('.sh-body'); if (nb) nb.scrollTop = top; S.anim = false;
+}
+function partSheet(p) {
+  var o = ord(p), pn = partNo(p), steps = pk(p) ? ['Đơn đặt', 'Soạn hàng', 'Khách đã lấy'] : ['Đơn đặt', 'Soạn hàng', 'Đang giao', 'Giao xong'];
+  var cur = pk(p) ? Math.min(CI[p.col], 2) : CI[p.col];
+  var head = '<div class="sh-head"><h2>' + p.order + '</h2>' + (pn ? '<span class="tag part">' + pn + '</span>' : '') + '<span class="badge">' + steps[cur] + '</span><span style="flex:1"></span><button class="btn" onclick="closeSheet()">✕</button></div>' + bar(steps, cur);
+  var b = '<section class="s"><div class="t"><span>' + (pk(p) ? 'Khách hẹn lấy' : 'Giao tới') + '</span><button class="link" onclick="toast(\'Khung Sửa như 0.5.0\')">Sửa</button></div>' +
+    (pk(p) ? '<div style="font-weight:600;font-size:16.8px">Hẹn lấy ngày ' + o.date + '</div>' : '<div style="font-weight:600;font-size:16.8px">' + o.addr + '</div>') + '<div>' + o.phone + '</div><div class="muted">' + o.cust + '</div></section>';
+  var edit = p.col === 'order' || p.col === 'prep' || p.col === 'road';
+  var title = { order: 'Hàng của đơn đặt · chọn món đi trước', prep: 'Hàng của thẻ · chọn món, số lượng để tách hoặc lên xe', road: 'Hàng trên xe · nhập số giao được', done: 'Hàng đã giao' }[p.col];
+  b += '<section class="s"><div class="t">' + title + '</div><table class="ln"><tr>' + (edit ? '<th></th>' : '') + '<th>Hàng</th><th class="r">Ở thẻ này</th>' + (edit ? '<th class="r">' + (p.col === 'road' ? 'Giao được' : 'Chọn') + '</th>' : '') + '</tr>';
+  o.lines.forEach(function (l, i) {
+    if (!p.q[i]) return;
+    b += '<tr>' + (edit ? '<td><input type="checkbox" checked onchange="ckRow(' + i + ',this.checked)"></td>' : '') + '<td>' + l[0] + '</td><td class="r">' + p.q[i] + ' ' + l[1] + '</td>' +
+      (edit ? '<td class="r"><input type="number" min="0" max="' + p.q[i] + '" value="' + p.q[i] + '" data-q="' + i + '"></td>' : '') + '</tr>';
+  });
+  b += '</table>' + secActs(p) + '</section>';
+  var sib = siblings(p).filter(function (x) { return x !== p; });
+  if (sib.length) b += '<section class="s"><div class="t">Đơn đặt ' + p.order + ': các phần khác</div>' + sib.map(function (x) { return '<div><button class="link" onclick="openPart(' + x.id + ')">' + (partNo(x) || 'cả đơn') + '</button> · <b>' + COLS[CI[x.col]][1] + '</b> · ' + goods(x).join(', ') + '</div>'; }).join('') + '</section>';
+  if (!pk(p) && p.col !== 'order') {
+    if (p.trip) { var t = trip(p.trip); b += '<section class="s tripsec" style="' + style(t) + '"><div class="t"><span>Chuyến ' + p.trip + '</span><button class="link" onclick="openTrip(' + p.trip + ')">Người đi giao ›</button></div><div><b>' + tripName(t) + '</b> · ' + (t.driver || '<i>chưa chọn tài xế</i>') + (t.helpers.length ? ' · phụ ' + t.helpers.join(', ') : '') + '</div><div class="muted">' + tripParts(p.trip).length + ' thẻ trên xe: ' + tripParts(p.trip).map(function (x) { return x.order; }).join(', ') + '</div></section>'; }
+    else b += '<section class="s"><div class="t">Chuyến xe</div><div class="muted">Chưa xếp lên xe. Tích "chọn" trên thẻ rồi Xếp lên xe, hoặc kéo thẻ thả vào khung chuyến.</div></section>';
+  }
+  b += moneySec(p) + returnSec(p);
+  b += '<section class="s"><div class="t">Nhật ký</div><ul class="log">' + (p.log.length ? p.log.map(function (l) { return '<li><time>' + l[0] + '</time>' + l[1] + '</li>'; }).join('') : '<li class="muted">Lập đơn đặt · thungan</li>') + '</ul></section>';
+  var f = '';
+  if (p.col === 'order') f += '<button class="btn primary" onclick="toPrep(' + p.id + ')">Soạn cả đơn</button>';
+  if (p.col === 'prep') f += pk(p) ? '<button class="btn primary" onclick="picked(' + p.id + ')">Khách đã lấy</button>' : (!p.ready ? '<button class="btn primary" onclick="ready(' + p.id + ')">Soạn xong</button>' : '');
+  if (p.col === 'road') f += '<button class="btn primary" onclick="deliverAll(' + p.id + ')">Giao xong</button>';
+  if (p.col === 'done' && !pk(p) && !p.signed) f += '<button class="btn primary" onclick="sign(' + p.id + ')">Đã nhận liên ký</button>';
+  if (p.col !== 'order') f += '<button class="btn" onclick="back(' + p.id + ')">↶ Lùi</button>';
+  if (p.col === 'order' || p.col === 'prep') f += '<button class="btn danger" onclick="toast(\'Khách không lấy như 0.5.0: lý do bắt buộc, lập phiếu đổi trả phần chưa giao\')">Khách không lấy</button>';
+  var m = [['In hóa đơn phần này', "toast('In hóa đơn của phần này')"]];
+  if (p.col === 'order' || p.col === 'prep') m.push(['Sửa thông tin giao', "toast('Khung Sửa như 0.5.0')"]);
+  if (p.trip && p.col === 'prep') m.push(['Rút khỏi xe', 'unTrip(' + p.id + ')']);
+  f += '<span class="grow"></span>' + more(m) + '<button class="btn" onclick="closeSheet()" title="Đóng khung (như dấu ✕)">Xong</button>';
+  return sheetHTML(head, b, f);
+}
+// ---------- tiền: phiếu thu ngay trong khung (như 0.5.0), tính theo cả đơn đặt ----------
+function moneySec(p) {
+  var o = ord(p), tot = totalOf(p.order), dl = delivered(p.order), ow = owe(p), credit = o.paid - dl;
+  var h = '<section class="s"><div class="t">Tiền · đơn đặt ' + p.order + '</div>';
+  h += '<div>Cả đơn <b>' + vnd(tot) + '</b> · đã giao <b>' + vnd(dl) + '</b> · đã trả <b>' + vnd(o.paid) + '</b></div>';
+  h += '<div>' + (ow ? '<span style="color:var(--c-danger);font-weight:600">Còn nợ ' + vnd(ow) + '</span> <span class="muted">(tính tới hết phần này)</span>' : credit > 0 ? '<span class="ok">Trả trước còn ' + vnd(credit) + '</span> <span class="muted">(trừ dần khi giao)</span>' : '<span class="ok">Đã trả đủ</span>') + '</div>';
+  var due = Math.max(0, tot - o.paid);
+  if (due) h += '<div class="pay"><input id="payAmt" value="' + vnd(ow || due) + '" inputmode="numeric" aria-label="Số tiền thu"><select id="payM"><option>Tiền mặt</option><option>Chuyển khoản</option></select><button class="btn primary" onclick="receipt(\'' + p.order + '\')">Lập phiếu thu</button><span class="muted" style="font-size:12.8px">còn phải trả cả đơn ' + vnd(due) + '</span></div>';
+  h += '<div class="muted" style="font-size:12.8px">Người giao đưa tiền mặt, hoặc chụp chuyển khoản; về kiểm rồi lập phiếu thu. Phiếu thu ghi vào đơn đặt, tự trừ vào các phần đã giao, cũ trước.</div>';
+  if (o.rc.length) h += '<div class="rows">' + o.rc.map(function (r) { return '<div><time>' + r[0] + '</time><span>' + r[3] + ' · ' + r[2] + '</span><span class="r" style="' + (r[1] < 0 ? 'color:var(--c-danger)' : '') + '">' + (r[1] < 0 ? '−' + vnd(-r[1]) : vnd(r[1])) + '</span></div>'; }).join('') + '</div>';
+  return h + '</section>';
+}
+function receipt(order) {
+  var o = S.orders[order], n = +String(document.getElementById('payAmt').value).replace(/\D/g, '');
+  if (!n) { toast('Nhập số tiền'); return; }
+  o.paid += n; o.rc.push([now(), n, document.getElementById('payM').value, 'Phiếu thu PT' + (1000 + o.rc.length)]);
+  render(); toast('Đã lập phiếu thu ' + vnd(n));
+}
+// ---------- đổi trả ngay trong khung ----------
+function returnSec(p) {
+  var o = ord(p), anyDone = S.parts.some(function (x) { return x.order === p.order && x.col === 'done'; });
+  var h = '<section class="s"><div class="t">Đổi trả</div><div class="acts" style="display:flex;flex-wrap:wrap;gap:6px">';
+  if (anyDone) h += '<button class="btn" onclick="retDlg(\'done\',' + p.id + ')">Trả hàng đã giao…</button>';
+  if (p.col !== 'done') h += '<button class="btn" onclick="retDlg(\'left\',' + p.id + ')">Bớt hàng chưa giao…</button>';
+  h += '<button class="btn" onclick="toast(\'Đổi hàng = trả hoặc bớt món cũ, rồi thêm món mới vào đơn đặt (mở màn bán hàng với đơn này)\')">Đổi hàng / thêm hàng…</button></div>';
+  if (o.rt.length) h += '<div class="rows">' + o.rt.map(function (r) { return '<div><time>' + r[0] + '</time><span>' + r[1] + ' · lý do: ' + r[2] + '</span><span class="r">' + r[3] + '</span></div>'; }).join('') + '</div>';
+  else h += '<div class="muted" style="font-size:12.8px">Trả hàng đã giao: lập phiếu đổi trả như hiện nay. Bớt hàng chưa giao: đơn đặt bớt, tiền đã trả dư thì giữ làm trả trước hoặc hoàn khách.</div>';
+  return h + '</section>';
+}
+function retAvail(kind, p) { // số có thể trả/bớt từng dòng
+  if (kind === 'left') return p.q.slice();
+  return ord(p).lines.map(function (l, i) { return S.parts.filter(function (x) { return x.order === p.order && x.col === 'done'; }).reduce(function (s, x) { return s + x.q[i]; }, 0); });
+}
+function retDlg(kind, id) {
+  var p = part(id), o = ord(p), av = retAvail(kind, p);
+  var h = '<div class="dlg" onclick="if(event.target===this)this.remove()"><div class="in"><h3>' + (kind === 'done' ? 'Trả hàng đã giao' : 'Bớt hàng chưa giao') + ' · ' + p.order + '</h3><table class="ln"><tr><th>Hàng</th><th class="r">' + (kind === 'done' ? 'Đã giao' : 'Chưa giao') + '</th><th class="r">' + (kind === 'done' ? 'Trả' : 'Bớt') + '</th></tr>';
+  o.lines.forEach(function (l, i) { if (av[i]) h += '<tr><td>' + l[0] + '</td><td class="r">' + av[i] + ' ' + l[1] + '</td><td class="r"><input type="number" min="0" max="' + av[i] + '" value="0" data-rq="' + i + '" oninput="retPrev(\'' + kind + '\',' + id + ')"></td></tr>'; });
+  h += '</table><label class="fld"><span>Lý do *</span><input id="retWhy" placeholder="vd khách đổi ý, hàng lỗi"></label><div id="retPrev" class="muted" style="margin:8px 0"></div>';
+  h += '<div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn" onclick="this.closest(\'.dlg\').remove()">Thôi</button><button class="btn primary" onclick="retDo(\'' + kind + '\',' + id + ')">' + (kind === 'done' ? 'Lập phiếu đổi trả' : 'Bớt hàng') + '</button></div></div></div>';
+  document.getElementById('layer').insertAdjacentHTML('beforeend', h); retPrev(kind, id);
+}
+function retQ(p) { return ord(p).lines.map(function (l, i) { var e = document.querySelector('[data-rq="' + i + '"]'); return e ? Math.max(0, Math.min(+e.max, +e.value || 0)) : 0; }); }
+function retCalc(kind, p) {
+  var o = ord(p), q = retQ(p), money = o.lines.reduce(function (s, l, i) { return s + q[i] * l[3]; }, 0);
+  var tot2 = totalOf(p.order) - money, refund = Math.max(0, o.paid - tot2);
+  return { q: q, money: money, refund: refund };
+}
+function retPrev(kind, id) {
+  var p = part(id), c = retCalc(kind, p), e = document.getElementById('retPrev');
+  e.innerHTML = c.money ? 'Tiền hàng ' + (kind === 'done' ? 'trả' : 'bớt') + ' <b>' + vnd(c.money) + '</b>' + (c.refund ? ' · hoàn khách <b>' + vnd(c.refund) + '</b> <select id="retM"><option>Tiền mặt</option><option>Chuyển khoản</option></select>' : ' · trừ vào tiền còn phải trả, không hoàn tiền') : 'Nhập số lượng ' + (kind === 'done' ? 'trả' : 'bớt');
+}
+function retDo(kind, id) {
+  var p = part(id), o = ord(p), c = retCalc(kind, p), why = document.getElementById('retWhy').value.trim();
+  if (!c.money) { toast('Nhập số lượng'); return; }
+  if (!why) { toast('Cần lý do'); return; }
+  var q = c.q.slice();
+  var src = kind === 'left' ? [p] : S.parts.filter(function (x) { return x.order === p.order && x.col === 'done'; }).reverse();
+  src.forEach(function (x) { x.q = x.q.map(function (v, i) { var d = Math.min(v, q[i]); q[i] -= d; return v - d; }); });
+  S.parts = S.parts.filter(function (x) { return x.q.some(Boolean) || x.order !== p.order; });
+  if (c.refund) { var m = document.getElementById('retM').value; o.paid -= c.refund; o.rc.push([now(), -c.refund, m, 'Hoàn tiền đổi trả']); }
+  o.rt.push([now(), (kind === 'done' ? 'Trả ' : 'Bớt ') + o.lines.map(function (l, i) { return c.q[i] ? c.q[i] + ' ' + l[1] + ' ' + l[0] : ''; }).filter(Boolean).join(', '), why, vnd(c.money)]);
+  document.querySelector('.dlg').remove();
+  if (!part(id)) closeSheet();
+  render(); toast(kind === 'done' ? 'Đã lập phiếu đổi trả' : 'Đơn đặt đã bớt hàng');
+}
+// secActs: việc với món, số lượng đã chọn ở bảng hàng (tách, lên xe, giao thiếu)
+function secActs(p) {
+  var a = '';
+  if (p.col === 'order') a += '<button class="btn" onclick="sendChosen(\'prep\')">Đưa món đã chọn sang Soạn hàng</button>';
+  if (p.col === 'prep') {
+    if (!pk(p) && !p.trip) a += '<button class="btn" onclick="splitToTrip(0)">Lên xe mới</button>' + openTrips().map(function (id) { var t = trip(id); return '<button class="btn" style="border-color:' + PAL[t.c][0] + ';background:' + PAL[t.c][1] + '" onclick="splitToTrip(' + id + ')">Lên chuyến ' + id + '</button>'; }).join('');
+    a += '<button class="btn" onclick="sendChosenBack()">Món bỏ chọn về Đơn đặt</button>';
+  }
+  if (p.col === 'road') a += '<button class="btn" onclick="deliverSome()">Chỉ giao số đã nhập, phần thiếu về Đơn đặt</button>';
+  return a ? '<div class="secacts"><span class="muted" style="font-size:13px">Món đã chọn:</span>' + a + '</div>' : '';
+}
+function more(items) { // nút ⋯: việc ít dùng
+  return '<details class="more"><summary class="btn" title="Việc khác">⋯</summary><div class="menu">' + items.map(function (x) { return '<button' + (x[2] ? ' class="' + x[2] + '"' : '') + ' onclick="this.closest(\'details\').open=false;' + x[1].replace(/"/g, '&quot;') + '">' + x[0] + '</button>'; }).join('') + '</div></details>';
+}
+function ckRow(i, on) { var q = document.querySelector('[data-q="' + i + '"]'); q.value = on ? q.max : 0; }
+function chosen(p) { return p.q.map(function (v, i) { var e = document.querySelector('[data-q="' + i + '"]'); return e ? Math.max(0, Math.min(v, +e.value || 0)) : 0; }); }
+function sendChosen(col) { var p = part(S.open[1]), c = chosen(p); if (!c.some(Boolean)) { toast('Chưa chọn món nào'); return; } var t = moveQty(p, c, col, 'Đưa sang Soạn hàng'); S.open = ['p', t.id]; render(); flash(t.id); }
+function sendChosenBack() {
+  var p = part(S.open[1]), c = chosen(p), backQ = p.q.map(function (v, i) { return v - c[i]; });
+  if (!backQ.some(Boolean)) { toast('Bỏ chọn hoặc giảm số những món để lại Đơn đặt'); return; }
+  if (!c.some(Boolean)) { back(p.id); return; }
+  moveQty(p, backQ, 'order', 'Tách về Đơn đặt'); render();
+}
+function deliverSome() {
+  var p = part(S.open[1]), c = chosen(p), backQ = p.q.map(function (v, i) { return v - c[i]; });
+  if (!backQ.some(Boolean)) { toast('Giảm số những món giao không được'); return; }
+  var m = mergeInto(p.order, 'order', backQ);
+  if (!m) S.parts.push({ id: S.nextPart++, order: p.order, q: backQ, col: 'order', trip: 0, ready: false, log: [[now(), 'Giao thiếu, về lại Đơn đặt · thungan']] });
+  if (c.some(Boolean)) { p.q = c; p.col = 'done'; log(p, 'Giao xong (thiếu, phần còn lại về Đơn đặt)'); } else S.parts.splice(S.parts.indexOf(p), 1);
+  tripDoneCheck(p.trip); render(); toast('Đã giao một phần; phần thiếu về lại Đơn đặt');
+}
+
+// ---------- khung chuyến: người đi giao (lưu ngay như 0.5.0) ----------
+function tripSheet(id) {
+  var t = trip(id), ps = tripParts(id), cur = CI[t.col] - 1;
+  var head = '<div class="sh-head"><span class="dot" style="width:14px;height:14px;border-radius:50%;background:' + PAL[t.c][0] + '"></span><h2>Chuyến ' + id + '</h2><span class="badge">' + ['Soạn hàng', 'Đang giao', 'Xong'][cur] + '</span><span style="flex:1"></span><button class="btn" onclick="closeSheet()">✕</button></div>' + bar(['Soạn hàng', 'Đang giao', 'Xong'], cur);
+  var b = '<section class="s tripsec" style="' + style(t) + '"><div class="t"><span>Người đi giao</span>' + (S.saved ? '<span class="saved">✓ Đã lưu</span>' : '') + '</div>' + (S.err ? '<div class="err">' + S.err + '</div>' : '');
+  var dis = t.col !== 'prep' ? ' disabled' : '';
+  b += '<div class="seg"><label><input type="radio" name="m" value="own"' + (t.method === 'own' ? ' checked' : '') + dis + ' onchange="crew(' + id + ',\'method\',this.value)">Xe nhà</label><label><input type="radio" name="m" value="outside"' + (t.method === 'outside' ? ' checked' : '') + dis + ' onchange="crew(' + id + ',\'method\',this.value)">Xe ngoài</label></div>';
+  if (t.method === 'own') {
+    b += '<label class="fld"><span>Xe</span><select' + dis + ' onchange="crew(' + id + ',\'veh\',this.value)"><option value="">— chọn xe —</option>' + VEH.map(function (v) { return '<option' + (t.veh === v ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></label>';
+    b += '<label class="fld"><span>Tài xế</span><select' + dis + ' onchange="crew(' + id + ',\'driver\',this.value)"><option value="">— chọn —</option>' + PEOPLE.map(function (v) { return '<option' + (t.driver === v ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></label>';
+  } else b += '<label class="fld"><span>Người chở</span><input value="' + t.carrier + '"' + dis + ' placeholder="tên hoặc số điện thoại" onchange="crew(' + id + ',\'carrier\',this.value)"></label><label class="fld"><span>Xe thu</span><input placeholder="nội bộ, không in, ghi sau được"></label>';
+  b += '<div class="fld"><span>Phụ</span><div class="chips">' + PEOPLE.map(function (v) { return '<label><input type="checkbox"' + (t.helpers.indexOf(v) >= 0 ? ' checked' : '') + dis + ' onchange="crewHelper(' + id + ',\'' + v + '\',this.checked)">' + v + '</label>'; }).join('') + '</div></div></section>';
+  b += '<section class="s"><div class="t">Trên xe · ' + ps.length + ' thẻ</div>' + ps.map(function (p) { return '<div style="padding:4px 0;border-bottom:1px solid #f0f2f5"><button class="link" onclick="openPart(' + p.id + ')"><b>' + p.order + '</b>' + (partNo(p) ? ' ' + partNo(p) : '') + '</button> · ' + (ord(p).addr) + ' · <span class="muted">' + COLS[CI[p.col]][1] + (p.col === 'prep' ? (p.ready ? ', soạn xong' : ', <b style="color:var(--c-warn-fg)">chưa soạn xong</b>') : '') + '</span><div class="muted" style="font-size:13.6px">' + goods(p).join(' · ') + '</div></div>'; }).join('') + '</section>';
+  var f = '';
+  if (t.col === 'prep') { var nr = ps.filter(function (p) { return !p.ready; }).length; f += '<button class="btn primary" onclick="tripGo(' + id + ')"' + (nr ? ' disabled' : '') + '>Xe đi</button>' + (nr ? '<span class="muted">còn ' + nr + ' thẻ chưa soạn xong</span>' : ''); }
+  if (t.col === 'road') f += '<button class="btn" onclick="tripBackRoad(' + id + ')">↶ Lùi chuyến</button>';
+  var m = [['In bảng kê chuyến', "toast('In bảng kê chuyến cho tài xế (tùy chọn)')"]];
+  if (t.col === 'prep') m.push(['Bỏ xếp (các thẻ về lại Soạn hàng)', 'tripBreak(' + id + ')', 'danger']);
+  f += '<span class="grow"></span>' + more(m) + '<button class="btn" onclick="closeSheet()" title="Đóng khung (như dấu ✕); đã lưu khi chọn">Xong</button>';
+  return sheetHTML(head, b, f);
+}
+function crew(id, k, v) { trip(id)[k] = v; if (k === 'method') { trip(id).veh = ''; trip(id).driver = ''; } savedFlash(); }
+function crewHelper(id, v, on) { var h = trip(id).helpers; if (on && h.indexOf(v) < 0) h.push(v); if (!on) h.splice(h.indexOf(v), 1); savedFlash(); }
+function savedFlash() { S.saved = true; S.err = ''; render(); setTimeout(function () { S.saved = false; if (S.open) refreshSheet(); }, 1500); }
+
+// ---------- kéo thả: thẻ giữa Đơn đặt ↔ Soạn hàng; thả vào khung chuyến để xếp lên xe ----------
+var drag = null;
+function canDrop(p, col) { var a = CI[p.col], b = CI[col]; return (a === 0 && b === 1) || (a === 1 && b === 0); }
+document.addEventListener('dragstart', function (e) {
+  var c = e.target.closest && e.target.closest('.tk'); if (!c) return;
+  drag = part(+c.dataset.p); e.dataTransfer.setData('text/plain', c.dataset.p);
+  setTimeout(function () { c.classList.add('dragging'); [].forEach.call(document.querySelectorAll('.colm'), function (k) { k.classList.add(canDrop(drag, k.dataset.col) || (k.dataset.col === 'prep' && drag.col === 'prep') ? 'drop-ok' : 'drop-no'); }); }, 0);
+});
+function endDrag() { drag = null; [].forEach.call(document.querySelectorAll('.dragging,.drop-ok,.drop-no,.drop-on'), function (x) { x.classList.remove('dragging', 'drop-ok', 'drop-no', 'drop-on'); }); }
+document.addEventListener('dragend', endDrag);
+document.addEventListener('dragover', function (e) {
+  if (!drag) return;
+  var tb = e.target.closest('.trip');
+  [].forEach.call(document.querySelectorAll('.trip.drop-on'), function (x) { if (x !== tb) x.classList.remove('drop-on'); });
+  if (tb && drag.col === 'prep' && !pk(drag) && trip(+tb.dataset.trip).col === 'prep') { e.preventDefault(); tb.classList.add('drop-on'); return; }
+  var col = e.target.closest('.colm'); if (col && canDrop(drag, col.dataset.col)) e.preventDefault();
+});
+document.addEventListener('drop', function (e) {
+  if (!drag) return; e.preventDefault(); var p = drag, tb = e.target.closest('.trip'), col = e.target.closest('.colm'); endDrag();
+  if (tb && p.col === 'prep') { var id = +tb.dataset.trip; if (p.trip !== id) { p.trip = id; log(p, 'Xếp lên chuyến ' + id); delete S.sel[p.id]; render(); toast('Đã thêm vào chuyến ' + id); } return; }
+  if (col && canDrop(p, col.dataset.col)) { var t = moveQty(p, p.q.slice(), col.dataset.col, col.dataset.col === 'prep' ? 'Đưa sang Soạn hàng' : '↶ Lùi về Đơn đặt'); render(); flash(t.id); }
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+reset();
+</script></body></html>

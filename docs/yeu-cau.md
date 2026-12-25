@@ -377,7 +377,7 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Hàng nào cho đổi trả (ghi 20/12/2026)? Ví dụ tôn đã cắt thì không trả, chưa cắt thì đổi sang tôn
   mỏng hơn được. Ghi theo nhóm hàng, từng mặt hàng, hay theo cách bán (bán theo mét = đã cắt)? Hiện máy
   không chặn, nhân viên quyết định (đặc tả 002 tiêu chí 6.13).
-- [ ] Ghi chuyến (ghi 21/12/2026): nhân viên quen ghi hết những gì khách đặt ra giấy hoặc ghi chú, không
+- [x] Ghi chuyến (ghi 21/12/2026): nhân viên quen ghi hết những gì khách đặt ra giấy hoặc ghi chú, không
   lập đơn đặt; cơ chế đơn đặt, chia chuyến (GH-02, GH-03) cần làm lại cho hợp thói quen đó. Anh Dũng dời
   việc này tới sau khi xong công nợ và khách hàng; tới đó hỏi lại cách nhân viên đang ghi.
   Anh Dũng kể 24/12/2026:
@@ -404,6 +404,20 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
     2. Một hóa đơn cho cả đơn, các chuyến chỉ là phiếu xuất: khách chỉ có một tờ, nhưng nợ, tồn, hạn trả
        lệch với hàng thực giao; phải làm lại phần nợ, hóa đơn cho hóa đơn chưa giao hết.
     Đơn giao một chuyến (đa số) gắn thẳng vào hóa đơn ở phần 5b.
+  Chốt 25/12/2026 (đặc tả #6, bản vẽ 12 docs/tai-lieu-chot/giao-dien/ban-ve-12-don-dat-chia-chuyen.html; anh
+  Dũng chọn theo đề xuất):
+  - Mọi đơn có giao (Xe nhà, Xe ngoài, Hẹn lấy) là **đơn đặt**: màn bán hàng nút cuối là "Lưu đơn đặt", chưa ra
+    hóa đơn. Khách lấy ngay: "Hoàn thành", ra hóa đơn như cũ.
+  - Trang Chờ giao: cột Đơn đặt → Soạn hàng → Đang giao → Xong hôm nay. Thẻ là **phần giao** của một đơn đặt:
+    chọn món, số lượng để tách; hai phần cùng đơn ở cùng cột, chưa lên xe thì tự gom. **Chuyến xe** gom một hay
+    nhiều phần giao (nhiều đơn), mỗi chuyến một màu; xe, tài xế, phụ, Xe thu ghi theo chuyến.
+  - Tiền khách trả lúc đặt (cọc hay trả hết) là tiền trả trước của đơn đặt (HD-01). Mỗi phần giao ra một hóa
+    đơn lúc Xe đi (hẹn lấy: lúc Khách đã lấy), khách ký phần đó; tồn kho trừ lúc đó. Nợ chỉ tính hàng đã giao;
+    tiền đã trả tự trừ vào các phần, cũ trước (cách 1 ở trên).
+  - Đơn đặt giữ giá lúc đặt. Không giữ hàng trong kho; trang hàng hóa có cột "đang đặt".
+  - Khung chi tiết thẻ làm được mọi việc của đơn đang giao: lập phiếu thu, trả hàng đã giao, bớt hàng chưa
+    giao, Khách không lấy.
+  - Đơn bán ở bản 0.5.0 trở về trước giữ nguyên cách cũ. Báo giá để GĐ2.
 - [ ] Xe đi giao (ghi 21/12/2026): anh Dũng muốn ô giao hàng ở màn hình bán hàng có chọn xe theo biển số,
   xe lấy từ một bảng xe riêng trong cơ sở dữ liệu (GH-03, GH-09). Còn hỏi khi viết đặc tả #5: bảng xe GĐ1
   cần những trường nào (GH-09 đủ là GĐ2); xe lôi thuê ngoài có nằm trong bảng không; đơn chia nhiều
