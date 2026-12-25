@@ -54,17 +54,19 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
 
 ## Phase 4: Câu chuyện 2, 3, trang Chờ giao, gán người
 
-- [ ] T013 Test `TestGH2_*`, `TestGH3_*` (gói `delivery`): bước tuần tự, ghi lúc, người; nhảy bước bị chặn
+- [x] T013 Test `TestGH2_*`, `TestGH3_*` (gói `delivery`): bước tuần tự, ghi lúc, người; nhảy bước bị chặn
   (`waiting` → `delivered` chỉ được ở đơn lùi ngày, ghi "nhập bù"); 2.4 Xe đi thiếu xe/tài xế hoặc người chở:
   `ErrNeedAssign`; 2.5 lùi bước xóa lúc/ai bước đó, nhật ký giữ cả hai lần; R4 hai người bấm cùng bước: một
   lần ghi, người sau `ErrStepChanged`; 3.1 phụ trùng tài xế bị chặn; 3.2 Xe thu sửa được sau Đã giao, mỗi
   lần ghi nhật ký; 3.3 đổi người sau Đã giao bị chặn; 3.4 hai chuyến Đang giao cùng xe ra "cùng xe với";
   xe ngưng dùng giữa chuyến vẫn giữ; Đã nhận liên ký chỉ khi Đã giao
-- [ ] T014 `delivery.Step`, `Undo`, `Assign`, `SetCarrierFee`, `MarkSigned`, `Get` (chi tiết, nhật ký)
-- [ ] T015 Test `TestGH2_1_*`/`2_2`/`2_8`/`2_9`: `Board(today)` 4 cột; thứ tự ngày giao sớm trước rồi đơn lập
+- [x] T014 `delivery.Step`, `Undo`, `Assign`, `SetCarrierFee`, `MarkSigned`, `Get` (chi tiết, nhật ký)
+- [x] T015 Test `TestGH2_1_*`/`2_2`/`2_8`/`2_9`: `Board(today)` 4 cột; thứ tự ngày giao sớm trước rồi đơn lập
   trước; "trễ" khi ngày giao trước hôm nay và chưa giao; Đã giao chỉ hôm nay (theo giờ Việt Nam, đơn giao
   23:30 hôm qua không hiện); đơn hủy không hiện; "Còn nợ" đúng sau phiếu thu, đổi trả; "chưa ghi xe thu",
   "chưa nhận liên ký"; tóm tắt 3 hàng + "+ n hàng"; `Version()` đổi khi chuyến, đơn, phiếu thu đổi. Rồi code
+  - Khi làm (25/12/2026): test bảng đặt ở gói `sales` (cần hàng mẫu, luồng thanh toán thật). Lùi bước ở
+    Đang giao đã Tới nơi thì bỏ Tới nơi trước. Gán lại giữ người đã ngưng dùng chỉ ở đúng vai cũ
 - [ ] T016 Web `/deliveries` (bản vẽ 9 tab B), chi tiết, step/undo/assign/carrier-fee/signed, `/board?v=` (204
   khi chưa đổi); menu "Chờ giao" sau Đơn hàng (bỏ trang ảo "Giao hàng"). Test web từng route: 409 khi bước
   đã đổi, 422 kèm khung gán người, quyền sell
