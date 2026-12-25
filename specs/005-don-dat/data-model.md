@@ -12,6 +12,9 @@ id, booking_id, position, product/unit snapshot như `sale_lines` (code, name, u
 qty (đặt), unit_price, discount_pct, discount_per_unit, order_discount_share, amount, note.
 `reduced_qty` (đã bớt, ≤ qty).
 
+## line_pieces (đổi)
++ booking_line_id: quy cách của dòng đơn đặt; mỗi đoạn thuộc đúng một trong nháp, hóa đơn, đơn đặt.
+
 ## booking_charges — như `sale_charges` (đi vào hóa đơn phần đầu, R4).
 
 ## booking_reductions (bớt hàng chưa giao, Khách không lấy)

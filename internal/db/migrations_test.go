@@ -699,3 +699,109 @@ func TestMigrations_GiaoHang2(t *testing.T) {
 	expectFail(t, tx, "đổi sang Xe nhà mà xóa địa chỉ", `UPDATE deliveries SET address = '' WHERE order_id = $1`, s.order)
 	mustExec(t, tx, `UPDATE deliveries SET method = 'pickup', address = '', phone = '' WHERE order_id = $1`, s.order)
 }
+
+// 00028, specs/005-don-dat/data-model.md (T001): đơn đặt, dòng, bớt hàng, tiền đơn đặt, phần giao, chuyến xe,
+// hóa đơn phần trên sale_orders.
+func TestMigrations_DonDat(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	retail := `(SELECT id FROM price_lists WHERE code = 'retail')`
+	insB := `INSERT INTO bookings (code, created_by, price_list_id, ship_method, ship_address, ship_phone, ship_date,
+		goods_total, charges_total, rounding_step, rounding_mode, rounding_adj, amount_due)
+		VALUES ($1, $2, ` + retail + `, $3, $4, $5, '2026-12-25', 4400000, 0, 100, 'down', 0, 4400000) RETURNING id`
+
+	// bookings.code: BH……, không đuôi; giao Xe nhà phải có địa chỉ, số; hẹn lấy thì không cần.
+	expectFail(t, tx, "mã đơn đặt có đuôi", insB, "BH000012-1", s.user, "own", "Ấp 3", "0900")
+	expectFail(t, tx, "mã đơn đặt sai", insB, "DD000012", s.user, "own", "Ấp 3", "0900")
+	expectFail(t, tx, "Xe nhà thiếu địa chỉ", insB, "BH000012", s.user, "own", " ", "0900")
+	expectFail(t, tx, "Xe ngoài thiếu số", insB, "BH000012", s.user, "outside", "Ấp 3", "")
+	expectFail(t, tx, "Lấy ngay không là đơn đặt", insB, "BH000012", s.user, "now", "", "")
+	b := mustID(t, tx, insB, "BH000012", s.user, "own", "Ấp 3", "0900")
+	expectFail(t, tx, "mã đơn đặt trùng", insB, "BH000012", s.user, "pickup", "", "")
+	pk := mustID(t, tx, insB, "BH000013", s.user, "pickup", "", "")
+
+	// bookings.status: đóng phải có lúc, ai; Khách không lấy phải có lý do.
+	expectFail(t, tx, "trạng thái lạ", `UPDATE bookings SET status = 'x' WHERE id = $1`, b)
+	expectFail(t, tx, "xong mà không có lúc đóng", `UPDATE bookings SET status = 'done' WHERE id = $1`, b)
+	expectFail(t, tx, "khách không lấy thiếu lý do", `UPDATE bookings SET status = 'no_take', closed_at = now(), closed_by = $2, close_reason = ' ' WHERE id = $1`, pk, s.user)
+	mustExec(t, tx, `SAVEPOINT a`)
+	mustExec(t, tx, `UPDATE bookings SET status = 'no_take', closed_at = now(), closed_by = $2, close_reason = 'đổi ý' WHERE id = $1`, pk, s.user)
+	mustExec(t, tx, `ROLLBACK TO SAVEPOINT a`)
+
+	// booking_lines: số đặt > 0, đã bớt không quá số đặt.
+	insL := `INSERT INTO booking_lines (booking_id, position, product_id, product_code, product_name, unit_name,
+		qty, unit_price, amount) VALUES ($1, $2, $3, 'SH-3X6-12', 'Sắt hộp', 'cây', $4, 200000, 4400000) RETURNING id`
+	expectFail(t, tx, "số đặt 0", insL, b, 1, s.product, "0")
+	line := mustID(t, tx, insL, b, 1, s.product, "22")
+	expectFail(t, tx, "hai dòng cùng vị trí", insL, b, 1, s.product, "1")
+	expectFail(t, tx, "bớt quá số đặt", `UPDATE booking_lines SET reduced_qty = 23 WHERE id = $1`, line)
+	expectFail(t, tx, "bớt âm", `UPDATE booking_lines SET reduced_qty = -1 WHERE id = $1`, line)
+	mustExec(t, tx, `UPDATE booking_lines SET reduced_qty = 2 WHERE id = $1`, line)
+
+	// booking_reductions: lý do bắt buộc.
+	expectFail(t, tx, "bớt thiếu lý do", `INSERT INTO booking_reductions (booking_id, created_by, reason, kind) VALUES ($1, $2, ' ', 'reduce')`, b, s.user)
+	red := mustID(t, tx, `INSERT INTO booking_reductions (booking_id, created_by, reason, kind) VALUES ($1, $2, 'khách đổi ý', 'reduce') RETURNING id`, b, s.user)
+	expectFail(t, tx, "dòng bớt số 0", `INSERT INTO booking_reduction_lines (reduction_id, booking_line_id, qty, amount) VALUES ($1, $2, 0, 0)`, red, line)
+	mustExec(t, tx, `INSERT INTO booking_reduction_lines (reduction_id, booking_line_id, qty, amount) VALUES ($1, $2, 2, 400000)`, red, line)
+
+	// booking_payments: mã TN, loại, cách trả, số dương.
+	insP := `INSERT INTO booking_payments (code, booking_id, kind, method, amount, created_by) VALUES ($1, $2, $3, $4, $5, $6)`
+	expectFail(t, tx, "mã phiếu sai", insP, "PT000001", b, "in", "cash", 1, s.user)
+	expectFail(t, tx, "loại lạ", insP, "TN000101", b, "out", "cash", 1, s.user)
+	expectFail(t, tx, "cách trả lạ", insP, "TN000101", b, "in", "card", 1, s.user)
+	expectFail(t, tx, "số 0", insP, "TN000101", b, "in", "cash", 0, s.user)
+	mustExec(t, tx, insP, "TN000101", b, "in", "cash", 2000000, s.user)
+	mustExec(t, tx, insP, "TN000102", b, "refund", "transfer", 100000, s.user)
+
+	// sale_orders: hóa đơn phần BH000012-1; mã đuôi sai bị chặn; một số phần một lần.
+	insO := `INSERT INTO sale_orders (code, seller_id, price_list_id, goods_total, rounding_step, rounding_mode,
+		rounding_adj, amount_due, booking_id, part_no) VALUES ($1, $2, ` + retail + `, 0, 100, 'down', 0, 0, $3, $4) RETURNING id`
+	expectFail(t, tx, "đuôi trống", insO, "BH000012-", s.user, b, 1)
+	expectFail(t, tx, "số ngắn", insO, "BH12-1", s.user, b, 1)
+	expectFail(t, tx, "có đơn đặt mà thiếu số phần", insO, "BH000012-1", s.user, b, nil)
+	inv := mustID(t, tx, insO, "BH000012-1", s.user, b, 1)
+	expectFail(t, tx, "trùng số phần", insO, "BH000012-9", s.user, b, 1)
+
+	// runs: bước phải có lúc, ai; màu 1..5.
+	run := mustID(t, tx, `INSERT INTO runs (no, run_date, color, method, created_by) VALUES (1, '2026-12-25', 1, 'own', $1) RETURNING id`, s.user)
+	expectFail(t, tx, "màu 6", `INSERT INTO runs (no, run_date, color, method, created_by) VALUES (2, '2026-12-25', 6, 'own', $1)`, s.user)
+	expectFail(t, tx, "cách lạ", `INSERT INTO runs (no, run_date, color, method, created_by) VALUES (2, '2026-12-25', 2, 'pickup', $1)`, s.user)
+	expectFail(t, tx, "Xe thu âm", `UPDATE runs SET carrier_fee = -1 WHERE id = $1`, run)
+	expectFail(t, tx, "đi mà thiếu lúc đi", `UPDATE runs SET step = 'road' WHERE id = $1`, run)
+	expectFail(t, tx, "xong mà chưa đi", `UPDATE runs SET step = 'done', done_at = now(), done_by = $2 WHERE id = $1`, run, s.user)
+	drv := mustID(t, tx, `INSERT INTO couriers (name) VALUES ('Tài') RETURNING id`)
+	mustExec(t, tx, `INSERT INTO run_helpers (run_id, courier_id) VALUES ($1, $2)`, run, drv)
+	expectFail(t, tx, "phụ hai lần", `INSERT INTO run_helpers (run_id, courier_id) VALUES ($1, $2)`, run, drv)
+
+	// parts: cột, hóa đơn có từ Đang giao, Đang giao phải trên chuyến, Đơn đặt không trên chuyến.
+	insPart := `INSERT INTO parts (booking_id, col, run_id, sale_order_id) VALUES ($1, $2, $3, $4) RETURNING id`
+	expectFail(t, tx, "cột lạ", insPart, b, "wait", nil, nil)
+	expectFail(t, tx, "Đơn đặt trên chuyến", insPart, b, "order", run, nil)
+	expectFail(t, tx, "Soạn hàng có hóa đơn", insPart, b, "prep", nil, inv)
+	expectFail(t, tx, "Đang giao thiếu hóa đơn", insPart, b, "road", run, nil)
+	expectFail(t, tx, "Đang giao thiếu chuyến", insPart, b, "road", nil, inv)
+	part := mustID(t, tx, insPart, b, "prep", run, nil)
+	expectFail(t, tx, "soạn xong thiếu người", `UPDATE parts SET ready_at = now() WHERE id = $1`, part)
+	expectFail(t, tx, "giao xong mà còn Soạn hàng", `UPDATE parts SET delivered_at = now(), delivered_by = $2 WHERE id = $1`, part, s.user)
+	expectFail(t, tx, "liên ký khi chưa giao", `UPDATE parts SET signed_at = now(), signed_by = $2 WHERE id = $1`, part, s.user)
+	mustExec(t, tx, `UPDATE parts SET col = 'road', sale_order_id = $2, ready_at = now(), ready_by = $3 WHERE id = $1`, part, inv, s.user)
+	expectFail(t, tx, "hai phần một hóa đơn", insPart, b, "road", run, inv)
+	mustExec(t, tx, `UPDATE parts SET col = 'done', delivered_at = now(), delivered_by = $2, signed_at = now(), signed_by = $2 WHERE id = $1`, part, s.user)
+	// hẹn lấy: Khách đã lấy, không chuyến
+	mustExec(t, tx, `INSERT INTO parts (booking_id, col, sale_order_id, delivered_at, delivered_by) VALUES ($1, 'done', $2, now(), $3)`,
+		pk, mustID(t, tx, insO, "BH000013-1", s.user, pk, 1), s.user)
+	expectFail(t, tx, "dòng phần số 0", `INSERT INTO part_lines (part_id, booking_line_id, qty) VALUES ($1, $2, 0)`, part, line)
+	mustExec(t, tx, `INSERT INTO part_lines (part_id, booking_line_id, qty) VALUES ($1, $2, 20)`, part, line)
+	expectFail(t, tx, "một dòng hai lần trong phần", `INSERT INTO part_lines (part_id, booking_line_id, qty) VALUES ($1, $2, 1)`, part, line)
+
+	// Nháp nối đơn đặt; nhật ký nhận loại mới; hóa đơn cũ không đơn đặt vẫn hợp lệ.
+	d := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
+	mustExec(t, tx, `UPDATE sale_drafts SET booking_id = $2 WHERE id = $1`, d, b)
+	for _, e := range []string{"booking", "part", "run", "booking_payment"} {
+		mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'update', $2, 1)`, s.user, e)
+	}
+	var debt, applied int64
+	if err := tx.QueryRow(context.Background(), `SELECT debt, booking_applied FROM sale_order_balances WHERE order_id = $1`, s.order).Scan(&debt, &applied); err != nil || debt != 0 || applied != 0 {
+		t.Errorf("hóa đơn cũ: nợ %d, trừ trả trước %d, %v; muốn 0, 0", debt, applied, err)
+	}
+}

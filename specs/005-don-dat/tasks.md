@@ -11,13 +11,16 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
 
 ## Phase 1: Nền
 
-- [ ] T001 Migration `internal/db/migrations/00028_bookings.sql` theo data-model.md: `bookings` (data-model.md
+- [x] T001 Migration `internal/db/migrations/00028_bookings.sql` theo data-model.md: `bookings` (data-model.md
   `bookings.code`, `.status`, `.method`, `.version`), `booking_lines` (`.qty`, `.reduced_qty` ≤ qty),
   `booking_charges`, `booking_reductions` (`.reason` bắt buộc, `.kind`), `booking_payments` (`.code` TN, `.kind`,
   `.method`, `.amount` > 0), `parts` (`.col`, các kiểm `road`/`done` có `sale_order_id`), `part_lines` (`.qty` > 0),
   `runs` (`.step`, `.color` 1..5, `.method`), `run_helpers`, `sale_orders.booking_id/part_no` (CHECK mã có đuôi
   `-n`, UNIQUE (booking_id, part_no)), `sale_drafts.booking_id`, audit entity mới. Test `internal/db`: từng kiểm bị
   chặn khi sai; mã `BH000012-1` được, `BH000012-` và `BH12-1` không; đơn cũ, nháp cũ vẫn hợp lệ; Down chạy được
+  *Khi làm*: quy cách (line_pieces) nối thêm `booking_line_id`; hóa đơn phần chỉ chép quy cách khi phần mang cả
+  số của dòng (tách lẻ thì dòng hóa đơn không có quy cách). Hóa đơn đã lưu không sửa được (trigger 002) nên giao
+  thiếu vẫn theo R2.
 - [ ] T002 View `sale_order_balances` thêm `booking_applied` (research R3, data-model.md `sale_order_balances`).
   Test `internal/sales`: trả trước 2.000.000, hai hóa đơn phần 1.500.000 và 1.000.000 → đơn cũ nợ 0, đơn mới nợ
   500.000; hủy đơn cũ → đơn mới nợ 0, trả trước còn 1.000.000; phiếu thu khách 003 trên đơn mới trước → không
