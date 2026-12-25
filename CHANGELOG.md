@@ -3,6 +3,27 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.2.0] - 2026-12-25
+
+Bán hàng tại quầy (đặc tả specs/002-ban-hang-tai-quay).
+
+### Thêm
+
+- Giá lẻ và giá sàn của từng hàng, từng đơn vị; bán dưới giá sàn phải có chủ duyệt; làm tròn giá theo
+  thiết lập [HH-05, HH-13]
+- Màn hình bán hàng: nhiều đơn nháp cùng lúc, tìm hàng gõ không dấu theo mã, tên, kích thước; nhiều đơn
+  vị tính, quy cách (đoạn cắt), giảm giá theo dòng và theo đơn, thu khác; làm được chỉ bằng bàn phím
+  [BH-01, BH-02]
+- Phiếu tạm tính, thanh toán tiền mặt, chuyển khoản, bán nợ; thu nợ sau bằng phiếu thu [TC-03]
+- In hóa đơn khổ A5 có mã QR VietQR, nội dung chuyển khoản là mã đơn; thông tin ngân hàng là thiết lập
+  [BH-09, TC-02]
+- Trả hàng, đổi hàng bằng phiếu đổi trả (mã TR…), phí trả hàng và số ngày được trả là thiết lập [BH-07]
+- Hủy đơn có lý do, ghi nhật ký; không xóa cứng dữ liệu [QT-02]
+- Trang Đơn hàng: lọc theo thời gian, loại, trạng thái, thanh toán, người bán; dòng tổng; xem chi tiết
+  đơn; lọc Đơn còn nợ
+- Thiết lập bán hàng (giữ nháp bao nhiêu ngày, ai được trả hàng, phí trả hàng…)
+- Đưa lên staging tự động khi merge vào main; nút đưa một nhánh lên staging
+
 ## [0.1.1] - 2026-12-22
 
 ### Sửa
