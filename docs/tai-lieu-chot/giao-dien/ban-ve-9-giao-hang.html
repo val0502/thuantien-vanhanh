@@ -110,6 +110,8 @@ input.t, select.t { width: 100%; min-width: 0; border: 1px solid var(--c-input);
 .steps li.off { color: #b8bec9; }
 .steps li.undo { color: var(--c-warn-fg); }
 .internal { background: var(--c-warn); border: 1px dashed var(--c-warn-line); border-radius: 7px; padding: 6px 8px; }
+/* Khung cam lấn ra hai bên đúng bằng viền + đệm, để nhãn và ô thẳng lề với các dòng trên */
+.fld.internal { margin-left: -9px; margin-right: -9px; }
 table.list { width: 100%; border-collapse: collapse; }
 table.list th, table.list td { border-bottom: 1px solid var(--c-line-soft); padding: 7px 8px; text-align: left; }
 .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 14px; }
