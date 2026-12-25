@@ -809,3 +809,5 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .odetail-ship .steps { list-style: none; padding: 0; margin: 4px 0 0; font-size: var(--fs-sm); color: var(--c-muted); }
 .odetail-ship .steps li.undo { color: var(--c-warn-fg); }
 .internal-tag { background: var(--c-warn); color: var(--c-warn-fg); border-radius: 6px; padding: 0 5px; }
+.addr-picks { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: -2px 0 6px; font-size: var(--fs-sm); }
+.addr-picks .link { color: var(--c-primary); }

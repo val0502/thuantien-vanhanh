@@ -69,7 +69,7 @@
         online(true);
         if (r.status === 401) { location.href = '/login'; return; }
         if (r.status === 409) { setBoard(html); toast('Chuyến vừa đổi ở máy khác; bảng đã cập nhật'); if (openTrip) showDetail(openTrip); return; }
-        if (r.status === 422 && html.indexOf('data-assign-form') >= 0) { setLayer(html); return; }
+        if (r.status === 422 && /data-(assign|edit|notake)-form/.test(html)) { setLayer(html); return; }
         if (r.status === 422 && html.indexOf('data-trip-detail') >= 0) { setLayer(html); return; }
         if (!r.ok) {
           var tmp = document.createElement('div'); tmp.innerHTML = html;
@@ -99,8 +99,31 @@
       act(+card.dataset.trip, '/deliveries/' + card.dataset.trip + '/undo', new URLSearchParams({ from: card.dataset.seen }));
       return;
     }
-    if (card && !b) { showDetail(+card.dataset.trip); return; }
     var sheet = e.target.closest('[data-trip-detail]');
+    var tid = card ? +card.dataset.trip : sheet ? +sheet.dataset.tripDetail : 0;
+    // Sửa thông tin giao, Khách không lấy (câu chuyện 6): mở khung; không mở được (xe đã đi…) thì báo.
+    if (tid && b && (b.matches('[data-edit]') || b.matches('[data-notake]'))) {
+      e.stopPropagation();
+      req('GET', '/deliveries/' + tid + (b.matches('[data-edit]') ? '/edit' : '/notake')).then(function (r) {
+        return r.text().then(function (html) {
+          if (r.ok) { setLayer(html); return; }
+          var tmp = document.createElement('div'); tmp.innerHTML = html;
+          var m = tmp.querySelector('[data-deliv-msg]');
+          toast(m ? m.textContent : 'Chưa mở được (mã lỗi ' + r.status + ')');
+          poll();
+        });
+      }).catch(function () { toast('Mất mạng, chưa mở được'); });
+      return;
+    }
+    var pick = e.target.closest('[data-addr-picks] [data-a]');
+    if (pick) {
+      var ef = pick.closest('[data-edit-form]');
+      ef.elements.address.value = pick.dataset.a;
+      ef.elements.receiver.value = pick.dataset.r;
+      ef.elements.phone.value = pick.dataset.p;
+      return;
+    }
+    if (card && !b) { showDetail(+card.dataset.trip); return; }
     if (b && b.matches('[data-close]')) {
       if (e.target.closest('[data-dlg]') && openTrip) { showDetail(openTrip); return; } // Thôi ở Gán người: về chi tiết
       closeLayer();
@@ -139,6 +162,15 @@
       e.preventDefault();
       var id = +f.action.match(/deliveries\/(\d+)\/assign/)[1];
       act(id, f.getAttribute('action'), body, function () { if (openTrip) showDetail(openTrip); else closeLayer(); });
+      return;
+    }
+    if (f.matches('[data-edit-form]') || f.matches('[data-notake-form]')) {
+      e.preventDefault();
+      var eid = +f.getAttribute('action').match(/deliveries\/(\d+)\//)[1];
+      var gone = f.matches('[data-notake-form]');
+      act(eid, f.getAttribute('action'), body, function () {
+        if (gone) { closeLayer(); toast('Đã lập phiếu đổi trả, thẻ rời bảng'); } else if (openTrip) showDetail(openTrip); else closeLayer();
+      });
       return;
     }
     var sheet = f.closest('[data-trip-detail]');

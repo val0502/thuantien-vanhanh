@@ -38,6 +38,8 @@
     {{if eq .Step "prepared"}}<button type="button" class="btn primary" data-next="on_road">Xe đi</button>{{end}}
     {{if eq .Step "on_road"}}<button type="button" class="btn primary" data-next="delivered">Giao xong</button>{{if not .Arrived}}<button type="button" class="btn" data-next="arrived">Tới nơi</button>{{end}}{{end}}
     {{if ne .Step "waiting"}}<button type="button" class="btn" data-undo title="Bấm nhầm">↶ Lùi</button>{{end}}
+    <button type="button" class="btn" data-edit title="Sửa thông tin giao">{{if eq .Step "delivered"}}Sửa ghi chú{{else}}Sửa{{end}}</button>
+    {{if or (eq .Step "waiting") (eq .Step "prepared")}}<button type="button" class="btn" data-notake title="Khách không lấy nữa: trả hết hàng">Khách không lấy</button>{{end}}
   </div>
 </article>
 {{end}}
@@ -50,7 +52,8 @@
   {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}{{if .Notice}}<div class="doc-msg notice" role="status">{{.Notice}}</div>{{end}}
   <p>{{with $o.Customer}}<b>{{.Code}}</b> {{.Name}}{{else}}Khách lẻ{{end}}<br>
     <b>Giao tới:</b> {{$t.Info.Address}}{{if $t.Info.Receiver}} · {{$t.Info.Receiver}}{{end}} · {{$t.Info.Phone}}<br>
-    Ngày giao {{vndate $t.Info.Date}} · {{$t.Info.Label}}{{if $t.Info.Note}} · {{$t.Info.Note}}{{end}}</p>
+    Ngày giao {{vndate $t.Info.Date}} · {{$t.Info.Label}}{{if $t.Info.Note}} · {{$t.Info.Note}}{{end}}
+    <button type="button" class="link" data-edit>{{if eq $t.Step "delivered"}}Sửa ghi chú{{else}}Sửa{{end}}</button></p>
   <p><b>{{if $o.Returns}}Hàng còn phải giao{{else}}Hàng{{end}}:</b><br>{{range .Goods}}{{.}}<br>{{end}}</p>
   <p><b>Người đi:</b> {{if eq $t.Info.Method "outside"}}Xe ngoài: {{if $t.Carrier}}{{$t.Carrier}}{{else}}<i>chưa có người chở</i>{{end}}{{else if $t.Vehicle}}{{$t.Vehicle}} · {{$t.Driver}}{{else}}<i>chưa gán xe, người</i>{{end}}{{range $i, $h := $t.Helpers}}{{if not $i}} · phụ {{else}}, {{end}}{{$h.Name}}{{end}}
     {{if ne $t.Step "delivered"}}<button type="button" class="link" data-assign>Gán người</button>{{end}}</p>
@@ -94,5 +97,37 @@
   <div class="fld"><span>Phụ</span><div class="chips">{{range .Couriers}}<label><input type="checkbox" name="helpers" value="{{.ID}}"{{if index $v.Helpers .ID}} checked{{end}}>{{.Name}}</label>{{end}}</div></div>
   <div class="hint">* bắt buộc trước khi bấm Xe đi.</div>
   <p class="acts"><button type="button" class="btn" data-close>Thôi</button> <button type="submit" class="btn primary">{{if eq .Then "on_road"}}Lưu, xe đi{{else}}Lưu{{end}}</button></p>
+</form></div>
+{{end}}{{end}}
+
+{{define "deliv_edit"}}{{with .Data}}{{$ro := .Done}}
+<div class="dlg" data-dlg><form class="in" method="post" action="/deliveries/{{.T.ID}}/edit" data-edit-form>
+  <h3>Sửa thông tin giao · {{.T.OrderCode}}</h3>
+  <p class="hint">{{with .O.Customer}}{{.Code}} {{.Name}}{{else}}Khách lẻ{{end}} · {{len .O.Lines}} dòng hàng. Hàng, số lượng, tiền không sửa ở đây (đổi hàng: làm phiếu đổi trả). Giữ mã đơn.</p>
+  {{if .Done}}<p class="hint">Chuyến đã giao xong: chỉ chủ sửa, chỉ ô ghi chú giao.</p>{{end}}
+  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}
+  <label class="fld"><span>Địa chỉ giao <b class="req">*</b></span><input name="address" value="{{.Address}}" maxlength="300" aria-label="Địa chỉ giao"{{if $ro}} readonly{{end}}></label>
+  {{if .Addrs}}<div class="addr-picks" data-addr-picks><span class="hint">Địa chỉ cũ:</span>{{range .Addrs}}<button type="button" class="link" data-a="{{.Address}}" data-r="{{.Receiver}}" data-p="{{.Phone}}">{{.Address}}{{if .Receiver}} · {{.Receiver}}{{end}}</button>{{end}}</div>{{end}}
+  <label class="fld"><span>Người nhận</span><input name="receiver" value="{{.Receiver}}" maxlength="120" aria-label="Người nhận"{{if $ro}} readonly{{end}}></label>
+  <label class="fld"><span>SĐT nhận <b class="req">*</b></span><input name="phone" value="{{.Phone}}" maxlength="30" inputmode="tel" aria-label="Số điện thoại người nhận"{{if $ro}} readonly{{end}}></label>
+  <label class="fld"><span>Ngày giao <b class="req">*</b></span><input type="date" name="date" value="{{.Date}}" aria-label="Ngày giao"{{if $ro}} readonly{{end}}></label>
+  <label class="fld"><span>Ghi chú giao</span><input name="note" value="{{.Note}}" maxlength="300" placeholder="vd hẻm nhỏ, gọi trước" aria-label="Ghi chú giao"></label>
+  <p class="acts"><button type="button" class="btn" data-close>Thôi</button> <button type="submit" class="btn primary">Lưu</button></p>
+</form></div>
+{{end}}{{end}}
+
+{{define "deliv_notake"}}{{with .Data}}
+<div class="dlg" data-dlg><form class="in" method="post" action="/deliveries/{{.T.ID}}/notake" data-notake-form>
+  <h3>Khách không lấy · {{.T.OrderCode}}</h3>
+  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}
+  <p>Máy lập <b>phiếu đổi trả toàn bộ</b> hàng còn phải giao, không tính phí trả hàng:</p>
+  <ul class="steps">{{range .Goods}}<li>{{.}}</li>{{end}}</ul>
+  <label class="fld"><span>Lý do <b class="req">*</b></span><input name="reason" value="{{.Reason}}" maxlength="300" placeholder="vd khách gọi báo không lấy, mua chỗ khác" aria-label="Lý do"></label>
+  {{with .R}}<p>Tiền hàng trả {{vnd .RefundTotal}}{{if .AppliedToDebt}} · trừ nợ {{vnd .AppliedToDebt}}{{end}}{{if or .RefundCash .RefundTransfer}} · hoàn khách <b>{{vnd (addi .RefundCash .RefundTransfer)}}</b>{{end}}</p>
+  {{if or .RefundCash .RefundTransfer}}<div class="seg" role="radiogroup" aria-label="Cách hoàn">
+    <label><input type="radio" name="refund" value="cash"{{if ne $.Data.Refund "transfer"}} checked{{end}}>Tiền mặt</label>
+    <label><input type="radio" name="refund" value="transfer"{{if eq $.Data.Refund "transfer"}} checked{{end}}>Chuyển khoản</label>
+  </div>{{end}}{{end}}
+  <p class="acts"><button type="button" class="btn" data-close>Thôi</button> <button type="submit" class="btn primary">Lập phiếu đổi trả</button></p>
 </form></div>
 {{end}}{{end}}

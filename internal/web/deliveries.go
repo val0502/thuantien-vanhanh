@@ -103,7 +103,8 @@ type logLine struct {
 var stepOrder = map[string]int{"Chờ soạn": 0, "Đã soạn": 1, "Đang giao": 2, "Tới nơi": 3, "Đã giao": 4, "Đã giao (nhập bù)": 4}
 
 var fieldLabel = map[string]string{"vehicle": "Xe", "driver": "Tài xế", "helpers": "Phụ", "carrier": "Người chở",
-	"carrier_fee": "Xe thu", "method": "Cách giao"}
+	"carrier_fee": "Xe thu", "method": "Cách giao", "address": "Địa chỉ giao", "receiver": "Người nhận",
+	"phone": "Số điện thoại", "ship_date": "Ngày giao", "note": "Ghi chú giao"}
 
 func tripLog(t *delivery.Trip, o *sales.Order) []logLine {
 	out := []logLine{{Text: "Lập đơn", At: o.CreatedAt, By: o.Seller}}
@@ -117,6 +118,8 @@ func tripLog(t *delivery.Trip, o *sales.Order) []logLine {
 			}
 		case "signed":
 			l.Text = "Đã nhận liên ký"
+		case "goods_gone":
+			l.Text = r.NewText()
 		default:
 			old, nw := r.OldText(), r.NewText()
 			if old == "" {

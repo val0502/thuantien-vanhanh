@@ -388,3 +388,110 @@ func TestGH3_5_Web_CotXeThu(t *testing.T) {
 		t.Error("bật cột Xe thu mà không thấy cột, số 65.000")
 	}
 }
+
+// cardHTML là đoạn thẻ của chuyến trip trên trang Chờ giao ("" nếu không có).
+func cardHTML(page string, trip int64) string {
+	i := strings.Index(page, fmt.Sprintf(`data-trip="%d"`, trip))
+	if i < 0 {
+		return ""
+	}
+	j := strings.Index(page[i:], "</article>")
+	return page[i : i+j]
+}
+
+// Câu chuyện 6 tiêu chí 1–4 trên web: nút Sửa trên thẻ, khung điền sẵn, lỗi giữ chữ, lưu xong thẻ đổi.
+func TestGH6_Web_Sua(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019"})
+	_, trip := shipSale(t, s, staff, pid, a.ID, "own", "120.000")
+	_, page := get(staff, "/deliveries", nil)
+	if c := cardHTML(page, trip); !strings.Contains(c, "data-edit") || !strings.Contains(c, ">Sửa<") {
+		t.Errorf("thẻ thiếu nút Sửa: %s", c)
+	}
+	code, dlg := get(staff, fmt.Sprintf("/deliveries/%d/edit", trip), nil, hxSell...)
+	for _, want := range []string{"data-edit-form", `name="address" value="Ấp 3, gần cầu sắt"`, `name="receiver" value="Chị B"`, `name="date" value="` + s.Now().Format("2006-01-02") + `"`, "data-a="} {
+		if code != http.StatusOK || !strings.Contains(dlg, want) {
+			t.Errorf("khung Sửa (%d) thiếu %q", code, want)
+		}
+	}
+	path := fmt.Sprintf("/deliveries/%d/edit", trip)
+	rec := staff.do("POST", path, url.Values{"address": {"Ấp 9"}, "phone": {""}, "date": {s.Now().Format("2006-01-02")}}, hxSell...)
+	if b := rec.Body.String(); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(b, "data-edit-form") || !strings.Contains(b, delivery.MsgInfoMissing) || !strings.Contains(b, `value="Ấp 9"`) {
+		t.Errorf("bỏ trống số: %d, phải báo trong khung, giữ chữ đã gõ", rec.Code)
+	}
+	tomorrow := s.Now().AddDate(0, 0, 1)
+	rec = staff.do("POST", path, url.Values{"address": {"Ấp 9"}, "receiver": {"Anh C"}, "phone": {"0900 000 099"}, "date": {tomorrow.Format("2006-01-02")}, "note": {"gọi trước"}}, hxSell...)
+	if c := cardHTML(rec.Body.String(), trip); rec.Code != http.StatusOK || !strings.Contains(c, "Ấp 9") || !strings.Contains(c, "0900 000 099") || !strings.Contains(c, "giao "+tomorrow.Format("02/01")) {
+		t.Errorf("lưu: %d, thẻ %s", rec.Code, c)
+	}
+	_, det := get(staff, fmt.Sprintf("/deliveries/%d", trip), nil, hxSell...)
+	if !strings.Contains(det, "Số điện thoại: 0900 000 077 → 0900 000 099") {
+		t.Error("nhật ký chuyến thiếu dòng sửa số điện thoại")
+	}
+	if rec := staff.do("POST", path, url.Values{"address": {"Ấp 9"}, "phone": {"09"}, "date": {"hôm nay"}}, hxSell...); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("ngày sai: %d", rec.Code)
+	}
+}
+
+// Câu chuyện 6 tiêu chí 5–7 trên web: nút Khách không lấy (Chờ soạn, Đã soạn), lý do bắt buộc, thẻ rời bảng.
+func TestGH6_Web_KhachKhongLay(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	order, trip := shipSale(t, s, staff, pid, 0, "own", "120.000")
+	_, page := get(staff, "/deliveries", nil)
+	if c := cardHTML(page, trip); !strings.Contains(c, "data-notake") {
+		t.Error("thẻ Chờ soạn thiếu nút Khách không lấy")
+	}
+	path := fmt.Sprintf("/deliveries/%d/notake", trip)
+	code, dlg := get(staff, path, nil, hxSell...)
+	if code != http.StatusOK || !strings.Contains(dlg, "data-notake-form") || !strings.Contains(dlg, "· 1 cây") || !strings.Contains(dlg, "120.000") {
+		t.Errorf("khung Khách không lấy: %d", code)
+	}
+	rec := staff.do("POST", path, url.Values{"reason": {" "}, "refund": {"transfer"}}, hxSell...)
+	if b := rec.Body.String(); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(b, "data-notake-form") || !strings.Contains(b, "Ghi lý do") {
+		t.Errorf("không lý do: %d", rec.Code)
+	}
+	rec = staff.do("POST", path, url.Values{"reason": {"khách mua chỗ khác"}, "refund": {"transfer"}}, hxSell...)
+	if rec.Code != http.StatusOK || cardHTML(rec.Body.String(), trip) != "" || !strings.Contains(rec.Body.String(), "data-board") {
+		t.Errorf("Khách không lấy: %d, thẻ phải rời bảng", rec.Code)
+	}
+	var n int
+	var tr int64
+	s.DB.QueryRow(context.Background(), `SELECT count(*), COALESCE(max(refund_transfer), 0) FROM sale_returns WHERE order_id = $1`, order).Scan(&n, &tr)
+	if n != 1 || tr != 120000 {
+		t.Errorf("phiếu đổi trả: %d phiếu, hoàn chuyển khoản %d", n, tr)
+	}
+	if rec := staff.do("POST", path, url.Values{"reason": {"bấm lại"}}, hxSell...); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "đã trả hết hàng") {
+		t.Errorf("bấm lại: %d", rec.Code)
+	}
+	// Đang giao: không có nút; gọi thẳng thì báo.
+	car, tai, _ := setupFleet(t, s)
+	_, t2 := shipSale(t, s, staff, pid, 0, "own", "120.000")
+	ctx, u := context.Background(), chuUser(t, s)
+	if err := delivery.Assign(ctx, s.DB, u, s.Now(), t2, delivery.AssignInput{VehicleID: &car, DriverID: &tai}); err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range [][2]string{{"waiting", "prepared"}, {"prepared", "on_road"}} {
+		if err := delivery.Step(ctx, s.DB, u, s.Now(), t2, st[0], st[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, page = get(staff, "/deliveries", nil)
+	if c := cardHTML(page, t2); c == "" || strings.Contains(c, "data-notake") {
+		t.Error("thẻ Đang giao có nút Khách không lấy")
+	}
+	if code, b := get(staff, fmt.Sprintf("/deliveries/%d/notake", t2), nil, hxSell...); code != http.StatusUnprocessableEntity || !strings.Contains(b, "Xe đã đi") {
+		t.Errorf("mở khung khi đang giao: %d", code)
+	}
+	// Đã giao: nút ghi "Sửa ghi chú"; nhân viên sửa thì báo chỉ chủ.
+	if err := delivery.Step(ctx, s.DB, u, s.Now(), t2, "on_road", "delivered"); err != nil {
+		t.Fatal(err)
+	}
+	_, page = get(staff, "/deliveries", nil)
+	if c := cardHTML(page, t2); !strings.Contains(c, ">Sửa ghi chú<") {
+		t.Error("thẻ Đã giao: nút phải ghi Sửa ghi chú")
+	}
+	rec = staff.do("POST", fmt.Sprintf("/deliveries/%d/edit", t2), url.Values{"address": {"Ấp 3, gần cầu sắt"}, "receiver": {"Chị B"}, "phone": {"0900 000 077"}, "date": {s.Now().Format("2006-01-02")}, "note": {"x"}}, hxSell...)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "chủ") {
+		t.Errorf("nhân viên sửa ghi chú chuyến đã giao: %d", rec.Code)
+	}
+}
