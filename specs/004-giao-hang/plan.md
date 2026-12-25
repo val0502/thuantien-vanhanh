@@ -5,7 +5,7 @@
 
 **Mã yêu cầu**: GH-01, GH-02 (một chuyến), GH-03, GH-04, GH-08, BH-04 (địa chỉ giao) | **Bản**: 0.4.0, sau 0.3.0
 
-**Trạng thái**: Chờ anh Dũng duyệt (cùng tasks.md)
+**Trạng thái**: Đã duyệt (anh Dũng, 25/12/2026, cùng tasks.md)
 
 ## Tóm tắt
 

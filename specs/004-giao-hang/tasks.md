@@ -2,7 +2,7 @@
 
 **Đầu vào**: spec.md, plan.md, research.md, data-model.md, contracts/man-hinh.md
 
-**Trạng thái**: Chờ anh Dũng duyệt (cùng plan.md)
+**Trạng thái**: Đã duyệt (anh Dũng, 25/12/2026, cùng plan.md; đồng ý đổi test cũ theo plan "Điểm cần anh Dũng biết" 2)
 
 Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (constitution II). Mỗi việc xong: test liên quan
 xanh, commit, push. Test ghi mã tiêu chí trong tên. Test phải bắt được cách làm sai hợp lý: mỗi việc có phần
