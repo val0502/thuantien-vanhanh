@@ -146,7 +146,7 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
   - Khi làm (25/12/2026): đổi cách giao kèm địa chỉ, số làm ở `delivery.EditInfo` (khung Sửa có sẵn các ô này)
     thay vì thêm ô vào `Assign`; `Assign` vẫn đổi Xe nhà ↔ Xe ngoài (khối Người đi giao), từ hẹn lấy sang giao
     chỉ khi đơn đã có địa chỉ, số. Khách đã lấy ghi lúc xe đi bằng lúc lấy (ràng buộc bước của 00026).
-- [ ] T035 Test `TestGH8_Move_*`: tới trước nhiều cột ghi đủ bước, lùi một cột, lùi xa báo, thiếu người báo,
+- [x] T035 Test `TestGH8_Move_*`: tới trước nhiều cột ghi đủ bước, lùi một cột, lùi xa báo, thiếu người báo,
   máy khác vừa đổi báo. Rồi code `delivery.Move`
 - [ ] T036 Test web `TestGH7_Web_*`: cột phải các khối, ô Giao hàng tóm tắt/mở, nhóm Người đi giao theo cách
   giao, Hẹn lấy, in "Khách hẹn lấy". Rồi code mẫu sell.html, CSS, sell.js
