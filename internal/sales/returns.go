@@ -128,11 +128,21 @@ type soldLine struct {
 // CreateReturn lập phiếu đổi trả cho đơn orderID. Khóa đơn trước khi đọc số đã trả, còn nợ (R7), nên hai
 // người lập cùng lúc không vượt số đã bán, không trừ nợ hai lần, không lọt vào đơn đang bị hủy.
 func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, orderID int64, in ReturnInput) (*Return, error) {
-	return createReturn(ctx, c, actor, now, orderID, in, false)
+	return createReturn(ctx, c, actor, now, orderID, in, retOpts{})
 }
 
-// createReturn lập phiếu; trial (xem trước): khách lẻ trả thiếu thì ghi r.Blocked thay vì báo lỗi.
-func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, orderID int64, in ReturnInput, trial bool) (*Return, error) {
+// retOpts là tùy chọn nội bộ của createReturn.
+type retOpts struct {
+	trial bool // xem trước: khách lẻ trả thiếu thì ghi r.Blocked thay vì báo lỗi
+	// noTake: nút Khách không lấy (specs/004-giao-hang quyết định 19, 23): thu ngân bấm được dù thiết lập chỉ chủ
+	// trả hàng, không phí trả hàng, không chặn theo số ngày được trả (hàng chưa rời cửa hàng).
+	noTake bool
+	// transfer: tiền hoàn mặc định (khi không ghi số) là chuyển khoản thay vì tiền mặt.
+	transfer bool
+}
+
+// createReturn lập phiếu theo o.
+func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, orderID int64, in ReturnInput, o retOpts) (*Return, error) {
 	if err := auth.Require(actor, auth.PermSell, "trả hàng"); err != nil {
 		return nil, err
 	}
@@ -159,7 +169,7 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 		if err != nil {
 			return err
 		}
-		if cfg.ReturnWho != settings.ReturnSellers {
+		if cfg.ReturnWho != settings.ReturnSellers && !o.noTake {
 			if err := auth.Require(actor, auth.PermReturnAny, "trả hàng (chỉ chủ)"); err != nil {
 				return err
 			}
@@ -175,7 +185,7 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 		reason := strings.TrimSpace(in.Reason)
 		late := false
 		for _, lid := range order {
-			late = late || daysBetween(lines[lid].soldAt, now) > cfg.ReturnDays
+			late = late || !o.noTake && daysBetween(lines[lid].soldAt, now) > cfg.ReturnDays
 		}
 		if late {
 			if err := auth.Require(actor, auth.PermReturnAny, "trả hàng quá hạn"); err != nil {
@@ -209,7 +219,11 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 		}
 		capAdj := min(0, limit-before-goods)
 		returned := goods + capAdj
-		feeRat := new(big.Rat).Mul(new(big.Rat).SetInt64(returned), cfg.ReturnFeePct)
+		feePct := cfg.ReturnFeePct
+		if o.noTake {
+			feePct = new(big.Rat)
+		}
+		feeRat := new(big.Rat).Mul(new(big.Rat).SetInt64(returned), feePct)
 		fee := money.Round(feeRat.Quo(feeRat, big.NewRat(100, 1)))
 		total := returned - fee
 
@@ -243,7 +257,7 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 			}
 			r.PaidCash, r.PaidTransfer, r.CashGiven, r.ChangeGiven = pay.PaidCash, pay.PaidTransfer, pay.CashGiven, pay.ChangeGiven
 			if retail && r.CustomerOwes() > 0 {
-				if !trial {
+				if !o.trial {
 					return inputErr(MsgRetailExchange, money.Format(r.ExtraDue))
 				}
 				blocked = fmt.Sprintf(MsgRetailExchange, money.Format(r.ExtraDue))
@@ -261,7 +275,11 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 			rest := refund - r.AppliedToDebt
 			r.RefundCash, r.RefundTransfer = in.RefundCash, in.RefundTransfer
 			if r.RefundCash == 0 && r.RefundTransfer == 0 {
-				r.RefundCash = rest
+				if o.transfer {
+					r.RefundTransfer = rest
+				} else {
+					r.RefundCash = rest
+				}
 			} else if r.RefundCash+r.RefundTransfer != rest {
 				return inputErr("Tiền hoàn (tiền mặt %s, chuyển khoản %s) phải cộng đúng %s",
 					money.Format(r.RefundCash), money.Format(r.RefundTransfer), money.Format(rest))
@@ -278,7 +296,7 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 				applied_to_debt, refund_cash, refund_transfer, late, reason)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
 			RETURNING id`,
-			rcode, orderID, now, actor.ID, goods, capAdj, db.Dec(cfg.ReturnFeePct), fee, total, newTotal, r.ExtraDue, step,
+			rcode, orderID, now, actor.ID, goods, capAdj, db.Dec(feePct), fee, total, newTotal, r.ExtraDue, step,
 			string(mode), r.ExtraRoundingAdj, r.PaidCash, r.PaidTransfer, r.CashGiven, r.ChangeGiven, r.AppliedToDebt,
 			r.RefundCash, r.RefundTransfer, late, reason).Scan(&id); err != nil {
 			return err

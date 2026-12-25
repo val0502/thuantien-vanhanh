@@ -109,9 +109,11 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
   `SearchDocs`
 - [x] T025 Test `TestGH6_1_*`–`6_4`: `delivery.EditInfo` (bắt buộc, ngày trước ngày bán, nhật ký từng ô, Đang
   giao sửa được, Đã giao chỉ chủ chỉ ghi chú, đơn hủy chặn). Rồi code
-- [ ] T026 Test `TestGH6_5_*`–`6_8`: `sales.NoTake` (trả hết hàng còn lại kể cả hàng đổi mới, không phí, quá số
+- [x] T026 Test `TestGH6_5_*`–`6_8`: `sales.NoTake` (trả hết hàng còn lại kể cả hàng đổi mới, không phí, quá số
   ngày vẫn được, lý do bắt buộc, chỉ Chờ soạn/Đã soạn, bấm hai lần chỉ một phiếu, hoàn tiền mặt/chuyển khoản,
   khách nợ trừ nợ). Rồi code
+  - Khi làm (25/12/2026): thiết lập "Ai được trả hàng" mặc định chỉ chủ; nút này bỏ qua thiết lập đó
+    (quyết định 19: thu ngân bấm được), như bỏ phí, bỏ giới hạn số ngày.
 - [ ] T027 Test bảng: đơn trả hết rời bảng (cả phiếu đổi trả thường), thẻ ghi hàng còn phải giao, nhật ký chuyến.
   Rồi code `GetBoard`, hook sau lập phiếu đổi trả
 - [ ] T028 Test web `TestGH6_Web_*`: khung Sửa (điền sẵn, địa chỉ cũ, 422 giữ chữ), khung Khách không lấy, nút

@@ -22,7 +22,7 @@ func PreviewReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Ti
 	var debt int64
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		var err error
-		if r, err = createReturn(ctx, tx, actor, now, orderID, in, true); err != nil {
+		if r, err = createReturn(ctx, tx, actor, now, orderID, in, retOpts{trial: true}); err != nil {
 			return err
 		}
 		if err := tx.QueryRow(ctx, `SELECT debt FROM sale_order_balances WHERE order_id = $1`, orderID).Scan(&debt); err != nil {
