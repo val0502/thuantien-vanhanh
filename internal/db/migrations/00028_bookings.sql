@@ -54,11 +54,12 @@ CREATE TABLE booking_lines (
     booking_id           BIGINT NOT NULL REFERENCES bookings (id),
     position             INT NOT NULL CHECK (position >= 1),
     product_id           BIGINT NOT NULL REFERENCES products (id),
-    product_unit_id      BIGINT REFERENCES product_units (id),
+    product_unit_id      BIGINT, -- như sale_lines (00018): không khóa ngoại, xóa đơn vị không hỏng chứng từ
     product_code         TEXT NOT NULL CHECK (product_code <> ''),
     product_name         TEXT NOT NULL CHECK (product_name <> ''),
     unit_name            TEXT NOT NULL CHECK (unit_name <> ''),
-    base_qty_per_unit    NUMERIC NOT NULL DEFAULT 1 CHECK (base_qty_per_unit > 0),
+    unit_big_side        TEXT CHECK (unit_big_side IN ('base', 'unit')),
+    unit_factor          NUMERIC CHECK (unit_factor > 0),
     qty                  NUMERIC NOT NULL CHECK (qty > 0 AND qty = round(qty, 3)),
     reduced_qty          NUMERIC NOT NULL DEFAULT 0 CHECK (reduced_qty >= 0 AND reduced_qty <= qty
                              AND reduced_qty = round(reduced_qty, 3)),
@@ -71,7 +72,8 @@ CREATE TABLE booking_lines (
     order_discount_share BIGINT NOT NULL DEFAULT 0 CHECK (order_discount_share >= 0 AND order_discount_share <= amount),
     below_floor          BOOLEAN NOT NULL DEFAULT false,
     note                 TEXT NOT NULL DEFAULT '',
-    UNIQUE (booking_id, position)
+    UNIQUE (booking_id, position),
+    CHECK ((unit_big_side IS NULL) = (unit_factor IS NULL) AND (unit_big_side IS NULL) = (product_unit_id IS NULL))
 );
 
 CREATE TABLE booking_charges (

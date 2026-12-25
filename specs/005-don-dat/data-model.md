@@ -8,7 +8,7 @@ status `open` | `done` | `no_take`, closed_at/by, close_reason, version (tăng m
 Nháp: `sale_drafts.booking_id` (UNIQUE) khi lưu đơn đặt; nháp sang `paid`.
 
 ## booking_lines
-id, booking_id, position, product/unit snapshot như `sale_lines` (code, name, unit_name, base_qty_per_unit),
+id, booking_id, position, product/unit snapshot như `sale_lines` (code, name, unit_name, unit_big_side, unit_factor; product_unit_id không khóa ngoại như 00018),
 qty (đặt), unit_price, discount_pct, discount_per_unit, order_discount_share, amount, note.
 `reduced_qty` (đã bớt, ≤ qty).
 

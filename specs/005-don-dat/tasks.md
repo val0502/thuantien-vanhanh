@@ -27,8 +27,11 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
   âm; phiếu trả hàng trên đơn cũ trả tiền về đơn đặt; hóa đơn thường (không đơn đặt) không đổi số nợ
   *Khi làm*: view làm ở T001 nên bốn test view xanh ngay; test trả hàng đỏ trước (chi tiền mặt 500.000), sửa
   `CreateReturn` lấy nợ + `booking_applied` làm phần trả vào nợ.
-- [ ] T003 Gói `internal/booking`: kiểu, `Get`, khóa + `version`, `checkBalance` (test helper), nhật ký; mã từ bộ
+- [x] T003 Gói `internal/booking`: kiểu, `Get`, khóa + `version`, `checkBalance` (test helper), nhật ký; mã từ bộ
   đếm BH/TN chung (`sales.nextCode` đưa ra dùng chung). Test: hai đơn đặt và một hóa đơn lấy số liền nhau
+  *Khi làm*: `sales.Book` không làm được ở sales (booking gọi sales.CreatePart, sales gọi booking.Create thành
+  vòng import) → T005 làm `booking.Book`, gọi các hàm dựng dòng của sales. `booking_lines` đổi theo cột quy đổi
+  hiện hành của `sale_lines` (`unit_big_side`, `unit_factor`, đơn vị không khóa ngoại); migration chưa phát hành.
 
 ## Phase 2: Câu chuyện 1 - Lưu đơn đặt (P1)
 
@@ -40,7 +43,7 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
   (khách lẻ trả 900.000/920.000 bị chặn, trả đủ được), 1.5 (nháp có xe+tài xế → một `runs` prep chứa phần giao;
   nháp không người → phần ở cột `order`), 1.7 (nợ khách không đổi). Biên: đổi bảng giá sau khi lưu không đổi
   `booking_lines.unit_price`; lưu hai lần cùng nháp chỉ một đơn đặt
-- [ ] T005 [US1] `sales.Book` (`internal/sales/book.go`) dùng lại `build` của hóa đơn; gọi `booking.Create`
+- [ ] T005 [US1] `booking.Book` (`internal/booking/book.go`; xem *Khi làm* T003) dùng lại cách dựng dòng của hóa đơn
 - [ ] T006 [US1] Web: `POST /sell/{draft}/book`; nút Lưu đơn đặt bấm được, Hoàn thành ẩn khi có giao
   (`internal/web/sell.go`, `templates/sell.html`, `static/sell.js`); in phiếu đơn đặt `/print/booking/{id}`.
   Test web + trình duyệt `TestTrinhDuyet_DonDat_Luu` (F-phím cũ vẫn chạy, FR-320). Đổi test cũ của 004 mong
