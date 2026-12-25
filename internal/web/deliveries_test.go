@@ -328,3 +328,30 @@ func TestGH2_Web_DoiTraTruocGiao(t *testing.T) {
 		t.Errorf("hàng còn phải giao: %q, muốn chỉ dòng mới 3", part)
 	}
 }
+
+// Review 25/12/2026: chuyến Đang giao, Gán người bỏ trống tài xế: báo trong khung Gán người, giữ chữ đã chọn.
+func TestGH3_Web_DangGiaoBoTrongNguoi(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	car, tai, hau := setupFleet(t, s)
+	_, trip := shipSale(t, s, staff, pid, 0, "own", "120.000")
+	ctx, u := context.Background(), chuUser(t, s)
+	if err := delivery.Assign(ctx, s.DB, u, s.Now(), trip, delivery.AssignInput{VehicleID: &car, DriverID: &tai}); err != nil {
+		t.Fatal(err)
+	}
+	for _, st := range [][2]string{{"waiting", "prepared"}, {"prepared", "on_road"}} {
+		if err := delivery.Step(ctx, s.DB, u, s.Now(), trip, st[0], st[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rec := staff.do("POST", fmt.Sprintf("/deliveries/%d/assign", trip), url.Values{"method": {"own"}, "vehicle": {fmt.Sprint(car)}, "helpers": {fmt.Sprint(hau)}}, hxSell...)
+	body := rec.Body.String()
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(body, "data-assign-form") || !strings.Contains(body, delivery.MsgNeedPeople) {
+		t.Fatalf("bỏ trống tài xế: %d, thiếu khung Gán người có câu báo", rec.Code)
+	}
+	if !strings.Contains(body, fmt.Sprintf(`value="%d" checked`, hau)) && !strings.Contains(body, fmt.Sprintf(`value="%d" selected`, car)) {
+		t.Error("khung báo lỗi mất chữ đã chọn")
+	}
+	if tr, _ := delivery.Get(ctx, s.DB, trip); tr.Driver != "Tài" {
+		t.Errorf("tài xế bị bỏ: %q", tr.Driver)
+	}
+}

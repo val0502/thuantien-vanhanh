@@ -49,7 +49,7 @@ func nextStep(step string) (to, label string) {
 }
 
 func (s *Server) boardData(r *http.Request, msg string) (*boardData, error) {
-	v, err := delivery.Version(r.Context(), s.DB)
+	v, err := delivery.Version(r.Context(), s.DB, s.Now())
 	if err != nil {
 		return nil, err
 	}
@@ -71,7 +71,7 @@ func (s *Server) deliveriesPage(w http.ResponseWriter, r *http.Request) {
 
 // deliveriesBoard: GET /deliveries/board?v=, 204 khi phiên bản chưa đổi (R3), đổi thì bảng mới.
 func (s *Server) deliveriesBoard(w http.ResponseWriter, r *http.Request) {
-	v, err := delivery.Version(r.Context(), s.DB)
+	v, err := delivery.Version(r.Context(), s.DB, s.Now())
 	if err != nil {
 		s.serverError(w, "đọc phiên bản bảng", err)
 		return
@@ -406,7 +406,10 @@ func (s *Server) tripAssign(w http.ResponseWriter, r *http.Request) {
 	}
 	then := f.Get("then")
 	var ie *delivery.InputError
-	if errors.As(err, &ie) {
+	if errors.Is(err, delivery.ErrNeedAssign) {
+		ie = &delivery.InputError{Msg: delivery.MsgNeedPeople}
+	}
+	if ie != nil || errors.As(err, &ie) {
 		form.Error = ie.Msg
 		s.renderAssign(w, r, http.StatusUnprocessableEntity, id, then, form)
 		return

@@ -25,6 +25,9 @@ var (
 	ErrNeedAssign = errors.New("chuyến chưa gán người")
 )
 
+// MsgNeedPeople: Gán người bỏ trống người khi chuyến đang giao (Assign trả ErrNeedAssign).
+const MsgNeedPeople = "Chuyến đang giao: phải có xe và tài xế (Xe ngoài: người chở)"
+
 // StepLabel là chữ hiển thị của bước (arrived: Tới nơi, không phải cột riêng).
 func StepLabel(s string) string {
 	switch s {
@@ -193,13 +196,26 @@ func editTrip(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, i
 	})
 }
 
+// Seen là bước người bấm thấy trên thẻ: như Step, riêng Đang giao đã Tới nơi là "arrived". Step, Undo so bước
+// thấy này dưới khóa để hai máy bấm cùng lúc chỉ ghi một lần.
+func (t *Trip) Seen() string {
+	if t.Step == "on_road" && t.ArrivedAt != nil {
+		return "arrived"
+	}
+	return t.Step
+}
+
 // Step bấm bước to (prepared, on_road, arrived, delivered) cho chuyến đang ở bước from (bước người bấm thấy).
 // Chuyến đã sang bước khác: ErrStepChanged. Xe đi khi chưa gán người: ErrNeedAssign. Bước phải liền nhau; đơn lùi
 // ngày bấm thẳng Giao xong được (ghi "nhập bù", các lúc trước bằng lúc bấm).
 func Step(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, from, to string) error {
 	return editTrip(ctx, c, actor, now, id, func(tx pgx.Tx, t *Trip) error {
-		if t.Step != from || to == "arrived" && t.ArrivedAt != nil {
+		// Giao xong từ Đang giao: máy khác vừa bấm Tới nơi cũng không sao (cùng một ý).
+		if seen := t.Seen(); seen != from && !(to == "delivered" && from == "on_road" && seen == "arrived") {
 			return ErrStepChanged
+		}
+		if from == "arrived" {
+			from = "on_road"
 		}
 		var set, label string
 		switch {
@@ -239,7 +255,7 @@ func Step(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id in
 // lùi Xe đi, Đang giao về Đã soạn, Đã soạn về Chờ soạn. Gán người giữ nguyên. Nhật ký giữ cả hai lần.
 func Undo(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, from string) error {
 	return editTrip(ctx, c, actor, now, id, func(tx pgx.Tx, t *Trip) error {
-		if t.Step != from {
+		if t.Seen() != from {
 			return ErrStepChanged
 		}
 		var set, old, back string
@@ -250,7 +266,7 @@ func Undo(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id in
 			if t.ArrivedAt != nil {
 				back = StepLabel("arrived")
 			}
-		case from == "on_road" && t.ArrivedAt != nil:
+		case from == "arrived":
 			set, old, back = `arrived_at = NULL, arrived_by = NULL`, StepLabel("arrived"), StepLabel("on_road")
 		case from == "on_road":
 			set, old, back = `step = 'prepared', departed_at = NULL, departed_by = NULL`, StepLabel("on_road"), StepLabel("prepared")
@@ -308,6 +324,11 @@ func Assign(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 			in.VehicleID, in.DriverID = nil, nil
 		} else {
 			in.Carrier, in.CarrierFee = "", nil
+		}
+		// Đang giao: không bỏ trống người được, như lúc bấm Xe đi (giao xong phải biết ai đi).
+		if t.Step == "on_road" && (t.Info.Method == "outside" && in.Carrier == "" ||
+			t.Info.Method != "outside" && (in.VehicleID == nil || in.DriverID == nil)) {
+			return ErrNeedAssign
 		}
 		if in.DriverID != nil && slices.Contains(in.Helpers, *in.DriverID) {
 			return &InputError{"Phụ trùng tài xế"}

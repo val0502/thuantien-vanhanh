@@ -2,7 +2,9 @@ package delivery
 
 import (
 	"context"
-	"fmt"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"strings"
 	"time"
 
@@ -146,22 +148,17 @@ func goods(ctx context.Context, c db.Conn, orderID int64) ([]string, int, error)
 	return all[:BoardGoods], len(all) - BoardGoods, nil
 }
 
-// Version là phiên bản bảng (R3): đổi khi chuyến, thông tin giao, đơn (hủy), phiếu thu, phiếu đổi trả đổi.
-func Version(ctx context.Context, c db.Conn) (string, error) {
-	var trips, n, rc, rt int64
-	var gd, cancel *time.Time
-	err := c.QueryRow(ctx, `SELECT COALESCE((SELECT extract(epoch FROM max(updated_at)) * 1000000 FROM delivery_trips), 0)::bigint,
-		(SELECT count(*) FROM delivery_trips), (SELECT max(updated_at) FROM deliveries),
-		(SELECT max(cancelled_at) FROM sale_orders), COALESCE((SELECT max(id) FROM receipts), 0),
-		COALESCE((SELECT max(id) FROM sale_returns), 0)`).Scan(&trips, &n, &gd, &cancel, &rc, &rt)
+// Version là phiên bản bảng lúc now (R3): băm nội dung bảng, nên đổi khi bất cứ chữ nào trên thẻ đổi (chuyến, giao,
+// hủy, phiếu thu, đổi trả, tên xe, người, sang ngày mới, trễ), không phụ thuộc giờ máy lúc ghi.
+func Version(ctx context.Context, c db.Conn, now time.Time) (string, error) {
+	b, err := GetBoard(ctx, c, now)
 	if err != nil {
 		return "", err
 	}
-	us := func(t *time.Time) int64 {
-		if t == nil {
-			return 0
-		}
-		return t.UnixMicro()
+	j, err := json.Marshal(b)
+	if err != nil {
+		return "", err
 	}
-	return fmt.Sprintf("%d.%d.%d.%d.%d.%d", trips, n, us(gd), us(cancel), rc, rt), nil
+	sum := sha256.Sum256(j)
+	return hex.EncodeToString(sum[:12]), nil
 }

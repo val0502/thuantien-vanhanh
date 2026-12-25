@@ -32,7 +32,7 @@ func (f *fx) board() *delivery.Board {
 
 func (f *fx) version() string {
 	f.t.Helper()
-	v, err := delivery.Version(f.ctx, f.tx)
+	v, err := delivery.Version(f.ctx, f.tx, f.now)
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -353,5 +353,49 @@ func TestGH5_LocGiaoHang(t *testing.T) {
 	}
 	if _, err := sales.SearchDocs(f.ctx, f.tx, sales.DocQuery{Steps: []string{"bay"}}, f.now); err == nil {
 		t.Error("bước lạ mà không báo")
+	}
+}
+
+// R3 (review 25/12/2026): phiên bản bảng đổi theo mọi thứ thẻ hiện, không theo giờ máy: chuyến đổi với giờ bấm
+// cũ hơn lần đổi trước, đổi tên người đi giao, sang ngày mới (thẻ Đã giao hôm qua rời bảng).
+func TestGH2_R3_PhienBan(t *testing.T) {
+	f := newFx(t)
+	v, tai := f.mkVehicle("67C-1"), f.mkCourier("Tài")
+	o1 := f.sellShip(0, giao, 1, time.Time{}, 209000)
+	o2 := f.sellShip(0, giao, 1, time.Time{}, 209000)
+	t1, t2 := f.tripOf(o1.ID), f.tripOf(o2.ID)
+	if err := delivery.Assign(f.ctx, f.tx, f.staff, f.now, t1, delivery.AssignInput{VehicleID: &v, DriverID: &tai}); err != nil {
+		t.Fatal(err)
+	}
+	v0 := f.version()
+	// Máy B bấm muộn hơn nhưng giờ bấm sớm hơn (lấy giờ trước khi máy A ghi xong).
+	if err := delivery.Step(f.ctx, f.tx, f.staff, f.now.Add(-time.Minute), t2, "waiting", "prepared"); err != nil {
+		t.Fatal(err)
+	}
+	if f.version() == v0 {
+		t.Error("chuyến đổi (giờ bấm sớm hơn) mà phiên bản không đổi")
+	}
+	v1 := f.version()
+	if _, err := delivery.UpdateCourier(f.ctx, f.tx, f.owner, tai, delivery.CourierInput{Name: "Tài lớn", Active: true}); err != nil {
+		t.Fatal(err)
+	}
+	if f.version() == v1 {
+		t.Error("đổi tên người đi giao mà phiên bản không đổi")
+	}
+	for _, st := range [][2]string{{"waiting", "prepared"}, {"prepared", "on_road"}, {"on_road", "delivered"}} {
+		if err := delivery.Step(f.ctx, f.tx, f.staff, f.now, t1, st[0], st[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	today, err := delivery.Version(f.ctx, f.tx, f.now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tomorrow, err := delivery.Version(f.ctx, f.tx, f.now.Add(24*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if today == tomorrow {
+		t.Error("sang ngày mới mà phiên bản không đổi (thẻ Đã giao hôm qua còn)")
 	}
 }

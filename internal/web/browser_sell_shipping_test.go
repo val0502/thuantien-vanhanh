@@ -94,7 +94,8 @@ func TestTrinhDuyet_GiaoHang_OGiao(t *testing.T) {
 		t.Error("có ô tràn khung Giao hàng")
 	}
 	// Xe ngoài: hiện Người chở, Xe thu.
-	b.run(chromedp.Click(`#work .doc:not([hidden]) [data-ship-form] input[value=outside]`, chromedp.NodeVisible))
+	// Bấm bằng JS: ô Giao hàng có thể vừa được thay sau lần lưu trước (chromedp giữ nút cũ thì báo mất nút).
+	b.exec(`document.querySelector('#work .doc:not([hidden]) [data-ship-form] input[value=outside]').click()`)
 	b.waitJS("Xe ngoài", `G.shown('[data-ship-out]') && G.shown('[name=carrier_fee]')`)
 	b.run(chromedp.SendKeys(`#work .doc:not([hidden]) [name=carrier]`, "Anh Tám"+kb.Tab))
 	// Mất mạng giữa chừng: gõ Xe thu, có mạng lại thì vẫn lưu.

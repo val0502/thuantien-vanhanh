@@ -20,7 +20,7 @@
 {{end}}{{end}}
 
 {{define "deliv_card"}}{{$to := ""}}{{$lbl := ""}}
-<article class="tk" data-trip="{{.TripID}}" data-step="{{.Step}}" tabindex="0">
+<article class="tk" data-trip="{{.TripID}}" data-step="{{.Step}}" data-seen="{{if .Arrived}}arrived{{else}}{{.Step}}{{end}}" tabindex="0">
   <div class="top"><span>{{.OrderCode}}{{if eq .Method "outside"}} <span class="tag">xe ngoài</span>{{end}}</span>
     {{if .ShowDate}}<span class="{{if .Late}}late{{end}}">giao {{vnday .Date}}{{if .Late}} · trễ{{end}}</span>{{end}}</div>
   <div><b>{{.Address}}</b></div>

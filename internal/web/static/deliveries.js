@@ -91,12 +91,12 @@
     var card = cardOf(e.target);
     if (card && b && b.matches('[data-next]')) {
       e.stopPropagation();
-      var f = new URLSearchParams({ from: card.dataset.step, to: b.dataset.next });
+      var f = new URLSearchParams({ from: card.dataset.seen, to: b.dataset.next });
       act(+card.dataset.trip, '/deliveries/' + card.dataset.trip + '/step', f);
       return;
     }
     if (card && b && b.matches('[data-undo]')) {
-      act(+card.dataset.trip, '/deliveries/' + card.dataset.trip + '/undo', new URLSearchParams({ from: card.dataset.step }));
+      act(+card.dataset.trip, '/deliveries/' + card.dataset.trip + '/undo', new URLSearchParams({ from: card.dataset.seen }));
       return;
     }
     if (card && !b) { showDetail(+card.dataset.trip); return; }

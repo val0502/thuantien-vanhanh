@@ -154,10 +154,24 @@ func TestGH2_5_LuiMotBuoc(t *testing.T) {
 	if g.Step != "on_road" || g.DeliveredAt != nil || g.SignedAt != nil || g.ArrivedAt == nil {
 		t.Errorf("lùi từ Đã giao: %+v", g)
 	}
-	undo("on_road") // bỏ Tới nơi trước
+	// Thẻ đã Tới nơi gửi bước thấy là "arrived" (review 25/12/2026): lùi theo "Đang giao" lúc đã Tới nơi bị chặn,
+	// không thì hai máy cùng bấm Lùi sẽ lùi hai bước.
+	if err := delivery.Undo(f.ctx, f.tx, f.staff, f.now, tr, "on_road"); !errors.Is(err, delivery.ErrStepChanged) {
+		t.Errorf("lùi Đang giao khi đã Tới nơi: %v", err)
+	}
+	undo("arrived") // bỏ Tới nơi trước
 	if g := f.trip(tr); g.Step != "on_road" || g.ArrivedAt != nil {
 		t.Errorf("lùi Tới nơi: %+v", g)
 	}
+	if err := delivery.Undo(f.ctx, f.tx, f.staff, f.now, tr, "arrived"); !errors.Is(err, delivery.ErrStepChanged) {
+		t.Errorf("máy thứ hai lùi Tới nơi lần nữa: %v", err)
+	}
+	// Tới nơi khi máy khác vừa bỏ Tới nơi rồi bấm lại: bấm theo bước thấy.
+	f.mustStep(tr, "on_road", "arrived")
+	if err := f.step(tr, "on_road", "arrived"); !errors.Is(err, delivery.ErrStepChanged) {
+		t.Errorf("Tới nơi hai lần: %v", err)
+	}
+	undo("arrived")
 	undo("on_road")
 	if g := f.trip(tr); g.Step != "prepared" || g.DepartedAt != nil {
 		t.Errorf("lùi Xe đi: %+v", g)
@@ -180,8 +194,8 @@ func TestGH2_5_LuiMotBuoc(t *testing.T) {
 			n++
 		}
 	}
-	if n != 8 { // bấm Đã soạn, Xe đi, Tới nơi, Giao xong; lùi Đã giao, Tới nơi, Xe đi, Đã soạn
-		t.Errorf("nhật ký bước %d dòng, muốn 8 (4 lần bấm, 4 lần lùi)", n)
+	if n != 10 { // bấm Đã soạn, Xe đi, Tới nơi, Giao xong, Tới nơi lại; lùi Đã giao, Tới nơi hai lần, Xe đi, Đã soạn
+		t.Errorf("nhật ký bước %d dòng, muốn 10 (5 lần bấm, 5 lần lùi)", n)
 	}
 }
 
@@ -381,4 +395,36 @@ func TestGH3_DoiCachGiao(t *testing.T) {
 	if g := f.trip(tr); g.Info.Method != "own" || g.Carrier != "" || g.CarrierFee != nil || g.Driver != "Tài" {
 		t.Errorf("về Xe nhà: %+v", g)
 	}
+}
+
+// Review 25/12/2026: chuyến Đang giao thì Gán người không bỏ trống được xe, tài xế (Xe ngoài: người chở), như lúc
+// bấm Xe đi; đổi sang người khác vẫn được.
+func TestGH3_DangGiaoKhongBoTrongNguoi(t *testing.T) {
+	f := newFx(t)
+	tr := f.rawTrip()
+	car, tai, hau := f.vehicle("67C-123.45"), f.courier("Tài"), f.courier("Hậu")
+	f.assign(tr, delivery.AssignInput{VehicleID: &car, DriverID: &tai})
+	f.mustStep(tr, "waiting", "prepared")
+	f.mustStep(tr, "prepared", "on_road")
+	for name, in := range map[string]delivery.AssignInput{
+		"bỏ tài xế":          {VehicleID: &car},
+		"bỏ xe":              {DriverID: &tai},
+		"Xe ngoài không chở": {Method: "outside"},
+	} {
+		if err := delivery.Assign(f.ctx, f.tx, f.staff, f.now, tr, in); !errors.Is(err, delivery.ErrNeedAssign) {
+			t.Errorf("%s: %v, muốn ErrNeedAssign", name, err)
+		}
+	}
+	f.assign(tr, delivery.AssignInput{VehicleID: &car, DriverID: &hau})
+	if g := f.trip(tr); g.Driver != "Hậu" {
+		t.Errorf("đổi tài xế khi đang giao: %q", g.Driver)
+	}
+	f.assign(tr, delivery.AssignInput{Method: "outside", Carrier: "Chú Bảy"})
+	if g := f.trip(tr); g.Info.Method != "outside" || g.Carrier != "Chú Bảy" {
+		t.Errorf("đổi sang Xe ngoài có người chở: %+v", g)
+	}
+	// Chưa đi thì bỏ trống được (gán sau).
+	tr2 := f.rawTrip()
+	f.assign(tr2, delivery.AssignInput{VehicleID: &car, DriverID: &tai})
+	f.assign(tr2, delivery.AssignInput{})
 }
