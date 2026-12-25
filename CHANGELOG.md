@@ -3,6 +3,48 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.3.0] - 2026-12-25
+
+Khách hàng, thầu (đặc tả specs/003-khach-hang).
+
+### Thêm
+
+- Danh bạ khách và thầu (một danh sách, đánh dấu "là thầu"); trang Khách hàng, trang Thầu; sửa, xóa
+  khách có nhật ký [BH-03]
+- Chọn khách, thầu khi bán: khách đứng tên hóa đơn là người nợ; ô Thầu là người dẫn khách, tự điền theo
+  đơn trước của khách; khách lẻ không được nợ [BH-03, TC-03]
+- Thanh toán có bước xem trước (mã QR, Hoàn thành / Hủy); mã đơn giữ cho nháp từ lần xem trước đầu
+- Thu nợ theo khách trên trang Khách hàng [TC-03]
+- Nhập danh sách khách từ file xuất KiotViet (một lần, ngày chuyển) [QT-04]
+- Hóa đơn in có khách, thầu
+- Nhập đơn ngày cũ (lùi ngày bán, giới hạn số ngày là thiết lập), lọc "Đơn lùi ngày" [QT-04]
+- Đổi trả hiện tiền hai bên; khách lẻ trả đủ mới lưu được phiếu đổi trả
+
+### Sửa
+
+- Màn bán hàng kiểm hạn giữ nháp theo cùng một đồng hồ với phần còn lại
+
+## [0.2.0] - 2026-12-25
+
+Bán hàng tại quầy (đặc tả specs/002-ban-hang-tai-quay).
+
+### Thêm
+
+- Giá lẻ và giá sàn của từng hàng, từng đơn vị; bán dưới giá sàn phải có chủ duyệt; làm tròn giá theo
+  thiết lập [HH-05, HH-13]
+- Màn hình bán hàng: nhiều đơn nháp cùng lúc, tìm hàng gõ không dấu theo mã, tên, kích thước; nhiều đơn
+  vị tính, quy cách (đoạn cắt), giảm giá theo dòng và theo đơn, thu khác; làm được chỉ bằng bàn phím
+  [BH-01, BH-02]
+- Phiếu tạm tính, thanh toán tiền mặt, chuyển khoản, bán nợ; thu nợ sau bằng phiếu thu [TC-03]
+- In hóa đơn khổ A5 có mã QR VietQR, nội dung chuyển khoản là mã đơn; thông tin ngân hàng là thiết lập
+  [BH-09, TC-02]
+- Trả hàng, đổi hàng bằng phiếu đổi trả (mã TR…), phí trả hàng và số ngày được trả là thiết lập [BH-07]
+- Hủy đơn có lý do, ghi nhật ký; không xóa cứng dữ liệu [QT-02]
+- Trang Đơn hàng: lọc theo thời gian, loại, trạng thái, thanh toán, người bán; dòng tổng; xem chi tiết
+  đơn; lọc Đơn còn nợ
+- Thiết lập bán hàng (giữ nháp bao nhiêu ngày, ai được trả hàng, phí trả hàng…)
+- Đưa lên staging tự động khi merge vào main; nút đưa một nhánh lên staging
+
 ## [0.1.1] - 2026-12-22
 
 ### Sửa
