@@ -4,7 +4,8 @@
 
 **Ngày tạo**: 2026-12-24
 
-**Trạng thái**: Đã duyệt (anh Dũng 25/12/2026)
+**Trạng thái**: Đã duyệt (anh Dũng 25/12/2026); phần thêm 25/12/2026 tối (quyết định 19–21, câu chuyện 6)
+chờ duyệt
 
 **Mã yêu cầu**: GH-01 (cách giao), GH-02 (phần một chuyến), GH-03 (xe, tài xế, phụ, giờ hẹn để sau, người nhận),
 GH-04 (phụ xe thu khách gõ tay, tiền xe ngoài thu), GH-08 (địa chỉ giao, chọn lại địa chỉ cũ), BH-04 (phần
@@ -53,6 +54,14 @@ xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn tr
 12. **Ngày giao, chưa hẹn giờ** (anh Dũng 25/12/2026): ô Hẹn giao chỉ có ngày, mặc định hôm nay, sửa được;
     ô giờ để mờ, ghi "chưa có ở bản này", không nhập được. Ô nào bắt buộc thì nhãn có dấu **\***.
 
+19. **Khách không lấy nữa** (anh Dũng 25/12/2026): mỗi thẻ ở trang Chờ giao có nút **Khách không lấy**; bấm
+    thì máy tự lập **phiếu đổi trả toàn bộ hàng còn phải giao**, lý do bắt buộc. Thu ngân bấm được (không chỉ
+    chủ). Thẻ rời trang Chờ giao; chuyến không tính là đã giao.
+20. **Sửa thông tin giao ngay trên thẻ** (anh Dũng 25/12/2026): mỗi thẻ có nút **Sửa**, khung sửa điền sẵn
+    thông tin giao hiện tại. Chỉ sửa thông tin giao (địa chỉ, người nhận, số điện thoại, ngày giao, ghi chú
+    giao), giữ mã đơn. Đổi hàng, số lượng thì làm phiếu đổi trả như thường, không có "sửa đơn" ở đây.
+21. **Đếm chuyến theo người** (anh Dũng 25/12/2026): chỉ đếm chuyến Đã giao, khoảng ngày theo ngày đã giao.
+
 ## Đề xuất của Claude (duyệt cùng đặc tả)
 
 13. Cách giao có 3 loại: **Khách lấy** (mặc định, bán tại quầy không phải đụng tới), **Xe nhà**, **Xe ngoài**.
@@ -67,6 +76,12 @@ xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn tr
     chuyến).
 18. Đơn đã giao xong không đổi được thông tin giao, trừ ghi chú và ô Xe thu (quyết định 3); muốn sửa thì chủ
     sửa, có nhật ký.
+22. **Khách không lấy** chỉ có ở bước **Chờ soạn, Đã soạn** (hàng chưa lên xe). Xe đã đi mà khách không lấy:
+    chờ xe về rồi làm phiếu đổi trả thường. *(Đề xuất, anh Dũng xem lại.)*
+23. Phiếu đổi trả của nút Khách không lấy **không tính phí trả hàng** và không chặn theo số ngày được trả, vì
+    hàng chưa rời cửa hàng. *(Đề xuất, anh Dũng xem lại.)*
+24. Đơn không còn hàng phải giao (đã trả hết, bằng nút Khách không lấy hay phiếu đổi trả thường) thì rời trang
+    Chờ giao; chuyến giữ bước cũ, nhật ký ghi "Khách không lấy" hoặc "Đã trả hết hàng", không vào số chuyến.
 
 ## Còn để mở
 
@@ -163,6 +178,33 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 5. **Khi** nhân viên (không phải chủ) mở trang bảng xe hoặc người đi giao để sửa, **thì** không được (403);
    xem danh sách để chọn thì được.
 
+### Câu chuyện 6 - Khách không lấy, sửa thông tin giao trên thẻ (Ưu tiên: P1)
+
+Khách gọi báo không lấy nữa, hoặc dời ngày, đổi số điện thoại người nhận. Thu ngân làm ngay trên thẻ ở trang
+Chờ giao, không phải tìm đơn ở trang Đơn hàng (quyết định 19, 20).
+
+**Kiểm thử độc lập**: một đơn giao ở Chờ soạn: bấm Sửa, dời ngày giao sang mai, sửa số điện thoại, in lại
+hóa đơn thấy số mới; một đơn khác bấm Khách không lấy, gõ lý do, thẻ rời bảng, có phiếu đổi trả toàn bộ.
+
+**Tiêu chí nghiệm thu**:
+
+1. **Khi** bấm **Sửa** trên thẻ (hoặc trong khung chi tiết), **thì** mở khung sửa điền sẵn: địa chỉ giao\*,
+   người nhận, số điện thoại\*, ngày giao\*, ghi chú giao; mã đơn, khách, hàng, tiền chỉ hiện, không sửa. Bấm
+   vào ô địa chỉ vẫn có danh sách địa chỉ cũ của khách (như ô Giao hàng lúc bán).
+2. **Khi** lưu, **thì** đơn giữ mã cũ, thẻ, hóa đơn in lại, khung chi tiết đơn hiện thông tin mới; nhật ký ghi
+   mỗi ô đổi (ai, cũ, mới, lúc nào). Bỏ trống ô bắt buộc hay ngày giao trước ngày bán thì báo, không lưu.
+3. **Khi** dời ngày giao sang ngày sau, **thì** thẻ hết chữ "trễ" (nếu có) và ghi ngày giao mới.
+4. **Khi** chuyến đã Đang giao, **thì** vẫn sửa được (tài xế gọi về báo sai địa chỉ). **Khi** đã Đã giao,
+   **thì** chỉ chủ sửa được, và chỉ ô ghi chú giao (quyết định 18).
+5. **Khi** bấm **Khách không lấy** trên thẻ ở Chờ soạn hoặc Đã soạn, **thì** mở khung: các hàng còn phải giao
+   (chỉ hiện, trả hết, không sửa số), ô **Lý do\*** (bắt buộc), tiền hoàn máy tự tính như phiếu đổi trả
+   (khách đã trả thì chọn hoàn tiền mặt hay chuyển khoản; đang nợ thì trừ vào nợ trước).
+6. **Khi** xác nhận, **thì** máy lập một phiếu đổi trả toàn bộ hàng còn phải giao, ghi lý do, không phí trả hàng;
+   thẻ rời trang Chờ giao ở mọi máy trong 10 giây; trang Đơn hàng thấy hóa đơn "Có đổi trả" và phiếu đổi trả.
+7. **Khi** chuyến đã Đang giao hoặc Đã giao, **thì** thẻ không có nút Khách không lấy.
+8. **Khi** hai thu ngân cùng bấm Khách không lấy một đơn, **thì** chỉ một phiếu đổi trả được lập; người bấm sau
+   được báo đơn đã trả hết.
+
 ### Câu chuyện 5 - Đơn giao trên trang Đơn hàng (Ưu tiên: P2)
 
 **Tiêu chí nghiệm thu**:
@@ -181,7 +223,10 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
   lúc bấm thật, bước "Đã giao" ghi "nhập bù".
 - Hủy đơn đã Đang giao: được như hủy đơn thường (lý do bắt buộc), thẻ rời trang Chờ giao, nhật ký giữ.
 - Đổi trả trước khi giao (khách đổi ý lúc đơn còn Chờ soạn): làm phiếu đổi trả như cũ; thẻ hiện "có đổi trả",
-  khung chi tiết hiện hàng còn phải giao (hàng đơn trừ hàng trả, cộng hàng mới).
+  khung chi tiết hiện hàng còn phải giao (hàng đơn trừ hàng trả, cộng hàng mới). Trả hết thì thẻ rời bảng
+  (đề xuất 24).
+- Đổi hàng, đổi số lượng của đơn giao: làm phiếu đổi trả (trả hàng cũ, lấy hàng mới), không có sửa đơn ở
+  trang Chờ giao (quyết định 20).
 - Giao thiếu (hẹn giao hết, xe chỉ chở được một phần): GĐ1 tạm thời thu ngân trả phần chưa giao bằng phiếu
   trả rồi lập đơn mới cho chuyến sau; cách làm đúng là đơn đặt nhiều chuyến, đặc tả #6.
 - Hai thu ngân bấm cùng một bước cùng lúc: chỉ ghi một lần, người bấm sau thấy thẻ đã sang cột mới.
@@ -206,6 +251,12 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 - **FR-209**: Bảng xe, danh sách người đi giao MUST chỉ chủ sửa; xe, người đã đi chuyến MUST không xóa được.
 - **FR-210**: Trang Chờ giao MUST tự làm mới trong vòng 10 giây khi máy khác đổi.
 - **FR-211**: Mọi thay đổi thông tin giao, người đi, bước MUST ghi nhật ký (ai, cũ, mới, lúc nào).
+- **FR-212**: Thông tin giao MUST sửa được ở trang Chờ giao trước Đã giao (tài khoản bán hàng), giữ mã đơn;
+  sau Đã giao chỉ chủ sửa ghi chú giao.
+- **FR-213**: Nút Khách không lấy MUST lập đúng một phiếu đổi trả toàn bộ hàng còn phải giao, lý do bắt buộc,
+  không phí; chỉ ở Chờ soạn, Đã soạn.
+- **FR-214**: Đơn không còn hàng phải giao MUST không hiện ở trang Chờ giao và chuyến của nó MUST không vào số
+  chuyến theo người.
 
 ### Thực thể
 
@@ -221,7 +272,8 @@ Lúc sắp chuyến hoặc lúc xe đi, thu ngân ghi xe nào, ai lái, ai phụ
 - **Đọc**: các chuyến và bước, thông tin giao của đơn, bảng xe, người đi giao, số chuyến theo người.
 - **Ghi ngay**: không có.
 - **Ghi chờ duyệt**: thêm, sửa xe, người đi giao: agent soạn, chủ duyệt.
-- **Không mở**: bấm bước chuyến, gán người, Xe thu (GĐ2 mở cho app tài xế, GH-06).
+- **Không mở**: bấm bước chuyến, gán người, Xe thu, sửa thông tin giao, Khách không lấy (GĐ2 mở cho app tài
+  xế, GH-06).
 
 ## Tiêu chí thành công *(bắt buộc)*
 

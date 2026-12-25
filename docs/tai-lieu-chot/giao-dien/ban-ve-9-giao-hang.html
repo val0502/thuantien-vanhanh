@@ -128,7 +128,7 @@ table.list th, table.list td { border-bottom: 1px solid var(--c-line-soft); padd
 tên, số điện thoại là giả.</p>
 <ul>
 <li><b>A.</b> Màn bán hàng: ô "Khách và giao hàng" (chỗ đã chừa ở đặc tả 002 tiêu chí 11.26), và hóa đơn có khối "Giao tới" (hóa đơn dùng luôn làm phiếu giao).</li>
-<li><b>B.</b> Trang Chờ giao: 4 cột như cái bảng dán phiếu.</li>
+<li><b>B.</b> Trang Chờ giao: 4 cột như cái bảng dán phiếu. Thêm 25/12/2026: nút <b>Sửa</b> (sửa thông tin giao, giữ mã đơn) và <b>Khách không lấy</b> (ở Chờ soạn, Đã soạn: phiếu đổi trả toàn bộ, lý do bắt buộc) trên mỗi thẻ.</li>
 <li><b>C.</b> Bảng xe, người đi giao (chủ sửa).</li>
 </ul>
 </div>
@@ -290,7 +290,7 @@ var people = ['Tài', 'Phúc', 'Hậu', 'Lộc'];
 var cars = ['67C-123.45 Xe tải nhỏ', '67C-678.90 Xe ben'];
 var now = 9 * 60 + 42;
 var T = [
-  { code: 'BH000812', cust: 'KH000019 Chủ nhà A', addr: 'Ấp 3, gần cầu sắt', rcv: 'Chủ nhà A · 0900 000 019', at: '', goods: ['Tôn 4 dem 5 · 12 m', 'Sắt hộp 20x40 · 10 cây', 'Cát chấm 4 · 2 khối'], more: 0, px: 50000, debt: 0, st: 0, way: 'nha', car: '', drv: '', helpers: [], log: [['Lập đơn', '09:40', 'thu ngân 1']] },
+  { code: 'BH000812', cust: 'KH000019 Chủ nhà A', addr: 'Ấp 3, gần cầu sắt', rcv: 'Chủ nhà A · 0900 000 019', at: '', goods: ['Tôn 4 dem 5 · 12 m', 'Sắt hộp 20x40 · 10 cây', 'Cát chấm 4 · 2 khối'], more: 0, px: 50000, debt: 0, paid: 2920000, st: 0, way: 'nha', car: '', drv: '', helpers: [], log: [['Lập đơn', '09:40', 'thu ngân 1']] },
   { code: 'BH000809', cust: 'KH000233 Chủ nhà C', addr: 'Ấp 2, nhà tường xanh', rcv: 'Anh C · 0900 000 233', at: '23/12', goods: ['Xi măng · 20 bao', 'Cát xây · 3 khối'], more: 2, px: 80000, debt: 1450000, st: 1, way: 'nha', car: '', drv: '', helpers: [], log: [['Lập đơn', '08:15', 'thu ngân 2'], ['Đã soạn', '09:05', 'thu ngân 2']] },
   { code: 'BH000803', cust: 'KH000101 Thầu D', addr: 'Công trình chợ, lô 4', rcv: 'Thầu D · 0900 000 101', at: '', goods: ['Sắt phi 10 · 30 cây', 'Kẽm buộc · 5 kg'], more: 0, px: 0, debt: 3200000, st: 2, way: 'nha', car: cars[1], drv: 'Tài', helpers: ['Hậu'], log: [['Lập đơn', '07:50', 'thu ngân 1'], ['Đã soạn', '08:20', 'thu ngân 1'], ['Xe đi', '08:55', 'thu ngân 1']] },
   { code: 'BH000805', cust: 'Khách lẻ', addr: 'Ấp 6, gần đình', rcv: 'Chị E · 0900 000 555', at: '', goods: ['Gạch ống · 500 viên'], more: 0, debt: 0, st: 2, way: 'loi', carrier: 'Chú Bảy xe lôi · 0900 000 777', pay: 60000, px: 80000, drv: '', helpers: ['Lộc'], log: [['Lập đơn', '08:05', 'thu ngân 2'], ['Đã soạn', '08:40', 'thu ngân 2'], ['Xe đi', '09:10', 'thu ngân 2']] },
@@ -313,7 +313,7 @@ function draw() {
   for (var c = 0; c < 4; c++) {
     var col = document.querySelector('[data-col="' + c + '"]');
     col.querySelectorAll('.tk').forEach(function (x) { x.remove(); });
-    var list = T.filter(function (t) { return t.st === c; }).sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : 1; });
+    var list = T.filter(function (t) { return t.st === c && !t.gone; }).sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : 1; });
     col.querySelector('h3 span').textContent = list.length;
     list.forEach(function (t) {
       var d = document.createElement('div'); d.className = 'tk';
@@ -326,10 +326,14 @@ function draw() {
         (c === 3 && (!t.signed || (t.way === 'loi' && !t.pay)) ? '<div>' + (!t.signed ? '<span class="tag warn">chưa nhận liên ký</span> ' : '') + (t.way === 'loi' && !t.pay ? '<span class="tag warn">chưa ghi xe thu</span>' : '') + '</div>' : '') +
         '<div class="acts">' + (c < 3 ? '<button class="btn primary" data-next>' + next[c] + '</button>' : '') +
         (c === 2 && !t.arrived ? '<button class="btn" data-arrive>Tới nơi</button>' : '') +
-        (c > 0 ? '<button class="btn" data-undo title="Bấm nhầm">↶ Lùi</button>' : '') + '</div>';
+        (c > 0 ? '<button class="btn" data-undo title="Bấm nhầm">↶ Lùi</button>' : '') +
+        '<button class="btn" data-edit title="Sửa thông tin giao">' + (c === 3 ? 'Sửa ghi chú' : 'Sửa') + '</button>' +
+        (c < 2 ? '<button class="btn" data-notake title="Khách không lấy nữa: trả hết hàng">Khách không lấy</button>' : '') + '</div>';
       d.querySelector('[data-next]') && (d.querySelector('[data-next]').onclick = function (e) { e.stopPropagation(); step(t); });
       d.querySelector('[data-undo]') && (d.querySelector('[data-undo]').onclick = function (e) { e.stopPropagation(); t.log.push(['Lùi về ' + steps[t.st - 1], hhmm(), 'thu ngân 1', 'undo']); t.st--; draw(); });
       d.querySelector('[data-arrive]') && (d.querySelector('[data-arrive]').onclick = function (e) { e.stopPropagation(); t.arrived = true; t.log.push(['Tới nơi', hhmm(), 'thu ngân 1']); draw(); });
+      d.querySelector('[data-edit]').onclick = function (e) { e.stopPropagation(); edit(t); };
+      d.querySelector('[data-notake]') && (d.querySelector('[data-notake]').onclick = function (e) { e.stopPropagation(); noTake(t); });
       d.onclick = function () { detail(t); };
       col.appendChild(d);
     });
@@ -360,6 +364,55 @@ function detail(t) {
   var dp = L.querySelector('[data-dopay]'); if (dp) dp.onclick = function () { t.log.push(['Phiếu thu TN… ' + vnd(t.debt), hhmm(), 'thu ngân 1']); t.debt = 0; draw(); detail(t); };
   var sx = L.querySelector('[data-savexethu]'); if (sx) sx.onclick = function () { var v = +L.querySelector('[data-xethu]').value.replace(/\D/g, '') || 0; t.log.push(['Xe thu ' + (v ? vnd(v) : 'để trống'), hhmm(), 'thu ngân 1']); t.pay = v; draw(); detail(t); };
   var s = L.querySelector('[data-sign]'); if (s) s.onclick = function () { t.signed = true; t.log.push(['Đã nhận liên ký', hhmm(), 'thu ngân 1']); draw(); detail(t); };
+}
+// Sửa thông tin giao (quyết định 20, câu chuyện 6): giữ mã đơn; hàng, tiền chỉ hiện. Đã giao: chỉ ghi chú (chủ).
+function edit(t) {
+  var L = document.getElementById('layer'), done = t.st === 3;
+  var rp = t.rcv.split(' · '), d = t.at ? '2026-' + t.at.split('/').reverse().join('-') : '2026-12-24';
+  var ro = done ? ' disabled' : '';
+  L.innerHTML = '<div class="dlg"><div class="in"><h3 style="margin-top:0">Sửa thông tin giao · ' + t.code + '</h3>' +
+    '<p class="hint" style="margin-top:0">' + t.cust + ' · ' + t.goods.length + (t.more ? '+' + t.more : '') + ' hàng. Hàng, số lượng, tiền không sửa ở đây (đổi hàng: làm phiếu đổi trả). Giữ mã đơn.</p>' +
+    (done ? '<p class="hint">Chuyến đã giao xong: chỉ chủ sửa, chỉ ô ghi chú giao.</p>' : '') +
+    '<div class="fld"><span>Địa chỉ giao <b class="req">*</b></span><input class="t" data-e="addr" value="' + t.addr + '"' + ro + '></div>' +
+    '<div class="fld"><span>Người nhận</span><input class="t" data-e="rcv" value="' + rp[0] + '"' + ro + '></div>' +
+    '<div class="fld"><span>SĐT nhận <b class="req">*</b></span><input class="t" data-e="phone" value="' + (rp[1] || '') + '"' + ro + '></div>' +
+    '<div class="fld"><span>Ngày giao <b class="req">*</b></span><input class="t" type="date" data-e="day" value="' + d + '" min="2026-12-24"' + ro + '></div>' +
+    '<div class="fld"><span>Ghi chú giao</span><input class="t" data-e="note" value="' + (t.note || '') + '" placeholder="vd hẻm nhỏ, gọi trước"></div>' +
+    '<div class="err hide" data-err></div>' +
+    '<p style="text-align:right"><button class="btn" data-cancel>Thôi</button> <button class="btn primary" data-ok>Lưu</button></p></div></div>';
+  var v = function (k) { return L.querySelector('[data-e=' + k + ']').value.trim(); };
+  L.querySelector('[data-cancel]').onclick = close;
+  L.querySelector('[data-ok]').onclick = function () {
+    var err = L.querySelector('[data-err]');
+    if (!v('addr') || !v('phone') || !v('day')) { err.textContent = 'Đơn giao cần địa chỉ, số điện thoại người nhận và ngày giao'; err.classList.remove('hide'); return; }
+    var ch = [];
+    if (v('addr') !== t.addr) { ch.push('địa chỉ'); t.addr = v('addr'); }
+    var rcv = v('rcv') + ' · ' + v('phone'); if (rcv !== t.rcv) { ch.push('người nhận, số'); t.rcv = rcv; }
+    var p = v('day').split('-'), at = v('day') === '2026-12-24' ? '' : p[2] + '/' + p[1]; if (at !== t.at) { ch.push('ngày giao'); t.at = at; }
+    if (v('note') !== (t.note || '')) { ch.push('ghi chú'); t.note = v('note'); }
+    if (ch.length) t.log.push(['Sửa ' + ch.join(', '), hhmm(), 'thu ngân 1']);
+    close(); draw();
+  };
+}
+// Khách không lấy (quyết định 19, 22, 23): phiếu đổi trả toàn bộ hàng còn phải giao, lý do bắt buộc, không phí.
+function noTake(t) {
+  var L = document.getElementById('layer');
+  var money = t.debt ? 'Khách đang nợ ' + vnd(t.debt) + ': trừ hết nợ, không hoàn tiền.' + (t.paid ? '' : '') :
+    'Khách đã trả ' + vnd(t.paid || 0) + ': hoàn <b>' + vnd(t.paid || 0) + '</b> <select class="t" style="width:140px"><option>Tiền mặt</option><option>Chuyển khoản</option></select>';
+  L.innerHTML = '<div class="dlg"><div class="in"><h3 style="margin-top:0">Khách không lấy · ' + t.code + '</h3>' +
+    '<p>Máy lập <b>phiếu đổi trả toàn bộ</b> hàng còn phải giao, không tính phí trả hàng:</p>' +
+    '<ul class="steps" style="color:inherit">' + t.goods.map(function (g) { return '<li>' + g + '</li>'; }).join('') + (t.more ? '<li class="who">+ ' + t.more + ' hàng</li>' : '') + '</ul>' +
+    '<div class="fld"><span>Lý do <b class="req">*</b></span><input class="t" data-reason placeholder="vd khách gọi báo không lấy, mua chỗ khác"></div>' +
+    '<p>' + money + '</p>' +
+    '<div class="err hide" data-err></div>' +
+    '<p style="text-align:right"><button class="btn" data-cancel>Thôi</button> <button class="btn primary" data-ok>Lập phiếu đổi trả</button></p></div></div>';
+  L.querySelector('[data-cancel]').onclick = close;
+  L.querySelector('[data-ok]').onclick = function () {
+    var r = L.querySelector('[data-reason]').value.trim(), err = L.querySelector('[data-err]');
+    if (!r) { err.textContent = 'Ghi lý do khách không lấy'; err.classList.remove('hide'); return; }
+    t.log.push(['Khách không lấy (phiếu TR… · ' + r + ')', hhmm(), 'thu ngân 1']); t.gone = true;
+    close(); draw();
+  };
 }
 function assign(t, done) {
   var L = document.getElementById('layer');
