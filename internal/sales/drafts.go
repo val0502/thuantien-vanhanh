@@ -61,6 +61,7 @@ type Draft struct {
 	ReservedCode   string    // mã BH đã giữ ở lần xem trước đầu (R5)
 	Revision       int       // tăng ở mọi lần sửa nháp (R5)
 	SaleDate       time.Time // ngày bán đã chọn (0 giờ, giờ Việt Nam); zero = hôm nay (câu chuyện 9)
+	Shipping       Shipping  // ô giao (specs/004-giao-hang)
 	Lines          []DraftLine
 	Charges        []Charge
 	Totals         DraftTotals
@@ -182,6 +183,9 @@ func GetDraft(ctx context.Context, c db.Conn, id int64) (*Draft, error) {
 		if d.Contractor, err = customers.Get(ctx, c, *thauID); err != nil {
 			return nil, err
 		}
+	}
+	if err := loadShipping(ctx, c, d); err != nil {
+		return nil, err
 	}
 	if err := loadDraftLines(ctx, c, d); err != nil {
 		return nil, err

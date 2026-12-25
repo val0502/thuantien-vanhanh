@@ -66,8 +66,15 @@ type DocQuery struct {
 	Status []string
 	// Backdated: chỉ hóa đơn lùi ngày (ngày bán khác ngày nhập, 003 tiêu chí 9.6).
 	Backdated bool
-	Page      int // từ 1
-	PageSize  int
+	// Lọc giao (specs/004-giao-hang câu chuyện 5), chỉ hóa đơn. Ship: "yes" (Có giao), "no" (Không giao).
+	// Steps: bước của chuyến (waiting, prepared, on_road, delivered) hoặc "unsigned" (Đã giao, chưa nhận liên
+	// ký). Vehicle, Courier: id xe, người đi giao (lái hay phụ); 0 = không lọc.
+	Ship     []string
+	Steps    []string
+	Vehicle  int64
+	Courier  int64
+	Page     int // từ 1
+	PageSize int
 }
 
 // DefaultDocQuery là bộ lọc khi mở trang (tiêu chí 9.3, 9.5): hóa đơn chưa hủy trong tháng này.
@@ -92,6 +99,7 @@ type DocRow struct {
 	OrderID   int64  // phiếu đổi trả: hóa đơn gốc
 	// CustomerCode, CustomerName: khách trên bản chép của hóa đơn; trống = khách lẻ (nháp, phiếu: trống).
 	CustomerCode, CustomerName string
+	CarrierFee                 *int64 // Xe thu của chuyến Xe ngoài (004 tiêu chí 3.5, nội bộ); nil = không có
 }
 
 // DocList là một trang kết quả và dòng tổng của mọi dòng khớp (tiền chỉ cộng hóa đơn chưa hủy).
@@ -134,7 +142,8 @@ func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*Doc
 	page := max(q.Page, 1)
 	limit := page * size // mỗi nguồn lấy đủ tới hết trang này rồi trộn
 
-	onlySales := len(q.Pay) > 0 || len(q.Method) > 0 || q.Backdated || strings.TrimSpace(q.Cust) != ""
+	onlySales := len(q.Pay) > 0 || len(q.Method) > 0 || q.Backdated || strings.TrimSpace(q.Cust) != "" ||
+		len(q.Ship) > 0 || len(q.Steps) > 0 || q.Vehicle != 0 || q.Courier != 0
 	wantSales := q.Kind == KindSale || q.Kind == KindAll
 	wantReturns := (q.Kind == KindReturn || q.Kind == KindAll) && !onlySales &&
 		(len(q.Status) == 0 || has(q.Status, StatusCompleted) || has(q.Status, StatusReturned))
@@ -217,6 +226,12 @@ func checkDocQuery(q *DocQuery) error {
 		return err
 	}
 	if err := check("Cách trả", q.Method, MethodCash, MethodTransfer, MethodMixed); err != nil {
+		return err
+	}
+	if err := check("Giao hàng", q.Ship, "yes", "no"); err != nil {
+		return err
+	}
+	if err := check("Bước giao", q.Steps, "waiting", "prepared", "on_road", "delivered", "unsigned"); err != nil {
 		return err
 	}
 	return check("Trạng thái", q.Status, StatusCompleted, StatusCancelled, StatusReturned)
@@ -310,6 +325,44 @@ func (b *sqlb) custMatch(c string) string {
 	return cond
 }
 
+// shipConds thêm điều kiện lọc giao của q (004 câu chuyện 5) cho hóa đơn o. Lọc theo người: chỉ chuyến Đã giao,
+// lúc giao xong trong [from, to) (anh Dũng 25/12/2026; from zero = mọi lúc).
+func (b *sqlb) shipConds(q DocQuery, from, to time.Time) {
+	var or []string
+	for _, v := range q.Ship {
+		or = append(or, map[string]string{"yes": "EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = o.id)",
+			"no": "NOT EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = o.id)"}[v])
+	}
+	if len(or) > 0 {
+		b.add("(" + strings.Join(or, " OR ") + ")")
+	}
+	or = nil
+	for _, v := range q.Steps {
+		if v == "unsigned" {
+			or = append(or, "(t.step = 'delivered' AND t.signed_at IS NULL)")
+		} else {
+			or = append(or, "t.step = "+b.arg(v))
+		}
+	}
+	trip := func(cond string) {
+		b.add("EXISTS (SELECT 1 FROM delivery_trips t WHERE t.order_id = o.id AND " + cond + ")")
+	}
+	if len(or) > 0 {
+		trip("(" + strings.Join(or, " OR ") + ")")
+	}
+	if q.Vehicle != 0 {
+		trip("t.vehicle_id = " + b.arg(q.Vehicle))
+	}
+	if q.Courier != 0 {
+		a := b.arg(q.Courier)
+		cond := "t.step = 'delivered' AND (t.driver_id = " + a + " OR EXISTS (SELECT 1 FROM trip_helpers h WHERE h.trip_id = t.id AND h.courier_id = " + a + "))"
+		if !from.IsZero() {
+			cond += " AND t.delivered_at >= " + b.arg(from) + " AND t.delivered_at < " + b.arg(to)
+		}
+		trip("(" + cond + ")")
+	}
+}
+
 func (b *sqlb) timeIn(col string, from, to time.Time) {
 	if !from.IsZero() {
 		b.add(col + " >= " + b.arg(from))
@@ -321,7 +374,9 @@ const lineText = `l.product_code || ' ' || l.product_name`
 
 func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, to time.Time, l *DocList, size, page int, paged bool) ([]DocRow, error) {
 	b := &sqlb{}
-	b.timeIn("o.created_at", from, to)
+	if q.Courier == 0 { // lọc theo người: khoảng ngày là lúc giao xong (shipConds, 5.3)
+		b.timeIn("o.created_at", from, to)
+	}
 	if code != "" {
 		b.add("o.code = " + b.arg(code))
 	}
@@ -334,6 +389,7 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 	if c := strings.TrimSpace(q.Cust); c != "" {
 		b.add(b.custMatch(c))
 	}
+	b.shipConds(q, from, to)
 	var or []string
 	for _, p := range q.Pay {
 		or = append(or, map[string]string{PayDebt: "b.debt > 0", PayPaid: "b.debt <= 0"}[p])
@@ -385,7 +441,8 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 			CASE WHEN o.status = 'cancelled' THEN b.paid_at_sale + b.receipts_total ELSE o.amount_due - b.debt END, b.debt,
 			o.status = 'cancelled', EXISTS (SELECT 1 FROM sale_returns r WHERE r.order_id = o.id),
 			ARRAY(SELECT l.product_name FROM sale_lines l WHERE l.order_id = o.id AND l.return_id IS NULL ORDER BY l.position),
-			COALESCE(o.customer_code, ''), COALESCE(o.customer_name, '') `+
+			COALESCE(o.customer_code, ''), COALESCE(o.customer_name, ''),
+			(SELECT t.carrier_fee FROM delivery_trips t WHERE t.order_id = o.id ORDER BY t.id LIMIT 1) `+
 		from_+fmt.Sprintf(" ORDER BY o.created_at DESC, o.id DESC LIMIT %d OFFSET %d", lim, off), b.args...)
 	if err != nil {
 		return nil, err
@@ -393,7 +450,7 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (DocRow, error) {
 		d := DocRow{Kind: KindSale}
 		return d, r.Scan(&d.ID, &d.Code, &d.At, &d.Seller, &d.AmountDue, &d.Paid, &d.Debt, &d.Cancelled, &d.HasReturn, &d.Items,
-			&d.CustomerCode, &d.CustomerName)
+			&d.CustomerCode, &d.CustomerName, &d.CarrierFee)
 	})
 }
 

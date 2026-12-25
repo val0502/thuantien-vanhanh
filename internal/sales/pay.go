@@ -84,7 +84,14 @@ func payTx(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, draf
 		return nil, ErrDraftChanged
 	}
 	r := &paid{orderID: o.ID, revision: d.Revision}
-	if o.Customer == nil && o.Debt > 0 {
+	if msg := d.Shipping.shipCheck(); msg != "" {
+		if !trial {
+			return nil, inputErr("%s", msg)
+		}
+		r.blocked = msg // xem trước: chưa ghi thông tin giao (ô thiếu), khung xem trước vẽ theo ô của nháp
+	} else if err := createDelivery(ctx, tx, o.ID, d.Shipping, sold); err != nil {
+		return nil, err
+	} else if o.Customer == nil && o.Debt > 0 {
 		if !trial {
 			return nil, inputErr("%s", MsgRetailDebt)
 		}

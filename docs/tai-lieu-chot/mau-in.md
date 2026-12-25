@@ -14,7 +14,7 @@ KiotViet. Hệ thống sẽ có sẵn mẫu mặc định; file này ghi những
 | Hóa đơn bán | Thiết lập `print.paper` (A4 mặc định, A5) | Theo specs/002-ban-hang-tai-quay/contracts/phieu-in.md | Mẫu mặc định: có (0.2.0); sửa mẫu: GĐ2 |
 | Phiếu trả hàng | Như hóa đơn bán | Theo specs/002-ban-hang-tai-quay/contracts/phieu-in.md | Mẫu mặc định: có (0.2.0) |
 | Phiếu tạm tính (khi khách hỏi giá) | Như hóa đơn bán | Theo specs/002-ban-hang-tai-quay/contracts/phieu-in.md, không QR | Mẫu mặc định: có (0.2.0) |
-| Phiếu giao (cho tài xế) | TODO | Địa chỉ, người nhận, SĐT, tài xế, phụ, giờ hẹn, hàng của chuyến (GH-03) | Chưa |
+| Phiếu giao (cho tài xế) | Không có mẫu riêng | Hóa đơn dùng luôn làm phiếu giao (anh Dũng 24/12/2026): hóa đơn của đơn giao in thêm khối "Giao tới" (địa chỉ, người nhận, SĐT, giờ hẹn, ghi chú giao); specs/004-giao-hang | Có |
 | Báo giá | TODO | TODO | Chưa |
 | Phiếu cắt | TODO | TODO | Chưa |
 | Nhãn thùng sơn | TODO | Tên khách, mã màu (SP-04) | Chưa |

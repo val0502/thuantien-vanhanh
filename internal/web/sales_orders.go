@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"thuantien/internal/delivery"
 	"thuantien/internal/sales"
 	"thuantien/internal/textnorm"
 )
@@ -55,6 +56,9 @@ type orderPageData struct {
 	Hint       string
 	Chips      []orderChip
 	Sellers    []string
+	FeeCol     bool               // hiện cột Xe thu (004 tiêu chí 3.5), ?xethu=1
+	Vehicles   []delivery.Vehicle // lọc giao (004 câu chuyện 5)
+	Couriers   []delivery.Courier
 	Page       int
 	Pages      int
 	PrevURL    string
@@ -123,6 +127,20 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 	dq.Code, dq.Item, dq.Note, dq.Seller, dq.Cust = q.Get("code"), q.Get("item"), q.Get("note"), q.Get("seller"), q.Get("cust")
 	dq.Pay, dq.Method = q["pay"], q["method"]
 	dq.Backdated = q.Get("lui") == "1"
+	dq.Ship, dq.Steps = q["ship"], q["step"]
+	d.FeeCol = q.Get("xethu") == "1"
+	for _, f := range []struct {
+		key, what string
+		to        *int64
+	}{{"xe", "Xe", &dq.Vehicle}, {"nguoi", "Người đi giao", &dq.Courier}} {
+		if v := q.Get(f.key); v != "" {
+			n, err := strconv.ParseInt(v, 10, 64)
+			if err != nil || n < 1 {
+				errs = append(errs, errors.New(f.what+" "+strconv.Quote(v)+" sai"))
+			}
+			*f.to = n
+		}
+	}
 	if q.Has("f") || q.Has("status") { // form đã gửi: không tick trạng thái nào = không lọc
 		dq.Status = q["status"]
 	}
@@ -155,6 +173,14 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		rows.Close()
+	}
+	if d.Vehicles, err = delivery.Vehicles(r.Context(), s.DB, false); err != nil {
+		s.serverError(w, "đọc xe", err)
+		return
+	}
+	if d.Couriers, err = delivery.Couriers(r.Context(), s.DB, false); err != nil {
+		s.serverError(w, "đọc người đi giao", err)
+		return
 	}
 	status := http.StatusOK
 	if err := errors.Join(errs...); err != nil {

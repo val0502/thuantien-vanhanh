@@ -14,6 +14,7 @@ import (
 
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
+	"thuantien/internal/delivery"
 	"thuantien/internal/sales"
 	"thuantien/internal/settings"
 	"thuantien/internal/units"
@@ -82,6 +83,7 @@ type sellDraftData struct {
 	Notice  string
 	Cfg     *settings.SalesConfig
 	Day     saleDay
+	Ship    shipBox
 }
 
 // saleDay là ô Ngày bán (câu chuyện 9 của 003): giá trị, giới hạn của ô type=date; Back: khác hôm nay.
@@ -177,6 +179,13 @@ func (s *Server) renderSellDraft(w http.ResponseWriter, r *http.Request, status 
 	u := currentUser(r)
 	data := sellDraftData{D: d, CanEdit: u.ID == d.CreatedBy || auth.Can(u, auth.PermAdmin), Error: msg, Notice: notice, Cfg: cfg,
 		Day: newSaleDay(d, cfg, s.Now())}
+	data.Ship = newShipBox(d, data.Day)
+	if d.Customer != nil && d.Shipping.Delivers() && data.CanEdit {
+		if data.Ship.Addrs, err = delivery.PastAddresses(ctx, s.DB, d.Customer.ID); err != nil {
+			s.serverError(w, "đọc địa chỉ cũ", err)
+			return
+		}
+	}
 	for i, l := range d.Lines {
 		sl := sellLine{DraftLine: l, N: i + 1, Kind: units.PieceKindOf(l.UnitName), PieceText: pieceTexts(l.Pieces), PieceData: piecesJSON(l.Pieces)}
 		if p := byID[l.ProductID]; p != nil {

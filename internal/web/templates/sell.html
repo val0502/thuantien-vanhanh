@@ -35,6 +35,7 @@
         <tr><td><kbd>F7</kbd></td><td>Đổi trả: chọn hóa đơn</td></tr>
         <tr><td><kbd>F8</kbd></td><td>In tạm tính nháp đang mở</td></tr>
         <tr><td><kbd>F9</kbd></td><td>Thanh toán</td></tr>
+        <tr><td><kbd>F10</kbd></td><td>Ô Giao hàng (cách giao)</td></tr>
         <tr><td><kbd>Alt+1…9</kbd></td><td>Sang tab thứ 1…9</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>Đóng khung đang mở</td></tr>
         <tr><td><kbd>↑↓</kbd> <kbd>Enter</kbd></td><td>Chọn trong danh sách</td></tr>
@@ -119,6 +120,7 @@
       {{if $d.ContractorFrom}}<div class="hint">Tự điền theo đơn gần nhất {{$d.ContractorFrom}}; sửa được.</div>{{end}}
     {{else}}<div class="pick" data-cpick="contractor" data-action="/drafts/{{$d.ID}}/contractor"><input data-cpick-q placeholder="Gõ mã, tên, số điện thoại thầu" aria-label="Thầu" autocomplete="off"{{if not $edit}} disabled{{end}}><div class="drop" data-cpick-hits hidden></div></div>{{end}}
   </div>
+  {{template "ship_box" $.Data}}
   <form class="money" method="post" action="/drafts/{{$d.ID}}" data-order-form>
     <div class="sec">Tiền</div>
     <div class="row"><span>Tổng tiền hàng</span><b>{{vnd $d.Totals.GoodsTotal}}</b></div>
@@ -149,6 +151,36 @@
 {{end}}{{end}}
 
 {{/* Danh sách chọn của ô Khách / ô Thầu (003 tiêu chí 1.4, 2.2, 2.6). */}}
+{{/* Ô Giao hàng (specs/004-giao-hang câu chuyện 1, bản vẽ 9 tab A). Khách lấy: ẩn các ô (vẫn giữ, tiêu chí 1.8).
+   Xe thu: nội bộ, không in, không tính vào đơn (FR-207). */}}
+{{define "ship_box"}}{{$d := .D}}{{$sh := $d.Shipping}}{{$edit := .CanEdit}}{{$dis := not $edit}}
+<form class="ship" method="post" action="/drafts/{{$d.ID}}/shipping" data-ship-form data-method="{{$sh.Method}}" autocomplete="off">
+  <div class="lbl">Giao hàng <span class="hint">(F10)</span></div>
+  <div class="seg" role="radiogroup" aria-label="Cách giao">
+    <label><input type="radio" name="method" value="pickup"{{if eq $sh.Method "pickup"}} checked{{end}}{{if $dis}} disabled{{end}}>Khách lấy</label>
+    <label><input type="radio" name="method" value="own"{{if eq $sh.Method "own"}} checked{{end}}{{if $dis}} disabled{{end}}>Xe nhà</label>
+    <label><input type="radio" name="method" value="outside"{{if eq $sh.Method "outside"}} checked{{end}}{{if $dis}} disabled{{end}}>Xe ngoài</label>
+  </div>
+  <div class="ship-fields" data-ship-fields{{if not $sh.Delivers}} hidden{{end}}>
+    <label class="fld"><span>Địa chỉ giao <b class="req">*</b></span><span class="sug"><input name="address" value="{{$sh.Address}}" maxlength="300" data-ship-addr aria-label="Địa chỉ giao"{{if $dis}} disabled{{end}}>
+      {{if .Ship.Addrs}}<span class="drop" data-addr-drop hidden>{{template "addr_list" .Ship.Addrs}}</span>{{end}}</span></label>
+    <label class="fld"><span>Người nhận</span><input name="receiver" value="{{$sh.Receiver}}" maxlength="120" placeholder="để trống được" aria-label="Người nhận"{{if $dis}} disabled{{end}}></label>
+    <label class="fld"><span>SĐT nhận <b class="req">*</b></span><input name="phone" value="{{$sh.Phone}}" maxlength="30" inputmode="tel" aria-label="SĐT nhận"{{if $dis}} disabled{{end}}></label>
+    <div class="fld"><span>Ngày giao <b class="req">*</b></span><span class="two"><input type="date" name="date" value="{{.Ship.Date}}" min="{{.Ship.Min}}" aria-label="Ngày giao" title="Mặc định ngày bán"{{if $dis}} disabled{{end}}><input placeholder="giờ: chưa có" title="Hẹn giờ chưa có ở bản này" aria-label="Giờ giao" data-ship-time disabled></span></div>
+    <label class="fld"><span>Ghi chú giao</span><input name="ship_note" value="{{$sh.Note}}" maxlength="300" placeholder="vd hẻm nhỏ, gọi trước" aria-label="Ghi chú giao"{{if $dis}} disabled{{end}}></label>
+    <div data-ship-out{{if ne $sh.Method "outside"}} hidden{{end}}>
+      <label class="fld"><span>Người chở</span><input name="carrier" value="{{$sh.Carrier}}" maxlength="120" placeholder="tên hoặc số điện thoại, ghi sau được" aria-label="Người chở"{{if $dis}} disabled{{end}}></label>
+      <label class="fld internal"><span>Xe thu</span><input name="carrier_fee" value="{{.Ship.Fee}}" inputmode="numeric" placeholder="nội bộ, không in; để trống được" aria-label="Xe thu"{{if $dis}} disabled{{end}}></label>
+      <div class="hint">Xe thu: tiền xe ngoài lấy của cửa hàng. Phụ xe (phần Tiền bên dưới): tiền thu khách. Ghi bổ sung sau ở trang Chờ giao được.</div>
+    </div>
+    {{if and $sh.Delivers (or (not $sh.Address) (not $sh.Phone))}}<div class="hint warn" data-ship-missing>Đơn giao cần địa chỉ và số điện thoại người nhận</div>{{end}}
+  </div>
+</form>
+{{end}}
+
+{{define "addr_list"}}{{range .}}<button type="button" class="o" data-a="{{.Address}}" data-r="{{.Receiver}}" data-p="{{.Phone}}">{{.Address}}{{if .FromCustomer}} (địa chỉ của khách){{end}}<small>{{.Receiver}}{{if .Phone}} · {{.Phone}}{{end}}{{if .OrderCode}} · {{vnday .At}} ({{.OrderCode}}){{end}}</small></button>{{end}}{{end}}
+{{define "addr_picks"}}<div data-addr-list>{{template "addr_list" .Data}}</div>{{end}}
+
 {{define "cust_picks"}}{{with .Data}}{{if .Q}}
 {{range .Hits}}<button type="button" class="o" data-cpick-id="{{.ID}}"><b>{{.Code}}</b> · {{.Name}}{{if .IsContractor}} <span class="role">thầu</span>{{end}}
   <small>{{.Phone}}{{if and .Phone .Address}} · {{end}}{{.Address}}{{if .Debt}} · <span class="debt">nợ {{vnd .Debt}}</span>{{end}}</small></button>{{end}}
@@ -180,6 +212,7 @@
   <h2>Hóa đơn {{$o.Code}} <small class="muted">(xem trước)</small>{{if $o.Backdated}} <span class="sale-day-tag" data-pv-day>Đơn ngày {{vnday $o.CreatedAt}}</span>{{end}}</h2>
   {{if .Notice}}<div class="doc-msg error" role="alert">{{.Notice}}</div>{{end}}
   <p>Khách: {{with $o.Customer}}<b>{{.Code}}</b> {{.Name}}{{if .Phone}} · {{.Phone}}{{end}}{{if .Address}} · {{.Address}}{{end}}{{else}}Khách lẻ{{end}}{{with $o.Contractor}}<br>Thầu: <b>{{.Code}}</b> {{.Name}}{{end}}</p>
+  {{with $o.Delivery}}<p class="pv-ship" data-pv-ship><b>Giao tới:</b> {{.Address}}{{if .Receiver}} · Người nhận: {{.Receiver}}{{end}} · {{.Phone}}<br>{{.Label}} · ngày giao {{vndate .Date}}{{if .Note}} · {{.Note}}{{end}}</p>{{end}}
   <table class="pv-lines"><tr><th>Hàng</th><th class="r">SL</th><th class="r">Giá</th><th class="r">Thành tiền</th></tr>
   {{range $o.Lines}}<tr><td>{{.ProductName}}</td><td class="r">{{qty .Qty}} {{.UnitName}}</td><td class="r">{{vnd .UnitPrice}}</td><td class="r">{{vnd .Amount}}</td></tr>{{end}}</table>
   <div class="row"><span>Khách cần trả</span><b>{{vnd $o.AmountDue}}</b></div>
@@ -219,6 +252,7 @@
   </div>
 </div>
 <aside class="doc-right">
+  {{with $o.Delivery}}<p class="pv-ship" data-sale-ship><b>Giao tới:</b> {{.Address}}{{if .Receiver}} · {{.Receiver}}{{end}} · {{.Phone}}<br>{{.Label}} · ngày giao {{vndate .Date}}{{if .Note}} · {{.Note}}{{end}}</p>{{end}}
   <div class="money">
     <div class="sec">Hóa đơn {{$o.Code}}{{if eq $o.Status "cancelled"}} · ĐÃ HỦY{{end}}</div>
     <div class="row"><span>Tổng tiền hàng</span><b>{{vnd $o.GoodsTotal}}</b></div>

@@ -607,3 +607,63 @@ func TestMigrations_Khach(t *testing.T) {
 	expectFail(t, tx, "nháp đã xóa vẫn không sửa được", `UPDATE sale_drafts SET note = 'x' WHERE id = $1`, d3)
 	mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'update', 'customer', $2)`, s.user, cust)
 }
+
+// specs/004-giao-hang/data-model.md (T001): xe, người đi giao, thông tin giao, chuyến, phụ, phiếu thu theo chuyến.
+func TestMigrations_GiaoHang(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	ctx := context.Background()
+
+	// Nháp cũ mặc định Khách lấy; cách giao lạ bị chặn; Xe thu âm bị chặn.
+	d := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
+	var method string
+	if err := tx.QueryRow(ctx, `SELECT ship_method FROM sale_drafts WHERE id = $1`, d).Scan(&method); err != nil || method != "pickup" {
+		t.Errorf("ship_method mặc định %q, %v; muốn pickup", method, err)
+	}
+	expectFail(t, tx, "cách giao lạ", `UPDATE sale_drafts SET ship_method = 'bike' WHERE id = $1`, d)
+	expectFail(t, tx, "nháp Xe thu âm", `UPDATE sale_drafts SET ship_carrier_fee = -1 WHERE id = $1`, d)
+	mustExec(t, tx, `UPDATE sale_drafts SET ship_method = 'outside', ship_address = 'Ấp 3', ship_phone = '0900', ship_date = '2026-12-25', ship_carrier = 'Anh Tám', ship_carrier_fee = 60000 WHERE id = $1`, d)
+
+	// Xe: biển số trùng (hoa thường, khoảng trắng) bị chặn; khác dấu gạch thì khác xe.
+	car := mustID(t, tx, `INSERT INTO vehicles (plate, name) VALUES ('67C-123.45', 'Xe tải nhỏ') RETURNING id`)
+	expectFail(t, tx, "biển số trùng hoa thường, khoảng trắng", `INSERT INTO vehicles (plate) VALUES (' 67c-123.45 ')`)
+	expectFail(t, tx, "biển số trống", `INSERT INTO vehicles (plate) VALUES ('  ')`)
+	mustExec(t, tx, `INSERT INTO vehicles (plate) VALUES ('67C-12345')`)
+	spare := mustID(t, tx, `INSERT INTO vehicles (plate) VALUES ('67H-111.22') RETURNING id`)
+	drv := mustID(t, tx, `INSERT INTO couriers (name, phone) VALUES ('Tài', '0900 100 001') RETURNING id`)
+	helper := mustID(t, tx, `INSERT INTO couriers (name) VALUES ('Hậu') RETURNING id`)
+	expectFail(t, tx, "tên người trống", `INSERT INTO couriers (name) VALUES (' ')`)
+
+	// Thông tin giao: thiếu địa chỉ, SĐT, cách giao Khách lấy bị chặn.
+	ins := `INSERT INTO deliveries (order_id, method, address, receiver, phone, ship_date) VALUES ($1, $2, $3, '', $4, '2026-12-25')`
+	expectFail(t, tx, "thiếu địa chỉ", ins, s.order, "own", " ", "0900")
+	expectFail(t, tx, "thiếu SĐT", ins, s.order, "own", "Ấp 3", "")
+	expectFail(t, tx, "giao mà Khách lấy", ins, s.order, "pickup", "Ấp 3", "0900")
+	mustExec(t, tx, ins, s.order, "own", "Ấp 3", "0900")
+
+	// Chuyến: bước phải có lúc, ai của bước đó và các bước trước; một đơn một chuyến (GĐ1).
+	trip := mustID(t, tx, `INSERT INTO delivery_trips (order_id) VALUES ($1) RETURNING id`, s.order)
+	expectFail(t, tx, "hai chuyến một đơn", `INSERT INTO delivery_trips (order_id) VALUES ($1)`, s.order)
+	expectFail(t, tx, "Đang giao thiếu lúc xe đi", `UPDATE delivery_trips SET step = 'on_road', prepared_at = now(), prepared_by = $2 WHERE id = $1`, trip, s.user)
+	expectFail(t, tx, "Chờ soạn mà có lúc giao xong", `UPDATE delivery_trips SET delivered_at = now(), delivered_by = $2 WHERE id = $1`, trip, s.user)
+	expectFail(t, tx, "Đã giao bỏ qua soạn, đi", `UPDATE delivery_trips SET step = 'delivered', delivered_at = now(), delivered_by = $2 WHERE id = $1`, trip, s.user)
+	expectFail(t, tx, "liên ký khi chưa giao", `UPDATE delivery_trips SET signed_at = now(), signed_by = $2 WHERE id = $1`, trip, s.user)
+	expectFail(t, tx, "Xe thu âm", `UPDATE delivery_trips SET carrier_fee = -5 WHERE id = $1`, trip)
+	mustExec(t, tx, `UPDATE delivery_trips SET step = 'delivered', vehicle_id = $3, driver_id = $4,
+		prepared_at = now(), prepared_by = $2, departed_at = now(), departed_by = $2, delivered_at = now(), delivered_by = $2,
+		signed_at = now(), signed_by = $2 WHERE id = $1`, trip, s.user, car, drv)
+	mustExec(t, tx, `INSERT INTO trip_helpers (trip_id, courier_id) VALUES ($1, $2)`, trip, helper)
+	expectFail(t, tx, "phụ trùng hai lần", `INSERT INTO trip_helpers (trip_id, courier_id) VALUES ($1, $2)`, trip, helper)
+
+	// Xóa xe, người đã đi chuyến bị chặn; chưa đi thì xóa được.
+	expectFail(t, tx, "xóa xe đã đi chuyến", `DELETE FROM vehicles WHERE id = $1`, car)
+	expectFail(t, tx, "xóa tài xế đã đi chuyến", `DELETE FROM couriers WHERE id = $1`, drv)
+	expectFail(t, tx, "xóa phụ đã đi chuyến", `DELETE FROM couriers WHERE id = $1`, helper)
+	mustExec(t, tx, `DELETE FROM vehicles WHERE id = $1`, spare)
+
+	// Phiếu thu ghi chuyến; nhật ký nhận các loại mới.
+	mustExec(t, tx, `INSERT INTO receipts (code, order_id, method, amount, created_by, trip_id) VALUES ('TN000001', $1, 'cash', 1, $2, $3)`, s.order, s.user, trip)
+	for _, e := range []string{"delivery", "trip", "vehicle", "courier"} {
+		mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'update', $2, 1)`, s.user, e)
+	}
+}

@@ -69,7 +69,21 @@ func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 	}
 	fromOrder := r.PostForm.Get("back") == "order"
 	fromSell := r.PostForm.Get("back") == "sell"
+	// Từ khung chi tiết chuyến ở trang Chờ giao (004 tiêu chí 2.7): phiếu ghi chuyến, trả lại khung chi tiết.
+	var trip int64
+	fromTrip := r.PostForm.Get("back") == "deliveries"
+	if fromTrip {
+		var err error
+		if trip, err = strconv.ParseInt(r.PostForm.Get("trip"), 10, 64); err != nil {
+			http.Error(w, "chuyến không đúng", http.StatusUnprocessableEntity)
+			return
+		}
+	}
 	fail := func(msg string) {
+		if fromTrip {
+			s.renderTrip(w, r, http.StatusUnprocessableEntity, trip, msg, "")
+			return
+		}
 		if fromSell {
 			s.renderSellSale(w, r, http.StatusUnprocessableEntity, id, msg)
 			return
@@ -91,6 +105,9 @@ func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Amount = *amount
+	if fromTrip {
+		in.TripID = &trip
+	}
 	_, err = sales.AddReceipt(r.Context(), s.DB, currentUser(r), s.Now(), id, in)
 	var ie *sales.InputError
 	var fe *auth.ForbiddenError
@@ -103,6 +120,8 @@ func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 		fail(ie.Msg)
 	case err != nil:
 		s.serverError(w, "lập phiếu thu", err)
+	case fromTrip:
+		s.renderTrip(w, r, http.StatusOK, trip, "", "Đã lập phiếu thu")
 	case fromSell:
 		s.renderSellSaleNote(w, r, http.StatusOK, id, "", "Đã lập phiếu thu")
 	case r.PostForm.Get("back") == "orders":

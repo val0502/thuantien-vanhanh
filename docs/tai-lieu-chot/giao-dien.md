@@ -75,7 +75,7 @@ Nhìn vào là biết thanh điều hướng: nền màu `--c-nav`, cao 48px, ch
      thả xuống in đậm.
    - Thứ tự (sửa 24/12/2026, đặc tả 003): **Bán hàng** (một trang `/sell`, bấm vào thẳng), **Đơn hàng**
      (một trang `/sales`, bấm vào thẳng; không có mục "Đơn còn nợ" riêng, anh Dũng 22/12/2026),
-     **Khách hàng** (một trang `/customers`), **Thầu** (một trang `/contractors`), rồi **Hàng hóa ▾**; ⚙ Thiết lập có thêm Thiết lập bán hàng (chỉ chủ). Chế độ thử menu thêm trang ảo vào nhóm Bán hàng (thành ▾) và nhóm Đơn hàng ngay sau.
+     **Chờ giao** (một trang `/deliveries`, đặc tả 004, 25/12/2026), **Khách hàng** (một trang `/customers`), **Thầu** (một trang `/contractors`), rồi **Hàng hóa ▾**; ⚙ Thiết lập có thêm Thiết lập bán hàng, Xe-người đi giao (chỉ chủ). Chế độ thử menu thêm trang ảo vào nhóm Bán hàng (thành ▾) và nhóm Đơn hàng ngay sau.
    - Ví dụ: "Hàng hóa" hôm nay có Danh mục hàng hóa, Nhóm-thương hiệu-đơn vị, Hàng đã xóa nên là
      danh sách thả xuống; về sau thêm Bảng giá, Nhập hàng… vào nhóm phù hợp.
 3. **Không đủ chỗ:** mục cuối dãy dồn vào nút **Thêm ▾** đứng cuối dãy mục. Trong danh sách của
@@ -227,6 +227,26 @@ Excel), dòng tổng, bảng, phân trang.
 4. **Dòng tổng** trên bảng: số đơn, khách cần trả, đã trả, còn nợ (số đỏ). Tiền chỉ cộng hóa đơn: Loại Nháp, Phiếu đổi
    trả chỉ ghi số đơn; Loại Tất cả ghi thêm "tiền chỉ tính hóa đơn" (tiêu chí 9.9).
 5. **Đơn đã hủy** (khi tick Đã hủy): chữ gạch, mờ, nhãn đỏ "Đã hủy".
+
+## Giao hàng (bản vẽ 9, anh Dũng duyệt 25/12/2026)
+
+Bản vẽ: [giao-dien/ban-ve-9-giao-hang.html](giao-dien/ban-ve-9-giao-hang.html). Tiêu chí: đặc tả 004.
+
+1. **Ô Giao hàng** trên màn bán hàng, dưới ô Khách, phím **F10** (F6 đã là ô Mở đơn). Ba nút chọn một:
+   Khách lấy (mặc định, ẩn các ô), Xe nhà, Xe ngoài. Ô bắt buộc có dấu `*` (Địa chỉ giao, SĐT nhận, Ngày
+   giao). Ngày giao mặc định ngày bán; ô giờ mờ ("chưa có ở bản này"). Bấm ô địa chỉ mở danh sách địa chỉ cũ
+   của khách (mới trước; ↑ ↓ Enter chọn), chọn là điền cả người nhận, số.
+2. **Xe ngoài** thêm Người chở và ô **Xe thu** trong khung nền cam viền đứt (nội bộ, không in), lề trái
+   thẳng với các ô trên. Phụ xe (thu khách) vẫn là dòng Thu khác ở phần Tiền.
+3. **Khung xem trước, hóa đơn in, tab hóa đơn**: khối "Giao tới" (địa chỉ, người nhận, SĐT, cách giao, ngày
+   giao, ghi chú). Không có Xe thu, không chữ "phí giao", "vận chuyển", "cước".
+4. **Trang Chờ giao**: 4 cột như bảng dán phiếu (Chờ soạn · Đã soạn · Đang giao · Đã giao hôm nay), mỗi
+   thẻ một đơn; nút bước tiếp (nền màu chính), Tới nơi, ↶ Lùi. Nhãn nền cam: "chưa nhận liên ký", "chưa ghi
+   xe thu", "có đổi trả"; "trễ" chữ đỏ; "Còn nợ" chữ đỏ. Bấm thẻ mở khung chi tiết bên phải (như khung
+   chi tiết đơn), Esc đóng. Gán người là khung giữa màn hình: Xe nhà/Xe ngoài, xe, tài xế, phụ (nút viên
+   thuốc chọn nhiều). Trang tự làm mới 5 giây một lần; mất mạng thì dòng trạng thái chữ đỏ.
+5. **Trang Đơn hàng**: mục lọc **Giao hàng** (Có giao, Không giao; Bước; Xe; Người đi giao). Lọc theo người
+   thì dòng tổng ghi thêm số chuyến. Khung chi tiết đơn có khối giao (Xe thu nền cam).
 
 ## Chưa chốt
 

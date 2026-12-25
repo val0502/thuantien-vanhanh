@@ -16,6 +16,7 @@ import (
 	"thuantien/internal/catalog"
 	"thuantien/internal/customers"
 	"thuantien/internal/db"
+	"thuantien/internal/delivery"
 	"thuantien/internal/money"
 	"thuantien/internal/pricing"
 	"thuantien/internal/settings"
@@ -107,7 +108,8 @@ type Order struct {
 	Charges            []Charge
 	Receipts           []Receipt
 	Returns            []ReturnRef
-	Log                []audit.Row // nhật ký đơn, phiếu thu, phiếu đổi trả; cũ trước
+	Log                []audit.Row    // nhật ký đơn, phiếu thu, phiếu đổi trả; cũ trước
+	Delivery           *delivery.Info // thông tin giao (specs/004-giao-hang); nil = Khách lấy
 }
 
 // Line là một dòng hóa đơn (data-model.md sale_lines).
@@ -592,6 +594,9 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 		return nil, err
 	}
 	if err := loadHistory(ctx, c, o); err != nil {
+		return nil, err
+	}
+	if o.Delivery, err = delivery.InfoFor(ctx, c, id); err != nil {
 		return nil, err
 	}
 	return o, nil

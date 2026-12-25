@@ -46,6 +46,10 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Đơn hàng", Pages: []menuPage{
 				{Label: "Đơn hàng", Path: "/sales", Prefix: "/sales/", Perm: auth.PermSell},
 			}},
+			// Chờ giao: thay bảng dán phiếu (đặc tả 004 tiêu chí 2.1), sau Đơn hàng.
+			{Label: "Chờ giao", Pages: []menuPage{
+				{Label: "Chờ giao", Path: "/deliveries", Prefix: "/deliveries/", Perm: auth.PermSell},
+			}},
 			// Khách hàng, Thầu: một trang mỗi nhóm (đặc tả 003, giao-dien.md 24/12/2026). Prefix "/customers/" để
 			// khung chi tiết mở bằng địa chỉ riêng vẫn đánh dấu nhóm.
 			{Label: "Khách hàng", Pages: []menuPage{
@@ -63,6 +67,7 @@ func siteMenu(demo bool) menuDef {
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
 			{Label: "Thiết lập bán hàng", Path: "/settings/sales", Perm: auth.PermAdmin},
+			{Label: "Xe, người đi giao", Path: "/settings/delivery", Perm: auth.PermManageDeliverySetup},
 		},
 	}
 	if demo {
@@ -172,7 +177,6 @@ func withDemo(m menuDef) menuDef {
 		menuGroup{Label: "Kho", Pages: []menuPage{demoPage("Nhập hàng", "nhap-hang"), demoPage("Kiểm kho", "kiem-kho"), demoPage("Nhà cung cấp", "nha-cung-cap")}},
 		menuGroup{Label: "Khách hàng", Pages: []menuPage{demoPage("Khách hàng, công trình", "khach-hang")}},
 		menuGroup{Label: "Sổ quỹ, công nợ", Pages: []menuPage{demoPage("Sổ quỹ", "so-quy"), demoPage("Công nợ khách", "cong-no-khach"), demoPage("Công nợ nhà cung cấp", "cong-no-ncc")}},
-		menuGroup{Label: "Giao hàng", Pages: []menuPage{demoPage("Giao hàng", "giao-hang")}},
 		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
 		menuGroup{Label: "Nhân sự", Pages: []menuPage{demoPage("Chấm công", "cham-cong"), demoPage("Bảng lương", "bang-luong")}},
 	)

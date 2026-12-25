@@ -52,7 +52,7 @@ func TestMenu_Chu(t *testing.T) {
 	if g.Path != "" {
 		t.Fatalf("nhóm nhiều trang không phải link thẳng: %q", g.Path)
 	}
-	if want := []string{"/admin/login-log", "/settings/sales"}; !sameList(paths(n.Settings), want) {
+	if want := []string{"/admin/login-log", "/settings/sales", "/settings/delivery"}; !sameList(paths(n.Settings), want) {
 		t.Fatalf("Thiết lập: %v", paths(n.Settings))
 	}
 	if n.Role != "Chủ cửa hàng" {
@@ -123,8 +123,8 @@ func TestMenu_TrangDangMo(t *testing.T) {
 	}
 }
 
-// FR-088 (22/12/2026), KH-01 (24/12/2026): thứ tự Bán hàng, Đơn hàng (link thẳng /sales),
-// Khách hàng, Thầu, Hàng hóa ▾; không có mục "Đơn còn nợ";
+// FR-088 (22/12/2026), KH-01 (24/12/2026), GH-02 (004 tiêu chí 2.1): thứ tự Bán hàng, Đơn hàng (link thẳng /sales),
+// Chờ giao, Khách hàng, Thầu, Hàng hóa ▾; không có mục "Đơn còn nợ";
 // ⚙ có Thiết lập bán hàng chỉ cho chủ; trang con của /sales (xem đơn, thu nợ, đổi trả) đánh dấu Đơn hàng,
 // không đánh dấu Bán hàng (/sell, /sales cùng chữ đầu "/s").
 func TestMenu_BanHangDonHang(t *testing.T) {
@@ -134,7 +134,7 @@ func TestMenu_BanHangDonHang(t *testing.T) {
 		for _, it := range n.Items {
 			labels = append(labels, it.Label)
 		}
-		if want := []string{"Bán hàng", "Đơn hàng", "Khách hàng", "Thầu", "Hàng hóa"}; !sameList(labels, want) {
+		if want := []string{"Bán hàng", "Đơn hàng", "Chờ giao", "Khách hàng", "Thầu", "Hàng hóa"}; !sameList(labels, want) {
 			t.Fatalf("%s: thứ tự nhóm %v, muốn %v", u.Username, labels, want)
 		}
 		g := groupByLabel(t, n, "Đơn hàng")
@@ -159,7 +159,7 @@ func TestMenu_BanHangDonHang(t *testing.T) {
 		t.Error("/sell không được đánh dấu Đơn hàng")
 	}
 	n := buildNav(siteMenu(false), ownerUser, "/settings/sales")
-	if len(n.Settings) != 2 || n.Settings[1].Label != "Thiết lập bán hàng" || !n.Settings[1].On || n.Settings[0].On || !n.SettingsOn {
+	if len(n.Settings) != 3 || n.Settings[1].Label != "Thiết lập bán hàng" || !n.Settings[1].On || n.Settings[0].On || !n.SettingsOn {
 		t.Errorf("⚙ phải có Thiết lập bán hàng, đánh dấu khi đang mở: %+v", n.Settings)
 	}
 	if n := buildNav(siteMenu(false), staffUser, "/settings/sales"); len(n.Settings) != 0 {

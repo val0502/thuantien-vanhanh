@@ -3,6 +3,23 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.4.0] - 2026-12-25
+
+Giao hàng một chuyến (đặc tả specs/004-giao-hang).
+
+### Thêm
+
+- Ô Giao hàng ở màn bán hàng: khách tự lấy, xe nhà, xe ngoài; địa chỉ giao gợi ý địa chỉ cũ của khách;
+  người nhận, số điện thoại, ngày giao, ghi chú; Phụ xe thu khách ghi vào đơn [GH-01, GH-04, BH-04, GH-08]
+- Trang Chờ giao thay bảng dán phiếu: thẻ theo bước Chờ soạn, Đã soạn, Đang giao, Đã giao hôm nay; bấm
+  bước, lùi khi bấm nhầm, tự làm mới khi máy khác đổi; nhật ký chuyến ghi giờ và người [GH-02, GH-05]
+- Gán xe, tài xế, phụ cho chuyến; xe ngoài ghi người chở và Xe thu (nội bộ, không in) [GH-03, GH-04]
+- Bảng xe và danh sách người đi giao [GH-03]
+- Trên thẻ: nút Sửa thông tin giao (giữ mã đơn), nút Khách không lấy (lập phiếu đổi trả toàn bộ, không
+  phí, có lý do); đơn trả hết hàng rời bảng; thẻ ghi hàng còn phải giao [GH-02]
+- Trang Đơn hàng: lọc theo cách giao, bước, người giao (đếm chuyến đã giao theo ngày giao); cột Xe thu
+  ẩn (nội bộ); hóa đơn in ghi người giao
+
 ## [0.3.0] - 2026-12-25
 
 Khách hàng, thầu (đặc tả specs/003-khach-hang).

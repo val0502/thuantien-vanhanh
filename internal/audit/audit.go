@@ -47,6 +47,12 @@ const (
 	SaleReturn       EntityType = "sale_return"
 	SaleDraft        EntityType = "sale_draft"
 	Customer         EntityType = "customer" // khách, thầu (specs/003-khach-hang)
+
+	// Giao hàng (specs/004-giao-hang/data-model.md "Nhật ký").
+	Delivery EntityType = "delivery"
+	Trip     EntityType = "trip"
+	Vehicle  EntityType = "vehicle"
+	Courier  EntityType = "courier"
 )
 
 // Value là giá trị cũ hoặc mới: máy đọc được (ID hoặc Value hoặc Snapshot) kèm chữ hiển thị Text
