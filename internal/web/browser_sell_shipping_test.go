@@ -53,7 +53,7 @@ func TestTrinhDuyet_GiaoHang_OGiao(t *testing.T) {
 			err = sales.SetDraftCustomer(ctx, b.s.DB, u, time.Now(), d.ID, fx.a.ID)
 		}
 		if err == nil {
-			err = sales.SetDraftShipping(ctx, b.s.DB, u, time.Now(), d.ID, sales.ShippingInput{Method: "own", Address: "Ấp 5, sau trường", Receiver: "Chị B", Phone: "0900 000 077"})
+			err = sales.SetDraftShipping(ctx, b.s.DB, u, time.Now(), d.ID, sales.ShippingInput{Method: "own", Address: "Ấp 5, sau trường", Phone: "0900 000 077"})
 		}
 		if err == nil {
 			_, err = sales.Pay(ctx, b.s.DB, u, time.Now(), d.ID, sales.Payment{Cash: 37000})
@@ -78,7 +78,7 @@ func TestTrinhDuyet_GiaoHang_OGiao(t *testing.T) {
 	b.waitJS("F10: con trỏ ở cách giao", `document.activeElement && document.activeElement.name === 'method'`)
 	b.key(kb.ArrowRight)
 	b.waitJS("Xe nhà điền sẵn", `G.m() === 'own' && G.shown('[data-ship-fields]') && G.v('address') === 'Ấp 5, sau trường'`)
-	if got := evalJS[string](b, `G.v('receiver') + '|' + G.v('phone') + '|' + G.shown('[data-ship-out]') + '|' + G.f().querySelector('[data-ship-time]').disabled`); got != "Chị B|0900 000 077|false|true" {
+	if got := evalJS[string](b, `!G.f().elements.receiver + '|' + G.v('phone') + '|' + G.shown('[data-ship-out]') + '|' + G.f().querySelector('[data-ship-time]').disabled`); got != "true|0900 000 077|false|true" {
 		t.Errorf("Xe nhà: %q", got)
 	}
 	// Bấm ô địa chỉ: danh sách địa chỉ cũ, chọn địa chỉ danh bạ "Ấp 1".
@@ -88,7 +88,7 @@ func TestTrinhDuyet_GiaoHang_OGiao(t *testing.T) {
 	b.key(kb.ArrowDown)
 	b.key(kb.Enter)
 	b.waitJS("chọn Ấp 1", `G.v('address') === 'Ấp 1' && G.v('phone') === '0900 000 019'`)
-	waitFor(t, "lưu Ấp 1", func() bool { s := shipDraft(t, b, id); return s.Address == "Ấp 1" && s.Receiver == "Chủ nhà A" })
+	waitFor(t, "lưu Ấp 1", func() bool { s := shipDraft(t, b, id); return s.Address == "Ấp 1" && s.Phone == "0900 000 019" })
 	// Ô ngày giao không tràn khung.
 	if out := evalJS[bool](b, `(function(){ var f = G.f().getBoundingClientRect(); return [].some.call(G.f().querySelectorAll('input:not([type=radio])'), function (i) { var r = i.getBoundingClientRect(); return r.width > 0 && (r.right > f.right + 0.5 || r.left < f.left - 0.5); }); })()`); out {
 		t.Error("có ô tràn khung Giao hàng")

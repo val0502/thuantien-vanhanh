@@ -132,12 +132,14 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
 
 ## Phase 8: Phần thêm 2, bản 0.5.0 (câu chuyện 7, 8, 9)
 
-- [ ] T031 Liệt kê test cũ phải đổi theo đặc tả (người nhận, khung Gán người, tên cột "Đã giao hôm nay"),
+- [x] T031 Liệt kê test cũ phải đổi theo đặc tả (người nhận, khung Gán người, tên cột "Đã giao hôm nay"),
   đổi trong một commit `test:` riêng, ghi từng test đổi gì
 - [x] T032 Migration 00027 (ô người đi giao của nháp, `later`, `deliveries.method` có `pickup`, CHECK địa chỉ);
   test migration lên xuống
-- [ ] T033 Test `TestGH7_*` gói sales: nháp lưu xe, tài xế, phụ; Hoàn thành mang người sang chuyến, nhật ký;
+- [x] T033 Test `TestGH7_*` gói sales: nháp lưu xe, tài xế, phụ; Hoàn thành mang người sang chuyến, nhật ký;
   xe/người thôi dùng thì báo; bỏ người nhận; SĐT nhận mặc định số khách. Rồi code
+  - Khi làm (25/12/2026): test cũ đổi theo quyết định 26 ghi trong commit của từng việc thay cho một commit
+    riêng (commit riêng thì test đỏ giữa hai commit). Người nhận của đơn cũ giữ nguyên khi Sửa (TestGH6_1).
 - [ ] T034 Test `TestGH9_*` gói sales, delivery: Hẹn lấy tạo chuyến `pickup`, Lấy ngay không có chuyến; đổi
   Xe nhà ↔ Xe ngoài (bỏ người không hợp), sang Khách tự lấy (chỉ Chờ soạn, Đã soạn), từ hẹn lấy sang giao
   (đòi địa chỉ, số); chuyến `pickup` không vào Đang giao, không vào số chuyến theo người. Rồi code

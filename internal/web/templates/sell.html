@@ -164,7 +164,6 @@
   <div class="ship-fields" data-ship-fields{{if not $sh.Delivers}} hidden{{end}}>
     <label class="fld"><span>Địa chỉ giao <b class="req">*</b></span><span class="sug"><input name="address" value="{{$sh.Address}}" maxlength="300" data-ship-addr aria-label="Địa chỉ giao"{{if $dis}} disabled{{end}}>
       {{if .Ship.Addrs}}<span class="drop" data-addr-drop hidden>{{template "addr_list" .Ship.Addrs}}</span>{{end}}</span></label>
-    <label class="fld"><span>Người nhận</span><input name="receiver" value="{{$sh.Receiver}}" maxlength="120" placeholder="để trống được" aria-label="Người nhận"{{if $dis}} disabled{{end}}></label>
     <label class="fld"><span>SĐT nhận <b class="req">*</b></span><input name="phone" value="{{$sh.Phone}}" maxlength="30" inputmode="tel" aria-label="SĐT nhận"{{if $dis}} disabled{{end}}></label>
     <div class="fld"><span>Ngày giao <b class="req">*</b></span><span class="two"><input type="date" name="date" value="{{.Ship.Date}}" min="{{.Ship.Min}}" aria-label="Ngày giao" title="Mặc định ngày bán"{{if $dis}} disabled{{end}}><input placeholder="giờ: chưa có" title="Hẹn giờ chưa có ở bản này" aria-label="Giờ giao" data-ship-time disabled></span></div>
     <label class="fld"><span>Ghi chú giao</span><input name="ship_note" value="{{$sh.Note}}" maxlength="300" placeholder="vd hẻm nhỏ, gọi trước" aria-label="Ghi chú giao"{{if $dis}} disabled{{end}}></label>
@@ -178,7 +177,7 @@
 </form>
 {{end}}
 
-{{define "addr_list"}}{{range .}}<button type="button" class="o" data-a="{{.Address}}" data-r="{{.Receiver}}" data-p="{{.Phone}}">{{.Address}}{{if .FromCustomer}} (địa chỉ của khách){{end}}<small>{{.Receiver}}{{if .Phone}} · {{.Phone}}{{end}}{{if .OrderCode}} · {{vnday .At}} ({{.OrderCode}}){{end}}</small></button>{{end}}{{end}}
+{{define "addr_list"}}{{range .}}<button type="button" class="o" data-a="{{.Address}}" data-r="{{.Receiver}}" data-p="{{.Phone}}">{{.Address}}{{if .FromCustomer}} (địa chỉ của khách){{end}}<small>{{if .Phone}}{{.Phone}}{{end}}{{if .OrderCode}} · {{vnday .At}} ({{.OrderCode}}){{end}}</small></button>{{end}}{{end}}
 {{define "addr_picks"}}<div data-addr-list>{{template "addr_list" .Data}}</div>{{end}}
 
 {{define "cust_picks"}}{{with .Data}}{{if .Q}}

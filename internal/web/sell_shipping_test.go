@@ -18,7 +18,7 @@ import (
 // gợi ý địa chỉ cũ [GH-01, GH-08]. SH-2X4-12 giá 120.000 (draftWithPrice).
 
 func shipForm(method, addr, phone string) url.Values {
-	return url.Values{"method": {method}, "address": {addr}, "receiver": {"Chị B"}, "phone": {phone}, "ship_note": {"gọi trước"}}
+	return url.Values{"method": {method}, "address": {addr}, "phone": {phone}, "ship_note": {"gọi trước"}}
 }
 
 func TestGH1_Web_OGiao(t *testing.T) {
@@ -80,7 +80,7 @@ func TestGH1_Web_XemTruocGiaoToi(t *testing.T) {
 	staff.do("POST", path+"/shipping", shipForm("own", "Ấp 3, gần cầu sắt", "0900 000 077"), hxSell...)
 	body = staff.do("POST", path+"/preview", url.Values{"cash": {"120.000"}}, hxSell...).Body.String()
 	day := s.Now().In(vnZone).Format("02/01/2006")
-	for _, want := range []string{"data-pv-ship", "Giao tới", "Ấp 3, gần cầu sắt", "Chị B", "0900 000 077", "Xe nhà", day, "data-complete"} {
+	for _, want := range []string{"data-pv-ship", "Giao tới", "Ấp 3, gần cầu sắt", "0900 000 077", "Xe nhà", day, "data-complete"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("xem trước thiếu %q", want)
 		}
@@ -143,7 +143,7 @@ func TestGH1_7_InGiaoToi(t *testing.T) {
 		if code != http.StatusOK {
 			t.Fatalf("%s: in %d", paper, code)
 		}
-		for _, want := range []string{"data-print-ship", "Giao tới", "Ấp 3, gần cầu sắt", "Chị B", "0900 000 077", "Xe ngoài",
+		for _, want := range []string{"data-print-ship", "Giao tới", "Ấp 3, gần cầu sắt", "0900 000 077", "Xe ngoài",
 			s.Now().In(vnZone).Format("02/01/2006"), "gọi trước"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s: bản in thiếu %q", paper, want)

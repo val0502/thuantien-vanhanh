@@ -75,7 +75,7 @@ func TestGH2_Web_TrangChoGiao(t *testing.T) {
 		t.Fatalf("trang Chờ giao: %d", code)
 	}
 	for _, want := range []string{"Chờ soạn", "Đã soạn", "Đang giao", "Đã giao hôm nay", fmt.Sprintf(`data-trip="%d"`, trip),
-		"Ấp 3, gần cầu sắt", "Chị B", "0900 000 077", a.Code + " Chủ nhà A", goods + " · 1 ", "Còn nợ 20.000", "chưa gán xe, người", `data-next="prepared"`,
+		"Ấp 3, gần cầu sắt", "0900 000 077", a.Code + " Chủ nhà A", goods + " · 1 ", "Còn nợ 20.000", "chưa gán xe, người", `data-next="prepared"`,
 		`href="/deliveries"`, "/static/deliveries.js"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("trang thiếu %q", want)
@@ -296,7 +296,7 @@ func TestGH5_Web_DonHang(t *testing.T) {
 	}
 	// Khung chi tiết đơn: khối giao có Xe thu (nội bộ), các bước.
 	_, det := get(staff, fmt.Sprintf("/sales/%d", o1), nil, hxSell...)
-	for _, want := range []string{"data-detail-ship", "Xe ngoài", "Ấp 3, gần cầu sắt", "Chị B", "Chú Bảy", "Hậu", "Xe thu 60.000", "Đã giao", "Lập đơn"} {
+	for _, want := range []string{"data-detail-ship", "Xe ngoài", "Ấp 3, gần cầu sắt", "Chú Bảy", "Hậu", "Xe thu 60.000", "Đã giao", "Lập đơn"} {
 		if !strings.Contains(det, want) {
 			t.Errorf("khung chi tiết thiếu %q", want)
 		}
@@ -409,10 +409,13 @@ func TestGH6_Web_Sua(t *testing.T) {
 		t.Errorf("thẻ thiếu nút Sửa: %s", c)
 	}
 	code, dlg := get(staff, fmt.Sprintf("/deliveries/%d/edit", trip), nil, hxSell...)
-	for _, want := range []string{"data-edit-form", `name="address" value="Ấp 3, gần cầu sắt"`, `name="receiver" value="Chị B"`, `name="date" value="` + s.Now().Format("2006-01-02") + `"`, "data-a="} {
+	for _, want := range []string{"data-edit-form", `name="address" value="Ấp 3, gần cầu sắt"`, `name="date" value="` + s.Now().Format("2006-01-02") + `"`, "data-a="} {
 		if code != http.StatusOK || !strings.Contains(dlg, want) {
 			t.Errorf("khung Sửa (%d) thiếu %q", code, want)
 		}
+	}
+	if strings.Contains(dlg, `name="receiver"`) {
+		t.Error("khung Sửa không còn ô Người nhận (FR-215)")
 	}
 	path := fmt.Sprintf("/deliveries/%d/edit", trip)
 	rec := staff.do("POST", path, url.Values{"address": {"Ấp 9"}, "phone": {""}, "date": {s.Now().Format("2006-01-02")}}, hxSell...)
@@ -420,7 +423,7 @@ func TestGH6_Web_Sua(t *testing.T) {
 		t.Errorf("bỏ trống số: %d, phải báo trong khung, giữ chữ đã gõ", rec.Code)
 	}
 	tomorrow := s.Now().AddDate(0, 0, 1)
-	rec = staff.do("POST", path, url.Values{"address": {"Ấp 9"}, "receiver": {"Anh C"}, "phone": {"0900 000 099"}, "date": {tomorrow.Format("2006-01-02")}, "note": {"gọi trước"}}, hxSell...)
+	rec = staff.do("POST", path, url.Values{"address": {"Ấp 9"}, "phone": {"0900 000 099"}, "date": {tomorrow.Format("2006-01-02")}, "note": {"gọi trước"}}, hxSell...)
 	if c := cardHTML(rec.Body.String(), trip); rec.Code != http.StatusOK || !strings.Contains(c, "Ấp 9") || !strings.Contains(c, "0900 000 099") || !strings.Contains(c, "giao "+tomorrow.Format("02/01")) {
 		t.Errorf("lưu: %d, thẻ %s", rec.Code, c)
 	}
@@ -490,7 +493,7 @@ func TestGH6_Web_KhachKhongLay(t *testing.T) {
 	if c := cardHTML(page, t2); !strings.Contains(c, ">Sửa ghi chú<") {
 		t.Error("thẻ Đã giao: nút phải ghi Sửa ghi chú")
 	}
-	rec = staff.do("POST", fmt.Sprintf("/deliveries/%d/edit", t2), url.Values{"address": {"Ấp 3, gần cầu sắt"}, "receiver": {"Chị B"}, "phone": {"0900 000 077"}, "date": {s.Now().Format("2006-01-02")}, "note": {"x"}}, hxSell...)
+	rec = staff.do("POST", fmt.Sprintf("/deliveries/%d/edit", t2), url.Values{"address": {"Ấp 3, gần cầu sắt"}, "phone": {"0900 000 077"}, "date": {s.Now().Format("2006-01-02")}, "note": {"x"}}, hxSell...)
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "chủ") {
 		t.Errorf("nhân viên sửa ghi chú chuyến đã giao: %d", rec.Code)
 	}

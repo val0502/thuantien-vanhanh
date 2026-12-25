@@ -457,7 +457,6 @@
   function pickAddr(o) {
     var form = o.closest('[data-ship-form]');
     form.elements.address.value = o.dataset.a;
-    form.elements.receiver.value = o.dataset.r;
     form.elements.phone.value = o.dataset.p;
     addrDrop(form).hidden = true;
     send(form, 'nofocus');

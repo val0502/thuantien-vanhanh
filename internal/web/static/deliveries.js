@@ -119,7 +119,6 @@
     if (pick) {
       var ef = pick.closest('[data-edit-form]');
       ef.elements.address.value = pick.dataset.a;
-      ef.elements.receiver.value = pick.dataset.r;
       ef.elements.phone.value = pick.dataset.p;
       return;
     }

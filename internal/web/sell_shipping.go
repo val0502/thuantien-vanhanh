@@ -45,7 +45,7 @@ func (s *Server) draftShipping(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := r.PostForm.Get
-	in := sales.ShippingInput{Method: f("method"), Address: f("address"), Receiver: f("receiver"), Phone: f("phone"),
+	in := sales.ShippingInput{Method: f("method"), Address: f("address"), Phone: f("phone"),
 		Note: f("ship_note"), Carrier: f("carrier")}
 	err := func() error {
 		if v := strings.TrimSpace(f("carrier_fee")); v != "" {

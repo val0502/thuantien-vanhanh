@@ -19,9 +19,9 @@ const MsgInfoMissing = "Đơn giao cần địa chỉ và số điện thoại n
 
 // EditInput là khung Sửa thông tin giao trên thẻ Chờ giao (specs/004-giao-hang câu chuyện 6, quyết định 20).
 type EditInput struct {
-	Address, Receiver, Phone string
-	Date                     time.Time // ngày giao (giờ Việt Nam); bắt buộc
-	Note                     string
+	Address, Phone string
+	Date           time.Time // ngày giao (giờ Việt Nam); bắt buộc
+	Note           string
 }
 
 func (in *EditInput) clean() error {
@@ -29,7 +29,7 @@ func (in *EditInput) clean() error {
 		what string
 		v    *string
 		max  int
-	}{{"Địa chỉ giao", &in.Address, 300}, {"Người nhận", &in.Receiver, 120}, {"Số điện thoại", &in.Phone, 30}, {"Ghi chú giao", &in.Note, 300}} {
+	}{{"Địa chỉ giao", &in.Address, 300}, {"Số điện thoại", &in.Phone, 30}, {"Ghi chú giao", &in.Note, 300}} {
 		*f.v = strings.TrimSpace(*f.v)
 		if n := utf8.RuneCountInString(*f.v); n > f.max {
 			return &InputError{f.what + " dài " + strconv.Itoa(n) + " ký tự, tối đa " + strconv.Itoa(f.max)}
@@ -58,7 +58,7 @@ func EditInfo(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, i
 			if err := auth.Require(actor, auth.PermManageDeliverySetup, "sửa thông tin giao của chuyến đã giao"); err != nil {
 				return err
 			}
-			if in.Address != old.Address || in.Receiver != old.Receiver || in.Phone != old.Phone || !in.Date.Equal(old.Date) {
+			if in.Address != old.Address || in.Phone != old.Phone || !in.Date.Equal(old.Date) {
 				return &InputError{"Chuyến đã giao xong: chỉ sửa ghi chú giao"}
 			}
 		}
@@ -70,13 +70,13 @@ func EditInfo(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, i
 			return &InputError{"Ngày giao không được trước ngày bán"}
 		}
 		changed, err := recordChanges(ctx, tx, actor.ID, audit.Trip, id, []change{
-			{"address", old.Address, in.Address}, {"receiver", old.Receiver, in.Receiver}, {"phone", old.Phone, in.Phone},
+			{"address", old.Address, in.Address}, {"phone", old.Phone, in.Phone},
 			{"ship_date", old.Date.Format("02/01/2006"), in.Date.Format("02/01/2006")}, {"note", old.Note, in.Note}})
 		if err != nil || !changed {
 			return err
 		}
-		_, err = tx.Exec(ctx, `UPDATE deliveries SET address = $2, receiver = $3, phone = $4, ship_date = $5, note = $6,
-			updated_at = $7 WHERE order_id = $1`, t.OrderID, in.Address, in.Receiver, in.Phone, in.Date.Format("2006-01-02"), in.Note, now)
+		_, err = tx.Exec(ctx, `UPDATE deliveries SET address = $2, phone = $3, ship_date = $4, note = $5,
+			updated_at = $6 WHERE order_id = $1`, t.OrderID, in.Address, in.Phone, in.Date.Format("2006-01-02"), in.Note, now)
 		return err
 	})
 }

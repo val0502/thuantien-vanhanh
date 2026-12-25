@@ -19,12 +19,12 @@ func (s *Server) deliveryEditRoutes() {
 }
 
 type editView struct {
-	T                                    *delivery.Trip
-	O                                    *sales.Order
-	Address, Receiver, Phone, Date, Note string
-	Addrs                                []delivery.Address
-	Done                                 bool // chuyến đã giao: chỉ ghi chú, chỉ chủ
-	Error                                string
+	T                          *delivery.Trip
+	O                          *sales.Order
+	Address, Phone, Date, Note string
+	Addrs                      []delivery.Address
+	Done                       bool // chuyến đã giao: chỉ ghi chú, chỉ chủ
+	Error                      string
 }
 
 func (s *Server) renderEdit(w http.ResponseWriter, r *http.Request, status int, id int64, form *editView) {
@@ -40,7 +40,7 @@ func (s *Server) renderEdit(w http.ResponseWriter, r *http.Request, status int, 
 	v := form
 	if v == nil {
 		i := tv.T.Info
-		v = &editView{Address: i.Address, Receiver: i.Receiver, Phone: i.Phone, Date: i.Date.Format("2006-01-02"), Note: i.Note}
+		v = &editView{Address: i.Address, Phone: i.Phone, Date: i.Date.Format("2006-01-02"), Note: i.Note}
 	}
 	v.T, v.O, v.Done = tv.T, tv.O, tv.T.Step == "delivered"
 	if c := tv.O.Customer; c != nil && !v.Done {
@@ -65,7 +65,7 @@ func (s *Server) tripEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := r.PostForm
-	form := &editView{Address: f.Get("address"), Receiver: f.Get("receiver"), Phone: f.Get("phone"), Date: f.Get("date"), Note: f.Get("note")}
+	form := &editView{Address: f.Get("address"), Phone: f.Get("phone"), Date: f.Get("date"), Note: f.Get("note")}
 	day, err := parseDay(form.Date)
 	if err != nil {
 		form.Error = "Ngày giao không hợp lệ"
@@ -73,7 +73,7 @@ func (s *Server) tripEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err = delivery.EditInfo(r.Context(), s.DB, currentUser(r), s.Now(), id, delivery.EditInput{Address: form.Address,
-		Receiver: form.Receiver, Phone: form.Phone, Date: day, Note: form.Note})
+		Phone: form.Phone, Date: day, Note: form.Note})
 	var ie *delivery.InputError
 	var fe *auth.ForbiddenError
 	switch {

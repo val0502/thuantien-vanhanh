@@ -104,7 +104,7 @@ func TestGH2_1_Bang4Cot(t *testing.T) {
 		cards[c.OrderCode] = c
 	}
 	c1 := cards[o1.Code]
-	if c1.ShowDate || c1.Late || c1.Address != giao.Address || c1.Receiver != "Chị B" || c1.Phone != giao.Phone ||
+	if c1.ShowDate || c1.Late || c1.Address != giao.Address || c1.Receiver != "" || c1.Phone != giao.Phone ||
 		c1.Customer != a.Code+" Chủ nhà A" || len(c1.Goods) != 3 || c1.More != 1 || c1.Debt != 4*209000-500000 {
 		t.Errorf("thẻ o1: %+v", c1)
 	}
