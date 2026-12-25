@@ -56,6 +56,7 @@ type orderPageData struct {
 	Hint       string
 	Chips      []orderChip
 	Sellers    []string
+	FeeCol     bool               // hiện cột Xe thu (004 tiêu chí 3.5), ?xethu=1
 	Vehicles   []delivery.Vehicle // lọc giao (004 câu chuyện 5)
 	Couriers   []delivery.Courier
 	Page       int
@@ -127,6 +128,7 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 	dq.Pay, dq.Method = q["pay"], q["method"]
 	dq.Backdated = q.Get("lui") == "1"
 	dq.Ship, dq.Steps = q["ship"], q["step"]
+	d.FeeCol = q.Get("xethu") == "1"
 	for _, f := range []struct {
 		key, what string
 		to        *int64

@@ -99,6 +99,7 @@ type DocRow struct {
 	OrderID   int64  // phiếu đổi trả: hóa đơn gốc
 	// CustomerCode, CustomerName: khách trên bản chép của hóa đơn; trống = khách lẻ (nháp, phiếu: trống).
 	CustomerCode, CustomerName string
+	CarrierFee                 *int64 // Xe thu của chuyến Xe ngoài (004 tiêu chí 3.5, nội bộ); nil = không có
 }
 
 // DocList là một trang kết quả và dòng tổng của mọi dòng khớp (tiền chỉ cộng hóa đơn chưa hủy).
@@ -433,7 +434,8 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 			CASE WHEN o.status = 'cancelled' THEN b.paid_at_sale + b.receipts_total ELSE o.amount_due - b.debt END, b.debt,
 			o.status = 'cancelled', EXISTS (SELECT 1 FROM sale_returns r WHERE r.order_id = o.id),
 			ARRAY(SELECT l.product_name FROM sale_lines l WHERE l.order_id = o.id AND l.return_id IS NULL ORDER BY l.position),
-			COALESCE(o.customer_code, ''), COALESCE(o.customer_name, '') `+
+			COALESCE(o.customer_code, ''), COALESCE(o.customer_name, ''),
+			(SELECT t.carrier_fee FROM delivery_trips t WHERE t.order_id = o.id ORDER BY t.id LIMIT 1) `+
 		from_+fmt.Sprintf(" ORDER BY o.created_at DESC, o.id DESC LIMIT %d OFFSET %d", lim, off), b.args...)
 	if err != nil {
 		return nil, err
@@ -441,7 +443,7 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (DocRow, error) {
 		d := DocRow{Kind: KindSale}
 		return d, r.Scan(&d.ID, &d.Code, &d.At, &d.Seller, &d.AmountDue, &d.Paid, &d.Debt, &d.Cancelled, &d.HasReturn, &d.Items,
-			&d.CustomerCode, &d.CustomerName)
+			&d.CustomerCode, &d.CustomerName, &d.CarrierFee)
 	})
 }
 

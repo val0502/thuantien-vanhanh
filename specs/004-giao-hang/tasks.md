@@ -95,7 +95,11 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
 
 ## Phase 6: Hoàn tất
 
-- [ ] T021 Review theo superpowers:requesting-code-review (đúng đặc tả trước), sửa theo review
+- [x] T021 Review theo superpowers:requesting-code-review (đúng đặc tả trước), sửa theo review
+  - Khi làm (25/12/2026): sửa: Lùi, bấm bước so bước thấy trên thẻ (đã Tới nơi là "arrived"); phiên bản bảng
+    băm nội dung bảng; Đang giao không bỏ trống xe, tài xế (người chở); cột Xe thu trên trang Đơn hàng (3.5),
+    bật bằng ô tick "Hiện cột Xe thu" trong mục lọc Giao hàng (bản vẽ chưa vẽ, chờ anh Dũng xem). Hỏi anh
+    Dũng: đơn trả hết hàng trước khi giao; sửa thông tin giao sau Hoàn thành; đếm chuyến theo người.
 - [ ] T022 Cả bộ test trên GitHub; đưa lên staging (không nạp khách thật); ghi giao-dien.md mục giao hàng (đã ghi)
 - [ ] T023 Anh Dũng thử trên staging; release 0.4.0 khi anh nói "release" (sau 0.2.0, 0.3.0)
 

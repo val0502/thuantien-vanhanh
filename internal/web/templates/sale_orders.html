@@ -78,6 +78,7 @@
     <div class="f-sub">Xe</div>
     <select name="xe" aria-label="Xe"><option value="">Tất cả</option>{{range .Vehicles}}<option value="{{.ID}}"{{if eq .ID $d.Q.Vehicle}} selected{{end}}>{{.Plate}} {{.Name}}</option>{{end}}</select>
     <div class="f-sub">Người đi giao (lái hoặc phụ)</div>
+    <label class="chk"><input type="checkbox" name="xethu" value="1"{{if .FeeCol}} checked{{end}}> Hiện cột Xe thu (nội bộ)</label>
     <select name="nguoi" aria-label="Người đi giao"><option value="">Tất cả</option>{{range .Couriers}}<option value="{{.ID}}"{{if eq .ID $d.Q.Courier}} selected{{end}}>{{.Name}}</option>{{end}}</select>
   </section>
 
@@ -124,18 +125,18 @@
   <div class="osum" data-sum><span><b>{{num .Count}}</b> đơn</span>{{if $d.Q.Courier}}<span data-trips><b>{{num .Count}}</b> chuyến</span>{{end}}{{if or (eq $d.Q.Kind "sale") (eq $d.Q.Kind "all")}}<span>Khách cần trả <b>{{vnd .AmountDue}}</b></span><span>Đã trả <b>{{vnd .Paid}}</b></span><span class="odebt">Còn nợ <b>{{vnd .Debt}}</b></span>{{if eq $d.Q.Kind "all"}}<span class="onote">tiền chỉ tính hóa đơn</span>{{end}}{{end}}</div>
   <div class="table-scroll">
   <table class="order-list">
-    <thead><tr><th>Mã đơn</th><th>Lúc</th><th>Khách</th><th>Người bán</th><th>Hàng</th><th class="num">Khách cần trả</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th></th></tr></thead>
+    <thead><tr><th>Mã đơn</th><th>Lúc</th><th>Khách</th><th>Người bán</th><th>Hàng</th><th class="num">Khách cần trả</th><th class="num">Đã trả</th><th class="num">Còn nợ</th>{{if $d.FeeCol}}<th class="num">Xe thu</th>{{end}}<th></th></tr></thead>
     <tbody>
     {{range .Rows}}
     {{if eq .Kind "draft"}}
-    <tr data-href="/sell?mo=draft-{{.ID}}"><td><span class="otag draft">Nháp</span></td><td>{{orderWhen .At}}</td><td></td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{vnd .AmountDue}}</td><td></td><td></td><td></td></tr>
+    <tr data-href="/sell?mo=draft-{{.ID}}"><td><span class="otag draft">Nháp</span></td><td>{{orderWhen .At}}</td><td></td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{vnd .AmountDue}}</td><td></td><td></td>{{if $d.FeeCol}}<td></td>{{end}}<td></td></tr>
     {{else if eq .Kind "return"}}
-    <tr data-href="/returns/{{.ID}}" data-xem="return-{{.ID}}" data-code="{{.Code}}"><td><a href="/returns/{{.ID}}">{{.Code}}</a></td><td>{{orderWhen .At}}</td><td></td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{if .AmountDue}}{{vnd .AmountDue}}{{end}}</td><td class="num">{{if .AmountDue}}{{vnd .Paid}}{{end}}</td><td class="num{{if .Debt}} odebt-c{{end}}">{{if .Debt}}{{vnd .Debt}}{{end}}</td><td><span class="otag ret">Đổi trả · {{.OrderCode}}</span></td></tr>
+    <tr data-href="/returns/{{.ID}}" data-xem="return-{{.ID}}" data-code="{{.Code}}"><td><a href="/returns/{{.ID}}">{{.Code}}</a></td><td>{{orderWhen .At}}</td><td></td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{if .AmountDue}}{{vnd .AmountDue}}{{end}}</td><td class="num">{{if .AmountDue}}{{vnd .Paid}}{{end}}</td><td class="num{{if .Debt}} odebt-c{{end}}">{{if .Debt}}{{vnd .Debt}}{{end}}</td>{{if $d.FeeCol}}<td></td>{{end}}<td><span class="otag ret">Đổi trả · {{.OrderCode}}</span></td></tr>
     {{else}}
-    <tr data-href="/sales/{{.ID}}" data-xem="sale-{{.ID}}" data-code="{{.Code}}"{{if .Cancelled}} class="ocancel"{{end}}><td><a href="/sales/{{.ID}}">{{.Code}}</a></td><td>{{orderWhen .At}}</td><td class="ocust">{{if .CustomerCode}}<span class="muted">{{.CustomerCode}}</span> {{.CustomerName}}{{else}}<span class="muted">Khách lẻ</span>{{end}}</td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{vnd .AmountDue}}</td><td class="num">{{vnd .Paid}}</td><td class="num{{if and .Debt (not .Cancelled)}} odebt-c{{end}}">{{if .Debt}}{{vnd .Debt}}{{end}}</td><td>{{if .Cancelled}}<span class="otag cancel">Đã hủy</span>{{else if .HasReturn}}<span class="otag ret">Có đổi trả</span>{{end}}</td></tr>
+    <tr data-href="/sales/{{.ID}}" data-xem="sale-{{.ID}}" data-code="{{.Code}}"{{if .Cancelled}} class="ocancel"{{end}}><td><a href="/sales/{{.ID}}">{{.Code}}</a></td><td>{{orderWhen .At}}</td><td class="ocust">{{if .CustomerCode}}<span class="muted">{{.CustomerCode}}</span> {{.CustomerName}}{{else}}<span class="muted">Khách lẻ</span>{{end}}</td><td>{{.Seller}}</td><td class="oitems">{{orderItems .Items $d.Q.Item}}</td><td class="num">{{vnd .AmountDue}}</td><td class="num">{{vnd .Paid}}</td><td class="num{{if and .Debt (not .Cancelled)}} odebt-c{{end}}">{{if .Debt}}{{vnd .Debt}}{{end}}</td>{{if $d.FeeCol}}<td class="num" data-xethu>{{with .CarrierFee}}{{vnd .}}{{end}}</td>{{end}}<td>{{if .Cancelled}}<span class="otag cancel">Đã hủy</span>{{else if .HasReturn}}<span class="otag ret">Có đổi trả</span>{{end}}</td></tr>
     {{end}}
     {{else}}
-    <tr><td colspan="9" class="oempty">Không có đơn khớp. Thử bỏ bớt ô tìm hoặc mục lọc.</td></tr>
+    <tr><td colspan="{{if $d.FeeCol}}10{{else}}9{{end}}" class="oempty">Không có đơn khớp. Thử bỏ bớt ô tìm hoặc mục lọc.</td></tr>
     {{end}}
     </tbody>
   </table>

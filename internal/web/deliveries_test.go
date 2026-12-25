@@ -355,3 +355,24 @@ func TestGH3_Web_DangGiaoBoTrongNguoi(t *testing.T) {
 		t.Errorf("tài xế bị bỏ: %q", tr.Driver)
 	}
 }
+
+// Tiêu chí 3.5: trang Đơn hàng có cột Xe thu, ẩn mặc định, tick "Hiện cột Xe thu" thì hiện.
+func TestGH3_5_Web_CotXeThu(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	_, trip := shipSale(t, s, staff, pid, 0, "outside", "120.000")
+	if err := delivery.Assign(context.Background(), s.DB, chuUser(t, s), s.Now(), trip, delivery.AssignInput{Carrier: "Chú Bảy", CarrierFee: i64p(65000)}); err != nil {
+		t.Fatal(err)
+	}
+	_, body := get(staff, "/sales", url.Values{"f": {"1"}, "status": {"completed"}}, hxSell...)
+	if strings.Contains(body, "<th class=\"num\">Xe thu</th>") || strings.Contains(body, "65.000") {
+		t.Error("cột Xe thu hiện khi chưa bật")
+	}
+	_, page := get(staff, "/sales", nil)
+	if !strings.Contains(page, `name="xethu" value="1"`) {
+		t.Error("thanh lọc thiếu ô Hiện cột Xe thu")
+	}
+	_, body = get(staff, "/sales", url.Values{"f": {"1"}, "status": {"completed"}, "xethu": {"1"}}, hxSell...)
+	if !strings.Contains(body, "<th class=\"num\">Xe thu</th>") || !strings.Contains(body, `<td class="num" data-xethu>65.000</td>`) {
+		t.Error("bật cột Xe thu mà không thấy cột, số 65.000")
+	}
+}
