@@ -58,6 +58,10 @@
     <div data-plan-box>{{with $d.Plan}}{{.HTML}}{{else}}<p class="hint" data-plan>Không tick đơn nào: trừ vào đơn cũ nhất trước. Tick đơn: chỉ trừ các đơn đã tick.</p>{{end}}</div>
   </form>
   {{else}}<p class="hint">Không còn nợ.</p>{{end}}
+  {{if .Bookings}}<div data-sec="bookings"><h3>Đơn đặt đang mở (chưa giao hết, chưa tính nợ)</h3>
+  <table class="tbl"><thead><tr><th>Mã</th><th>Ngày đặt</th><th>Giao</th><th class="num">Tổng</th><th class="num">Trả trước</th><th class="num">Còn lại</th></tr></thead><tbody>
+  {{range .Bookings}}<tr><td><a href="/deliveries">{{.Code}}</a></td><td>{{vndate .CreatedAt}}</td><td>{{methodLabel .Method}} {{vnday .ShipDate}}</td><td class="num">{{vnd .AmountDue}}</td><td class="num">{{vnd .Paid}}</td><td class="num">{{vnd .Left}}</td></tr>{{end}}
+  </tbody></table></div>{{end}}
   {{if .Led}}<h3>Đơn đã dẫn khách còn nợ (khách chịu nợ, thầu nhắc)</h3>
   <table class="tbl"><tbody>{{range .Led}}<tr><td><a href="/sales?code={{.Code}}">{{.Code}}</a></td><td>khách <code>{{.CustomerCode}}</code> {{.CustomerName}}</td><td class="num">{{vnd .Debt}}</td></tr>{{end}}</tbody></table>{{end}}
   <h3>Các đơn khác</h3>

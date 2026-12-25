@@ -138,6 +138,7 @@ CREATE TABLE runs (
     CHECK ((departed_at IS NOT NULL) = (step IN ('road', 'done'))),
     CHECK ((done_at IS NOT NULL) = (step = 'done'))
 );
+CREATE UNIQUE INDEX runs_day_no ON runs (run_date, no);
 CREATE INDEX runs_step_idx ON runs (step);
 CREATE INDEX runs_vehicle_idx ON runs (vehicle_id);
 CREATE INDEX runs_driver_idx ON runs (driver_id);

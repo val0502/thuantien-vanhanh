@@ -140,3 +140,42 @@ func TestDD1_Web_LayNgayKhachLe(t *testing.T) {
 		t.Errorf("revision cũ: %d", rec.Code)
 	}
 }
+
+// Tiêu chí 1.7 (T007): trang khách, trang Đơn hàng hiện đơn đặt đang mở và tiền trả trước; chưa có hóa đơn nên
+// danh sách hóa đơn không có mã đó; nợ khách không đổi.
+func TestDD1_7_Web_DonDatDangMo(t *testing.T) {
+	s, owner, staff, pid := draftWithPrice(t)
+	path, cust := bookedDraft(t, s, staff, pid)
+	staff.do("POST", path+"/book", url.Values{"cash": {"50.000"}}, hxSell...)
+	var code, custCode string
+	if err := s.DB.QueryRow(context.Background(), `SELECT b.code, c.code FROM bookings b JOIN customers c ON c.id = b.customer_id`).Scan(&code, &custCode); err != nil {
+		t.Fatal(err)
+	}
+	other := newCustomer(t, s, customers.Input{Name: "Khách khác", Phone: "0900 000 013", ConfirmPhone: true})
+	_, det := get(staff, fmt.Sprintf("/customers/%d", cust), nil, hxReq, "true")
+	box := section(det, "bookings")
+	for _, want := range []string{"Đơn đặt đang mở", code, "120.000", "50.000", "70.000", "Xe nhà"} {
+		if !strings.Contains(box, want) {
+			t.Errorf("trang khách: khối đơn đặt thiếu %q", want)
+		}
+	}
+	if !strings.Contains(det, "Không còn nợ.") {
+		t.Error("lưu đơn đặt mà khách có nợ")
+	}
+	if _, od := get(owner, fmt.Sprintf("/customers/%d", other.ID), nil, hxReq, "true"); section(od, "bookings") != "" {
+		t.Error("khách không có đơn đặt mà có khối đơn đặt")
+	}
+	if _, od := get(owner, fmt.Sprintf("/customers/%d", cust), nil, hxReq, "true"); !strings.Contains(od, "data-delete disabled") {
+		t.Error("chủ: khách có đơn đặt phải có nút Xóa mờ")
+	}
+	_, page := get(staff, "/sales", nil)
+	if b := section(page, "bookings"); !strings.Contains(b, code) || !strings.Contains(b, custCode) || !strings.Contains(b, "70.000") {
+		t.Errorf("trang Đơn hàng: khối đơn đặt đang mở thiếu %s", code)
+	}
+	if _, p2 := get(staff, "/sales", url.Values{"f": {"1"}, "cust": {other.Code}}, hxSell...); strings.Contains(section(p2, "bookings"), code) {
+		t.Error("lọc khách khác mà vẫn hiện đơn đặt")
+	}
+	if _, p3 := get(staff, "/sales", url.Values{"f": {"1"}, "cust": {custCode}}, hxSell...); !strings.Contains(section(p3, "bookings"), code) {
+		t.Error("lọc đúng khách: phải hiện đơn đặt")
+	}
+}

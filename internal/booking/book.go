@@ -188,11 +188,16 @@ func newRun(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, method s
 	if err != nil {
 		return 0, err
 	}
+	// Số chuyến tăng theo ngày lập (giờ Việt Nam); khóa theo ngày để hai máy lập cùng lúc không trùng số, màu.
+	day := now.In(vnZone).Format(time.DateOnly)
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('runs:' || $1))`, day); err != nil {
+		return 0, err
+	}
 	var id int64
 	err = tx.QueryRow(ctx, `INSERT INTO runs (no, run_date, color, method, vehicle_id, driver_id, carrier, carrier_fee,
 			created_at, created_by)
 		SELECT COALESCE(max(no), 0) + 1, $1::date, (count(*) % 5) + 1, $2, $3, $4, $5, $6, $7, $8 FROM runs WHERE run_date = $1::date
-		RETURNING id`, now.Format(time.DateOnly), method, crew.VehicleID, crew.DriverID, crew.Carrier, crew.CarrierFee, now, actor).Scan(&id)
+		RETURNING id`, day, method, crew.VehicleID, crew.DriverID, crew.Carrier, crew.CarrierFee, now, actor).Scan(&id)
 	if err != nil {
 		return 0, err
 	}

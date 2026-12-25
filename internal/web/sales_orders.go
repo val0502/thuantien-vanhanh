@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"thuantien/internal/booking"
 	"thuantien/internal/delivery"
 	"thuantien/internal/sales"
 	"thuantien/internal/textnorm"
@@ -64,6 +65,9 @@ type orderPageData struct {
 	PrevURL    string
 	NextURL    string
 	TimeGroups any
+	// Đơn đặt đang mở (005 tiêu chí 1.7): chưa có hóa đơn nên không nằm trong List; trang 1, theo ô Khách.
+	Bookings     []booking.Open
+	BookingCount int
 }
 
 func (d orderPageData) TimeLabel() string { return timeLabel(d.Preset) }
@@ -196,6 +200,12 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 			return
 		default:
 			d.List = list
+		}
+		if err == nil && d.Page <= 1 {
+			if d.Bookings, d.BookingCount, err = booking.OpenList(r.Context(), s.DB, strings.TrimSpace(dq.Cust), 20); err != nil {
+				s.serverError(w, "đọc đơn đặt", err)
+				return
+			}
 		}
 	}
 	if d.Error != "" {

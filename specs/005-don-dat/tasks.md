@@ -59,8 +59,12 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
   *Khi làm*: đường dẫn `POST /drafts/{id}/book` (cùng chỗ `/pay`). Nút lớn cuối cột đổi chữ: "Lưu đơn đặt …
   F9" khi có giao, "Thanh toán … F9" khi Lấy ngay; F9 mở khung xem trước như cũ, nút trong khung "Lưu đơn đặt
   (Enter)". Sau khi lưu, tab thành tab "Đơn đặt" (`GET /sell/booking/{id}`, chỉ xem, in phiếu, link Chờ giao)
-- [ ] T007 [US1] Trang khách, trang Đơn hàng: đơn đặt đang mở, trả trước (`internal/web/customers*.go`,
+- [x] T007 [US1] Trang khách, trang Đơn hàng: đơn đặt đang mở, trả trước (`internal/web/customers*.go`,
   `sale_orders.html`). Test web
+  *Khi làm*: `booking.OpenFor`, `booking.OpenList`; trang Đơn hàng có khối gập "Đơn đặt đang mở" trên bảng (trang 1,
+  theo ô Khách), vì đơn đặt chưa có hóa đơn. Khách, thầu có đơn đặt không xóa được (`customers.InUse`). Theo review
+  T006: số chuyến tăng theo ngày lập giờ Việt Nam (không theo ngày giao: một chuyến chở nhiều phần), khóa theo ngày
+  và chỉ mục duy nhất (ngày, số) trong 00028
 
 ## Phase 3: Câu chuyện 2 - Tách, gom, soạn hàng (P1)
 

@@ -20,6 +20,7 @@ import (
 	"thuantien/internal/catalog"
 	"thuantien/internal/catalogfile"
 	"thuantien/internal/db"
+	"thuantien/internal/delivery"
 	"thuantien/internal/images"
 	"thuantien/internal/money"
 	"thuantien/internal/units"
@@ -245,6 +246,8 @@ var funcs = template.FuncMap{
 	"money": catalog.MoneyText,
 	// vnd: số tiền đồng (int64) có dấu chấm ngăn nghìn: 1.284.500.
 	"vnd": money.Format,
+	// methodLabel: chữ cách giao (Xe nhà, Xe ngoài, Khách lấy).
+	"methodLabel": delivery.MethodLabel,
 	// fieldName: tên trường của khách trong nhật ký (customers_page.go).
 	"fieldName": custFieldName,
 	"sub":       func(a, b int) int { return a - b },

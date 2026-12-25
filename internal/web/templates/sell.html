@@ -253,7 +253,6 @@
 </form>
 {{end}}{{end}}
 
-{{/* Mảnh hóa đơn chỉ xem (AC 11.10): Thu nợ, Hủy đơn mở khung nhỏ ngay trên tab, gửi kèm back=sell. */}}
 {{/* Mảnh đơn đặt chỉ xem (005 câu chuyện 1): sau Lưu đơn đặt, tab nháp thành tab đơn đặt. */}}
 {{define "sell_booking"}}{{with .Data}}{{$b := .B}}
 <section class="doc" data-doc="booking" data-id="{{$b.ID}}" data-code="{{$b.Code}}"{{with $b.DraftID}} data-draft="{{.}}"{{end}}>
@@ -293,6 +292,7 @@
 </section>
 {{end}}{{end}}
 
+{{/* Mảnh hóa đơn chỉ xem (AC 11.10): Thu nợ, Hủy đơn mở khung nhỏ ngay trên tab, gửi kèm back=sell. */}}
 {{define "sell_sale"}}{{with .Data}}{{$o := .O}}
 <section class="doc" data-doc="sale" data-id="{{$o.ID}}" data-code="{{$o.Code}}"{{if $o.DraftID}} data-draft="{{deref $o.DraftID}}"{{end}}>
 <div class="doc-left">

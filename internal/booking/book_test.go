@@ -4,6 +4,7 @@ import (
 	"errors"
 	"math/big"
 	"testing"
+	"time"
 
 	"thuantien/internal/booking"
 	"thuantien/internal/catalog"
@@ -270,5 +271,34 @@ func TestDD1_XemTruocCu(t *testing.T) {
 	}
 	if f.count(`SELECT count(*) FROM bookings`) != 0 {
 		t.Error("xem trước cũ mà vẫn lưu")
+	}
+}
+
+// Số chuyến tăng theo ngày lập chuyến giờ Việt Nam (data-model runs.no), máy chủ chạy giờ UTC cũng vậy; màu xoay 1..5.
+func TestDD1_5_SoChuyenTheoNgayVietNam(t *testing.T) {
+	f := newFx(t)
+	v := f.id(`INSERT INTO vehicles (plate, name, active) VALUES ('67C-999.99', 'Xe thử', true) RETURNING id`)
+	crew := xeNha
+	crew.VehicleID = &v
+	f.now = time.Date(2026, 12, 24, 17, 30, 0, 0, time.UTC) // 0 giờ 30 ngày 25/12 giờ Việt Nam
+	var days []string
+	for i := 0; i < 2; i++ {
+		b, err := booking.Book(f.ctx, f.tx, f.owner, f.now, f.draft(0, crew), booking.BookInput{Cash: 2090000})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var day string
+		var no, color int
+		if err := f.tx.QueryRow(f.ctx, `SELECT r.run_date::text, r.no, r.color FROM runs r JOIN parts p ON p.run_id = r.id
+			WHERE p.booking_id = $1`, b.ID).Scan(&day, &no, &color); err != nil {
+			t.Fatal(err)
+		}
+		if no != i+1 || color != i+1 {
+			t.Errorf("chuyến %d: số %d màu %d", i+1, no, color)
+		}
+		days = append(days, day)
+	}
+	if days[0] != "2026-12-25" || days[1] != "2026-12-25" {
+		t.Errorf("ngày chuyến %v, muốn 2026-12-25 (giờ Việt Nam)", days)
 	}
 }
