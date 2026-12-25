@@ -63,6 +63,7 @@ func siteMenu(demo bool) menuDef {
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
 			{Label: "Thiết lập bán hàng", Path: "/settings/sales", Perm: auth.PermAdmin},
+			{Label: "Xe, người đi giao", Path: "/settings/delivery", Perm: auth.PermManageDeliverySetup},
 		},
 	}
 	if demo {

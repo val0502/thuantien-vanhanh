@@ -19,12 +19,12 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
 
 ## Phase 2: Câu chuyện 4, bảng xe, người đi giao (gói `delivery`)
 
-- [ ] T003 Test `TestGH4_*`: 4.1 (thêm xe; biển số trống; ` 67c-123.45` trùng `67C-123.45` (bỏ khoảng trắng,
+- [x] T003 Test `TestGH4_*`: 4.1 (thêm xe; biển số trống; ` 67c-123.45` trùng `67C-123.45` (bỏ khoảng trắng,
   không phân biệt hoa thường), `67C-12345` thì khác), 4.2 (thêm người, tên trống), 4.3 (ngưng dùng: không còn trong `ListActive`, chuyến
   cũ vẫn đọc đúng tên), 4.4 (xóa khi chưa đi chuyến; đã đi chuyến: lỗi "Đã đi chuyến, chỉ ngưng dùng được"),
   4.5 (nhân viên thêm, sửa: lỗi quyền). Biên: sửa không đổi gì không ghi nhật ký
-- [ ] T004 `delivery.Vehicles`/`Couriers`: Create, Update, SetActive, Delete, List, ListActive
-- [ ] T005 Web `/settings/vehicles`, `/settings/couriers` (bản vẽ 9 tab C), menu Thiết lập. Test web: nhân
+- [x] T004 `delivery.Vehicles`/`Couriers`: Create, Update, SetActive, Delete, List, ListActive
+- [x] T005 Web `/settings/vehicles`, `/settings/couriers` (bản vẽ 9 tab C), menu Thiết lập. Test web: nhân
   viên GET, POST thẳng route nhận 403; chủ thêm, sửa, ngưng được
 
 ## Phase 3: Câu chuyện 1, ghi giao lúc bán

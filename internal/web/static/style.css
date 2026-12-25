@@ -725,3 +725,12 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .sale-day-tag { background: var(--c-warn); border: 1px solid var(--c-warn-line); border-radius: 4px; padding: 0 6px; font-size: var(--fs-sm); }
 .adv label.chk { display: flex; align-items: center; gap: 6px; }
 .adv label.chk input { display: inline; width: auto; margin: 0; }
+
+/* Xe, người đi giao (specs/004-giao-hang câu chuyện 4; bản vẽ 9 tab C) */
+.setup-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.setup td { padding: 4px 0; border-bottom: 1px solid var(--c-line-soft); }
+.setup-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.setup-row input[name=plate], .setup-row input[name=phone] { width: 130px; }
+.setup-row input[name=name] { width: 160px; }
+.setup-row .error { flex-basis: 100%; }
+.req { color: var(--c-danger); font-weight: 700; }
