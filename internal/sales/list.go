@@ -58,12 +58,16 @@ type DocQuery struct {
 	Code     string // 12, bh12, 000012 (hóa đơn); tr12 (phiếu đổi trả)
 	Item     string // mã, tên hàng: mọi chữ khớp trên cùng một hàng
 	Note     string // ghi chú đơn (phiếu đổi trả: lý do; nháp: ghi chú)
-	Seller   string // tên đăng nhập người bán (nháp: người lập; phiếu: người lập phiếu)
-	Pay      []string
-	Method   []string
-	Status   []string
-	Page     int // từ 1
-	PageSize int
+	// Cust: khách trên bản chép của hóa đơn (mã, tên không dấu, số điện thoại); có thì chỉ còn hóa đơn (003 tiêu chí 4.6).
+	Cust   string
+	Seller string // tên đăng nhập người bán (nháp: người lập; phiếu: người lập phiếu)
+	Pay    []string
+	Method []string
+	Status []string
+	// Backdated: chỉ hóa đơn lùi ngày (ngày bán khác ngày nhập, 003 tiêu chí 9.6).
+	Backdated bool
+	Page      int // từ 1
+	PageSize  int
 }
 
 // DefaultDocQuery là bộ lọc khi mở trang (tiêu chí 9.3, 9.5): hóa đơn chưa hủy trong tháng này.
@@ -86,6 +90,8 @@ type DocRow struct {
 	HasReturn bool
 	OrderCode string // phiếu đổi trả: mã hóa đơn gốc
 	OrderID   int64  // phiếu đổi trả: hóa đơn gốc
+	// CustomerCode, CustomerName: khách trên bản chép của hóa đơn; trống = khách lẻ (nháp, phiếu: trống).
+	CustomerCode, CustomerName string
 }
 
 // DocList là một trang kết quả và dòng tổng của mọi dòng khớp (tiền chỉ cộng hóa đơn chưa hủy).
@@ -128,7 +134,7 @@ func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*Doc
 	page := max(q.Page, 1)
 	limit := page * size // mỗi nguồn lấy đủ tới hết trang này rồi trộn
 
-	onlySales := len(q.Pay) > 0 || len(q.Method) > 0
+	onlySales := len(q.Pay) > 0 || len(q.Method) > 0 || q.Backdated || strings.TrimSpace(q.Cust) != ""
 	wantSales := q.Kind == KindSale || q.Kind == KindAll
 	wantReturns := (q.Kind == KindReturn || q.Kind == KindAll) && !onlySales &&
 		(len(q.Status) == 0 || has(q.Status, StatusCompleted) || has(q.Status, StatusReturned))
@@ -293,6 +299,17 @@ func (b *sqlb) likeWords(expr, s string) string {
 	return strings.Join(parts, " AND ")
 }
 
+// custMatch: khách trên bản chép của đơn o khớp c: mọi chữ có trong mã, tên, số điện thoại (không dấu); hoặc c
+// là số (bỏ khoảng trắng, chấm, gạch) có trong số điện thoại chỉ còn chữ số.
+func (b *sqlb) custMatch(c string) string {
+	cond := "(o.customer_code IS NOT NULL AND " + b.likeWords(`o.customer_code || ' ' || o.customer_name || ' ' || o.customer_phone`, c) + ")"
+	digits := strings.NewReplacer(" ", "", ".", "", "-", "").Replace(c)
+	if len(digits) >= 3 && strings.Trim(digits, "0123456789") == "" {
+		cond = "(" + cond + " OR regexp_replace(o.customer_phone, '\\D', '', 'g') LIKE '%' || " + b.arg(digits) + " || '%')"
+	}
+	return cond
+}
+
 func (b *sqlb) timeIn(col string, from, to time.Time) {
 	if !from.IsZero() {
 		b.add(col + " >= " + b.arg(from))
@@ -310,6 +327,12 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 	}
 	if s := strings.TrimSpace(q.Seller); s != "" {
 		b.add("u.username = " + b.arg(s))
+	}
+	if q.Backdated {
+		b.add("o.entered_at IS NOT NULL")
+	}
+	if c := strings.TrimSpace(q.Cust); c != "" {
+		b.add(b.custMatch(c))
 	}
 	var or []string
 	for _, p := range q.Pay {
@@ -361,14 +384,16 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 	rows, err := c.Query(ctx, `SELECT o.id, o.code, o.created_at, u.username, o.amount_due,
 			CASE WHEN o.status = 'cancelled' THEN b.paid_at_sale + b.receipts_total ELSE o.amount_due - b.debt END, b.debt,
 			o.status = 'cancelled', EXISTS (SELECT 1 FROM sale_returns r WHERE r.order_id = o.id),
-			ARRAY(SELECT l.product_name FROM sale_lines l WHERE l.order_id = o.id AND l.return_id IS NULL ORDER BY l.position) `+
+			ARRAY(SELECT l.product_name FROM sale_lines l WHERE l.order_id = o.id AND l.return_id IS NULL ORDER BY l.position),
+			COALESCE(o.customer_code, ''), COALESCE(o.customer_name, '') `+
 		from_+fmt.Sprintf(" ORDER BY o.created_at DESC, o.id DESC LIMIT %d OFFSET %d", lim, off), b.args...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (DocRow, error) {
 		d := DocRow{Kind: KindSale}
-		return d, r.Scan(&d.ID, &d.Code, &d.At, &d.Seller, &d.AmountDue, &d.Paid, &d.Debt, &d.Cancelled, &d.HasReturn, &d.Items)
+		return d, r.Scan(&d.ID, &d.Code, &d.At, &d.Seller, &d.AmountDue, &d.Paid, &d.Debt, &d.Cancelled, &d.HasReturn, &d.Items,
+			&d.CustomerCode, &d.CustomerName)
 	})
 }
 

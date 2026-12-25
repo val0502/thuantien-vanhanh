@@ -548,3 +548,62 @@ func TestMigrations_QuyCach(t *testing.T) {
 	expectFail(t, tx, "sửa đoạn của hóa đơn", `UPDATE line_pieces SET count = 9 WHERE id = $1`, sp)
 	expectFail(t, tx, "xóa đoạn của hóa đơn", `DELETE FROM line_pieces WHERE id = $1`, sp)
 }
+
+// specs/003-khach-hang/data-model.md: customers, cột khách trên đơn, nháp; bộ đếm KH; nhật ký khách.
+func TestMigrations_Khach(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	ctx := context.Background()
+	cust := mustID(t, tx, `INSERT INTO customers (code, name, phone, created_at, created_by)
+		VALUES ('KH000019', 'Chủ nhà A', '0900 000 019', now(), $1) RETURNING id`, s.user)
+	thau := mustID(t, tx, `INSERT INTO customers (code, name, is_contractor, created_at, created_by)
+		VALUES ('KH000003', 'Thầu B', true, now(), $1) RETURNING id`, s.user)
+	// Mã cũ dạng số điện thoại vẫn nhập được (tiêu chí 6.4).
+	mustExec(t, tx, `INSERT INTO customers (code, name, created_at, created_by) VALUES ('0900000001', 'Khách mã cũ', now(), $1)`, s.user)
+	expectFail(t, tx, "mã trùng", `INSERT INTO customers (code, name, created_at, created_by) VALUES ('KH000019', 'X', now(), $1)`, s.user)
+	expectFail(t, tx, "mã có khoảng trắng", `INSERT INTO customers (code, name, created_at, created_by) VALUES ('KH 1', 'X', now(), $1)`, s.user)
+	expectFail(t, tx, "mã trống", `INSERT INTO customers (code, name, created_at, created_by) VALUES ('', 'X', now(), $1)`, s.user)
+	expectFail(t, tx, "tên toàn khoảng trắng", `INSERT INTO customers (code, name, created_at, created_by) VALUES ('KH000900', '  ', now(), $1)`, s.user)
+	expectFail(t, tx, "tên 121 ký tự", `INSERT INTO customers (code, name, created_at, created_by) VALUES ('KH000901', repeat('a', 121), now(), $1)`, s.user)
+	var digits string
+	if err := tx.QueryRow(ctx, `SELECT phone_digits FROM customers WHERE id = $1`, cust).Scan(&digits); err != nil || digits != "0900000019" {
+		t.Errorf("phone_digits = %q, %v; muốn 0900000019", digits, err)
+	}
+	var n int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM doc_counters WHERE prefix = 'KH' AND last = 0`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("bộ đếm KH: %d dòng, %v", n, err)
+	}
+
+	// Đơn cũ (khách lẻ) vẫn hợp lệ; đơn có khách phải có bản chép; thầu khác khách.
+	order := func(code string) string {
+		return `INSERT INTO sale_orders (code, seller_id, price_list_id, goods_total, rounding_step, rounding_mode,
+			rounding_adj, amount_due, customer_id, contractor_id, customer_code, customer_name, customer_phone, customer_address)
+			VALUES ('` + code + `', ` + "$1" + `, (SELECT id FROM price_lists WHERE code = 'retail'), 100, 100, 'down', 0, 100,
+			$2, $3, $4, $4, '', '')`
+	}
+	expectFail(t, tx, "đơn có khách thiếu bản chép", order("BH000002"), s.user, cust, nil, nil)
+	expectFail(t, tx, "khách lẻ mà có bản chép", order("BH000003"), s.user, nil, nil, "KH000019")
+	expectFail(t, tx, "thầu trùng khách", order("BH000004"), s.user, cust, cust, "KH000019")
+	expectFail(t, tx, "khách không tồn tại", order("BH000005"), s.user, int64(999999), nil, "KH999999")
+	mustExec(t, tx, order("BH000006"), s.user, cust, thau, "KH000019")
+
+	d := mustID(t, tx, `INSERT INTO sale_drafts (created_by, customer_id, contractor_id) VALUES ($1, $2, $3) RETURNING id`, s.user, thau, nil)
+	expectFail(t, tx, "nháp thầu trùng khách", `UPDATE sale_drafts SET contractor_id = customer_id WHERE id = $1`, d)
+	mustExec(t, tx, `UPDATE sale_drafts SET reserved_code = 'BH000007', revision = revision + 1 WHERE id = $1`, d)
+	d2 := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
+	expectFail(t, tx, "hai nháp giữ cùng mã", `UPDATE sale_drafts SET reserved_code = 'BH000007' WHERE id = $1`, d2)
+
+	// Xóa khách: có hóa đơn (làm khách hoặc làm thầu) thì bị chặn; chỉ có nháp đã xóa thì được, nháp mất khách.
+	expectFail(t, tx, "xóa khách có hóa đơn", `DELETE FROM customers WHERE id = $1`, cust)
+	expectFail(t, tx, "xóa thầu có trên hóa đơn", `DELETE FROM customers WHERE id = $1`, thau)
+	k := mustID(t, tx, `INSERT INTO customers (code, name, created_at, created_by) VALUES ('KH000020', 'Tạo nhầm', now(), $1) RETURNING id`, s.user)
+	d3 := mustID(t, tx, `INSERT INTO sale_drafts (created_by, customer_id) VALUES ($1, $2) RETURNING id`, s.user, k)
+	expectFail(t, tx, "xóa khách có nháp đang mở", `DELETE FROM customers WHERE id = $1`, k)
+	k2 := mustID(t, tx, `INSERT INTO customers (code, name, is_contractor, created_at, created_by) VALUES ('KH000021', 'Thầu nhầm', true, now(), $1) RETURNING id`, s.user)
+	mustExec(t, tx, `INSERT INTO sale_drafts (created_by, contractor_id) VALUES ($1, $2)`, s.user, k2)
+	expectFail(t, tx, "xóa thầu có trên nháp đang mở", `DELETE FROM customers WHERE id = $1`, k2)
+	mustExec(t, tx, `UPDATE sale_drafts SET status = 'deleted', deleted_at = now(), deleted_by = $2 WHERE id = $1`, d3, s.user)
+	mustExec(t, tx, `DELETE FROM customers WHERE id = $1`, k)
+	expectFail(t, tx, "nháp đã xóa vẫn không sửa được", `UPDATE sale_drafts SET note = 'x' WHERE id = $1`, d3)
+	mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'update', 'customer', $2)`, s.user, cust)
+}

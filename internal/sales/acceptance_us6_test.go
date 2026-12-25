@@ -23,6 +23,16 @@ func sh22(f *fx, cash int64, orderDisc *int64, charges ...sales.ChargeInput) *sa
 	return f.mustCreate(f.staff, sales.OrderInput{Lines: []sales.LineInput{ln}, OrderDisc: orderDisc, Charges: charges, Cash: cash})
 }
 
+// sh22Cust như sh22 nhưng đơn có khách.
+// Đơn có khách: đặc tả 003 câu chuyện 10, khách lẻ đổi hàng phải trả đủ; muốn kiểm nợ phần trả thêm thì đơn
+// phải có khách (anh Dũng đồng ý sửa test 24/12/2026).
+func sh22Cust(f *fx, cash int64) *sales.Order {
+	f.t.Helper()
+	ln := f.line("SH-3X6-12", "cây", "22")
+	ln.Price = i64(200000)
+	return f.mustCreate(f.staff, sales.OrderInput{CustomerID: f.cust("Khách đổi hàng", false).ID, Lines: []sales.LineInput{ln}, Cash: cash})
+}
+
 func (f *fx) ret(actor *auth.User, o *sales.Order, qty string, in sales.ReturnInput) (*sales.Return, error) {
 	in.Lines = []sales.ReturnLineInput{{SaleLineID: o.Lines[0].ID, Qty: rat(qty)}}
 	return sales.CreateReturn(f.ctx, f.tx, actor, f.now, o.ID, in)
@@ -259,7 +269,7 @@ func TestUS6_AC8_DoiReHon(t *testing.T) {
 func TestUS6_AC9_DoiDatHon(t *testing.T) {
 	f := newFx(t)
 	f.round100()
-	o := sh22(f, 4400000, nil)
+	o := sh22Cust(f, 4400000)
 	r := f.mustRet(f.owner, o, "5", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("1", 1284567)}, Cash: 200000})
 	if r.Diff() != 284567 || r.ExtraDue != 284500 || r.ExtraRoundingAdj != -67 || r.PaidCash != 200000 || r.CashGiven != 200000 ||
 		r.RefundCash != 0 || r.RefundTransfer != 0 || r.AppliedToDebt != 0 {

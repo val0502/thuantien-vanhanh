@@ -3,6 +3,27 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.3.0] - 2026-12-25
+
+Khách hàng, thầu (đặc tả specs/003-khach-hang).
+
+### Thêm
+
+- Danh bạ khách và thầu (một danh sách, đánh dấu "là thầu"); trang Khách hàng, trang Thầu; sửa, xóa
+  khách có nhật ký [BH-03]
+- Chọn khách, thầu khi bán: khách đứng tên hóa đơn là người nợ; ô Thầu là người dẫn khách, tự điền theo
+  đơn trước của khách; khách lẻ không được nợ [BH-03, TC-03]
+- Thanh toán có bước xem trước (mã QR, Hoàn thành / Hủy); mã đơn giữ cho nháp từ lần xem trước đầu
+- Thu nợ theo khách trên trang Khách hàng [TC-03]
+- Nhập danh sách khách từ file xuất KiotViet (một lần, ngày chuyển) [QT-04]
+- Hóa đơn in có khách, thầu
+- Nhập đơn ngày cũ (lùi ngày bán, giới hạn số ngày là thiết lập), lọc "Đơn lùi ngày" [QT-04]
+- Đổi trả hiện tiền hai bên; khách lẻ trả đủ mới lưu được phiếu đổi trả
+
+### Sửa
+
+- Màn bán hàng kiểm hạn giữ nháp theo cùng một đồng hồ với phần còn lại
+
 ## [0.2.0] - 2026-12-25
 
 Bán hàng tại quầy (đặc tả specs/002-ban-hang-tai-quay).

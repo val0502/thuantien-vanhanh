@@ -138,6 +138,7 @@ func TestTrinhDuyet_BanHang_Tab(t *testing.T) {
 	pos := evalJS[int](b, `[].indexOf.call(document.querySelectorAll('[data-tab-list] [data-tab]'), document.querySelector('[data-tab="draft:`+first+`"]'))`)
 	b.run(chromedp.SendKeys(`#work .doc:not([hidden]) input[name=cash]`, "100000"))
 	b.key(kb.F9)
+	b.complete() // 003: khung xem trước
 	b.waitJS("tab thành hóa đơn", `S.doc().indexOf('sale:') === 0`)
 	tabs := strings.Split(evalJS[string](b, `S.tabs()`), "|")
 	if len(tabs) != 2 || !strings.HasPrefix(tabs[pos], "sale:") || !strings.Contains(tabs[pos], ":Hóa đơn:BH") {
@@ -225,6 +226,7 @@ func TestTrinhDuyet_BanHang_ThanhToanSauKhiLuu(t *testing.T) {
 	b.exec(`S.fetch = window.fetch; window.fetch = function (u, o) { if (!o || o.method !== 'POST' || /\/pay$/.test(u)) return S.fetch.call(window, u, o); return new Promise(function (ok) { setTimeout(ok, 500); }).then(function () { return S.fetch.call(window, u, o); }); }`)
 	b.run(chromedp.SendKeys(`#work .doc input[name=cash]`, "71000"), chromedp.SendKeys(`#work .doc input[name=order_disc]`, "3000"))
 	b.key(kb.F9)
+	b.complete() // 003: khung xem trước
 	b.waitJS("thành hóa đơn", `S.doc().indexOf('sale:') === 0`)
 	var id int64
 	fmt.Sscan(strings.TrimPrefix(evalJS[string](b, `S.doc()`), "sale:"), &id)

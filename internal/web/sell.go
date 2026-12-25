@@ -81,6 +81,25 @@ type sellDraftData struct {
 	Error   string
 	Notice  string
 	Cfg     *settings.SalesConfig
+	Day     saleDay
+}
+
+// saleDay là ô Ngày bán (câu chuyện 9 của 003): giá trị, giới hạn của ô type=date; Back: khác hôm nay.
+type saleDay struct {
+	Value, Min, Max string
+	Back            bool
+	Label           string // 14/12
+}
+
+func newSaleDay(d *sales.Draft, cfg *settings.SalesConfig, now time.Time) saleDay {
+	n := now.In(vnZone)
+	today := time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, vnZone)
+	sd := saleDay{Value: today.Format(time.DateOnly), Max: today.Format(time.DateOnly),
+		Min: today.AddDate(0, 0, -cfg.BackdateDays).Format(time.DateOnly)}
+	if !d.SaleDate.IsZero() && !d.SaleDate.Equal(today) {
+		sd.Value, sd.Back, sd.Label = d.SaleDate.Format(time.DateOnly), true, d.SaleDate.Format("02/01")
+	}
+	return sd
 }
 
 // piecesJSON viết các đoạn cho khung quy cách: [{"len":"3,3","count":"8"}, …], số viết dấu phẩy.
@@ -116,7 +135,7 @@ func pieceTexts(ps []units.Piece) []string {
 func (s *Server) renderSellDraft(w http.ResponseWriter, r *http.Request, status int, id int64, msg, notice string) {
 	ctx := r.Context()
 	d, err := sales.GetDraft(ctx, s.DB, id)
-	if errors.Is(err, sales.ErrDraftGone) || err == nil && d.Expired(time.Now()) {
+	if errors.Is(err, sales.ErrDraftGone) || err == nil && d.Expired(s.Now()) {
 		s.sellGone(w, r, fmt.Sprintf("Nháp %d không còn (đã xóa hoặc quá hạn giữ nháp).", id))
 		return
 	}
@@ -156,7 +175,8 @@ func (s *Server) renderSellDraft(w http.ResponseWriter, r *http.Request, status 
 		byID[p.ID] = p
 	}
 	u := currentUser(r)
-	data := sellDraftData{D: d, CanEdit: u.ID == d.CreatedBy || auth.Can(u, auth.PermAdmin), Error: msg, Notice: notice, Cfg: cfg}
+	data := sellDraftData{D: d, CanEdit: u.ID == d.CreatedBy || auth.Can(u, auth.PermAdmin), Error: msg, Notice: notice, Cfg: cfg,
+		Day: newSaleDay(d, cfg, s.Now())}
 	for i, l := range d.Lines {
 		sl := sellLine{DraftLine: l, N: i + 1, Kind: units.PieceKindOf(l.UnitName), PieceText: pieceTexts(l.Pieces), PieceData: piecesJSON(l.Pieces)}
 		if p := byID[l.ProductID]; p != nil {
@@ -274,7 +294,7 @@ func (s *Server) sellWaiting(w http.ResponseWriter, r *http.Request) {
 			open[id] = true
 		}
 	}
-	now := time.Now()
+	now := s.Now()
 	ds, err := sales.ListDrafts(r.Context(), s.DB, now)
 	if err != nil {
 		s.serverError(w, "đọc nháp", err)
@@ -662,7 +682,7 @@ func (s *Server) draftLineUnit(w http.ResponseWriter, r *http.Request) {
 		s.draftFail(w, r, id, &sales.InputError{Msg: "Chưa chọn đơn vị"})
 		return
 	}
-	ch, err := sales.ChangeDraftUnit(r.Context(), s.DB, currentUser(r), time.Now(), id, line, unit)
+	ch, err := sales.ChangeDraftUnit(r.Context(), s.DB, currentUser(r), s.Now(), id, line, unit)
 	s.draftChanged(w, r, id, lineChangeNotice(ch), err)
 }
 
@@ -677,7 +697,7 @@ func (s *Server) draftLineProduct(w http.ResponseWriter, r *http.Request) {
 		s.draftFail(w, r, id, &sales.InputError{Msg: "Chưa chọn mẫu"})
 		return
 	}
-	ch, err := sales.ChangeDraftProduct(r.Context(), s.DB, currentUser(r), time.Now(), id, line, pid)
+	ch, err := sales.ChangeDraftProduct(r.Context(), s.DB, currentUser(r), s.Now(), id, line, pid)
 	s.draftChanged(w, r, id, lineChangeNotice(ch), err)
 }
 
@@ -709,7 +729,7 @@ func (s *Server) draftLinePieces(w http.ResponseWriter, r *http.Request) {
 		s.draftFail(w, r, id, &sales.InputError{Msg: err.Error()})
 		return
 	}
-	s.draftChanged(w, r, id, "", sales.SetDraftPieces(r.Context(), s.DB, currentUser(r), time.Now(), id, line, ps))
+	s.draftChanged(w, r, id, "", sales.SetDraftPieces(r.Context(), s.DB, currentUser(r), s.Now(), id, line, ps))
 }
 
 // draftLineForm đọc {id}, {line} và biểu mẫu.

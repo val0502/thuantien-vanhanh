@@ -74,3 +74,6 @@ td.code { white-space: nowrap; }
 {{range .Charges}}<tr><th>{{.Name}}</th><td class="n">{{vnd .Amount}}</td></tr>{{end}}
 {{if .Rounding}}<tr><th>Làm tròn</th><td class="n">{{vnd .Rounding}}</td></tr>{{end}}
 <tr class="key"><th>Khách cần trả</th><td class="n">{{vnd .Due}}</td></tr>{{end}}
+
+{{/* Dòng khách của hóa đơn, phiếu đổi trả (003 câu chuyện 7): bản chép lúc bán; không in thầu. */}}
+{{define "print_cust"}}<p data-cust>Khách: {{with .}}{{.Code}} {{.Name}}{{if .Phone}} · {{.Phone}}{{end}}{{if .Address}} · {{.Address}}{{end}}{{else}}Khách lẻ{{end}}</p>{{end}}

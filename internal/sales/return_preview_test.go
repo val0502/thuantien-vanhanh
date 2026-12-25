@@ -45,7 +45,7 @@ func TestPreviewReturn_KhongGhiGi(t *testing.T) {
 // Chênh dương, khách chưa trả: nợ sau phiếu xem trước khớp nợ sau khi lưu thật.
 func TestPreviewReturn_KhachTraThem(t *testing.T) {
 	f := newFx(t)
-	o := sh22(f, 4400000, nil)
+	o := sh22Cust(f, 4400000)
 	ln := f.line("SH-3X6-12", "cây", "3")
 	ln.Price = i64(250000)
 	in := sales.ReturnInput{Lines: []sales.ReturnLineInput{{SaleLineID: o.Lines[0].ID, Qty: rat("2")}},

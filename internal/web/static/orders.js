@@ -126,7 +126,7 @@
   // Khung ☰: ô Mã đơn trong khung là cùng ô với ô chính.
   var advCode = adv.querySelector('[data-adv-code]');
   function markToggle() {
-    advToggle.classList.toggle('has', !!(adv.querySelector('input[name=item]').value.trim() || adv.querySelector('input[name=note]').value.trim()));
+    advToggle.classList.toggle('has', !!(adv.querySelector('input[name=cust]').value.trim() || adv.querySelector('input[name=item]').value.trim() || adv.querySelector('input[name=note]').value.trim() || adv.querySelector('input[name=lui]').checked));
   }
   function closeAdv() { adv.hidden = true; }
   function goAdv() {
@@ -149,8 +149,10 @@
     if (e.key === 'Escape') { e.preventDefault(); closeAdv(); code.focus(); }
   });
   adv.querySelector('[data-adv-go]').addEventListener('click', goAdv);
+  // clearInput: ô chữ về trống, ô tick (Đơn lùi ngày) bỏ tick.
+  function clearInput(i) { if (i.type === 'checkbox') i.checked = false; else i.value = ''; }
   adv.querySelector('[data-adv-clear]').addEventListener('click', function () {
-    adv.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+    adv.querySelectorAll('input').forEach(clearInput);
   });
   code.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); search(); } });
 
@@ -158,7 +160,7 @@
   form.addEventListener('click', function (e) {
     var x = e.target.closest('[data-chip-x]');
     if (x) {
-      adv.querySelector('input[name=' + x.dataset.chipX + ']').value = '';
+      clearInput(adv.querySelector('input[name=' + x.dataset.chipX + ']'));
       markToggle();
       search();
       return;

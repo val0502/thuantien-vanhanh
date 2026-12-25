@@ -135,7 +135,8 @@
       tab.t = kind;
       tab.id = doc.dataset.id;
     }
-    tab.name = kind === 'draft' ? '' : kind === 'return-new' ? 'cho ' + doc.dataset.code : doc.dataset.code;
+    var card = kind === 'draft' && doc.querySelector('[data-cust-card]');
+    tab.name = kind === 'draft' ? (card ? card.dataset.name : '') : kind === 'return-new' ? 'cho ' + doc.dataset.code : doc.dataset.code;
     store();
   }
 
@@ -436,6 +437,7 @@
     var form = e.target.closest('form');
     if (!form || !curDoc() || curDoc().dataset.doc !== 'draft') return;
     if (form.matches('[data-order-form], [data-line-form], .ln-unit')) send(form);
+    if (form.matches('[data-sale-date]')) send(form, 'nofocus'); // ô Ngày bán (003 câu chuyện 9)
   });
 
   // ---------- thanh toán (11.8) ----------
@@ -481,33 +483,21 @@
       });
       var send2 = payBody(form);
       btn.disabled = true;
-      req('POST', form.getAttribute('action'), send2).then(function (r) {
+      var enable = function () { var b3 = work.querySelector('[data-pay-btn]'); if (b3 && work.dataset.key === key) b3.disabled = false; };
+      // 003 câu chuyện 3: F9 mở khung hóa đơn xem trước; Hoàn thành trong khung mới lưu.
+      req('POST', form.getAttribute('action').replace(/\/pay$/, '/preview'), send2).then(function (r) {
         return r.text().then(function (html) {
+          enable();
           if (r.status === 401) { toLogin(r); return; }
           if (r.status === 410) { gone(key, html); return; }
-          if (!r.ok && r.status !== 422) {
-            var b3 = work.querySelector('[data-pay-btn]');
-            if (b3 && work.dataset.key === key) b3.disabled = false;
-            toast('Chưa thanh toán được (mã lỗi ' + r.status + ')');
-            return;
-          }
-          if (cur() && tabKey(cur()) === key && work.dataset.key === key) {
-            show(html);
-          } else {
-            var i = indexOfKey(key);
-            var tmp = document.createElement('div');
-            tmp.innerHTML = html;
-            var doc = tmp.querySelector('.doc');
-            if (i >= 0 && doc) { retype(state.tabs[i], doc); renderTabs(); }
-            if (r.ok) toast('Đã thanh toán ' + (doc ? doc.dataset.code : ''));
-          }
-          autoPrint(r, html);
-          refreshWaiting();
+          if (!r.ok && r.status !== 422) { toast('Chưa mở được hóa đơn xem trước (mã lỗi ' + r.status + ')'); return; }
+          if (!cur() || tabKey(cur()) !== key || work.dataset.key !== key) return; // đã sang tab khác
+          if (r.ok && /data-preview/.test(html)) { openSheet(html, key); return; }
+          show(html); // nháp đã thanh toán (mảnh hóa đơn), hoặc lời báo lỗi trên nháp
         });
       }).catch(function () {
-        var b2 = work.querySelector('[data-pay-btn]');
-        if (b2 && work.dataset.key === key) b2.disabled = false;
-        toast('Chưa thanh toán được (mất mạng?), thử lại');
+        enable();
+        toast('Chưa mở được hóa đơn xem trước (mất mạng?), thử lại');
       });
     };
     attempt();
@@ -542,7 +532,8 @@
     if (form.matches('[data-return-form]')) { e.preventDefault(); return; } // chỉ nút Lưu mới lưu (Enter không lưu)
     if (form.matches('[data-browse-form]')) { e.preventDefault(); reloadBrowse(); return; }
     if (form.matches('[data-order-form], [data-line-form], .ln-unit')) { e.preventDefault(); send(form); return; }
-    if (form.matches('.ln form[action$="/delete"]')) { e.preventDefault(); send(form, 'nofocus'); }
+    if (form.matches('.ln form[action$="/delete"]')) { e.preventDefault(); send(form, 'nofocus'); return; }
+    if (form.closest('[data-cust-box]') || form.matches('[data-sale-date]')) { e.preventDefault(); send(form, 'nofocus'); } // ✕ bỏ khách, bỏ thầu; Enter ở ô Ngày bán
   });
 
   // ---------- thêm hàng: ô tìm (11.13, 11.14), khung lọc (11.15) ----------
@@ -1563,11 +1554,17 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === '?' && !typing(e.target)) { e.preventDefault(); keysBox.hidden = false; return; }
-    var shortcut = (e.altKey && /^[1-9]$/.test(e.key)) || /^F(2|3|6|7|8|9)$/.test(e.key);
+    var shortcut = (e.altKey && /^[1-9]$/.test(e.key)) || /^F(2|3|4|6|7|8|9)$/.test(e.key);
     if (shortcut && !settle()) { e.preventDefault(); return; }
     if (e.altKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); open(+e.key - 1); return; }
     switch (e.key) {
       case 'F2': e.preventDefault(); newDraft(); return;
+      case 'F4': {
+        e.preventDefault();
+        var cq = cur() && cur().t === 'draft' && work.querySelector('.doc:not([hidden]) [data-cpick=customer] [data-cpick-q]:not([disabled])');
+        if (cq) cq.focus();
+        return;
+      }
       case 'F3': e.preventDefault(); focusSearch(); return;
       case 'F6': e.preventDefault(); root.querySelector('[data-open-doc] input').focus(); return;
       case 'F7': e.preventDefault(); openPick(); return;
@@ -1579,13 +1576,7 @@
       }
       case 'F9': {
         e.preventDefault();
-        // 11.32: ô tiền đang hiện còn trống và con trỏ ở chỗ khác: tới ô đó để gõ tiền (F9 lần nữa = bán nợ).
-        var pf = cur() && cur().t === 'draft' && work.querySelector('.doc:not([hidden]) [data-pay-form]');
-        var ins = pf ? [].filter.call(pf.querySelectorAll('input[name=cash], input[name=transfer]'), function (el) {
-          return !el.closest('[data-pay][hidden]');
-        }) : [];
-        var empty = ins.length && ins.every(function (el) { return !el.value.trim(); });
-        if (empty && ins.indexOf(document.activeElement) < 0 && settle()) { ins[0].focus(); return; }
+        // 003 tiêu chí 3.9: bỏ luật 11.32; F9 luôn mở khung xem trước.
         pay();
         return;
       }
@@ -1601,6 +1592,214 @@
       pay();
     }
   });
+
+  // ---------- khách, thầu, khung xem trước (specs/003-khach-hang câu chuyện 2, 3) ----------
+
+  // Ô Khách, ô Thầu: gõ → danh sách chọn (máy chủ tìm); ↑↓ Enter lấy; Esc đóng; dòng cuối "+ Khách mới".
+  var cpickTimer = null, cpickSeq = 0;
+  function cpickOf(el) { return el && el.closest && el.closest('[data-cpick]'); }
+  function cpickHits(box) { return box.querySelector('[data-cpick-hits]'); }
+  // cpickLoad tải danh sách cho chữ q; then(fn) chạy khi danh sách đó đã hiện (bỏ kết quả của chữ cũ).
+  function cpickLoad(box, q, then) {
+    var seq = ++cpickSeq;
+    var drop = cpickHits(box);
+    if (!q) { drop.hidden = true; drop.innerHTML = ''; drop.dataset.q = ''; return; }
+    var url = '/customers/search?q=' + encodeURIComponent(q) + (box.dataset.cpick === 'contractor' ? '&thau=1' : '');
+    req('GET', url).then(function (r) {
+      return r.text().then(function (html) {
+        if (r.status === 401) { toLogin(r); return; }
+        if (seq !== cpickSeq || !box.isConnected) return;
+        drop.innerHTML = r.ok ? html : '';
+        drop.dataset.q = q;
+        var first = drop.querySelector('.o');
+        if (first) first.classList.add('on');
+        drop.hidden = !first;
+        if (then) then();
+      });
+    }).catch(function () { if (seq === cpickSeq) toast('Chưa tìm được khách (mất mạng?)'); });
+  }
+  function cpickMove(box, d) {
+    var os = [].slice.call(cpickHits(box).querySelectorAll('.o'));
+    var i = os.indexOf(cpickHits(box).querySelector('.o.on'));
+    if (!os.length) return;
+    if (i >= 0) os[i].classList.remove('on');
+    var n = os[Math.max(0, Math.min(os.length - 1, i + d))];
+    n.classList.add('on');
+    n.scrollIntoView({ block: 'nearest' });
+  }
+  // cpickChoose: lấy dòng o: khách có sẵn thì đặt cho nháp (qua hàng đợi lưu: mất mạng thì gửi lại sau);
+  // "+ Khách mới" thì mở khung Khách mới.
+  function cpickChoose(box, o) {
+    if (!o) return;
+    var drop = cpickHits(box);
+    drop.hidden = true;
+    if (o.hasAttribute('data-cpick-new')) { openCustForm(box, o.dataset.cpickNew); return; }
+    setDraftCust(box.dataset.cpick, box.dataset.action, o.dataset.cpickId);
+  }
+  function setDraftCust(kind, action, id) {
+    var tab = cur();
+    if (!tab || tab.t !== 'draft') return;
+    var body = new URLSearchParams();
+    body.set(kind, id);
+    enqueue({ key: tabKey(tab), action: action, body: body, after: 'nofocus' });
+  }
+  work.addEventListener('input', function (e) {
+    var box = e.target.matches('[data-cpick-q]') && cpickOf(e.target);
+    if (!box) return;
+    clearTimeout(cpickTimer);
+    var q = e.target.value.trim();
+    cpickTimer = setTimeout(function () { cpickLoad(box, q); }, 150);
+  });
+  work.addEventListener('keydown', function (e) {
+    var box = e.target.matches && e.target.matches('[data-cpick-q]') && cpickOf(e.target);
+    if (!box) return;
+    var drop = cpickHits(box);
+    var q = e.target.value.trim();
+    if (e.key === 'ArrowDown' && !drop.hidden) { e.preventDefault(); cpickMove(box, 1); }
+    else if (e.key === 'ArrowUp' && !drop.hidden) { e.preventDefault(); cpickMove(box, -1); }
+    else if (e.key === 'Escape' && !drop.hidden) { e.stopPropagation(); cpickSeq++; drop.hidden = true; }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!q) return;
+      if (!drop.hidden && drop.dataset.q === q) { cpickChoose(box, drop.querySelector('.o.on')); return; }
+      // Danh sách chưa về, hoặc là của chữ cũ: tìm ngay chữ đang có, về thì lấy dòng đầu.
+      clearTimeout(cpickTimer);
+      cpickLoad(box, q, function () { cpickChoose(box, cpickHits(box).querySelector('.o.on')); });
+    }
+  });
+  work.addEventListener('mousedown', function (e) {
+    if (e.target.closest && e.target.closest('[data-cpick-hits] .o')) e.preventDefault(); // giữ con trỏ ở ô
+  });
+  work.addEventListener('click', function (e) {
+    var o = e.target.closest && e.target.closest('[data-cpick-hits] .o');
+    if (o) { cpickChoose(cpickOf(o), o); return; }
+    [].forEach.call(work.querySelectorAll('[data-cpick-hits]:not([hidden])'), function (d) {
+      if (!cpickOf(d).contains(e.target)) d.hidden = true;
+    });
+  });
+
+  // Khung nổi (Khách mới, hóa đơn xem trước): một khung một lúc, đè lên màn hình.
+  var sheet = null; // { el, key, kind: 'cust' | 'preview', box }
+  function closeSheet(focusPay) {
+    if (!sheet) return;
+    var s0 = sheet;
+    sheet = null;
+    s0.el.remove();
+    if (focusPay) {
+      // 3.5: về ô tiền đang hiện (Tiền mặt, hoặc Chuyển khoản ở tab Chuyển khoản).
+      var ins = [].filter.call(work.querySelectorAll('.doc:not([hidden]) [data-pay-form] input[name=cash], .doc:not([hidden]) [data-pay-form] input[name=transfer]'), function (el) { return !el.closest('[data-pay][hidden]'); });
+      if (ins[0]) ins[0].focus();
+    } else if (s0.box && s0.box.isConnected) {
+      var q = s0.box.querySelector('[data-cpick-q]');
+      if (q) q.focus();
+    }
+  }
+  var enterHeld = false;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter') enterHeld = true; }, true);
+  document.addEventListener('keyup', function (e) {
+    if (e.key !== 'Enter') return;
+    enterHeld = false;
+    if (sheet) sheet.hold = false;
+  }, true);
+  function openSheet(html, key, kind, box) {
+    if (sheet) sheet.el.remove();
+    var el = document.createElement('div');
+    el.className = 'modal-bg';
+    el.setAttribute('data-sheet', '');
+    el.innerHTML = html;
+    document.body.appendChild(el);
+    // hold: khung mở khi Enter chưa nhả (Enter ở ô Khách mở khung): Enter đó, hay Enter lặp khi giữ phím, không lưu.
+    sheet = { el: el, key: key, kind: kind || 'preview', box: box, hold: enterHeld };
+    var f = el.querySelector('[data-cust-form] [name=name]');
+    if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+    else { var c = el.querySelector('[data-complete]') || el.querySelector('[data-close]'); if (c) c.focus(); }
+  }
+  function openCustForm(box, text) {
+    var key = cur() && tabKey(cur());
+    var url = '/customers/new?ten=' + encodeURIComponent(text) + (box.dataset.cpick === 'contractor' ? '&thau=1' : '');
+    req('GET', url).then(function (r) {
+      return r.text().then(function (html) {
+        if (r.status === 401) { toLogin(r); return; }
+        if (!r.ok) { toast('Chưa mở được khung khách mới (mã lỗi ' + r.status + ')'); return; }
+        if (cur() && tabKey(cur()) === key) openSheet(html, key, 'cust', box);
+      });
+    }).catch(function () { toast('Chưa mở được khung khách mới (mất mạng?)'); });
+  }
+  var sheetBusy = false;
+  function saveCustForm(form) {
+    if (sheetBusy || !sheet) return;
+    sheetBusy = true;
+    var s0 = sheet;
+    req('POST', form.getAttribute('action'), new URLSearchParams(new FormData(form))).then(function (r) {
+      return r.text().then(function (html) {
+        sheetBusy = false;
+        if (r.status === 401) { toLogin(r); return; }
+        if (sheet !== s0) return;
+        if (r.status === 422) { openSheet(html, s0.key, 'cust', s0.box); return; }
+        if (!r.ok) { toast('Chưa lưu được khách (mã lỗi ' + r.status + ')'); return; }
+        var tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        var made = tmp.querySelector('[data-created]');
+        closeSheet(false);
+        if (made && s0.box && cur() && tabKey(cur()) === s0.key) setDraftCust(s0.box.dataset.cpick, s0.box.dataset.action, made.dataset.created);
+      });
+    }).catch(function () { sheetBusy = false; toast('Chưa lưu được khách (mất mạng?), thử lại'); });
+  }
+  // complete: Hoàn thành ở khung xem trước (3.4): lưu hóa đơn với revision của khung. Nháp vừa đổi (409): vẽ lại
+  // khung theo số mới. Kết quả về khi đã sang tab khác: tab nháp thành tab hóa đơn tại chỗ, không đè tab đang xem.
+  function complete() {
+    if (!sheet || sheet.kind !== 'preview' || sheetBusy) return;
+    var form = sheet.el.querySelector('[data-preview]');
+    if (!form || !form.querySelector('[data-complete]')) return;
+    var key = sheet.key;
+    sheetBusy = true;
+    closeSheet(false);
+    req('POST', form.getAttribute('action'), new URLSearchParams(new FormData(form))).then(function (r) {
+      return r.text().then(function (html) {
+        sheetBusy = false;
+        if (r.status === 401) { toLogin(r); return; }
+        if (r.status === 410) { gone(key, html); return; }
+        var here = cur() && tabKey(cur()) === key && work.dataset.key === key;
+        if (r.status === 409) {
+          if (here) openSheet(html, key); else toast('Nháp vừa đổi, xem lại: chưa thanh toán');
+          return;
+        }
+        if (!r.ok && r.status !== 422) { toast('Chưa thanh toán được (mã lỗi ' + r.status + ')'); return; }
+        if (here) {
+          show(html);
+        } else {
+          var i = indexOfKey(key);
+          var tmp = document.createElement('div');
+          tmp.innerHTML = html;
+          var doc = tmp.querySelector('.doc');
+          if (i >= 0 && doc) { retype(state.tabs[i], doc); renderTabs(); }
+          if (r.ok) toast('Đã thanh toán ' + (doc ? doc.dataset.code : ''));
+        }
+        autoPrint(r, html);
+        refreshWaiting();
+      });
+    }).catch(function () {
+      sheetBusy = false;
+      toast('Chưa thanh toán được (mất mạng?), thử lại');
+    });
+  }
+  document.addEventListener('submit', function (e) {
+    if (!sheet || !sheet.el.contains(e.target)) return;
+    e.preventDefault();
+    if (e.target.matches('[data-cust-form]')) { if (!sheet.hold) saveCustForm(e.target); }
+    else if (e.target.matches('[data-preview]')) complete();
+  });
+  document.addEventListener('click', function (e) {
+    if (!sheet) return;
+    if (e.target === sheet.el || (e.target.closest && e.target.closest('[data-sheet] [data-close]'))) closeSheet(sheet.kind === 'preview');
+  });
+  // Phím khi khung mở: Esc hủy; ở khung xem trước Enter, F9 là Hoàn thành; phím tắt khác không chạy.
+  document.addEventListener('keydown', function (e) {
+    if (!sheet) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSheet(sheet.kind === 'preview'); return; }
+    if (sheet.kind === 'preview' && (e.key === 'Enter' || e.key === 'F9')) { e.preventDefault(); e.stopPropagation(); complete(); return; }
+    if (/^F\d+$/.test(e.key) || (e.altKey && /^[1-9]$/.test(e.key))) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
 
   // ---------- khởi động ----------
 

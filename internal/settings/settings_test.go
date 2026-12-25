@@ -56,9 +56,12 @@ func TestUS8_AC1_MacDinh(t *testing.T) {
 	if s.BankName != "" || s.BankAccount != "" || s.BankHolder != "" {
 		t.Errorf("tài khoản mặc định = %q %q %q, muốn trống", s.BankName, s.BankAccount, s.BankHolder)
 	}
-	// 15 từ 21/12/2026: thêm số liên (FR-053), số ngày giữ nháp (FR-075).
-	if len(settings.Keys()) != 15 {
-		t.Errorf("có %d thiết lập, muốn 15 (FR-030)", len(settings.Keys()))
+	// 16 từ 24/12/2026: thêm số ngày được lùi ngày bán (003 FR-108, mặc định 30; anh Dũng duyệt sửa test).
+	if s.BackdateDays != 30 {
+		t.Errorf("số ngày được lùi ngày bán mặc định = %d, muốn 30", s.BackdateDays)
+	}
+	if len(settings.Keys()) != 16 {
+		t.Errorf("có %d thiết lập, muốn 16 (FR-030, FR-108)", len(settings.Keys()))
 	}
 }
 

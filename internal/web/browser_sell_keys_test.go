@@ -38,6 +38,7 @@ func TestTrinhDuyet_BanHang_KhungIn(t *testing.T) {
 	// Tắt: thanh toán không mở hộp in.
 	b.typeIn(`#work .doc:not([hidden]) input[name=cash]`, "74000")
 	b.key(kb.F9)
+	b.complete()
 	b.waitJS("thành hóa đơn", `S.doc().indexOf('sale:') === 0`)
 	time.Sleep(300 * time.Millisecond)
 	if got := evalJS[string](b, `OPENED.join(',')`); got != "" {
@@ -64,6 +65,7 @@ func TestTrinhDuyet_BanHang_KhungIn(t *testing.T) {
 	b.waitJS("dòng hiện", `P.d().querySelectorAll('[data-line]').length === 1`)
 	b.typeIn(`#work .doc:not([hidden]) input[name=cash]`, "100000")
 	b.key(kb.F9)
+	b.complete()
 	b.waitJS("thành hóa đơn", `S.doc().indexOf('sale:') === 0 && S.doc() !== 'draft:`+fmt.Sprint(id)+`'`)
 	saleID := strings.TrimPrefix(evalJS[string](b, `S.doc()`), "sale:")
 	b.waitJS("mở trang in", `OPENED.length === 1`)
@@ -93,8 +95,8 @@ func TestTrinhDuyet_BanHang_PhimTat(t *testing.T) {
 			t.Errorf("bảng phím tắt thiếu %q: %s", k, text)
 		}
 	}
-	if !strings.Contains(text, "đặc tả #5") {
-		t.Errorf("F4 phải ghi là của đặc tả #5: %s", text)
+	if !strings.Contains(text, "Tới ô Khách") {
+		t.Errorf("F4 phải ghi \"Tới ô Khách\" (KH-01): %s", text)
 	}
 	b.key(kb.Escape)
 	b.waitJS("Esc đóng bảng", keys+`.hidden`)
@@ -151,9 +153,13 @@ func TestTrinhDuyet_BanHang_ChiBanPhim(t *testing.T) {
 	add(third, "4", 3)
 	b.waitJS("máy chủ lưu xong số lượng", `[].map.call(P.d().querySelectorAll('[data-line] input[name=qty]'), function (i) { return i.defaultValue; }).join(',') === '3,2,4'`) // mảnh từ máy chủ: đã lưu
 	due := evalJS[string](b, `P.d().dataset.due`)
+	// 003 câu chuyện 3 (thay 11.32): F9 mở khung xem trước; khách lẻ chưa trả thì không Hoàn thành; Esc về ô tiền.
 	b.key(kb.F9)
-	b.waitJS("F9: con trỏ ở ô tiền khách đưa", `document.activeElement.name === 'cash'`)
+	b.waitJS("F9: khung xem trước, không Hoàn thành", `!!document.querySelector('[data-preview]') && !document.querySelector('[data-preview] [data-complete]')`)
+	b.key(kb.Escape)
+	b.waitJS("Esc: con trỏ ở ô tiền khách đưa", `!document.querySelector('[data-preview]') && document.activeElement.name === 'cash'`)
 	b.run(chromedp.KeyEvent(due + kb.Enter))
+	b.complete()
 	b.waitJS("thành hóa đơn", `S.doc().indexOf('sale:') === 0`)
 	var id int64
 	fmt.Sscan(strings.TrimPrefix(evalJS[string](b, `S.doc()`), "sale:"), &id)
@@ -172,8 +178,9 @@ func TestTrinhDuyet_BanHang_ChiBanPhim(t *testing.T) {
 	})
 }
 
-// 11.32: F9 khi ô tiền còn trống và con trỏ ở chỗ khác: chưa thanh toán, con trỏ tới ô tiền; F9 lần nữa (ô vẫn
-// trống) thì bán nợ. Tab Chuyển khoản: con trỏ tới ô chuyển khoản.
+// 003 tiêu chí 3.9 (thay 11.32), 3.6, 3.5: F9 khi ô tiền trống, con trỏ ở chỗ khác, vẫn mở khung xem trước;
+// khách lẻ trả 0 thì khung không có Hoàn thành, F9 lần nữa không bán nợ; Esc đóng khung, con trỏ về ô tiền
+// đang hiện (tab Chuyển khoản: ô chuyển khoản). Anh Dũng duyệt đổi test 24/12/2026.
 func TestTrinhDuyet_BanHang_F9OTrong(t *testing.T) {
 	b := newBrowser(t, 1366, 900, true, false)
 	sellDraftWithLine(t, b)
@@ -181,21 +188,18 @@ func TestTrinhDuyet_BanHang_F9OTrong(t *testing.T) {
 	b.exec(`P.d().querySelector('[data-paytab=transfer]').click()`)
 	b.run(chromedp.Focus(`#work .doc:not([hidden]) [data-find]`))
 	b.key(kb.F9)
-	b.waitJS("F9 lần 1: con trỏ ở ô chuyển khoản", `document.activeElement.name === 'transfer'`)
-	time.Sleep(400 * time.Millisecond)
-	if got := evalJS[string](b, `S.doc()`); !strings.HasPrefix(got, "draft:") {
-		t.Fatalf("F9 lần 1 với ô trống đã thanh toán: %s", got)
+	b.waitJS("F9: khung xem trước", `!!document.querySelector('[data-preview]')`)
+	if got := evalJS[string](b, `document.querySelector('[data-preview]').textContent`); !strings.Contains(got, sales.MsgRetailDebt) ||
+		b.truthy(`!!document.querySelector('[data-preview] [data-complete]')`) {
+		t.Errorf("khung xem trước khách lẻ trả 0: phải báo %q, không có Hoàn thành: %q", sales.MsgRetailDebt, got)
 	}
 	b.key(kb.F9)
-	b.waitJS("F9 lần 2: bán nợ", `S.doc().indexOf('sale:') === 0`)
-	var id int64
-	fmt.Sscan(strings.TrimPrefix(evalJS[string](b, `S.doc()`), "sale:"), &id)
-	b.locked(func() {
-		o, err := sales.Get(context.Background(), b.s.DB, id)
-		if err != nil || o.Debt != 74000 {
-			t.Errorf("hóa đơn nợ %v (%v), muốn 74000", o.Debt, err)
-		}
-	})
+	time.Sleep(400 * time.Millisecond)
+	if got := evalJS[string](b, `S.doc()`); !strings.HasPrefix(got, "draft:") {
+		t.Fatalf("khách lẻ trả 0 mà F9 lần 2 đã bán nợ: %s", got)
+	}
+	b.key(kb.Escape)
+	b.waitJS("Esc: đóng khung, con trỏ ở ô chuyển khoản", `!document.querySelector('[data-preview]') && document.activeElement.name === 'transfer'`)
 }
 
 // 11.33, FR-011, FR-013: ô ghi chú dòng không cho gõ quá 250 ký tự, ô ghi chú đơn quá 500; ghi chú đơn rời ô

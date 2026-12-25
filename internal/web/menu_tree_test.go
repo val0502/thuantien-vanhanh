@@ -123,7 +123,8 @@ func TestMenu_TrangDangMo(t *testing.T) {
 	}
 }
 
-// FR-088 (22/12/2026): thứ tự Bán hàng, Đơn hàng (link thẳng /sales), Hàng hóa ▾; không có mục "Đơn còn nợ";
+// FR-088 (22/12/2026), KH-01 (24/12/2026): thứ tự Bán hàng, Đơn hàng (link thẳng /sales),
+// Khách hàng, Thầu, Hàng hóa ▾; không có mục "Đơn còn nợ";
 // ⚙ có Thiết lập bán hàng chỉ cho chủ; trang con của /sales (xem đơn, thu nợ, đổi trả) đánh dấu Đơn hàng,
 // không đánh dấu Bán hàng (/sell, /sales cùng chữ đầu "/s").
 func TestMenu_BanHangDonHang(t *testing.T) {
@@ -133,7 +134,7 @@ func TestMenu_BanHangDonHang(t *testing.T) {
 		for _, it := range n.Items {
 			labels = append(labels, it.Label)
 		}
-		if want := []string{"Bán hàng", "Đơn hàng", "Hàng hóa"}; !sameList(labels, want) {
+		if want := []string{"Bán hàng", "Đơn hàng", "Khách hàng", "Thầu", "Hàng hóa"}; !sameList(labels, want) {
 			t.Fatalf("%s: thứ tự nhóm %v, muốn %v", u.Username, labels, want)
 		}
 		g := groupByLabel(t, n, "Đơn hàng")

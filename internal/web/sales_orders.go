@@ -120,8 +120,9 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 			d.RangeLabel = f.Format("02/01/2006") + " – " + t.Format("02/01/2006")
 		}
 	}
-	dq.Code, dq.Item, dq.Note, dq.Seller = q.Get("code"), q.Get("item"), q.Get("note"), q.Get("seller")
+	dq.Code, dq.Item, dq.Note, dq.Seller, dq.Cust = q.Get("code"), q.Get("item"), q.Get("note"), q.Get("seller"), q.Get("cust")
 	dq.Pay, dq.Method = q["pay"], q["method"]
+	dq.Backdated = q.Get("lui") == "1"
 	if q.Has("f") || q.Has("status") { // form đã gửi: không tick trạng thái nào = không lọc
 		dq.Status = q["status"]
 	}
@@ -134,10 +135,13 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 	}
 	dq.Page = d.Page
 	d.Q = dq
-	for _, c := range []orderChip{{"item", "Hàng", dq.Item}, {"note", "Ghi chú", dq.Note}} {
+	for _, c := range []orderChip{{"item", "Hàng", dq.Item}, {"cust", "Khách", dq.Cust}, {"note", "Ghi chú", dq.Note}} {
 		if strings.TrimSpace(c.Value) != "" {
 			d.Chips = append(d.Chips, c)
 		}
+	}
+	if dq.Backdated {
+		d.Chips = append(d.Chips, orderChip{"lui", "Đơn lùi ngày", "có"})
 	}
 	if strings.TrimSpace(dq.Code) != "" {
 		d.Hint = "Đang tìm theo mã đơn: bỏ qua Thời gian, Loại, Trạng thái"

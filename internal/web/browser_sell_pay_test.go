@@ -11,6 +11,7 @@ import (
 	"github.com/chromedp/chromedp/kb"
 
 	"thuantien/internal/catalog"
+	"thuantien/internal/customers"
 	"thuantien/internal/sales"
 	"thuantien/internal/textnorm"
 	"thuantien/internal/units"
@@ -37,6 +38,29 @@ func (b *browser) payOpen(t *testing.T) int64 {
 	id := sellDraftWithLine(t, b)
 	b.exec(payJS)
 	return id
+}
+
+// complete: F9 đã mở khung hóa đơn xem trước; F9 lần nữa là Hoàn thành (specs/003-khach-hang tiêu chí 3.4,
+// thay luật 11.32 của 002: anh Dũng duyệt đổi test 24/12/2026).
+func (b *browser) complete() {
+	b.t.Helper()
+	b.waitJS("khung xem trước có Hoàn thành", `!!document.querySelector('[data-preview] [data-complete]')`)
+	b.key(kb.F9)
+}
+
+// draftCustomer tạo một khách và đặt cho nháp id ở máy chủ: từ 003, nháp còn nợ phải có khách (tiêu chí 3.6).
+func draftCustomer(t *testing.T, b *browser, id int64) {
+	t.Helper()
+	b.locked(func() {
+		ctx := context.Background()
+		c, err := customers.Create(ctx, b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: "Khách nợ"})
+		if err == nil {
+			err = sales.SetDraftCustomer(ctx, b.s.DB, chuUser(t, b.s), time.Now(), id, c.ID)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
 }
 
 func (b *browser) typeIn(sel, text string) {
@@ -151,13 +175,14 @@ func TestTrinhDuyet_BanHang_TabTraTien(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			b := newBrowser(t, 1366, 900, true, false)
-			b.payOpen(t)
+			draftCustomer(t, b, b.payOpen(t)) // ca chuyển khoản còn nợ 24.000 (003)
 			// Gõ cả hai ô ở tab Cả hai, rồi chọn tab cần thử.
 			b.exec(`P.d().querySelector('[data-paytab=both]').click()`)
 			b.typeIn(`#work .doc:not([hidden]) input[name=cash]`, c.cashIn)
 			b.typeIn(`#work .doc:not([hidden]) input[name=transfer]`, c.trIn)
 			b.exec(`P.d().querySelector('[data-paytab=` + c.tab + `]').click()`)
 			b.key(kb.F9)
+			b.complete()
 			b.waitJS("thành hóa đơn", `S.doc().indexOf('sale:') === 0`)
 			var id int64
 			fmt.Sscan(strings.TrimPrefix(evalJS[string](b, `S.doc()`), "sale:"), &id)
@@ -309,12 +334,13 @@ func TestTrinhDuyet_BanHang_DoiTra(t *testing.T) {
 		t.Errorf("bấm + quá: %q", got)
 	}
 	got := b.retRows("tính trả 2", `P.text('[data-ret-refund]') === '500.000'`)
-	if want := "Tiền hàng trả 500.000 | Tiền hàng mới 0 | Chênh -500.000 | Trừ nợ đơn gốc 400.000 | Hoàn khách 100.000 | Hoàn bằng [cash] | Còn nợ đơn gốc sau phiếu 0 | Lý do []"; got != want {
+	// Hai dòng còn thiếu: đặc tả 003 tiêu chí 10.1 (anh Dũng 24/12/2026).
+	if want := "Tiền hàng trả 500.000 | Tiền hàng mới 0 | Chênh -500.000 | Trừ nợ đơn gốc 400.000 | Hoàn khách 100.000 | Hoàn bằng [cash] | Khách còn thiếu cửa hàng 0 | Cửa hàng còn thiếu khách 100.000 | Còn nợ đơn gốc sau phiếu 0 | Lý do []"; got != want {
 		t.Errorf("trả 2:\n %s\nmuốn\n %s", got, want)
 	}
 	b.exec(`P.d().querySelector('[data-ret-line] [data-ret-step="-1"]').click()`)
 	got = b.retRows("tính trả 1", `P.text('[data-ret-refund]') === '250.000'`)
-	if want := "Tiền hàng trả 250.000 | Tiền hàng mới 0 | Chênh -250.000 | Trừ nợ đơn gốc 250.000 | Hoàn khách 0 | Còn nợ đơn gốc sau phiếu 150.000 | Lý do []"; got != want {
+	if want := "Tiền hàng trả 250.000 | Tiền hàng mới 0 | Chênh -250.000 | Trừ nợ đơn gốc 250.000 | Hoàn khách 0 | Khách còn thiếu cửa hàng 0 | Cửa hàng còn thiếu khách 0 | Còn nợ đơn gốc sau phiếu 150.000 | Lý do []"; got != want {
 		t.Errorf("trả 1:\n %s\nmuốn\n %s", got, want)
 	}
 
@@ -397,6 +423,8 @@ func TestTrinhDuyet_BanHang_DoiTraTien(t *testing.T) {
 	extra := evalJS[string](b, `P.text('[data-ret-extra]')`)
 	b.exec(`P.d().querySelector('[data-ret-full]').click()`)
 	b.waitJS("điền đủ tiền mặt", `P.d().querySelector('input[name=cash]') && P.d().querySelector('input[name=cash]').value.replace(/\./g, '') === '`+strings.ReplaceAll(extra, ".", "")+`'`)
+	// Khách lẻ: nút Lưu mờ tới khi tính lại thấy trả đủ (đặc tả 003 tiêu chí 10.2, anh Dũng 24/12/2026).
+	b.waitJS("nút Lưu sáng", `!P.d().querySelector('[data-ret-save]').disabled`)
 	b.exec(`P.d().querySelector('[data-ret-save]').click()`)
 	b.waitJS("đã lưu", `P.d().dataset.doc === 'return'`)
 	fmt.Sscan(evalJS[string](b, `P.d().dataset.id`), &retID)

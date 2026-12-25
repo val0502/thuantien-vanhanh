@@ -15,10 +15,14 @@ func TestSC005_TongNo(t *testing.T) {
 		cancelled bool
 	}
 	book := map[int64]*acct{}
-	sell := func(cash, transfer int64) *sales.Order {
+	sell := func(cash, transfer int64, cust ...int64) *sales.Order {
 		ln := f.line("SH-3X6-12", "cây", "22")
 		ln.Price = i64(200000) // 4.400.000
-		o := f.mustCreate(f.staff, sales.OrderInput{Lines: []sales.LineInput{ln}, Cash: cash, Transfer: transfer,
+		var custID int64
+		if len(cust) > 0 {
+			custID = cust[0]
+		}
+		o := f.mustCreate(f.staff, sales.OrderInput{CustomerID: custID, Lines: []sales.LineInput{ln}, Cash: cash, Transfer: transfer,
 			Charges: []sales.ChargeInput{{Name: "Phí giao", Amount: 50000}}}) // khách cần trả 4.450.000
 		book[o.ID] = &acct{due: 4450000, paid: min(cash, 4450000-transfer) + transfer}
 		return o
@@ -30,10 +34,11 @@ func TestSC005_TongNo(t *testing.T) {
 		book[o.ID].paid += amount
 	}
 
-	a := sell(4450000, 0)                                                                 // trả đủ
-	b := sell(1000000, 500000)                                                            // nợ 2.950.000
-	c := sell(0, 0)                                                                       // nợ hết
-	d := sell(5000000, 0)                                                                 // khách đưa dư, thối
+	a := sell(4450000, 0)      // trả đủ
+	b := sell(1000000, 500000) // nợ 2.950.000
+	c := sell(0, 0)            // nợ hết
+	// d có khách: đổi hàng để nợ (đặc tả 003 câu chuyện 10; anh Dũng đồng ý sửa test 24/12/2026).
+	d := sell(5000000, 0, f.cust("Khách d", false).ID)                                    // khách đưa dư, thối
 	e := sell(0, 1000000)                                                                 // nợ 3.450.000
 	receipt(b, 950000)                                                                    // b còn 2.000.000
 	receipt(e, 450000)                                                                    // e còn 3.000.000

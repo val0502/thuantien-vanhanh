@@ -14,6 +14,7 @@ import (
 	"thuantien/internal/audit"
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
+	"thuantien/internal/customers"
 	"thuantien/internal/db"
 	"thuantien/internal/money"
 	"thuantien/internal/pricing"
@@ -54,6 +55,12 @@ type OrderInput struct {
 	Note         string
 	Cash         int64 // tiền mặt khách đưa (dư thì thối, FR-025)
 	Transfer     int64 // chuyển khoản, ≤ khách cần trả
+	CustomerID   int64 // 0 = khách lẻ; hóa đơn chép tên, số, địa chỉ lúc lưu (specs/003-khach-hang FR-103)
+	ContractorID int64 // thầu dẫn khách; 0 = không
+
+	code string // mã BH đã giữ cho nháp (Pay, research R5); rỗng = lấy mã mới
+	// enteredAt: đơn lùi ngày (003 câu chuyện 9): lúc nhập thật; nil = nhập lúc bán (now của Create).
+	enteredAt *time.Time
 }
 
 // Trạng thái đơn (data-model.md sale_orders.status).
@@ -68,9 +75,11 @@ type Order struct {
 	Code           string
 	CreatedAt      time.Time
 	SellerID       int64
-	Seller         string // tên đăng nhập người bán
-	CustomerID     *int64 // nil = khách lẻ
-	PriceList      string // mã bảng giá đã dùng (pricing.RetailCode)
+	Seller         string         // tên đăng nhập người bán
+	CustomerID     *int64         // nil = khách lẻ
+	Customer       *customers.Ref // bản chép khách lúc bán; nil = khách lẻ
+	Contractor     *customers.Ref // thầu dẫn khách (mã, tên hiện tại); nil = không
+	PriceList      string         // mã bảng giá đã dùng (pricing.RetailCode)
 	Note           string
 	GoodsTotal     int64
 	DiscountPct    *big.Rat
@@ -86,7 +95,8 @@ type Order struct {
 	ChangeGiven    int64 // tiền thối
 	Debt           int64 // còn nợ hiện tại (view sale_order_balances, FR-026)
 	Status         string
-	DraftID        *int64 // nháp đã thanh toán thành đơn này; nil = lập thẳng (dải bước, AC 11.7)
+	DraftID        *int64     // nháp đã thanh toán thành đơn này; nil = lập thẳng (dải bước, AC 11.7)
+	EnteredAt      *time.Time // đơn lùi ngày: lúc nhập thật (CreatedAt là 23:59 ngày bán); nil = đơn thường
 	// Hủy (FR-044): nil/rỗng khi đơn chưa hủy. CancelRefund là tiền đã thu phải hoàn cho khách.
 	CancelledAt        *time.Time
 	CancelledByName    string
@@ -189,9 +199,15 @@ func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in 
 		if err := applyPayment(o, in.Cash, in.Transfer); err != nil {
 			return err
 		}
-		if o.Code, err = nextCode(ctx, tx, "BH"); err != nil {
+		if err := attachCustomer(ctx, tx, o, in); err != nil {
 			return err
 		}
+		if o.Code = in.code; o.Code == "" {
+			if o.Code, err = nextCode(ctx, tx, "BH"); err != nil {
+				return err
+			}
+		}
+		o.EnteredAt = in.enteredAt
 		id, err = insert(ctx, tx, actor, now, o)
 		return err
 	})
@@ -460,11 +476,14 @@ func insert(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, o *
 	var id int64
 	err = tx.QueryRow(ctx, `INSERT INTO sale_orders (code, created_at, seller_id, price_list_id, note, goods_total,
 			discount_pct, discount_amount, charges_total, rounding_step, rounding_mode, rounding_adj, amount_due,
-			paid_cash, paid_transfer, cash_given, change_given)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING id`,
+			paid_cash, paid_transfer, cash_given, change_given, customer_id, customer_code, customer_name, customer_phone,
+			customer_address, contractor_id, entered_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+		RETURNING id`,
 		o.Code, now, actor.ID, listID, o.Note, o.GoodsTotal, db.Dec(o.DiscountPct), o.DiscountAmount, o.ChargesTotal,
 		o.RoundingStep, string(o.RoundingMode), o.RoundingAdj, o.AmountDue,
-		o.PaidCash, o.PaidTransfer, o.CashGiven, o.ChangeGiven).Scan(&id)
+		o.PaidCash, o.PaidTransfer, o.CashGiven, o.ChangeGiven, o.CustomerID, snap(o.Customer, "code"), snap(o.Customer, "name"),
+		snap(o.Customer, "phone"), snap(o.Customer, "address"), refPtr(o.Contractor), o.EnteredAt).Scan(&id)
 	if err != nil {
 		return 0, err
 	}
@@ -521,22 +540,33 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 	o := &Order{ID: id}
 	var disc db.Decimal
 	var mode string
+	var cc, cn, cp, ca, tc, tn *string
+	var thau *int64
 	err := c.QueryRow(ctx, `SELECT o.code, o.created_at, o.seller_id, u.username, o.customer_id, l.code, o.note,
 			o.goods_total, o.discount_pct, o.discount_amount, o.charges_total, o.rounding_step, o.rounding_mode,
 			o.rounding_adj, o.amount_due, o.paid_cash, o.paid_transfer, o.cash_given, o.change_given, b.debt, o.status,
 			o.cancelled_at, COALESCE(cu.username, ''), COALESCE(o.cancel_reason, ''), COALESCE(o.cancel_refund, 0),
-			COALESCE(o.cancel_refund_method, ''), (SELECT d.id FROM sale_drafts d WHERE d.order_id = o.id)
+			COALESCE(o.cancel_refund_method, ''), (SELECT d.id FROM sale_drafts d WHERE d.order_id = o.id),
+			o.customer_code, o.customer_name, o.customer_phone, o.customer_address, o.contractor_id, t.code, t.name, o.entered_at
 		FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN price_lists l ON l.id = o.price_list_id
 			JOIN sale_order_balances b ON b.order_id = o.id LEFT JOIN users cu ON cu.id = o.cancelled_by
+			LEFT JOIN customers t ON t.id = o.contractor_id
 		WHERE o.id = $1`, id).Scan(&o.Code, &o.CreatedAt, &o.SellerID, &o.Seller, &o.CustomerID, &o.PriceList, &o.Note,
 		&o.GoodsTotal, &disc, &o.DiscountAmount, &o.ChargesTotal, &o.RoundingStep, &mode, &o.RoundingAdj, &o.AmountDue,
 		&o.PaidCash, &o.PaidTransfer, &o.CashGiven, &o.ChangeGiven, &o.Debt, &o.Status,
-		&o.CancelledAt, &o.CancelledByName, &o.CancelReason, &o.CancelRefund, &o.CancelRefundMethod, &o.DraftID)
+		&o.CancelledAt, &o.CancelledByName, &o.CancelReason, &o.CancelRefund, &o.CancelRefundMethod, &o.DraftID,
+		&cc, &cn, &cp, &ca, &thau, &tc, &tn, &o.EnteredAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
+	}
+	if o.CustomerID != nil {
+		o.Customer = &customers.Ref{ID: *o.CustomerID, Code: *cc, Name: *cn, Phone: *cp, Address: *ca}
+	}
+	if thau != nil {
+		o.Contractor = &customers.Ref{ID: *thau, Code: *tc, Name: *tn}
 	}
 	o.DiscountPct, o.RoundingMode = disc.Rat, money.Mode(mode)
 	if o.Lines, err = readLines(ctx, c, "order_id = $1 AND return_id IS NULL", id); err != nil {

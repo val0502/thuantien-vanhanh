@@ -12,6 +12,7 @@ import (
 
 	"thuantien/internal/audit"
 	"thuantien/internal/auth"
+	"thuantien/internal/customers"
 	"thuantien/internal/db"
 	"thuantien/internal/money"
 	"thuantien/internal/settings"
@@ -47,6 +48,7 @@ type Return struct {
 	OrderID        int64
 	OrderCode      string
 	OrderCreatedAt time.Time
+	Customer       *customers.Ref // bản chép khách lúc bán của đơn gốc; nil = khách lẻ (003 câu chuyện 7)
 	CreatedAt      time.Time
 	CreatedByName  string
 	GoodsAmount    int64 // tiền hàng trả trước phần chặn
@@ -70,7 +72,19 @@ type Return struct {
 	Reason         string
 	Lines          []ReturnLine
 	NewLines       []Line
+	// Blocked: chỉ khi xem trước (PreviewReturn), lý do không lưu được (khách lẻ trả thiếu, đặc tả 003 câu
+	// chuyện 10); lưu thật thì là lỗi nhập.
+	Blocked string
 }
+
+// MsgRetailExchange: khách lẻ đổi hàng phải trả đủ phần trả thêm (đặc tả 003 quyết định 20, FR-104).
+const MsgRetailExchange = "Khách lẻ phải trả đủ %s mới lưu được phiếu đổi trả"
+
+// CustomerOwes là số khách còn thiếu cửa hàng sau phiếu này (phần trả thêm chưa trả; đặc tả 003 tiêu chí 10.1).
+func (r *Return) CustomerOwes() int64 { return max(0, r.ExtraDue-r.PaidCash-r.PaidTransfer) }
+
+// ShopOwes là số cửa hàng còn thiếu (phải hoàn) khách trong phiếu này.
+func (r *Return) ShopOwes() int64 { return r.RefundCash + r.RefundTransfer }
 
 // Diff là chênh = tiền hàng mới − tiền trả (FR-042).
 func (r *Return) Diff() int64 { return r.NewGoodsTotal - r.RefundTotal }
@@ -114,6 +128,11 @@ type soldLine struct {
 // CreateReturn lập phiếu đổi trả cho đơn orderID. Khóa đơn trước khi đọc số đã trả, còn nợ (R7), nên hai
 // người lập cùng lúc không vượt số đã bán, không trừ nợ hai lần, không lọt vào đơn đang bị hủy.
 func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, orderID int64, in ReturnInput) (*Return, error) {
+	return createReturn(ctx, c, actor, now, orderID, in, false)
+}
+
+// createReturn lập phiếu; trial (xem trước): khách lẻ trả thiếu thì ghi r.Blocked thay vì báo lỗi.
+func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, orderID int64, in ReturnInput, trial bool) (*Return, error) {
 	if err := auth.Require(actor, auth.PermSell, "trả hàng"); err != nil {
 		return nil, err
 	}
@@ -121,9 +140,12 @@ func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 		return nil, inputErr("Tiền hoàn không được âm")
 	}
 	var id int64
+	var blocked string
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		var code, status string
-		err := tx.QueryRow(ctx, `SELECT code, status FROM sale_orders WHERE id = $1 FOR UPDATE`, orderID).Scan(&code, &status)
+		var retail bool
+		err := tx.QueryRow(ctx, `SELECT code, status, customer_id IS NULL FROM sale_orders WHERE id = $1 FOR UPDATE`, orderID).
+			Scan(&code, &status, &retail)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -220,6 +242,12 @@ func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 				return err
 			}
 			r.PaidCash, r.PaidTransfer, r.CashGiven, r.ChangeGiven = pay.PaidCash, pay.PaidTransfer, pay.CashGiven, pay.ChangeGiven
+			if retail && r.CustomerOwes() > 0 {
+				if !trial {
+					return inputErr(MsgRetailExchange, money.Format(r.ExtraDue))
+				}
+				blocked = fmt.Sprintf(MsgRetailExchange, money.Format(r.ExtraDue))
+			}
 		} else {
 			if in.Cash != 0 || in.Transfer != 0 {
 				return inputErr("Phiếu này hoàn khách %s, khách không phải trả thêm", money.Format(-diff))
@@ -292,7 +320,12 @@ func CreateReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 	if err != nil {
 		return nil, err
 	}
-	return GetReturn(ctx, c, id)
+	out, err := GetReturn(ctx, c, id)
+	if err != nil {
+		return nil, err
+	}
+	out.Blocked = blocked
+	return out, nil
 }
 
 // daysBetween: số ngày lịch từ lúc bán tới now, theo múi giờ của now.
@@ -367,15 +400,17 @@ func groupReturnLines(in []ReturnLineInput, lines map[int64]*soldLine, code stri
 func GetReturn(ctx context.Context, c db.Conn, id int64) (*Return, error) {
 	r := &Return{ID: id}
 	var pct db.Decimal
+	var custID *int64
+	var cc, cn, cp, ca *string
 	err := c.QueryRow(ctx, `SELECT r.code, r.order_id, o.code, o.created_at, r.created_at, u.username, r.goods_amount,
 			r.rounding_adj, r.fee_pct, r.fee_amount, r.refund_total, r.new_goods_total, r.extra_due, r.extra_rounding_adj,
 			r.paid_cash, r.paid_transfer, r.cash_given, r.change_given, r.applied_to_debt, r.refund_cash, r.refund_transfer,
-			r.late, r.reason
+			r.late, r.reason, o.customer_id, o.customer_code, o.customer_name, o.customer_phone, o.customer_address
 		FROM sale_returns r JOIN sale_orders o ON o.id = r.order_id JOIN users u ON u.id = r.created_by
 		WHERE r.id = $1`, id).Scan(&r.Code, &r.OrderID, &r.OrderCode, &r.OrderCreatedAt, &r.CreatedAt, &r.CreatedByName,
 		&r.GoodsAmount, &r.RoundingAdj, &pct, &r.FeeAmount, &r.RefundTotal, &r.NewGoodsTotal, &r.ExtraDue,
 		&r.ExtraRoundingAdj, &r.PaidCash, &r.PaidTransfer, &r.CashGiven, &r.ChangeGiven, &r.AppliedToDebt, &r.RefundCash,
-		&r.RefundTransfer, &r.Late, &r.Reason)
+		&r.RefundTransfer, &r.Late, &r.Reason, &custID, &cc, &cn, &cp, &ca)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -383,6 +418,9 @@ func GetReturn(ctx context.Context, c db.Conn, id int64) (*Return, error) {
 		return nil, err
 	}
 	r.FeePct = pct.Rat
+	if custID != nil && cc != nil {
+		r.Customer = &customers.Ref{ID: *custID, Code: *cc, Name: *cn, Phone: *cp, Address: *ca}
+	}
 	rows, err := c.Query(ctx, `SELECT rl.sale_line_id, l.product_code, l.product_name, l.unit_name, rl.qty, rl.amount,
 			l.amount - l.order_discount_share, l.qty
 		FROM return_lines rl JOIN sale_lines l ON l.id = rl.sale_line_id WHERE rl.return_id = $1 ORDER BY rl.id`, id)

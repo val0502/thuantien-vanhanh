@@ -21,6 +21,10 @@ func TestUS10_AC10_NhapHetHan(t *testing.T) {
 	f.at(1, 10, 0)
 	d := f.newDraft(f.staff)
 	f.addLine(f.staff, d.ID, "SH-3X6-12", "cây", "2")
+	// Thanh toán bên dưới là bán nợ: từ 003 khách lẻ không được nợ, nên nháp có khách (anh Dũng duyệt 24/12/2026).
+	if err := f.setCust(d.ID, f.cust("Chủ nhà A", false).ID); err != nil {
+		t.Fatal(err)
+	}
 	if want := time.Date(2026, 12, 8, 10, 0, 0, 0, time.Local); !f.draft(d.ID).ExpiresAt.Equal(want) {
 		t.Errorf("hạn = %v, muốn %v", f.draft(d.ID).ExpiresAt, want)
 	}

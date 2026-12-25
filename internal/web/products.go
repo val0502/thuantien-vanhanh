@@ -208,7 +208,7 @@ func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 	// Trang đủ và mảnh bảng cùng một địa chỉ: báo trình duyệt đừng lấy nhầm từ bộ nhớ đệm.
 	w.Header().Add("Vary", "HX-Request")
-	d, err := parseFilters(r, time.Now())
+	d, err := parseFilters(r, s.Now())
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return

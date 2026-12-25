@@ -30,7 +30,7 @@
       <table class="keys-table">
         <tr><td><kbd>F2</kbd></td><td>Nháp mới</td></tr>
         <tr><td><kbd>F3</kbd></td><td>Về ô tìm hàng</td></tr>
-        <tr><td><kbd>F4</kbd></td><td class="muted">Chọn khách (đặc tả #5, chưa có)</td></tr>
+        <tr><td><kbd>F4</kbd></td><td>Tới ô Khách</td></tr>
         <tr><td><kbd>F6</kbd></td><td>Ô mở đơn theo mã</td></tr>
         <tr><td><kbd>F7</kbd></td><td>Đổi trả: chọn hóa đơn</td></tr>
         <tr><td><kbd>F8</kbd></td><td>In tạm tính nháp đang mở</td></tr>
@@ -103,9 +103,22 @@
   </div>
 </div>
 <aside class="doc-right">
-  <details class="cust"><summary>Khách và giao hàng: <b>Khách lẻ, tự lấy</b></summary>
-    <div class="later-box"><span class="later">Chừa chỗ</span> Khách, SĐT nhận, Địa chỉ giao, Cách giao, Hẹn giao, Xe (biển số), Tài xế, Người soạn, Người phụ, Bảng giá (đặc tả #5).</div>
-  </details>
+  <form class="sale-date{{if $.Data.Day.Back}} back{{end}}" method="post" action="/drafts/{{$d.ID}}/sale-date" data-sale-date>
+    <label>Ngày bán <input type="date" name="day" value="{{$.Data.Day.Value}}" min="{{$.Data.Day.Min}}" max="{{$.Data.Day.Max}}" aria-label="Ngày bán"{{if not $edit}} disabled{{end}}></label>
+    {{if $.Data.Day.Back}}<small data-sale-note>Đơn ngày {{$.Data.Day.Label}}</small>{{end}}
+  </form>
+  <div class="cust" data-cust-box>
+    <div class="lbl">Khách <span class="hint">(F4)</span></div>
+    {{with $d.Customer}}<div class="cust-card" data-cust-card data-name="{{.Name}}">{{if $edit}}<form method="post" action="/drafts/{{$d.ID}}/customer"><input type="hidden" name="customer" value=""><button type="submit" class="x" title="Bỏ chọn" aria-label="Bỏ chọn khách">✕</button></form>{{end}}
+      <b>{{.Code}}</b> · {{.Name}}{{if .IsContractor}} <span class="role">thầu</span>{{end}}<br><small>{{.Phone}}{{if and .Phone .Address}} · {{end}}{{.Address}}</small>
+      {{if .Debt}}<div class="owe">Còn nợ {{vnd .Debt}} ({{.DebtOrders}} đơn)</div>{{end}}</div>
+    {{else}}<div class="pick" data-cpick="customer" data-action="/drafts/{{$d.ID}}/customer"><input data-cpick-q placeholder="Khách lẻ · gõ mã, tên, số điện thoại" aria-label="Khách" autocomplete="off"{{if not $edit}} disabled{{end}}><div class="drop" data-cpick-hits hidden></div></div>{{end}}
+    <div class="lbl">Thầu <span class="hint">(thầu dẫn khách; không bắt buộc)</span></div>
+    {{with $d.Contractor}}<div class="cust-card" data-thau-card>{{if $edit}}<form method="post" action="/drafts/{{$d.ID}}/contractor"><input type="hidden" name="contractor" value=""><button type="submit" class="x" title="Bỏ chọn" aria-label="Bỏ chọn thầu">✕</button></form>{{end}}
+      <b>{{.Code}}</b> · {{.Name}}<br><small>{{.Phone}}{{if and .Phone .Address}} · {{end}}{{.Address}}</small></div>
+      {{if $d.ContractorFrom}}<div class="hint">Tự điền theo đơn gần nhất {{$d.ContractorFrom}}; sửa được.</div>{{end}}
+    {{else}}<div class="pick" data-cpick="contractor" data-action="/drafts/{{$d.ID}}/contractor"><input data-cpick-q placeholder="Gõ mã, tên, số điện thoại thầu" aria-label="Thầu" autocomplete="off"{{if not $edit}} disabled{{end}}><div class="drop" data-cpick-hits hidden></div></div>{{end}}
+  </div>
   <form class="money" method="post" action="/drafts/{{$d.ID}}" data-order-form>
     <div class="sec">Tiền</div>
     <div class="row"><span>Tổng tiền hàng</span><b>{{vnd $d.Totals.GoodsTotal}}</b></div>
@@ -133,6 +146,57 @@
   </form>
 </aside>
 </section>
+{{end}}{{end}}
+
+{{/* Danh sách chọn của ô Khách / ô Thầu (003 tiêu chí 1.4, 2.2, 2.6). */}}
+{{define "cust_picks"}}{{with .Data}}{{if .Q}}
+{{range .Hits}}<button type="button" class="o" data-cpick-id="{{.ID}}"><b>{{.Code}}</b> · {{.Name}}{{if .IsContractor}} <span class="role">thầu</span>{{end}}
+  <small>{{.Phone}}{{if and .Phone .Address}} · {{end}}{{.Address}}{{if .Debt}} · <span class="debt">nợ {{vnd .Debt}}</span>{{end}}</small></button>{{end}}
+<button type="button" class="o new" data-cpick-new="{{.Q}}">+ {{if .Thau}}Thầu{{else}}Khách{{end}} mới "{{.Q}}"</button>
+{{end}}{{end}}{{end}}
+
+{{/* Khung Khách mới (003 tiêu chí 1.1–1.3, 2.4). */}}
+{{define "cust_form"}}{{with .Data}}
+<form class="modal sm" method="post" action="{{.Action}}" data-cust-form>
+  <h2>{{.Title}}</h2>
+  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}
+  <div class="fg">
+    <label for="cf-name">Tên *</label><input id="cf-name" name="name" value="{{.Name}}" maxlength="120" autocomplete="off">
+    <label for="cf-phone">Điện thoại</label><input id="cf-phone" name="phone" value="{{.Phone}}" maxlength="30" inputmode="tel" autocomplete="off">
+    <label for="cf-addr">Địa chỉ</label><input id="cf-addr" name="address" value="{{.Address}}" maxlength="300" autocomplete="off">
+    <span>Là thầu</span><label><input type="checkbox" name="is_contractor" value="1"{{if .IsContractor}} checked{{end}}> có (hiện trong danh sách Thầu)</label>
+  </div>
+  {{if .Dup}}<p class="warn" role="alert">{{.Dup}}</p><input type="hidden" name="confirm_phone" value="1">{{end}}
+  <div class="acts"><button type="button" class="btn" data-close>Hủy (Esc)</button><button type="submit" class="btn btn-primary">{{if .Dup}}Vẫn lưu{{else if .Edit}}Lưu{{else}}Lưu và chọn{{end}} (Enter)</button></div>
+</form>
+{{end}}{{end}}
+
+{{/* Khách vừa tạo: sell.js đặt khách (hoặc thầu) này cho nháp. */}}
+{{define "cust_created"}}{{with .Data}}<div data-created="{{.ID}}" data-code="{{.Code}}">{{.Code}} · {{.Name}}</div>{{end}}{{end}}
+
+{{/* Khung hóa đơn xem trước (003 câu chuyện 3). */}}
+{{define "sell_preview"}}{{with .Data}}{{$o := .P.Order}}
+<form class="modal preview" method="post" action="/drafts/{{.DraftID}}/pay" data-preview{{if .QR}} data-qr-amount="{{.P.QRAmount}}"{{end}}>
+  <h2>Hóa đơn {{$o.Code}} <small class="muted">(xem trước)</small>{{if $o.Backdated}} <span class="sale-day-tag" data-pv-day>Đơn ngày {{vnday $o.CreatedAt}}</span>{{end}}</h2>
+  {{if .Notice}}<div class="doc-msg error" role="alert">{{.Notice}}</div>{{end}}
+  <p>Khách: {{with $o.Customer}}<b>{{.Code}}</b> {{.Name}}{{if .Phone}} · {{.Phone}}{{end}}{{if .Address}} · {{.Address}}{{end}}{{else}}Khách lẻ{{end}}{{with $o.Contractor}}<br>Thầu: <b>{{.Code}}</b> {{.Name}}{{end}}</p>
+  <table class="pv-lines"><tr><th>Hàng</th><th class="r">SL</th><th class="r">Giá</th><th class="r">Thành tiền</th></tr>
+  {{range $o.Lines}}<tr><td>{{.ProductName}}</td><td class="r">{{qty .Qty}} {{.UnitName}}</td><td class="r">{{vnd .UnitPrice}}</td><td class="r">{{vnd .Amount}}</td></tr>{{end}}</table>
+  <div class="row"><span>Khách cần trả</span><b>{{vnd $o.AmountDue}}</b></div>
+  {{if .Cash}}<div class="row"><span>Tiền mặt khách đưa</span><span>{{vnd .Cash}}</span></div>{{end}}
+  {{if $o.ChangeGiven}}<div class="row"><span>Tiền thối</span><span>{{vnd $o.ChangeGiven}}</span></div>{{end}}
+  {{if $o.PaidTransfer}}<div class="row"><span>Chuyển khoản</span><span>{{vnd $o.PaidTransfer}}</span></div>{{end}}
+  {{if $o.Debt}}<div class="row due"><span>Còn nợ</span><b>{{vnd $o.Debt}}</b></div>{{end}}
+  {{with .QR}}<div class="qr">{{.SVG}}<div>{{.Bank}} · {{.Account}} · {{.Holder}}<br>Số tiền {{vnd $.Data.P.QRAmount}} · nội dung {{$o.Code}}</div></div>{{end}}
+  {{if .NoBank}}<p class="muted">Chưa có thông tin tài khoản để tạo mã QR</p>{{end}}
+  <input type="hidden" name="cash" value="{{if .Cash}}{{.Cash}}{{end}}">
+  <input type="hidden" name="transfer" value="{{if $o.PaidTransfer}}{{$o.PaidTransfer}}{{end}}">
+  <input type="hidden" name="revision" value="{{.P.Revision}}">
+  <input type="hidden" name="pv_day" value="{{.P.Day}}">
+  <input type="hidden" name="pv_due" value="{{$o.AmountDue}}">
+  {{if .P.Blocked}}<p class="ln-prob" role="alert">{{.P.Blocked}}</p>{{end}}
+  <div class="acts"><button type="button" class="btn" data-close>Hủy (Esc)</button>{{if not .P.Blocked}}<button type="submit" class="btn-pay" data-complete>Hoàn thành (Enter)</button>{{end}}</div>
+</form>
 {{end}}{{end}}
 
 {{/* Mảnh hóa đơn chỉ xem (AC 11.10): Thu nợ, Hủy đơn mở khung nhỏ ngay trên tab, gửi kèm back=sell. */}}
@@ -251,20 +315,23 @@
     <div class="row due"><span>Khách trả thêm</span><b data-ret-extra>{{vnd .ExtraDue}}</b></div>
     <div class="row"><span>Tiền mặt khách đưa</span><input name="cash" value="{{$x.Cash}}" aria-label="Tiền mặt khách đưa" inputmode="numeric"></div>
     <div class="row"><span>Chuyển khoản</span><input name="transfer" value="{{$x.Transfer}}" aria-label="Chuyển khoản" inputmode="numeric"></div>
-    {{if and (not $x.Cash) (not $x.Transfer)}}<p class="hint"><button type="button" class="link" data-ret-full>Khách trả đủ {{vnd .ExtraDue}}</button> · để trống là ghi nợ đơn gốc</p>{{end}}
+    {{if and (not $x.Cash) (not $x.Transfer)}}<p class="hint"><button type="button" class="link" data-ret-full>Khách trả đủ {{vnd .ExtraDue}}</button>{{if $o.Customer}} · để trống là ghi nợ đơn gốc{{end}}</p>{{end}}
     {{else}}
     {{if .AppliedToDebt}}<div class="row"><span>Trừ nợ đơn gốc</span><b data-ret-debt>{{vnd .AppliedToDebt}}</b></div>{{end}}
     <div class="row due"><span>Hoàn khách</span><b data-ret-back>{{vnd (addi .RefundCash .RefundTransfer)}}</b></div>
     {{if or .RefundCash .RefundTransfer}}<div class="row"><span>Hoàn bằng</span><select name="refund_by" aria-label="Hoàn bằng"><option value="cash"{{if eq $x.RefundBy "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq $x.RefundBy "transfer"}} selected{{end}}>Chuyển khoản</option></select></div>{{end}}
     {{end}}
+    <div class="row owe"><span>Khách còn thiếu cửa hàng</span><b data-ret-cust-owes>{{vnd .CustomerOwes}}</b></div>
+    <div class="row owe"><span>Cửa hàng còn thiếu khách</span><b data-ret-shop-owes>{{vnd .ShopOwes}}</b></div>
     <div class="row debt"><span>Còn nợ đơn gốc sau phiếu</span><b data-ret-after>{{vnd $x.DebtAfter}}</b></div>
+    {{if .Blocked}}<p class="doc-msg error" role="alert" data-ret-blocked>{{.Blocked}}</p>{{end}}
     {{else}}
     <p class="muted">Chọn số trả hoặc thêm hàng mới để tính tiền.</p>
     <div class="row debt"><span>Còn nợ đơn gốc</span><b>{{vnd $o.Debt}}</b></div>
     {{end}}
     <div class="row"><span>Lý do</span><input name="reason" value="{{.Reason}}" aria-label="Lý do" class="wide"></div>
   </div>
-  <button type="button" class="btn-pay" data-ret-save{{if not .P}} disabled{{end}}>Lưu phiếu đổi trả</button>
+  <button type="button" class="btn-pay" data-ret-save{{if or (not .P) .P.Blocked}} disabled{{end}}>Lưu phiếu đổi trả</button>
 </aside>
 </form>
 </section>

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"thuantien/internal/customers"
 	"thuantien/internal/sales"
 	"thuantien/internal/settings"
 	"thuantien/internal/units"
@@ -28,8 +29,15 @@ func order10Clock(s *Server) { s.Now = func() time.Time { return order10At.Add(2
 // order10: 10 cây SH-2X4-12 × 100.000 = 1.000.000, khách trả cash.
 func order10(t *testing.T, s *Server, cash int64) *sales.Order {
 	t.Helper()
+	return order10For(t, s, cash, 0)
+}
+
+// order10For như order10, đơn của khách custID (0: khách lẻ). Khách lẻ đổi hàng phải trả đủ (đặc tả 003 câu
+// chuyện 10): test kiểm nợ phần trả thêm dùng đơn có khách (anh Dũng đồng ý sửa test 24/12/2026).
+func order10For(t *testing.T, s *Server, cash, custID int64) *sales.Order {
+	t.Helper()
 	price := int64(100000)
-	o, err := sales.Create(context.Background(), s.DB, chuUser(t, s), order10At, sales.OrderInput{
+	o, err := sales.Create(context.Background(), s.DB, chuUser(t, s), order10At, sales.OrderInput{CustomerID: custID,
 		Lines: []sales.LineInput{{ProductID: productID(t, s, "SH-2X4-12"), Qty: units.MustDecimal("10"), Price: &price}}, Cash: cash})
 	if err != nil {
 		t.Fatal(err)
@@ -114,7 +122,7 @@ func TestUS6_TraHangQuaWeb(t *testing.T) {
 func TestUS6_DoiTraQuaWeb(t *testing.T) {
 	s, owner, staff, pid := draftWithPrice(t)
 	order10Clock(s)
-	o := order10(t, s, 1000000)
+	o := order10For(t, s, 1000000, newCustomer(t, s, customers.Input{Name: "Khách đổi hàng"}).ID)
 	path := fmt.Sprintf("/sales/%d", o.ID)
 	line := fmt.Sprint(o.Lines[0].ID)
 	// Mảnh đổi trả: có ô tìm hàng mới; chọn hàng mới đắt hơn hàng trả thì có ô tiền khách trả thêm.

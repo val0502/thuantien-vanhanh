@@ -247,7 +247,7 @@ func (s *Server) exportIDs(r *http.Request) (ids []int64, all bool, bad, err err
 	if !filtered {
 		return nil, true, nil, nil
 	}
-	d, bad := parseFilters(r, time.Now())
+	d, bad := parseFilters(r, s.Now())
 	if bad != nil {
 		return nil, false, bad, nil
 	}

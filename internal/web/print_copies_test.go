@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"thuantien/internal/customers"
 	"thuantien/internal/sales"
 	"thuantien/internal/settings"
 	"thuantien/internal/units"
@@ -146,7 +147,9 @@ func TestUS6_AC16_PhieuDoiTraKyNhan(t *testing.T) {
 	ctx := context.Background()
 	owner := chuUser(t, s)
 	order10Clock(s)
-	o := order10(t, s, 1000000) // 10 cây × 100.000, trả đủ
+	// 10 cây × 100.000, trả đủ; có khách để phiếu đổi được để nợ (đặc tả 003 câu chuyện 10; anh Dũng đồng ý
+	// sửa test 24/12/2026).
+	o := order10For(t, s, 1000000, newCustomer(t, s, customers.Input{Name: "Khách đổi hàng"}).ID)
 	// Chỉ trả 2 cây, hoàn tiền mặt.
 	r1, err := sales.CreateReturn(ctx, s.DB, owner, s.Now(), o.ID, sales.ReturnInput{
 		Lines: []sales.ReturnLineInput{{SaleLineID: o.Lines[0].ID, Qty: units.MustDecimal("2")}}, RefundCash: 200000})

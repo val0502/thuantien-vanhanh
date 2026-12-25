@@ -46,6 +46,7 @@ const (
 	Receipt          EntityType = "receipt"
 	SaleReturn       EntityType = "sale_return"
 	SaleDraft        EntityType = "sale_draft"
+	Customer         EntityType = "customer" // khách, thầu (specs/003-khach-hang)
 )
 
 // Value là giá trị cũ hoặc mới: máy đọc được (ID hoặc Value hoặc Snapshot) kèm chữ hiển thị Text

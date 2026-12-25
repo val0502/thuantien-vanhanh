@@ -91,7 +91,7 @@ func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Amount = *amount
-	_, err = sales.AddReceipt(r.Context(), s.DB, currentUser(r), time.Now(), id, in)
+	_, err = sales.AddReceipt(r.Context(), s.DB, currentUser(r), s.Now(), id, in)
 	var ie *sales.InputError
 	var fe *auth.ForbiddenError
 	switch {

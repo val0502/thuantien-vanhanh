@@ -32,6 +32,7 @@ const (
 	KeyPaper         = "print.paper"
 	KeyPrintCopies   = "print.copies"
 	KeyDraftKeepDays = "sales.draft_keep_days"
+	KeyBackdateDays  = "sales.backdate_days"
 	KeyStoreName     = "store.name"
 	KeyStoreAddress  = "store.address"
 	KeyStorePhone    = "store.phone"
@@ -66,6 +67,7 @@ type SalesConfig struct {
 	Paper           string
 	PrintCopies     int // số liên khi in hóa đơn, phiếu đổi trả (FR-053)
 	DraftKeepDays   int // nháp không sửa quá số ngày này thì bị xóa (FR-075)
+	BackdateDays    int // ngày bán lùi tối đa số ngày này; 0 = không cho lùi (003 FR-108)
 	StoreName       string
 	StoreAddress    string
 	StorePhone      string
@@ -104,6 +106,8 @@ var defs = []def{
 		func(s *SalesConfig, v string) { s.PrintCopies, _ = strconv.Atoi(v) }},
 	{KeyDraftKeepDays, "Số ngày giữ nháp không ai sửa", "7", parseKeepDays, plainText,
 		func(s *SalesConfig, v string) { s.DraftKeepDays, _ = strconv.Atoi(v) }},
+	{KeyBackdateDays, "Số ngày được lùi ngày bán", "30", parseDays, plainText,
+		func(s *SalesConfig, v string) { s.BackdateDays, _ = strconv.Atoi(v) }},
 	{KeyStoreName, "Tên cửa hàng", "Cửa hàng VLXD Thuận Tiến", parseText(true), plainText,
 		func(s *SalesConfig, v string) { s.StoreName = v }},
 	{KeyStoreAddress, "Địa chỉ cửa hàng", "", parseText(false), plainText,

@@ -113,8 +113,8 @@ func TestTrinhDuyet_DonHang_KhungChiTiet(t *testing.T) {
 	b.typeIn(amt, "100000")
 	b.exec(`D.box().querySelector('[data-detail-form="debt"] [type=submit]').click()`)
 	b.waitJS("đã lập phiếu thu", `/Đã lập phiếu thu/.test(D.text()) && /Còn nợ\s*50\.000/.test(D.text())`)
-	// Ô Còn nợ (cột 7) của dòng a: 150.000 → 50.000 (so cả ô: "150.000" cũng chứa "50.000").
-	b.waitJS("dòng trong danh sách cập nhật", `document.querySelector('#order-rows tr[data-xem="sale-`+fmt.Sprint(a.ID)+`"] td:nth-child(7)').textContent.trim() === '50.000'`)
+	// Ô Còn nợ (cột 8 từ khi có cột Khách, 003 tiêu chí 4.6) của dòng a: 150.000 → 50.000 (so cả ô: "150.000" cũng chứa "50.000").
+	b.waitJS("dòng trong danh sách cập nhật", `document.querySelector('#order-rows tr[data-xem="sale-`+fmt.Sprint(a.ID)+`"] td:nth-child(8)').textContent.trim() === '50.000'`)
 	if got := evalJS[string](b, `D.open()`); got != "sale-"+fmt.Sprint(a.ID) {
 		t.Errorf("sau khi bảng cập nhật khung phải còn mở: %q", got)
 	}
@@ -170,5 +170,5 @@ func TestTrinhDuyet_DonHang_KhungChiTiet_TraLoiCham(t *testing.T) {
 	if got := evalJS[string](b, `D.open() + ' ' + D.xem()`); got != fmt.Sprintf("sale-%d sale-%d", c.ID, c.ID) {
 		t.Errorf("trả lời chậm của a đè khung c: %q", got)
 	}
-	b.waitJS("bảng vẫn cập nhật nợ của a", `document.querySelector('#order-rows tr[data-xem="sale-`+fmt.Sprint(a.ID)+`"] td:nth-child(7)').textContent.trim() === '140.000'`)
+	b.waitJS("bảng vẫn cập nhật nợ của a", `document.querySelector('#order-rows tr[data-xem="sale-`+fmt.Sprint(a.ID)+`"] td:nth-child(8)').textContent.trim() === '140.000'`)
 }

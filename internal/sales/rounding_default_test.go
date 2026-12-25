@@ -71,7 +71,7 @@ func TestLamTronMacDinh_GiamPhanTram(t *testing.T) {
 // làm tròn riêng, cứng 100.
 func TestLamTronMacDinh_DoiTraTraThem(t *testing.T) {
 	f := newFx(t)
-	o := sh22(f, 4400000, nil)
+	o := sh22Cust(f, 4400000)
 	r := f.mustRet(f.owner, o, "5", sales.ReturnInput{NewLines: []sales.LineInput{f.newLine("1", 1284567)}})
 	if r.ExtraDue != 284567 || r.ExtraRoundingAdj != 0 {
 		t.Errorf("khách trả thêm %d, làm tròn %d; muốn 284.567, 0", r.ExtraDue, r.ExtraRoundingAdj)
