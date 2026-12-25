@@ -82,6 +82,9 @@ xế, phụ có điện thoại thông minh. Thường thu ngân nhận đơn tr
     hàng chưa rời cửa hàng. *(Anh Dũng duyệt 25/12/2026.)*
 24. Đơn không còn hàng phải giao (đã trả hết, bằng nút Khách không lấy hay phiếu đổi trả thường) thì rời trang
     Chờ giao; chuyến giữ bước cũ, nhật ký ghi "Khách không lấy" hoặc "Đã trả hết hàng", không vào số chuyến.
+    Anh Dũng 25/12/2026, bản này giữ như vậy: đơn đã trả hết vẫn ra khi lọc bước Chờ soạn, Đã soạn ở trang Đơn hàng;
+    đơn đang giao mà trả hết cũng rời bảng, chuyến để ở Đang giao. Đơn đã giao rồi mới trả hết thì thẻ còn ở cột
+    Đã giao hôm nay.
 
 ## Còn để mở
 

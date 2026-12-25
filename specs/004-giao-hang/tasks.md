@@ -127,8 +127,8 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
     số trả lại (TestGH6_Web_KhachKhongLay_HangDoiTraBot). Để sau: báo lỗi khi mở Khách không lấy thì khung không
     đóng, bảng chờ lượt hỏi sau; sửa thông tin giao ở hai máy cùng lúc thì lần lưu sau thắng (nhật ký ghi cả hai);
     sales.ErrNotFound ở Khách không lấy ra 500; nhật ký đơn của phiếu Khách không lấy chưa ghi lý do (phiếu và
-    nhật ký chuyến có); bảng không đổi phiên bản khi chỉ sửa ghi chú. Hỏi anh Dũng: lọc bước Chờ soạn, Đã soạn ở
-    trang Đơn hàng có nên bỏ đơn đã trả hết; đơn đang giao mà trả hết thì thẻ rời bảng, chuyến kẹt ở Đang giao.
+    nhật ký chuyến có); bảng không đổi phiên bản khi chỉ sửa ghi chú. Đã hỏi anh Dũng (lọc bước ở trang Đơn hàng
+    còn ra đơn trả hết; đơn đang giao mà trả hết thì chuyến để ở Đang giao): bản này giữ như vậy (quyết định 24).
 
 ## Phụ thuộc
 
