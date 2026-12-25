@@ -1,0 +1,141 @@
+package web
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/chromedp/chromedp"
+	"github.com/chromedp/chromedp/kb"
+
+	"thuantien/internal/customers"
+	"thuantien/internal/delivery"
+	"thuantien/internal/sales"
+	"thuantien/internal/units"
+)
+
+// T018: trang Chờ giao trong trình duyệt (specs/004-giao-hang câu chuyện 2, 3; bản vẽ 9 tab B) [GH-02, GH-04].
+
+const delivJS = `
+window.D = {
+  col: function (trip) { var c = document.querySelector('[data-trip="' + trip + '"]'); return c ? c.closest('[data-col]').dataset.col : ''; },
+  card: function (trip) { return document.querySelector('[data-trip="' + trip + '"]'); },
+  text: function (trip) { var c = D.card(trip); return c ? c.textContent.replace(/\s+/g, ' ').trim() : ''; },
+  detail: function () { return document.querySelector('[data-trip-detail]'); },
+  dlg: function () { return document.querySelector('[data-assign-form]'); }
+};`
+
+// delivSale bán có giao 1 mét NANO9-394 (37.000) cho khách cust, trả cash; trả id chuyến.
+func delivSale(t *testing.T, b *browser, cust int64, cash int64) int64 {
+	t.Helper()
+	var trip int64
+	b.locked(func() {
+		ctx, u := context.Background(), chuUser(t, b.s)
+		d, err := sales.NewDraft(ctx, b.s.DB, u, time.Now())
+		if err == nil {
+			_, err = sales.AddDraftLine(ctx, b.s.DB, u, time.Now(), d.ID, sales.DraftLineAdd{ProductID: productID(t, b.s, "NANO9-394"), Qty: units.MustDecimal("1")})
+		}
+		if err == nil && cust != 0 {
+			err = sales.SetDraftCustomer(ctx, b.s.DB, u, time.Now(), d.ID, cust)
+		}
+		if err == nil {
+			err = sales.SetDraftShipping(ctx, b.s.DB, u, time.Now(), d.ID, sales.ShippingInput{Method: "own", Address: "Ấp 3, gần cầu sắt", Phone: "0900 000 077"})
+		}
+		var o *sales.Order
+		if err == nil {
+			o, err = sales.Pay(ctx, b.s.DB, u, time.Now(), d.ID, sales.Payment{Cash: cash})
+		}
+		if err == nil {
+			err = b.s.DB.QueryRow(ctx, `SELECT id FROM delivery_trips WHERE order_id = $1`, o.ID).Scan(&trip)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+	return trip
+}
+
+func TestTrinhDuyet_GiaoHang_ChoGiao(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	var car, tai, hau int64
+	var a *customers.Customer
+	b.locked(func() {
+		car, tai, hau = setupFleet(t, b.s)
+		var err error
+		a, err = customers.Create(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", ConfirmPhone: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+	t1 := delivSale(t, b, a.ID, 17000) // còn nợ 20.000
+	t2 := delivSale(t, b, 0, 37000)
+	b.open("/deliveries")
+	b.exec(delivJS)
+	if c := evalJS[string](b, fmt.Sprintf(`D.col(%d) + '|' + D.col(%d)`, t1, t2)); c != "waiting|waiting" {
+		t.Fatalf("cột ban đầu: %q", c)
+	}
+	if got := evalJS[string](b, fmt.Sprintf(`D.text(%d)`, t1)); !hasAll(got, "Còn nợ 20.000", "Ấp 3, gần cầu sắt", a.Code, "chưa gán xe, người") {
+		t.Errorf("thẻ: %q", got)
+	}
+	// Đã soạn → Xe đi mở Gán người (Thôi đóng, thẻ còn Đã soạn) → gán, lưu: xe đi luôn.
+	sel := func(trip int64, btn string) string { return fmt.Sprintf(`[data-trip="%d"] [%s]`, trip, btn) }
+	b.run(chromedp.Click(sel(t1, `data-next="prepared"`)))
+	b.waitJS("Đã soạn", fmt.Sprintf(`D.col(%d) === 'prepared'`, t1))
+	b.run(chromedp.Click(sel(t1, `data-next="on_road"`)))
+	b.waitJS("khung Gán người", `!!D.dlg()`)
+	b.key(kb.Escape)
+	b.waitJS("Esc đóng Gán người", fmt.Sprintf(`!D.dlg() && D.col(%d) === 'prepared'`, t1))
+	b.run(chromedp.Click(sel(t1, `data-next="on_road"`)))
+	b.waitJS("khung Gán người", `!!D.dlg()`)
+	b.run(chromedp.SetValue(`[data-assign-form] [name=vehicle]`, fmt.Sprint(car)),
+		chromedp.SetValue(`[data-assign-form] [name=driver]`, fmt.Sprint(tai)),
+		chromedp.Click(fmt.Sprintf(`[data-assign-form] [name=helpers][value="%d"]`, hau), chromedp.NodeReady),
+		chromedp.Click(`[data-assign-form] button[type=submit]`))
+	b.waitJS("Xe đi sau khi gán", fmt.Sprintf(`!D.dlg() && D.col(%d) === 'on_road'`, t1))
+	if got := evalJS[string](b, fmt.Sprintf(`D.text(%d)`, t1)); !hasAll(got, "67C-123.45", "Tài", "phụ Hậu") {
+		t.Errorf("thẻ đang giao: %q", got)
+	}
+	// Lùi một bước.
+	b.run(chromedp.Click(sel(t1, `data-undo`)))
+	b.waitJS("lùi về Đã soạn", fmt.Sprintf(`D.col(%d) === 'prepared'`, t1))
+	// Bấm thẻ: khung chi tiết; Esc đóng.
+	b.run(chromedp.Click(fmt.Sprintf(`[data-trip="%d"] .who`, t2)))
+	b.waitJS("khung chi tiết", fmt.Sprintf(`!!D.detail() && D.detail().dataset.tripDetail === '%d'`, t2))
+	b.key(kb.Escape)
+	b.waitJS("Esc đóng chi tiết", `!D.detail()`)
+	// Máy khác đổi: trong 10 giây bảng đổi; khung chi tiết đang mở vẫn còn.
+	b.run(chromedp.Click(fmt.Sprintf(`[data-trip="%d"] .who`, t1)))
+	b.waitJS("mở chi tiết t1", `!!D.detail()`)
+	b.locked(func() {
+		if err := delivery.Step(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), t2, "waiting", "prepared"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	b.waitJS("máy khác đổi: bảng làm mới", fmt.Sprintf(`D.col(%d) === 'prepared'`, t2))
+	if !evalJS[bool](b, `!!D.detail()`) {
+		t.Error("bảng làm mới mà đóng khung chi tiết")
+	}
+	// Thu tiền ở khung chi tiết.
+	b.run(chromedp.Click(`[data-trip-detail] [data-pay-form] button[type=submit]`))
+	b.waitJS("đã thu", `!!D.detail() && D.detail().textContent.indexOf('Đã trả đủ') >= 0`)
+	b.waitJS("thẻ hết nợ", fmt.Sprintf(`D.text(%d).indexOf('Còn nợ') < 0`, t1))
+	b.key(kb.Escape)
+	// Mất mạng: báo; có mạng lại thì tiếp.
+	b.exec(`D.fetch = window.fetch; window.fetch = function () { return Promise.reject(new TypeError('Failed to fetch')); }`)
+	b.waitJS("báo mất mạng", `document.querySelector('[data-deliv-status]').textContent.indexOf('Mất mạng') >= 0`)
+	b.exec(`window.fetch = D.fetch`)
+	b.waitJS("có mạng lại", `document.querySelector('[data-deliv-status]').textContent.indexOf('Mất mạng') < 0`)
+	b.run(chromedp.Click(sel(t2, `data-next="on_road"`)))
+	b.waitJS("Xe đi chưa gán t2: mở Gán người", `!!D.dlg()`)
+}
+
+func hasAll(s string, subs ...string) bool {
+	for _, x := range subs {
+		if !strings.Contains(s, x) {
+			return false
+		}
+	}
+	return true
+}

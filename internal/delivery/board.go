@@ -35,6 +35,7 @@ type Card struct {
 	PhuXe           int64 // thu khác tên "Phụ xe" của đơn (thu khách)
 	Debt            int64
 	Arrived         bool
+	HasReturn       bool     // đơn có phiếu đổi trả (hàng phải giao khác hàng trên hóa đơn)
 	NeedFee         bool     // Xe ngoài đã giao chưa ghi Xe thu
 	NotSigned       bool     // đã giao, chưa nhận liên ký
 	SameCar         []string // mã đơn của chuyến Đang giao khác cùng xe
@@ -64,7 +65,7 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 		COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.name) FROM trip_helpers h JOIN couriers c ON c.id = h.courier_id WHERE h.trip_id = t.id), ''),
 		t.carrier, t.carrier_fee IS NULL, t.signed_at IS NULL, t.arrived_at IS NOT NULL, t.vehicle_id,
 		COALESCE((SELECT sum(amount) FROM sale_charges ch WHERE ch.order_id = o.id AND lower(ch.name) LIKE 'phụ xe%'), 0)::bigint,
-		b.debt
+		b.debt, EXISTS (SELECT 1 FROM sale_returns r WHERE r.order_id = o.id)
 		FROM delivery_trips t JOIN sale_orders o ON o.id = t.order_id JOIN deliveries g ON g.order_id = t.order_id
 		JOIN sale_order_balances b ON b.order_id = o.id
 		LEFT JOIN vehicles v ON v.id = t.vehicle_id LEFT JOIN couriers d ON d.id = t.driver_id
@@ -82,7 +83,7 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 		var x row
 		err := r.Scan(&x.TripID, &x.OrderID, &x.OrderCode, &x.Step, &x.Method, &x.Date, &x.Address, &x.Receiver, &x.Phone,
 			&x.Customer, &x.Vehicle, &x.Driver, &x.Helpers, &x.Carrier, &x.feeNull, &x.signNull, &x.Arrived, &x.vehicle,
-			&x.PhuXe, &x.Debt)
+			&x.PhuXe, &x.Debt, &x.HasReturn)
 		return x, err
 	})
 	if err != nil {

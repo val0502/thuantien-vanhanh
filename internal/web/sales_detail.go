@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"thuantien/internal/delivery"
 	"thuantien/internal/sales"
 )
 
@@ -16,8 +17,21 @@ import (
 
 type saleDetailData struct {
 	O      *sales.Order
+	Trip   *delivery.Trip // chuyến giao (004 tiêu chí 5.2); nil = Khách lấy
+	Log    []logLine
 	Error  string
 	Notice string
+}
+
+// saleDetail dựng khung chi tiết của đơn o, kèm chuyến giao nếu có.
+func (s *Server) saleDetail(r *http.Request, o *sales.Order, msg, notice string) (saleDetailData, error) {
+	d := saleDetailData{O: o, Error: msg, Notice: notice}
+	t, err := delivery.TripOf(r.Context(), s.DB, o.ID)
+	if err != nil || t == nil {
+		return d, err
+	}
+	d.Trip, d.Log = t, tripLog(t, o)
+	return d, nil
 }
 
 type returnDetailData struct{ Ret *sales.Return }
@@ -75,7 +89,12 @@ func (s *Server) renderSaleDetail(w http.ResponseWriter, r *http.Request, status
 		s.serverError(w, "đọc đơn", err)
 		return
 	}
-	s.renderBlock(w, r, status, "sale_orders", "sale_detail", "", saleDetailData{O: o, Error: msg, Notice: notice})
+	d, err := s.saleDetail(r, o, msg, notice)
+	if err != nil {
+		s.serverError(w, "đọc chuyến giao", err)
+		return
+	}
+	s.renderBlock(w, r, status, "sale_orders", "sale_detail", "", d)
 }
 
 var xemRe = regexp.MustCompile(`^(sale|return)-([0-9]{1,18})$`)
@@ -94,7 +113,11 @@ func (s *Server) detailHTML(r *http.Request, xem string) template.HTML {
 		if err != nil {
 			return ""
 		}
-		block, data = "sale_detail", saleDetailData{O: o}
+		d, err := s.saleDetail(r, o, "", "")
+		if err != nil {
+			return ""
+		}
+		block, data = "sale_detail", d
 	} else {
 		ret, err := sales.GetReturn(r.Context(), s.DB, id)
 		if err != nil {

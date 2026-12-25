@@ -67,6 +67,11 @@ func SetDraftCustomer(ctx context.Context, c db.Conn, actor *auth.User, now time
 		if newThau != nil {
 			newFrom = &code
 		}
+		if cur != nil {
+			if err := unfillShipping(ctx, tx, draftID, *cur); err != nil {
+				return err
+			}
+		}
 		if _, err = tx.Exec(ctx, `UPDATE sale_drafts SET customer_id = $2, contractor_id = $3, contractor_from = $4 WHERE id = $1`,
 			draftID, custID, newThau, newFrom); err != nil {
 			return err

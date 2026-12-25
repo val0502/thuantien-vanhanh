@@ -1,0 +1,98 @@
+{{/* Trang Chờ giao (specs/004-giao-hang câu chuyện 2, 3; bản vẽ 9 tab B). deliveries.js hỏi /deliveries/board?v=
+   mỗi 5 giây (R3), thay bảng khi đổi, giữ khung đang mở. */}}
+{{define "content"}}
+<div class="deliv" data-deliv>
+  <div class="deliv-bar"><h1>Chờ giao</h1><span class="hint" data-deliv-status>Tự làm mới khi máy khác đổi</span></div>
+  {{template "deliv_board" .}}
+  <div data-deliv-layer></div>
+</div>
+<script src="/static/deliveries.js" defer></script>
+{{end}}
+
+{{define "deliv_board"}}{{with .Data}}
+<div class="board" data-board data-v="{{.V}}">
+  {{if .Error}}<div class="doc-msg notice board-msg" role="status" data-board-msg>{{.Error}}</div>{{end}}
+  {{range .B.Cols}}<section class="bcol" data-col="{{.Step}}">
+    <h2>{{.Label}} <span>{{len .Cards}}</span></h2>
+    {{range .Cards}}{{template "deliv_card" .}}{{end}}
+  </section>{{end}}
+</div>
+{{end}}{{end}}
+
+{{define "deliv_card"}}{{$to := ""}}{{$lbl := ""}}
+<article class="tk" data-trip="{{.TripID}}" data-step="{{.Step}}" tabindex="0">
+  <div class="top"><span>{{.OrderCode}}{{if eq .Method "outside"}} <span class="tag">xe ngoài</span>{{end}}</span>
+    {{if .ShowDate}}<span class="{{if .Late}}late{{end}}">giao {{vnday .Date}}{{if .Late}} · trễ{{end}}</span>{{end}}</div>
+  <div><b>{{.Address}}</b></div>
+  <div>{{if .Receiver}}{{.Receiver}} · {{end}}{{.Phone}}</div>
+  <div class="who">{{.Customer}}</div>
+  <div>{{range .Goods}}{{.}}<br>{{end}}{{if .More}}<span class="who">+ {{.More}} hàng</span>{{end}}</div>
+  <div class="who">{{if eq .Method "outside"}}Xe ngoài: {{if .Carrier}}{{.Carrier}}{{else}}<i>chưa có người chở</i>{{end}}{{if .Helpers}} · phụ {{.Helpers}}{{end}}{{else if .Vehicle}}{{.Vehicle}} · {{.Driver}}{{if .Helpers}} · phụ {{.Helpers}}{{end}}{{else}}<i>chưa gán xe, người</i>{{end}}</div>
+  {{if .SameCar}}<div class="who">cùng xe với {{range $i, $c := .SameCar}}{{if $i}}, {{end}}{{$c}}{{end}}</div>{{end}}
+  {{if .PhuXe}}<div class="who">Phụ xe thu khách {{vnd .PhuXe}}</div>{{end}}
+  {{if gt .Debt 0}}<div class="owe">Còn nợ {{vnd .Debt}}</div>{{end}}
+  {{if .HasReturn}}<div><span class="tag warn">có đổi trả</span></div>{{end}}
+  {{if or .NotSigned .NeedFee}}<div>{{if .NotSigned}}<span class="tag warn">chưa nhận liên ký</span> {{end}}{{if .NeedFee}}<span class="tag warn">chưa ghi xe thu</span>{{end}}</div>{{end}}
+  <div class="acts">
+    {{if eq .Step "waiting"}}<button type="button" class="btn primary" data-next="prepared">Đã soạn</button>{{end}}
+    {{if eq .Step "prepared"}}<button type="button" class="btn primary" data-next="on_road">Xe đi</button>{{end}}
+    {{if eq .Step "on_road"}}<button type="button" class="btn primary" data-next="delivered">Giao xong</button>{{if not .Arrived}}<button type="button" class="btn" data-next="arrived">Tới nơi</button>{{end}}{{end}}
+    {{if ne .Step "waiting"}}<button type="button" class="btn" data-undo title="Bấm nhầm">↶ Lùi</button>{{end}}
+  </div>
+</article>
+{{end}}
+
+{{define "deliv_msg"}}<div class="doc-msg error" role="alert" data-deliv-msg>{{.Data}}</div>{{end}}
+
+{{define "deliv_detail"}}{{with .Data}}{{$t := .T}}{{$o := .O}}
+<div class="back" data-back><div class="sheet" data-trip-detail="{{$t.ID}}" data-step="{{$t.Step}}" role="dialog" aria-label="Chuyến {{$t.OrderCode}}">
+  <div class="sheet-head"><h2>{{$t.OrderCode}} · {{$t.StepLabel}}</h2><button type="button" class="btn" data-close aria-label="Đóng">✕</button></div>
+  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}{{if .Notice}}<div class="doc-msg notice" role="status">{{.Notice}}</div>{{end}}
+  <p>{{with $o.Customer}}<b>{{.Code}}</b> {{.Name}}{{else}}Khách lẻ{{end}}<br>
+    <b>Giao tới:</b> {{$t.Info.Address}}{{if $t.Info.Receiver}} · {{$t.Info.Receiver}}{{end}} · {{$t.Info.Phone}}<br>
+    Ngày giao {{vndate $t.Info.Date}} · {{$t.Info.Label}}{{if $t.Info.Note}} · {{$t.Info.Note}}{{end}}</p>
+  <p><b>{{if $o.Returns}}Hàng còn phải giao{{else}}Hàng{{end}}:</b><br>{{range .Goods}}{{.}}<br>{{end}}</p>
+  <p><b>Người đi:</b> {{if eq $t.Info.Method "outside"}}Xe ngoài: {{if $t.Carrier}}{{$t.Carrier}}{{else}}<i>chưa có người chở</i>{{end}}{{else if $t.Vehicle}}{{$t.Vehicle}} · {{$t.Driver}}{{else}}<i>chưa gán xe, người</i>{{end}}{{range $i, $h := $t.Helpers}}{{if not $i}} · phụ {{else}}, {{end}}{{$h.Name}}{{end}}
+    {{if ne $t.Step "delivered"}}<button type="button" class="link" data-assign>Gán người</button>{{end}}</p>
+  {{if eq $t.Info.Method "outside"}}<form class="internal" method="post" action="/deliveries/{{$t.ID}}/carrier-fee" data-fee-form>
+    <label>Xe thu <input name="fee" value="{{.Fee}}" inputmode="numeric" placeholder="để trống, ghi sau" aria-label="Xe thu"></label> <button type="submit" class="btn">Lưu</button>
+    <div class="hint">Nội bộ, không in. Phụ xe thu khách: {{vnd .PhuXe}}. Sửa được cả sau khi giao xong.</div></form>{{end}}
+  <b>Các bước</b>
+  <ul class="steps">{{range .Log}}<li{{if .Undo}} class="undo"{{end}}>{{.Text}} · {{vntime .At}} · {{.By}}</li>{{end}}</ul>
+  {{if gt $o.Debt 0}}<p class="owe"><b>Còn nợ {{vnd $o.Debt}}</b></p>
+  <form class="box pay-box" method="post" action="/sales/{{$o.ID}}/receipts" data-pay-form>
+    <input type="hidden" name="back" value="deliveries"><input type="hidden" name="trip" value="{{$t.ID}}">
+    <label>Thu <input name="amount" value="{{vnd $o.Debt}}" inputmode="numeric" aria-label="Số tiền thu"></label>
+    <select name="method" aria-label="Hình thức"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select>
+    <button type="submit" class="btn primary">Lập phiếu thu</button>
+    <div class="hint">Người giao đưa tiền mặt, hoặc kiểm chuyển khoản (người giao chụp lại) rồi lập phiếu thu. Phiếu thu ghi người giao của chuyến.</div>
+  </form>{{else}}<p class="who">Đã trả đủ.</p>{{end}}
+  <p><a class="btn" href="/sales/{{$o.ID}}/print" target="_blank">In hóa đơn</a>
+    {{if eq $t.Step "delivered"}}{{if $t.SignedAt}}<span class="tag">đã nhận liên ký</span>{{else}}<button type="button" class="btn" data-sign>Đã nhận liên ký</button>{{end}}{{end}}</p>
+</div></div>
+{{end}}{{end}}
+
+{{define "deliv_assign"}}{{with .Data}}{{$v := .}}
+<div class="dlg" data-dlg><form class="in" method="post" action="/deliveries/{{.T.ID}}/assign" data-assign-form data-method="{{.Method}}">
+  <h3>Gán người · {{.T.OrderCode}}</h3>
+  {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}
+  <input type="hidden" name="then" value="{{.Then}}">
+  <div class="seg" role="radiogroup" aria-label="Cách giao">
+    <label><input type="radio" name="method" value="own"{{if ne .Method "outside"}} checked{{end}}>Xe nhà</label>
+    <label><input type="radio" name="method" value="outside"{{if eq .Method "outside"}} checked{{end}}>Xe ngoài</label>
+  </div>
+  <div data-own{{if eq .Method "outside"}} hidden{{end}}>
+    <label class="fld"><span>Xe <b class="req">*</b></span><select name="vehicle" aria-label="Xe"><option value="">—</option>{{range .Vehicles}}<option value="{{.ID}}"{{if eq .ID $v.Vehicle}} selected{{end}}>{{.Plate}} {{.Name}}</option>{{end}}</select></label>
+    <label class="fld"><span>Tài xế <b class="req">*</b></span><select name="driver" aria-label="Tài xế"><option value="">—</option>{{range .Couriers}}<option value="{{.ID}}"{{if eq .ID $v.Driver}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+  </div>
+  <div data-outside{{if ne .Method "outside"}} hidden{{end}}>
+    <label class="fld"><span>Người chở <b class="req">*</b></span><input name="carrier" value="{{.Carrier}}" list="carrier-names" maxlength="120" placeholder="tên hoặc số điện thoại" aria-label="Người chở"></label>
+    <datalist id="carrier-names">{{range .Carriers}}<option value="{{.}}">{{end}}</datalist>
+    <label class="fld internal"><span>Xe thu</span><input name="fee" value="{{.Fee}}" inputmode="numeric" placeholder="nội bộ, để trống được" aria-label="Xe thu"></label>
+    <div class="hint">Nội bộ, không in. Phụ xe thu khách của đơn: {{vnd .PhuXe}}. Xe thu khác Phụ xe được.</div>
+  </div>
+  <div class="fld"><span>Phụ</span><div class="chips">{{range .Couriers}}<label><input type="checkbox" name="helpers" value="{{.ID}}"{{if index $v.Helpers .ID}} checked{{end}}>{{.Name}}</label>{{end}}</div></div>
+  <div class="hint">* bắt buộc trước khi bấm Xe đi.</div>
+  <p class="acts"><button type="button" class="btn" data-close>Thôi</button> <button type="submit" class="btn primary">{{if eq .Then "on_road"}}Lưu, xe đi{{else}}Lưu{{end}}</button></p>
+</form></div>
+{{end}}{{end}}

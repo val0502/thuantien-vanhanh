@@ -19,6 +19,7 @@
 {{if .Data.Cancelled}}<div class="cancelled">ĐÃ HỦY</div><p>Lý do hủy: {{$o.CancelReason}}</p>{{end}}
 <p>Mã đơn: <strong>{{$o.Code}}</strong> · {{vntime $o.CreatedAt}} · Người bán: {{$o.Seller}}</p>
 {{template "print_cust" $o.Customer}}
+{{with $o.Delivery}}<p class="ship-to" data-print-ship><strong>Giao tới:</strong> {{.Address}}{{if .Receiver}} · Người nhận: {{.Receiver}}{{end}} · {{.Phone}}<br>{{.Label}} · ngày giao {{vndate .Date}}{{if .Note}} · {{.Note}}{{end}}</p>{{end}}
 {{template "print_lines" .Data.Lines}}
 <div class="end">
 <table class="totals">

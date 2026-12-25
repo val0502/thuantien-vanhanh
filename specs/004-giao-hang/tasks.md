@@ -42,18 +42,20 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
   Rồi code `PastAddresses`
 - [x] T009 Đổi test cũ theo đặc tả (commit riêng): test kiểm ô "Khách và giao hàng" còn "Chừa chỗ" (002 11.26)
   - Khi làm (25/12/2026): không còn test cũ nào kiểm "Chừa chỗ" (đặc tả 003 đã thay chỗ đó bằng ô Khách), không phải đổi
-- [ ] T010 Web: `POST /drafts/{id}/shipping`, `GET /customers/{id}/addresses`; `sell.html` ô Giao hàng theo bản
+- [x] T010 Web: `POST /drafts/{id}/shipping`, `GET /customers/{id}/addresses`; `sell.html` ô Giao hàng theo bản
   vẽ 9 tab A (F10, dấu *, ô giờ mờ, Người chở, Xe thu khi Xe ngoài); khung xem trước có khối "Giao tới". Test
   web từng route, lỗi 422 đúng câu
-- [ ] T011 Mẫu in A4, K80: khối "Giao tới" (1.7). Test: có địa chỉ, SĐT, ngày giao, cách giao; không có Xe thu
+- [x] T011 Mẫu in A4, K80: khối "Giao tới" (1.7). Test: có địa chỉ, SĐT, ngày giao, cách giao; không có Xe thu
   (số Xe thu lạ như 123.457 không xuất hiện trong bản in); không chữ "phí giao", "vận chuyển", "cước" (FR-208)
-- [ ] T012 Test trình duyệt `TestTrinhDuyet_GiaoHang_OGiao`: chọn khách, F10, Xe nhà điền sẵn, bấm ô địa chỉ
+- [x] T012 Test trình duyệt `TestTrinhDuyet_GiaoHang_OGiao`: chọn khách, F10, Xe nhà điền sẵn, bấm ô địa chỉ
   chọn địa chỉ cũ, "+ Phụ xe", F9, Hoàn thành; đổi Xe ngoài hiện Người chở, Xe thu; ô ngày giao không tràn khung
   (đo hộp); mất mạng giữa chừng thì ô giao vẫn lưu khi có mạng lại. Bán tại quầy không đổi phím nào (test
   bán nhanh cũ vẫn xanh)
 
 ## Phase 4: Câu chuyện 2, 3, trang Chờ giao, gán người
 
+  - Khi làm (25/12/2026): mẫu in hiện có A4, A5 (chưa có K80); test chạy cả hai. Tab hóa đơn trên màn bán
+    hàng cũng có khối "Giao tới"
 - [x] T013 Test `TestGH2_*`, `TestGH3_*` (gói `delivery`): bước tuần tự, ghi lúc, người; nhảy bước bị chặn
   (`waiting` → `delivered` chỉ được ở đơn lùi ngày, ghi "nhập bù"); 2.4 Xe đi thiếu xe/tài xế hoặc người chở:
   `ErrNeedAssign`; 2.5 lùi bước xóa lúc/ai bước đó, nhật ký giữ cả hai lần; R4 hai người bấm cùng bước: một
@@ -67,26 +69,34 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
   "chưa nhận liên ký"; tóm tắt 3 hàng + "+ n hàng"; `Version()` đổi khi chuyến, đơn, phiếu thu đổi. Rồi code
   - Khi làm (25/12/2026): test bảng đặt ở gói `sales` (cần hàng mẫu, luồng thanh toán thật). Lùi bước ở
     Đang giao đã Tới nơi thì bỏ Tới nơi trước. Gán lại giữ người đã ngưng dùng chỉ ở đúng vai cũ
-- [ ] T016 Web `/deliveries` (bản vẽ 9 tab B), chi tiết, step/undo/assign/carrier-fee/signed, `/board?v=` (204
+- [x] T016 Web `/deliveries` (bản vẽ 9 tab B), chi tiết, step/undo/assign/carrier-fee/signed, `/board?v=` (204
   khi chưa đổi); menu "Chờ giao" sau Đơn hàng (bỏ trang ảo "Giao hàng"). Test web từng route: 409 khi bước
   đã đổi, 422 kèm khung gán người, quyền sell
-- [ ] T017 Thu tiền từ khung chi tiết: `POST /sales/{id}/receipts` nhận `trip`, `receipts.trip_id`. Test: phiếu
+- [x] T017 Thu tiền từ khung chi tiết: `POST /sales/{id}/receipts` nhận `trip`, `receipts.trip_id`. Test: phiếu
   ghi chuyến; trip của đơn khác bị chặn; không có trip vẫn như cũ (test thu nợ cũ xanh)
-- [ ] T018 `deliveries.js` + test trình duyệt `TestTrinhDuyet_GiaoHang_ChoGiao`: bấm các bước, Xe đi mở Gán người,
+- [x] T018 `deliveries.js` + test trình duyệt `TestTrinhDuyet_GiaoHang_ChoGiao`: bấm các bước, Xe đi mở Gán người,
   lùi, Esc đóng khung; máy thứ hai (tab khác) thấy đổi trong 10 giây; khung chi tiết đang mở không bị đóng khi
   bảng làm mới; mất mạng hiện báo, có mạng lại thì tiếp
 
 ## Phase 5: Câu chuyện 5, trang Đơn hàng
 
-- [ ] T019 Đổi test cũ theo đặc tả (commit riêng): test kiểm lọc Giao hàng còn mờ (002 9.8)
-- [ ] T020 Test `TestGH5_*`: lọc Có giao, Không giao; theo bước, Chưa nhận liên ký; theo xe; theo người (tài xế
+  - Khi làm (25/12/2026): khung Gán người đổi được Xe nhà ↔ Xe ngoài (như bản vẽ 9 tab B), nhật ký ghi
+    cách giao cũ, mới. Ô tìm trên thanh trang Chờ giao (bản vẽ) chưa làm: tiêu chí không đòi. Phiếu thu lưu
+    chuyến (`receipts.trip_id`); hiện tên người giao trên phiếu để lúc làm trang Đơn hàng (T020)
+- [x] T019 Đổi test cũ theo đặc tả (commit riêng): test kiểm lọc Giao hàng còn mờ (002 9.8)
+- [x] T020 Test `TestGH5_*`: lọc Có giao, Không giao; theo bước, Chưa nhận liên ký; theo xe; theo người (tài xế
   hoặc phụ, không đếm hai lần khi vừa lái vừa phụ ở hai chuyến khác nhau thì đếm 2); khoảng ngày. Rồi code
   `SearchDocs`, thanh lọc, khối giao trong khung chi tiết đơn (Xe thu chỉ tài khoản bán hàng thấy)
+  - Khi làm (25/12/2026): T019 không có gì để đổi: trang Đơn hàng chưa có mục lọc Giao hàng mờ (như T009).
+    Lọc theo người: dòng tổng ghi "N chuyến" (GĐ1 một đơn một chuyến). Phiếu thu ghi chuyến hiện "· giao
+    <tài xế hoặc người chở>". Thêm: thẻ, khung chi tiết đơn có đổi trả ghi "có đổi trả", "Hàng còn phải
+    giao" (hàng đơn trừ hàng trả, cộng hàng mới); đổi khách khi ô giao còn đúng chữ tự điền của khách cũ
+    thì điền lại theo khách mới. Ô ghi chú giao đổi tên `ship_note` (trùng `note` của ghi chú đơn).
 
 ## Phase 6: Hoàn tất
 
 - [ ] T021 Review theo superpowers:requesting-code-review (đúng đặc tả trước), sửa theo review
-- [ ] T022 Cả bộ test trên GitHub; đưa lên staging (không nạp khách thật); ghi giao-dien.md mục giao hàng
+- [ ] T022 Cả bộ test trên GitHub; đưa lên staging (không nạp khách thật); ghi giao-dien.md mục giao hàng (đã ghi)
 - [ ] T023 Anh Dũng thử trên staging; release 0.4.0 khi anh nói "release" (sau 0.2.0, 0.3.0)
 
 ## Phụ thuộc

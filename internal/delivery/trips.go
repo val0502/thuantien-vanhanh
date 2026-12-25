@@ -268,6 +268,7 @@ func Undo(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id in
 
 // AssignInput là khung Gán người (câu chuyện 3). Xe nhà: xe, tài xế, phụ. Xe ngoài: người chở, Xe thu, phụ.
 type AssignInput struct {
+	Method     string // "own", "outside"; trống = giữ cách giao của đơn
 	VehicleID  *int64
 	DriverID   *int64
 	Helpers    []int64
@@ -290,6 +291,18 @@ func Assign(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 	return editTrip(ctx, c, actor, now, id, func(tx pgx.Tx, t *Trip) error {
 		if t.Step == "delivered" {
 			return &InputError{"Chuyến đã Đã giao, không đổi người được"}
+		}
+		if in.Method != "" && in.Method != t.Info.Method {
+			if in.Method != "own" && in.Method != "outside" {
+				return &InputError{"Cách giao không đúng: chỉ đổi Xe nhà, Xe ngoài"}
+			}
+			if _, err := tx.Exec(ctx, `UPDATE deliveries SET method = $2, updated_at = $3 WHERE order_id = $1`, t.OrderID, in.Method, now); err != nil {
+				return err
+			}
+			if _, err := recordChanges(ctx, tx, actor.ID, audit.Trip, id, []change{{"method", MethodLabel(t.Info.Method), MethodLabel(in.Method)}}); err != nil {
+				return err
+			}
+			t.Info.Method = in.Method
 		}
 		if t.Info.Method == "outside" {
 			in.VehicleID, in.DriverID = nil, nil
@@ -421,4 +434,26 @@ func MarkSigned(ctx context.Context, c db.Conn, actor *auth.User, now time.Time,
 		_, err := recordChanges(ctx, tx, actor.ID, audit.Trip, id, []change{{"signed", "", "Đã nhận liên ký"}})
 		return err
 	})
+}
+
+// CarrierNames là các người chở đã gõ ở chuyến Xe ngoài trước (R6), mới trước, không trùng, tối đa 20.
+func CarrierNames(ctx context.Context, c db.Conn) ([]string, error) {
+	rows, err := c.Query(ctx, `SELECT carrier FROM delivery_trips WHERE carrier <> '' GROUP BY carrier ORDER BY max(id) DESC LIMIT 20`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
+// TripOf đọc chuyến của hóa đơn orderID (GĐ1 một chuyến); nil nếu đơn không giao.
+func TripOf(ctx context.Context, c db.Conn, orderID int64) (*Trip, error) {
+	var id int64
+	err := c.QueryRow(ctx, `SELECT id FROM delivery_trips WHERE order_id = $1`, orderID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return Get(ctx, c, id)
 }

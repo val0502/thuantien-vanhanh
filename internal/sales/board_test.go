@@ -238,3 +238,120 @@ func (f *fx) drive(trip, v, d int64) {
 		}
 	}
 }
+
+// Tiêu chí 2.7, R7, quyết định 11: phiếu thu lập từ khung chi tiết chuyến ghi chuyến (biết người giao); chuyến của
+// đơn khác bị chặn; không có chuyến thì như cũ.
+func TestGH2_7_PhieuThuGhiChuyen(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
+	o1 := f.sellShip(a.ID, giao, 1, time.Time{}, 100000)
+	o2 := f.sellShip(a.ID, giao, 1, time.Time{}, 100000)
+	t1, t2 := f.tripOf(o1.ID), f.tripOf(o2.ID)
+	v, tai, hau := f.mkVehicle("67C-1"), f.mkCourier("Tài"), f.mkCourier("Hậu")
+	if err := delivery.Assign(f.ctx, f.tx, f.staff, f.now, t1, delivery.AssignInput{VehicleID: &v, DriverID: &tai, Helpers: []int64{hau}}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := sales.AddReceipt(f.ctx, f.tx, f.staff, f.now, o1.ID, sales.ReceiptInput{Method: sales.MethodCash, Amount: 10000, TripID: &t2})
+	wantInputErr(t, err, "chuyến của đơn khác")
+	r, err := sales.AddReceipt(f.ctx, f.tx, f.staff, f.now, o1.ID, sales.ReceiptInput{Method: sales.MethodCash, Amount: 10000, TripID: &t1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var trip *int64
+	f.tx.QueryRow(f.ctx, `SELECT trip_id FROM receipts WHERE id = $1`, r.ID).Scan(&trip)
+	if trip == nil || *trip != t1 {
+		t.Errorf("phiếu thu ghi chuyến %v, muốn %d", trip, t1)
+	}
+	r2, err := sales.AddReceipt(f.ctx, f.tx, f.staff, f.now, o2.ID, sales.ReceiptInput{Method: sales.MethodTransfer, Amount: 5000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.tx.QueryRow(f.ctx, `SELECT trip_id FROM receipts WHERE id = $1`, r2.ID).Scan(&trip)
+	if trip != nil {
+		t.Errorf("phiếu thu thường mà có chuyến %d", *trip)
+	}
+	// Phiếu thu ghi thêm người giao của chuyến (quyết định 11): tài xế; phiếu thường thì không.
+	if got := f.get(o1.ID).Receipts[0].Courier; got != "Tài" {
+		t.Errorf("phiếu thu ghi người giao %q, muốn Tài", got)
+	}
+	if got := f.get(o2.ID).Receipts[0].Courier; got != "" {
+		t.Errorf("phiếu thu thường ghi người giao %q", got)
+	}
+}
+
+// Câu chuyện 5: lọc đơn giao ở trang Đơn hàng (tiêu chí 5.1, 5.3). Mã mới nhất trước.
+func TestGH5_LocGiaoHang(t *testing.T) {
+	f := newFx(t)
+	v1, v2 := f.mkVehicle("67C-1"), f.mkVehicle("67C-2")
+	tai, hau := f.mkCourier("Tài"), f.mkCourier("Hậu")
+	o1 := f.sellShip(0, giao, 1, time.Time{}, 209000) // Tài lái xe 1, Hậu phụ; Đã giao, chưa liên ký
+	o2 := f.sellShip(0, giao, 1, time.Time{}, 209000) // Hậu lái xe 2, Tài phụ; Đang giao
+	o3 := f.sellShip(0, giao, 1, time.Time{}, 209000) // Chờ soạn
+	o4 := f.sellOn(f.staff, time.Time{})              // bán tại quầy
+	t1, t2 := f.tripOf(o1.ID), f.tripOf(o2.ID)
+	assign := func(trip, v, d, h int64) {
+		if err := delivery.Assign(f.ctx, f.tx, f.staff, f.now, trip, delivery.AssignInput{VehicleID: &v, DriverID: &d, Helpers: []int64{h}}); err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range [][2]string{{"waiting", "prepared"}, {"prepared", "on_road"}} {
+			if err := delivery.Step(f.ctx, f.tx, f.staff, f.now, trip, s[0], s[1]); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	assign(t1, v1, tai, hau)
+	assign(t2, v2, hau, tai)
+	if err := delivery.Step(f.ctx, f.tx, f.staff, f.now, t1, "on_road", "delivered"); err != nil {
+		t.Fatal(err)
+	}
+	q := func(mod func(*sales.DocQuery)) string {
+		x := sales.DocQuery{Kind: sales.KindSale, Time: sales.TimeAny}
+		mod(&x)
+		return f.docCodes(x)
+	}
+	join := func(os ...*sales.Order) string {
+		var c []string
+		for _, o := range os {
+			c = append(c, o.Code)
+		}
+		return strings.Join(c, ",")
+	}
+	for name, c := range map[string]struct {
+		mod  func(*sales.DocQuery)
+		want string
+	}{
+		"Có giao":            {func(x *sales.DocQuery) { x.Ship = []string{"yes"} }, join(o3, o2, o1)},
+		"Không giao":         {func(x *sales.DocQuery) { x.Ship = []string{"no"} }, join(o4)},
+		"Có và không":        {func(x *sales.DocQuery) { x.Ship = []string{"yes", "no"} }, join(o4, o3, o2, o1)},
+		"Chờ soạn":           {func(x *sales.DocQuery) { x.Steps = []string{"waiting"} }, join(o3)},
+		"Đang giao, Đã giao": {func(x *sales.DocQuery) { x.Steps = []string{"on_road", "delivered"} }, join(o2, o1)},
+		"Chưa nhận liên ký":  {func(x *sales.DocQuery) { x.Steps = []string{"unsigned"} }, join(o1)},
+		"Xe 2":               {func(x *sales.DocQuery) { x.Vehicle = v2 }, join(o2)},
+		"Tài (lái, phụ)":     {func(x *sales.DocQuery) { x.Courier = tai }, join(o2, o1)},
+		"Tài, Chờ soạn":      {func(x *sales.DocQuery) { x.Courier, x.Steps = tai, []string{"waiting"} }, ""},
+	} {
+		if got := q(c.mod); got != c.want {
+			t.Errorf("%s: %q, muốn %q", name, got, c.want)
+		}
+	}
+	// 5.3: người đi giao trong khoảng ngày: số chuyến (lái hay phụ đều tính, mỗi chuyến một lần).
+	l, err := sales.SearchDocs(f.ctx, f.tx, sales.DocQuery{Kind: sales.KindSale, Time: sales.TimeRange, From: day(12, 18), To: day(12, 18), Courier: hau}, f.now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.Count != 2 {
+		t.Errorf("Hậu: %d chuyến, muốn 2", l.Count)
+	}
+	l, _ = sales.SearchDocs(f.ctx, f.tx, sales.DocQuery{Kind: sales.KindSale, Time: sales.TimeRange, From: day(12, 19), To: day(12, 20), Courier: hau}, f.now)
+	if l.Count != 0 {
+		t.Errorf("Hậu ngoài khoảng ngày: %d", l.Count)
+	}
+	// Lọc giao chỉ có ở hóa đơn: Tất cả thì không có nháp, phiếu đổi trả; giá trị lạ bị chặn.
+	f.newDraft(f.staff)
+	if got := q(func(x *sales.DocQuery) { x.Kind, x.Ship = sales.KindAll, []string{"no"} }); got != join(o4) {
+		t.Errorf("Tất cả, Không giao: %q", got)
+	}
+	if _, err := sales.SearchDocs(f.ctx, f.tx, sales.DocQuery{Steps: []string{"bay"}}, f.now); err == nil {
+		t.Error("bước lạ mà không báo")
+	}
+}

@@ -66,8 +66,15 @@ type DocQuery struct {
 	Status []string
 	// Backdated: chỉ hóa đơn lùi ngày (ngày bán khác ngày nhập, 003 tiêu chí 9.6).
 	Backdated bool
-	Page      int // từ 1
-	PageSize  int
+	// Lọc giao (specs/004-giao-hang câu chuyện 5), chỉ hóa đơn. Ship: "yes" (Có giao), "no" (Không giao).
+	// Steps: bước của chuyến (waiting, prepared, on_road, delivered) hoặc "unsigned" (Đã giao, chưa nhận liên
+	// ký). Vehicle, Courier: id xe, người đi giao (lái hay phụ); 0 = không lọc.
+	Ship     []string
+	Steps    []string
+	Vehicle  int64
+	Courier  int64
+	Page     int // từ 1
+	PageSize int
 }
 
 // DefaultDocQuery là bộ lọc khi mở trang (tiêu chí 9.3, 9.5): hóa đơn chưa hủy trong tháng này.
@@ -134,7 +141,8 @@ func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*Doc
 	page := max(q.Page, 1)
 	limit := page * size // mỗi nguồn lấy đủ tới hết trang này rồi trộn
 
-	onlySales := len(q.Pay) > 0 || len(q.Method) > 0 || q.Backdated || strings.TrimSpace(q.Cust) != ""
+	onlySales := len(q.Pay) > 0 || len(q.Method) > 0 || q.Backdated || strings.TrimSpace(q.Cust) != "" ||
+		len(q.Ship) > 0 || len(q.Steps) > 0 || q.Vehicle != 0 || q.Courier != 0
 	wantSales := q.Kind == KindSale || q.Kind == KindAll
 	wantReturns := (q.Kind == KindReturn || q.Kind == KindAll) && !onlySales &&
 		(len(q.Status) == 0 || has(q.Status, StatusCompleted) || has(q.Status, StatusReturned))
@@ -217,6 +225,12 @@ func checkDocQuery(q *DocQuery) error {
 		return err
 	}
 	if err := check("Cách trả", q.Method, MethodCash, MethodTransfer, MethodMixed); err != nil {
+		return err
+	}
+	if err := check("Giao hàng", q.Ship, "yes", "no"); err != nil {
+		return err
+	}
+	if err := check("Bước giao", q.Steps, "waiting", "prepared", "on_road", "delivered", "unsigned"); err != nil {
 		return err
 	}
 	return check("Trạng thái", q.Status, StatusCompleted, StatusCancelled, StatusReturned)
@@ -310,6 +324,39 @@ func (b *sqlb) custMatch(c string) string {
 	return cond
 }
 
+// shipConds thêm điều kiện lọc giao của q (004 câu chuyện 5) cho hóa đơn o.
+func (b *sqlb) shipConds(q DocQuery) {
+	var or []string
+	for _, v := range q.Ship {
+		or = append(or, map[string]string{"yes": "EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = o.id)",
+			"no": "NOT EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = o.id)"}[v])
+	}
+	if len(or) > 0 {
+		b.add("(" + strings.Join(or, " OR ") + ")")
+	}
+	or = nil
+	for _, v := range q.Steps {
+		if v == "unsigned" {
+			or = append(or, "(t.step = 'delivered' AND t.signed_at IS NULL)")
+		} else {
+			or = append(or, "t.step = "+b.arg(v))
+		}
+	}
+	trip := func(cond string) {
+		b.add("EXISTS (SELECT 1 FROM delivery_trips t WHERE t.order_id = o.id AND " + cond + ")")
+	}
+	if len(or) > 0 {
+		trip("(" + strings.Join(or, " OR ") + ")")
+	}
+	if q.Vehicle != 0 {
+		trip("t.vehicle_id = " + b.arg(q.Vehicle))
+	}
+	if q.Courier != 0 {
+		a := b.arg(q.Courier)
+		trip("(t.driver_id = " + a + " OR EXISTS (SELECT 1 FROM trip_helpers h WHERE h.trip_id = t.id AND h.courier_id = " + a + "))")
+	}
+}
+
 func (b *sqlb) timeIn(col string, from, to time.Time) {
 	if !from.IsZero() {
 		b.add(col + " >= " + b.arg(from))
@@ -334,6 +381,7 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 	if c := strings.TrimSpace(q.Cust); c != "" {
 		b.add(b.custMatch(c))
 	}
+	b.shipConds(q)
 	var or []string
 	for _, p := range q.Pay {
 		or = append(or, map[string]string{PayDebt: "b.debt > 0", PayPaid: "b.debt <= 0"}[p])

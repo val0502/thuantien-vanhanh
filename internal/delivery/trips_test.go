@@ -351,3 +351,34 @@ func TestGH2_9_DonHuyVaQuyen(t *testing.T) {
 	wantInput(t, f.step(tr, "waiting", "prepared"), "đã hủy")
 	wantInput(t, f.assign(tr, delivery.AssignInput{Carrier: "x"}), "đã hủy")
 }
+
+// Bản vẽ 9 tab B: khung Gán người đổi được Xe nhà ↔ Xe ngoài trước Đã giao; nhật ký ghi cách giao cũ, mới.
+func TestGH3_DoiCachGiao(t *testing.T) {
+	f := newFx(t)
+	tr := f.rawTrip()
+	car, tai := f.vehicle("67C-1"), f.courier("Tài")
+	if err := f.assign(tr, delivery.AssignInput{VehicleID: &car, DriverID: &tai}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.assign(tr, delivery.AssignInput{Method: "outside", Carrier: "Chú Bảy", CarrierFee: i64(60000), VehicleID: &car}); err != nil {
+		t.Fatal(err)
+	}
+	g := f.trip(tr)
+	if g.Info.Method != "outside" || g.VehicleID != nil || g.DriverID != nil || g.Carrier != "Chú Bảy" || *g.CarrierFee != 60000 {
+		t.Errorf("sang Xe ngoài: %+v", g)
+	}
+	var log []string
+	for _, r := range g.Log {
+		log = append(log, r.Field+":"+r.OldText()+"→"+r.NewText())
+	}
+	if want := "method:Xe nhà→Xe ngoài"; !strings.Contains(strings.Join(log, "|"), want) {
+		t.Errorf("nhật ký: %q, muốn có %q", log, want)
+	}
+	wantInput(t, f.assign(tr, delivery.AssignInput{Method: "pickup"}), "Cách giao")
+	if err := f.assign(tr, delivery.AssignInput{Method: "own", VehicleID: &car, DriverID: &tai}); err != nil {
+		t.Fatal(err)
+	}
+	if g := f.trip(tr); g.Info.Method != "own" || g.Carrier != "" || g.CarrierFee != nil || g.Driver != "Tài" {
+		t.Errorf("về Xe nhà: %+v", g)
+	}
+}

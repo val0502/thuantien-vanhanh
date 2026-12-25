@@ -73,12 +73,14 @@ type Receipt struct {
 	CreatedAt     time.Time
 	CreatedBy     int64
 	CreatedByName string
+	Courier       string // người giao của chuyến phiếu ghi (tài xế, Xe ngoài là người chở); "" = phiếu thường
 }
 
 // ReceiptInput là dữ liệu lập phiếu thu.
 type ReceiptInput struct {
 	Method string // MethodCash, MethodTransfer
 	Amount int64  // > 0, ≤ còn nợ
+	TripID *int64 // chuyến giao của đơn khi thu từ trang Chờ giao (004 R7: biết người giao); nil = không
 }
 
 // AddReceipt lập phiếu thu cho đơn orderID (FR-027): khóa đơn rồi mới đọc còn nợ (R7), nên nhiều người thu
@@ -115,11 +117,20 @@ func AddReceipt(ctx context.Context, c db.Conn, actor *auth.User, now time.Time,
 			}
 			return inputErr("Thu %s lớn hơn số còn nợ %s của đơn %s", money.Format(in.Amount), money.Format(debt), code)
 		}
+		if in.TripID != nil {
+			var ok bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM delivery_trips WHERE id = $1 AND order_id = $2)`, *in.TripID, orderID).Scan(&ok); err != nil {
+				return err
+			}
+			if !ok {
+				return inputErr("Phiếu thu ghi chuyến của đơn khác, không lập được")
+			}
+		}
 		if r.Code, err = nextCode(ctx, tx, "TN"); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO receipts (code, order_id, method, amount, created_at, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, r.Code, orderID, in.Method, in.Amount, now, actor.ID).Scan(&r.ID); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO receipts (code, order_id, method, amount, created_at, created_by, trip_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, r.Code, orderID, in.Method, in.Amount, now, actor.ID, in.TripID).Scan(&r.ID); err != nil {
 			return err
 		}
 		text := fmt.Sprintf("%s thu %s cho đơn %s (%s), còn nợ %s", r.Code, money.Format(in.Amount), code,
@@ -144,14 +155,17 @@ func methodText(m string) string {
 
 // receipts đọc các phiếu thu của đơn, cũ trước.
 func receipts(ctx context.Context, c db.Conn, orderID int64) ([]Receipt, error) {
-	rows, err := c.Query(ctx, `SELECT r.id, r.code, r.order_id, r.method, r.amount, r.created_at, r.created_by, u.username
-		FROM receipts r JOIN users u ON u.id = r.created_by WHERE r.order_id = $1 ORDER BY r.id`, orderID)
+	rows, err := c.Query(ctx, `SELECT r.id, r.code, r.order_id, r.method, r.amount, r.created_at, r.created_by, u.username,
+			COALESCE(d.name, t.carrier, '')
+		FROM receipts r JOIN users u ON u.id = r.created_by
+		LEFT JOIN delivery_trips t ON t.id = r.trip_id LEFT JOIN couriers d ON d.id = t.driver_id
+		WHERE r.order_id = $1 ORDER BY r.id`, orderID)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Receipt, error) {
 		var r Receipt
-		err := row.Scan(&r.ID, &r.Code, &r.OrderID, &r.Method, &r.Amount, &r.CreatedAt, &r.CreatedBy, &r.CreatedByName)
+		err := row.Scan(&r.ID, &r.Code, &r.OrderID, &r.Method, &r.Amount, &r.CreatedAt, &r.CreatedBy, &r.CreatedByName, &r.Courier)
 		return r, err
 	})
 }

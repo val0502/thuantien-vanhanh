@@ -438,6 +438,62 @@
     if (!form || !curDoc() || curDoc().dataset.doc !== 'draft') return;
     if (form.matches('[data-order-form], [data-line-form], .ln-unit')) send(form);
     if (form.matches('[data-sale-date]')) send(form, 'nofocus'); // ô Ngày bán (003 câu chuyện 9)
+    if (form.matches('[data-ship-form]')) { shipToggle(form); send(form, 'nofocus'); } // ô Giao hàng (004)
+  });
+
+  // ---------- ô Giao hàng (specs/004-giao-hang câu chuyện 1) ----------
+
+  // shipToggle ẩn, hiện các ô theo cách giao ngay khi chọn, không đợi máy chủ: Khách lấy ẩn hết (vẫn giữ chữ,
+  // tiêu chí 1.8); Người chở, Xe thu chỉ khi Xe ngoài.
+  function shipToggle(form) {
+    var m = form.querySelector('input[name=method]:checked');
+    m = m ? m.value : 'pickup';
+    form.dataset.method = m;
+    form.querySelector('[data-ship-fields]').hidden = m === 'pickup';
+    form.querySelector('[data-ship-out]').hidden = m !== 'outside';
+  }
+  function addrDrop(form) { return form && form.querySelector('[data-addr-drop]'); }
+  // pickAddr điền địa chỉ cũ đã chọn (cùng người nhận, số) rồi lưu.
+  function pickAddr(o) {
+    var form = o.closest('[data-ship-form]');
+    form.elements.address.value = o.dataset.a;
+    form.elements.receiver.value = o.dataset.r;
+    form.elements.phone.value = o.dataset.p;
+    addrDrop(form).hidden = true;
+    send(form, 'nofocus');
+  }
+  work.addEventListener('focusin', function (e) {
+    if (!e.target.matches('[data-ship-addr]')) return;
+    var d = addrDrop(e.target.form);
+    if (d) d.hidden = false;
+  });
+  work.addEventListener('focusout', function (e) {
+    if (!e.target.matches('[data-ship-addr]')) return;
+    var d = addrDrop(e.target.form);
+    if (d) setTimeout(function () { d.hidden = true; }, 150);
+  });
+  work.addEventListener('mousedown', function (e) {
+    var o = e.target.closest('[data-addr-drop] .o');
+    if (o) { e.preventDefault(); pickAddr(o); }
+  });
+  work.addEventListener('keydown', function (e) {
+    if (!e.target.matches('[data-ship-addr]')) return;
+    var d = addrDrop(e.target.form);
+    if (!d || d.hidden) return;
+    var os = [].slice.call(d.querySelectorAll('.o')), i = os.findIndex(function (o) { return o.classList.contains('on'); });
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (i >= 0) os[i].classList.remove('on');
+      i = e.key === 'ArrowDown' ? Math.min(i + 1, os.length - 1) : Math.max(i - 1, 0);
+      os[i].classList.add('on');
+    } else if (e.key === 'Enter' && i >= 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      pickAddr(os[i]);
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      d.hidden = true;
+    }
   });
 
   // ---------- thanh toán (11.8) ----------
@@ -533,7 +589,7 @@
     if (form.matches('[data-browse-form]')) { e.preventDefault(); reloadBrowse(); return; }
     if (form.matches('[data-order-form], [data-line-form], .ln-unit')) { e.preventDefault(); send(form); return; }
     if (form.matches('.ln form[action$="/delete"]')) { e.preventDefault(); send(form, 'nofocus'); return; }
-    if (form.closest('[data-cust-box]') || form.matches('[data-sale-date]')) { e.preventDefault(); send(form, 'nofocus'); } // ✕ bỏ khách, bỏ thầu; Enter ở ô Ngày bán
+    if (form.closest('[data-cust-box]') || form.matches('[data-sale-date], [data-ship-form]')) { e.preventDefault(); send(form, 'nofocus'); } // ✕ bỏ khách, bỏ thầu; Enter ở ô Ngày bán
   });
 
   // ---------- thêm hàng: ô tìm (11.13, 11.14), khung lọc (11.15) ----------
@@ -1554,7 +1610,7 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === '?' && !typing(e.target)) { e.preventDefault(); keysBox.hidden = false; return; }
-    var shortcut = (e.altKey && /^[1-9]$/.test(e.key)) || /^F(2|3|4|6|7|8|9)$/.test(e.key);
+    var shortcut = (e.altKey && /^[1-9]$/.test(e.key)) || /^F(2|3|4|6|7|8|9|10)$/.test(e.key);
     if (shortcut && !settle()) { e.preventDefault(); return; }
     if (e.altKey && /^[1-9]$/.test(e.key)) { e.preventDefault(); open(+e.key - 1); return; }
     switch (e.key) {
@@ -1563,6 +1619,12 @@
         e.preventDefault();
         var cq = cur() && cur().t === 'draft' && work.querySelector('.doc:not([hidden]) [data-cpick=customer] [data-cpick-q]:not([disabled])');
         if (cq) cq.focus();
+        return;
+      }
+      case 'F10': {
+        e.preventDefault();
+        var sm = cur() && cur().t === 'draft' && work.querySelector('.doc:not([hidden]) [data-ship-form] input[name=method]:checked:not([disabled])');
+        if (sm) sm.focus();
         return;
       }
       case 'F3': e.preventDefault(); focusSearch(); return;

@@ -266,3 +266,38 @@ func TestGH1_OGiaoSai(t *testing.T) {
 		t.Error("lưu ô giao không tăng revision")
 	}
 }
+
+// Chọn nhầm khách rồi đổi khách: ô giao còn đúng chữ tự điền của khách cũ thì điền lại theo khách mới; đã sửa
+// tay thì giữ (tiêu chí 1.2).
+func TestGH1_2_DoiKhachDienLai(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
+	b := f.custAt("Chủ nhà B", "0900 000 020", "Ấp 2")
+	d := f.shipDraft(a.ID, sales.ShippingInput{Method: "own"})
+	if s := d.Shipping; s.Address != "Ấp 1" {
+		t.Fatalf("điền theo A: %+v", s)
+	}
+	if err := f.setCust(d.ID, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.draft(d.ID).Shipping; s.Address != "Ấp 2" || s.Receiver != "Chủ nhà B" || s.Phone != "0900 000 020" {
+		t.Errorf("đổi sang B: %+v, muốn theo B", s)
+	}
+	// Sửa tay số điện thoại rồi đổi về A: giữ.
+	in := f.draft(d.ID).Shipping
+	in.Phone = "0911"
+	f.mustShip(d.ID, in)
+	if err := f.setCust(d.ID, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.draft(d.ID).Shipping; s.Phone != "0911" || s.Address != "Ấp 2" {
+		t.Errorf("đã sửa tay mà bị điền lại: %+v", s)
+	}
+	// Bỏ khách: giữ các ô.
+	if err := f.setCust(d.ID, 0); err != nil {
+		t.Fatal(err)
+	}
+	if s := f.draft(d.ID).Shipping; s.Phone != "0911" {
+		t.Errorf("bỏ khách mà mất ô giao: %+v", s)
+	}
+}

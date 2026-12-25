@@ -105,17 +105,41 @@ func prefillShipping(ctx context.Context, tx pgx.Tx, draftID int64) error {
 	if method == "pickup" || cust == nil || addr != "" || rcv != "" || phone != "" {
 		return nil
 	}
-	list, err := delivery.PastAddresses(ctx, tx, *cust)
+	addr, rcv, phone, err := suggestShipping(ctx, tx, *cust)
 	if err != nil {
-		return err
-	}
-	if len(list) > 0 {
-		addr, rcv, phone = list[0].Address, list[0].Receiver, list[0].Phone
-	} else if err := tx.QueryRow(ctx, `SELECT name, phone FROM customers WHERE id = $1`, *cust).Scan(&rcv, &phone); err != nil {
 		return err
 	}
 	_, err = tx.Exec(ctx, `UPDATE sale_drafts SET ship_address = $2, ship_receiver = $3, ship_phone = $4 WHERE id = $1`,
 		draftID, addr, rcv, phone)
+	return err
+}
+
+// suggestShipping là địa chỉ, người nhận, số tự điền cho khách cust: lần giao gần nhất, không có thì danh bạ.
+func suggestShipping(ctx context.Context, tx pgx.Tx, cust int64) (addr, rcv, phone string, err error) {
+	list, err := delivery.PastAddresses(ctx, tx, cust)
+	if err != nil {
+		return "", "", "", err
+	}
+	if len(list) > 0 {
+		return list[0].Address, list[0].Receiver, list[0].Phone, nil
+	}
+	err = tx.QueryRow(ctx, `SELECT name, phone FROM customers WHERE id = $1`, cust).Scan(&rcv, &phone)
+	return "", rcv, phone, err
+}
+
+// unfillShipping xóa địa chỉ, người nhận, số của nháp khi còn đúng chữ tự điền theo khách old (đổi khách sau khi
+// chọn nhầm); đã sửa tay thì giữ.
+func unfillShipping(ctx context.Context, tx pgx.Tx, draftID, old int64) error {
+	var addr, rcv, phone string
+	if err := tx.QueryRow(ctx, `SELECT ship_address, ship_receiver, ship_phone FROM sale_drafts WHERE id = $1`, draftID).
+		Scan(&addr, &rcv, &phone); err != nil {
+		return err
+	}
+	a, r, p, err := suggestShipping(ctx, tx, old)
+	if err != nil || addr != a || rcv != r || phone != p || addr+rcv+phone == "" {
+		return err
+	}
+	_, err = tx.Exec(ctx, `UPDATE sale_drafts SET ship_address = '', ship_receiver = '', ship_phone = '' WHERE id = $1`, draftID)
 	return err
 }
 
