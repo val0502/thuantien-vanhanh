@@ -76,7 +76,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 
 ## Phase 6: Câu chuyện 5 - Kiểm kho (P2)
 
-- [ ] T014 [US5] Gói `internal/stockcount`: `Start` (nhóm hoặc danh sách hàng; bỏ hàng chế biến; chặn hàng đang ở
+- [x] T014 [US5] Gói `internal/stockcount`: `Start` (nhóm hoặc danh sách hàng; bỏ hàng chế biến; chặn hàng đang ở
   phiếu khác FR-412), `SetLine` (số đếm, đơn vị hoặc kg, ước tính, lý do; ghi `system_qty` lúc nhập), `Send`, `Back`,
   `Approve` (chỉ `approve_count`; tồn += số đếm − system_qty; `counted_on`), `Drop`. Test `TestNH5_*`: 5.2 bán trước
   khi nhập số thì tồn máy chạy theo, sau khi nhập thì giữ; 5.3 5 bó (hàng thử: 1 bó = 10 cây) → 50 cây, kg → mét theo barem; 5.4 lệch phải có
