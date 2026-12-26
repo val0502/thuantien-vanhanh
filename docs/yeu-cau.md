@@ -330,23 +330,28 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 
 **Đặc tả #7: nhập hàng, nhà cung cấp, kiểm kho (NH-01, 02, 04; KH-04; ghi 26/12/2026)**
 
-- [ ] Ai lập phiếu nhập và lúc nào: thủ kho đếm khi hàng về, hay thu ngân nhập theo hóa đơn NCC? Có cần bước
-  chờ duyệt trước khi cộng tồn không?
-- [ ] Chi phí nhập (tiền xe, bốc dỡ): chia vào giá vốn theo giá trị, theo số lượng hay theo kg? Chi phí này nằm
-  chung hóa đơn NCC, hay trả riêng cho xe ngoài?
-- [ ] Nhập theo kg thực (sắt, tôn), bán theo cây, mét theo barem: giá vốn một cây tính theo kg thực hay theo
-  barem? Lệch bao nhiêu phần trăm thì báo "NCC giao thiếu"?
-- [ ] Tồn không đủ mà vẫn bán (bán trước, nhập sau): cho bán âm kho và chỉ cảnh báo, hay chặn? Giá vốn tạm của
-  phần âm lấy giá vốn gần nhất?
-- [ ] Kiểm kho: kiểm cả cửa hàng một lần, hay từng nhóm hàng, từng kệ? Đang kiểm có bán tiếp không? Người duyệt
-  điều chỉnh tồn là chủ; lệch nhỏ dưới mức nào thì không cần duyệt?
-- [ ] Công nợ NCC: theo từng phiếu nhập (như nợ khách theo đơn) hay một số tổng? Trả NCC ghi phiếu chi ngay ở
-  đặc tả này (sổ quỹ là đặc tả #9)?
-- [ ] Phiếu trả NCC (hàng lỗi, giao nhầm): trừ vào nợ NCC, hay NCC hoàn tiền, hay đổi hàng?
-- [ ] Dữ liệu: anh xuất được từ KiotViet danh sách NCC kèm công nợ hiện tại và lịch sử phiếu nhập không
-  (docs/du-lieu-mau/README.md ghi "chưa có")?
-- Các câu đã có ở dưới, cũng phải chốt cho đặc tả này: đổi đơn vị cơ bản khi đã có hóa đơn hoặc tồn (ghi
-  18/12/2026); hệ số hao hàng chế biến (trừ nguyên liệu khi bán tôn cán sóng).
+- [x] Ai lập phiếu nhập (trả lời 26/12/2026): thực tế là thủ kho; hiện chưa có thủ kho và chưa bàn phân quyền,
+  nên tài khoản nào cũng nhập được. Lưu phiếu nhập là tự cộng tồn, không có bước duyệt.
+- [x] Chi phí nhập (trả lời 26/12/2026): tiền xe, bốc dỡ tính hết vào giá vốn, chia theo đơn vị cơ bản. Sắt, tôn
+  nhập theo kg: chia tiền xe theo kg. Giá vốn một đơn vị bán = (giá nhập một kg + tiền xe một kg) × số kg của
+  đơn vị đó (vd 1 cây sắt, 1 mét tôn). Nhập tôn ghi cả số kg và số mét.
+- [x] Bán khi tồn không đủ (trả lời 26/12/2026): cho bán âm. Ý sau này: tồn kho đã kiểm soát được thì thẻ không
+  vào Soạn hàng được khi kho thiếu; giai đoạn đầu (chưa kiểm kho kỹ) không chặn, để hệ thống không bị khựng.
+- [ ] Kiểm kho: chưa kiểm hết được ngay ở giai đoạn đầu và anh không muốn chặn hệ thống (26/12/2026). Còn hỏi:
+  kiểm từng nhóm hàng, từng kệ được không; đang kiểm có bán tiếp không; lệch nhỏ có cần chủ duyệt không.
+- [x] Công nợ NCC (trả lời 26/12/2026): vừa số tổng, vừa xem từng phiếu nhập đã trả hết chưa. Nhà cung cấp là
+  một trang riêng. Trả NCC phải có phiếu chi. Thiết kế tách hai luồng: giá vốn, lợi nhuận (trên giấy) và tiền
+  thực tế (dòng tiền).
+- [x] Trả hàng lỗi cho NCC (trả lời 26/12/2026): lỗi phát hiện lúc nhập thì trả ngay, phiếu nhập ghi số nhận
+  thấp hơn, không cần phiếu riêng. Lỗi phát hiện sau một thời gian: NCC đồng ý đổi thì xử lý riêng (anh chưa
+  rành, bàn sau); không đồng ý thì làm phiếu hủy.
+- [x] Dữ liệu NCC (trả lời 26/12/2026): KiotViet không có danh sách NCC hay công nợ NCC; hiện anh quản lý chưa
+  tốt, không có dữ liệu để nhập.
+- [x] Đổi đơn vị cơ bản khi đã có hóa đơn hoặc tồn (trả lời 26/12/2026): gác lại, sau này làm chức năng riêng.
+  Giờ cần thì làm tay: tạo hàng mới, sửa đơn sang, xóa hàng cũ.
+- [x] Hệ số hao hàng chế biến (trả lời 26/12/2026): ô nguyên liệu của hàng chế biến có thêm hệ số = số đơn vị
+  mỗi nguyên liệu cần để làm ra 1 đơn vị hàng chế biến, mặc định 1.
+- Ý để sau (anh Dũng 26/12/2026): phiếu hủy hàng (hư hỏng nặng không bán được), phiếu xuất dùng nội bộ.
 
 **Vấn đề và mục tiêu**
 
@@ -484,7 +489,7 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [ ] Tôn: khổ cuộn đang nhập là bao nhiêu, khách hay chẻ khổ nào? Phần dư nhỏ hơn bao nhiêu thì bỏ, không đưa vào kho?
 - [ ] Giá phần dư tính theo công thức nào cho sắt đoạn, tấm nano, poly (tôn lẻ đã có quy tắc theo tấc)?
 - [ ] Ngoài gạch, tôn cuộn, sơn pha, hàng nào cần quản lý theo lô? Lô cần ghi gì (số lô in trên thùng, tông màu, số cuộn)?
-- [ ] Hệ số hao của hàng chế biến (vd tôn phẳng cán sóng): ghi theo phần trăm (hao 5%) hay số cụ thể? Bán 1 m tôn sóng thì trừ nguyên liệu = tỷ lệ × (1 + hao)? Hao tính lúc bán hay lúc làm phiếu cán? (Phải chốt trước bản cho nhân viên dùng, 15/12/2026.)
+- [x] (Trả lời 26/12/2026, xem mục đặc tả #7: hệ số trong ô nguyên liệu, mặc định 1.) Hệ số hao của hàng chế biến (vd tôn phẳng cán sóng): ghi theo phần trăm (hao 5%) hay số cụ thể? Bán 1 m tôn sóng thì trừ nguyên liệu = tỷ lệ × (1 + hao)? Hao tính lúc bán hay lúc làm phiếu cán? (Phải chốt trước bản cho nhân viên dùng, 15/12/2026.)
 - [ ] Hàng đặt lô mới đắt hoặc rẻ hơn lô cũ: khách trả giá bán hiện hành, hay giá theo lô mới?
 - [ ] Phần lô cũ còn lại (vd 10 m² gạch, 20 m tôn): bán lẻ bình thường hay hạ giá?
 - [ ] HD-06 hàng đặt chưa biết trước mẫu, giá (gạch theo mẫu; thêm 16/12/2026, tính sau):
@@ -497,7 +502,7 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   - Đặt về không bán hết: phần dư vào tồn bán lẻ với giá vốn của đơn nhập đó? Mẫu không nhập lại nữa thì
     ngừng kinh doanh khi hết tồn? Có hạ giá phần dư không?
   - Khách không lấy hoặc lấy ít hơn số đã đặt: hàng thành tồn kho, tiền cọc xử lý thế nào?
-- [ ] Tồn kho (đặc tả #7; ghi 18/12/2026): hàng đã có hóa đơn bán theo đơn vị cơ bản cũ (vd cây) rồi đổi
+- [x] (Trả lời 26/12/2026: gác lại, đổi tay; xem mục đặc tả #7.) Tồn kho (đặc tả #7; ghi 18/12/2026): hàng đã có hóa đơn bán theo đơn vị cơ bản cũ (vd cây) rồi đổi
   đơn vị cơ bản sang mét: tồn kho quy các dòng hóa đơn cũ về đơn vị mới thế nào (dòng hóa đơn có lưu số
   quy đổi lúc bán)? Hay cấm đổi đơn vị cơ bản khi hàng đã có hóa đơn hoặc tồn?
 - [ ] Đối soát chuyển khoản: cú pháp nội dung anh muốn (vd chỉ mã đơn, hay mã đơn + tên)? Khách trả gộp nhiều đơn thì xử lý thế nào?
