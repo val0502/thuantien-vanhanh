@@ -134,3 +134,41 @@ func TestTrinhDuyet_PhieuNhap_NCCMoi(t *testing.T) {
 		t.Errorf("vẽ lại phiếu mất NCC mới: %q", got)
 	}
 }
+
+// T011: trang Nhà cung cấp: bấm dòng mở chi tiết, Trả hết, lập phiếu chi; thêm NCC từ danh sách.
+func TestTrinhDuyet_NCC_LapPhieuChi(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	sup := b.pnSupplier("Thép Miền Tây")
+	b.locked(func() {
+		p, err := catalog.GetProductByCode(context.Background(), b.s.DB, "SH-2X4-12")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := purchasing.CreatePurchase(context.Background(), b.s.DB, chuUser(t, b.s), b.s.Now(), purchasing.Input{SupplierID: sup.ID,
+			ReceivedOn: b.s.Now(), FreightMode: purchasing.FreightTotal,
+			Lines: []purchasing.LineInput{{ProductID: p.ID, Qty: units.MustDecimal("10"), Amount: 1200000}}}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	b.open("/suppliers")
+	b.load(chromedp.Click(chromedp.CSS(fmt.Sprintf(`tr[data-sup="%d"] td:nth-child(2)`, sup.ID))))
+	b.waitJS("trang chi tiết", fmt.Sprintf(`location.pathname === '/suppliers/%d'`, sup.ID))
+	b.exec(`document.getElementById('sup-amount').value = ''`)
+	b.run(chromedp.Click(chromedp.CSS(`[data-sup-full]`)))
+	if got := evalJS[string](b, `document.getElementById('sup-amount').value`); got != "1.200.000" {
+		t.Errorf("Trả hết điền %q", got)
+	}
+	b.exec(`document.querySelector('.sup-pay select[name=method]').value = 'transfer'`)
+	b.load(chromedp.Click(chromedp.CSS(`.sup-pay button.primary`)))
+	b.waitJS("đã lập", `document.body.textContent.indexOf('Đã lập PC000001') >= 0 && document.body.textContent.indexOf('Không còn nợ nhà cung cấp này') >= 0`)
+	if !b.truthy(`document.querySelector('tr[data-pc="PC000001"]').textContent.indexOf('Chuyển khoản') >= 0`) {
+		t.Error("phiếu chi phải ghi Chuyển khoản")
+	}
+
+	b.open("/suppliers")
+	b.run(chromedp.Click(chromedp.CSS(`[data-sup-new]`)))
+	b.waitJS("khung thêm", `document.getElementById('sup-new').open`)
+	b.run(chromedp.SendKeys(chromedp.CSS(`#sup-new input[name=name]`), "Gạch Đồng Tâm"))
+	b.load(chromedp.Click(chromedp.CSS(`#sup-new button.primary`)))
+	b.waitJS("trang NCC mới", `document.querySelector('h1') && document.querySelector('h1').textContent === 'NCC000002 · Gạch Đồng Tâm'`)
+}

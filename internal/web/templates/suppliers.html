@@ -1,0 +1,31 @@
+{{define "content"}}
+{{/* Trang Nhà cung cấp (specs/006-nhap-hang câu chuyện 3 tiêu chí 1; giao-dien.md mục nhập hàng 4). */}}
+{{with .Data}}<div class="pn-page sup-page">
+  <div class="pn-head"><h1>Nhà cung cấp</h1><span class="grow"></span>
+    <button type="button" class="btn" data-sup-new>+ Nhà cung cấp</button><a class="btn primary" href="/purchases/new">+ Phiếu nhập</a></div>
+  <div class="pn-card">
+  <table class="pn-lines sup-list">
+    <thead><tr><th>Mã</th><th>Tên</th><th>Điện thoại</th><th class="num">Số phiếu nhập</th><th class="num">Phiếu chưa trả hết</th><th class="num">Đang nợ</th></tr></thead>
+    <tbody>{{range .Suppliers}}<tr class="sup-row" data-sup="{{.ID}}" data-href="/suppliers/{{.ID}}">
+      <td><a href="/suppliers/{{.ID}}">{{.Code}}</a></td><td><b>{{.Name}}</b></td><td>{{.Phone}}</td>
+      <td class="num">{{.Purchases}}</td><td class="num">{{if .Unpaid}}{{.Unpaid}}{{end}}</td>
+      <td class="num{{if .Debt}} pn-owe{{end}}"><b>{{vnd .Debt}}</b></td></tr>{{else}}<tr><td colspan="6" class="muted">Chưa có nhà cung cấp. Bấm "+ Nhà cung cấp" hoặc thêm ngay trong phiếu nhập.</td></tr>{{end}}</tbody>
+    <tfoot><tr><td colspan="5">Tổng đang nợ nhà cung cấp</td><td class="num{{if .TotalDebt}} pn-owe{{end}}">{{vnd .TotalDebt}}</td></tr></tfoot>
+  </table>
+  </div>
+</div>{{end}}
+{{template "sup_dialog"}}
+<script src="/static/suppliers.js" defer></script>
+{{end}}
+
+{{define "sup_dialog"}}<dialog id="sup-new" class="pn-sup" aria-labelledby="sup-new-h"><form class="dlg-form" data-sup-new-form>
+  <div class="dlg-head" id="sup-new-h">Thêm nhà cung cấp</div>
+  <div class="dlg-body pn-sup-body">
+    <label>Tên <input name="name" required maxlength="120"></label>
+    <label>Điện thoại <input name="phone" maxlength="30"></label>
+    <label>Địa chỉ <input name="address" maxlength="300"></label>
+    <label>Ghi chú <input name="note" maxlength="300"></label>
+    <p class="field-error" data-sup-err hidden></p>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn" data-sup-close>Bỏ</button><button class="btn primary">Lưu nhà cung cấp</button></div>
+</form></dialog>{{end}}

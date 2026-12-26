@@ -188,3 +188,67 @@ func ListSuppliers(ctx context.Context, c db.Conn) (*SupplierList, error) {
 	}
 	return out, rows.Err()
 }
+
+// PurchaseRow là một phiếu nhập trong bảng của trang NCC.
+type PurchaseRow struct {
+	ID           int64
+	Code         string
+	ReceivedOn   time.Time
+	GoodsTotal   int64
+	Paid         int64
+	Debt         int64
+	FreightTotal int64
+	Status       string
+}
+
+// SupplierPurchases: các phiếu nhập của NCC, mới nhất trước (câu chuyện 3 tiêu chí 2).
+func SupplierPurchases(ctx context.Context, c db.Conn, supplierID int64) ([]PurchaseRow, error) {
+	rows, err := c.Query(ctx, `SELECT p.id, p.code, p.received_on, p.goods_total, p.goods_total - `+purchaseDebt+`, `+purchaseDebt+`,
+			p.freight_total, p.status
+		FROM purchases p WHERE p.supplier_id = $1 ORDER BY p.received_on DESC, p.id DESC`, supplierID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []PurchaseRow
+	for rows.Next() {
+		var r PurchaseRow
+		if err := rows.Scan(&r.ID, &r.Code, &r.ReceivedOn, &r.GoodsTotal, &r.Paid, &r.Debt, &r.FreightTotal, &r.Status); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// PayoutRow là một phiếu chi trả NCC trong bảng của trang NCC; To là mã các phiếu nhập được trừ vào.
+type PayoutRow struct {
+	ID        int64
+	Code      string
+	CreatedAt time.Time
+	Method    string
+	Amount    int64
+	Note      string
+	To        []string
+}
+
+// SupplierPayouts: các phiếu chi trả NCC, mới nhất trước.
+func SupplierPayouts(ctx context.Context, c db.Conn, supplierID int64) ([]PayoutRow, error) {
+	rows, err := c.Query(ctx, `SELECT o.id, o.code, o.created_at, o.method, o.amount, o.note,
+			COALESCE((SELECT array_agg(p.code ORDER BY p.received_on, p.id) FROM payout_allocations a JOIN purchases p ON p.id = a.purchase_id
+				WHERE a.payout_id = o.id), '{}')
+		FROM payouts o WHERE o.kind = 'supplier' AND o.supplier_id = $1 ORDER BY o.created_at DESC, o.id DESC`, supplierID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []PayoutRow
+	for rows.Next() {
+		var r PayoutRow
+		if err := rows.Scan(&r.ID, &r.Code, &r.CreatedAt, &r.Method, &r.Amount, &r.Note, &r.To); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}

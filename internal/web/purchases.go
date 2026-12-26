@@ -400,8 +400,8 @@ func (s *Server) purchaseWeight(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/purchases/new?saved="+strconv.FormatInt(id, 10), http.StatusSeeOther)
 }
 
-// supplierCreate: POST /suppliers thêm NCC (khung thêm từ ô chọn NCC của phiếu nhập, tiêu chí 1.11); trả JSON để ô
-// chọn chọn luôn NCC mới.
+// supplierCreate: POST /suppliers thêm NCC (khung thêm từ ô chọn NCC của phiếu nhập, tiêu chí 1.11, và từ trang Nhà
+// cung cấp). Accept JSON: trả mã để ô chọn chọn luôn NCC mới; không thì sang trang NCC mới.
 func (s *Server) supplierCreate(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "biểu mẫu sai", http.StatusBadRequest)
@@ -417,6 +417,10 @@ func (s *Server) supplierCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		s.serverError(w, "thêm nhà cung cấp", err)
+		return
+	}
+	if !strings.Contains(r.Header.Get("Accept"), "application/json") {
+		http.Redirect(w, r, "/suppliers/"+strconv.FormatInt(sup.ID, 10), http.StatusSeeOther)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
