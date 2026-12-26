@@ -335,6 +335,11 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Chi phí nhập (trả lời 26/12/2026): tiền xe, bốc dỡ tính hết vào giá vốn, chia theo đơn vị cơ bản. Sắt, tôn
   nhập theo kg: chia tiền xe theo kg. Giá vốn một đơn vị bán = (giá nhập một kg + tiền xe một kg) × số kg của
   đơn vị đó (vd 1 cây sắt, 1 mét tôn). Nhập tôn ghi cả số kg và số mét.
+  Bổ sung 26/12/2026: xe ngoài tính tiền theo kg, giá một kg tùy nơi; hàng ít khi bán theo kg. Mỗi lần nhập, kg
+  lấy theo một trong ba nguồn: cân thực, barem (NCC không cho cân; tôn loại 2 không phiếu), ước tính; tôn thường
+  theo số ghi trên phiếu. Anh tính kg một đơn vị nhập theo nguồn đó rồi nhân giá xe một kg. Sắt và xi măng chung
+  xe nhà (anh tự đi lấy) thì chia theo cách nào cũng được. Câu anh hỏi: nhập theo kg thực mà bán theo barem, có
+  cần ghi để theo dõi lợi nhuận thực không (Claude đề xuất trong trả lời, chờ anh duyệt).
 - [x] Bán khi tồn không đủ (trả lời 26/12/2026): cho bán âm. Ý sau này: tồn kho đã kiểm soát được thì thẻ không
   vào Soạn hàng được khi kho thiếu; giai đoạn đầu (chưa kiểm kho kỹ) không chặn, để hệ thống không bị khựng.
 - [ ] Kiểm kho: chưa kiểm hết được ngay ở giai đoạn đầu và anh không muốn chặn hệ thống (26/12/2026). Còn hỏi:
