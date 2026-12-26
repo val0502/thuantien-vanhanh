@@ -328,6 +328,26 @@ Những điều này quyết định nhân viên có chịu dùng hay không, v�
 
 Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳng dưới từng câu hoặc bình luận vào đây.
 
+**Đặc tả #7: nhập hàng, nhà cung cấp, kiểm kho (NH-01, 02, 04; KH-04; ghi 26/12/2026)**
+
+- [ ] Ai lập phiếu nhập và lúc nào: thủ kho đếm khi hàng về, hay thu ngân nhập theo hóa đơn NCC? Có cần bước
+  chờ duyệt trước khi cộng tồn không?
+- [ ] Chi phí nhập (tiền xe, bốc dỡ): chia vào giá vốn theo giá trị, theo số lượng hay theo kg? Chi phí này nằm
+  chung hóa đơn NCC, hay trả riêng cho xe ngoài?
+- [ ] Nhập theo kg thực (sắt, tôn), bán theo cây, mét theo barem: giá vốn một cây tính theo kg thực hay theo
+  barem? Lệch bao nhiêu phần trăm thì báo "NCC giao thiếu"?
+- [ ] Tồn không đủ mà vẫn bán (bán trước, nhập sau): cho bán âm kho và chỉ cảnh báo, hay chặn? Giá vốn tạm của
+  phần âm lấy giá vốn gần nhất?
+- [ ] Kiểm kho: kiểm cả cửa hàng một lần, hay từng nhóm hàng, từng kệ? Đang kiểm có bán tiếp không? Người duyệt
+  điều chỉnh tồn là chủ; lệch nhỏ dưới mức nào thì không cần duyệt?
+- [ ] Công nợ NCC: theo từng phiếu nhập (như nợ khách theo đơn) hay một số tổng? Trả NCC ghi phiếu chi ngay ở
+  đặc tả này (sổ quỹ là đặc tả #9)?
+- [ ] Phiếu trả NCC (hàng lỗi, giao nhầm): trừ vào nợ NCC, hay NCC hoàn tiền, hay đổi hàng?
+- [ ] Dữ liệu: anh xuất được từ KiotViet danh sách NCC kèm công nợ hiện tại và lịch sử phiếu nhập không
+  (docs/du-lieu-mau/README.md ghi "chưa có")?
+- Các câu đã có ở dưới, cũng phải chốt cho đặc tả này: đổi đơn vị cơ bản khi đã có hóa đơn hoặc tồn (ghi
+  18/12/2026); hệ số hao hàng chế biến (trừ nguyên liệu khi bán tôn cán sóng).
+
 **Vấn đề và mục tiêu**
 
 - [ ] **Sửa đơn cũ** (ghi 22/12/2026): anh nói sửa = hủy đơn cũ, lập đơn mới thay thế, giữ ngày bán cũ, chỉ
