@@ -461,3 +461,22 @@ func TestNH5_DanhSachVaNhom(t *testing.T) {
 		}
 	}
 }
+
+// Kiểm lần cuối là ngày duyệt theo giờ Việt Nam, kể cả khi máy chủ chạy giờ UTC: duyệt 0 giờ 30 sáng 27/12 (giờ Việt
+// Nam) là 17 giờ 30 ngày 26/12 giờ UTC, vẫn ghi 27/12.
+func TestNH5_7_NgayKiemTheoGioVietNam(t *testing.T) {
+	f := newFx(t)
+	c := f.start("SH-2X4-12")
+	if err := f.set(c, "SH-2X4-12", stockcount.LineInput{Qty: rat("0")}); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.Send(f.ctx, f.tx, f.staff, f.now, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.Approve(f.ctx, f.tx, f.owner, time.Date(2026, 12, 26, 17, 30, 0, 0, time.UTC), c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if lv := f.level("SH-2X4-12"); lv.CountedOn == nil || lv.CountedOn.Format("2006-01-02") != "2026-12-27" {
+		t.Errorf("kiểm lần cuối %v, muốn 27/12/2026", lv.CountedOn)
+	}
+}

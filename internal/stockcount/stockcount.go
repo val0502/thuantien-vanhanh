@@ -474,7 +474,7 @@ func Approve(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id
 			}
 		}
 		if _, err := tx.Exec(ctx, `UPDATE product_stock SET counted_on = $2::date WHERE product_id = ANY($1)`,
-			products, now.Format("2006-01-02")); err != nil {
+			products, now.In(vnZone).Format("2006-01-02")); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE stock_counts SET status = 'approved', approved_at = $2, approved_by = $3 WHERE id = $1`,
@@ -589,6 +589,9 @@ func unitsOf(ctx context.Context, c db.Conn, lines []Line) error {
 	}
 	return rows.Err()
 }
+
+// vnZone: ngày kiểm lần cuối tính theo giờ Việt Nam (không đổi giờ theo mùa), máy chủ chạy giờ nào cũng vậy.
+var vnZone = time.FixedZone("ICT", 7*3600)
 
 // round20 giữ 20 chữ số lẻ như sổ kho (đơn vị cơ bản).
 func round20(r *big.Rat) *big.Rat {
