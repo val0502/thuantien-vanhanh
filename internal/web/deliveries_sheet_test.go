@@ -133,11 +133,8 @@ func TestGH9_Web_TheHenLay(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
 	path, _ := draftWithLine(t, s, staff, pid)
 	staff.do("POST", path+"/shipping", url.Values{"method": {"pickup"}, "later": {"1"}}, hxSell...)
-	if rec := staff.do("POST", path+"/pay", url.Values{"cash": {"120.000"}}, hxSell...); rec.Code >= 400 {
-		t.Fatalf("thanh toán: %d", rec.Code)
-	}
 	var trip int64
-	if err := s.DB.QueryRow(context.Background(), `SELECT id FROM delivery_trips WHERE order_id = $1`, *draftOf(t, s, path).OrderID).Scan(&trip); err != nil {
+	if err := s.DB.QueryRow(context.Background(), `SELECT id FROM delivery_trips WHERE order_id = $1`, legacyPayWeb(t, s, path, "120.000")).Scan(&trip); err != nil {
 		t.Fatal(err)
 	}
 	_, page := get(staff, "/deliveries", nil)
@@ -161,7 +158,7 @@ func TestGH9_Web_SuaDoiCachGiao(t *testing.T) {
 	car, tai, _ := setupFleet(t, s)
 	_, trip := shipSale(t, s, staff, pid, 0, "own", "120.000")
 	path := fmt.Sprintf("/deliveries/%d/edit", trip)
-	_, dlg := get(staff, path, nil, hxSell...)
+	_, dlg := get(staff, legacyForm(path), nil, hxSell...)
 	for _, want := range []string{`name="method" value="own" checked`, `name="method" value="outside"`, `name="method" value="pickup"`, "Khách tự lấy"} {
 		if !strings.Contains(dlg, want) {
 			t.Errorf("khung Sửa thiếu %q", want)
@@ -184,7 +181,7 @@ func TestGH9_Web_SuaDoiCachGiao(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	_, dlg = get(staff, path, nil, hxSell...)
+	_, dlg = get(staff, legacyForm(path), nil, hxSell...)
 	if !strings.Contains(dlg, `name="method" value="pickup" disabled`) || !strings.Contains(dlg, "Xe đã đi: Lùi về Đã soạn rồi đổi") {
 		t.Error("Đang giao: Khách tự lấy mờ, có lời dặn")
 	}
@@ -195,10 +192,7 @@ func TestGH9_Web_DonHangHenLay(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
 	path, _ := draftWithLine(t, s, staff, pid)
 	staff.do("POST", path+"/shipping", url.Values{"method": {"pickup"}, "later": {"1"}}, hxSell...)
-	if rec := staff.do("POST", path+"/pay", url.Values{"cash": {"120.000"}}, hxSell...); rec.Code >= 400 {
-		t.Fatalf("thanh toán: %d", rec.Code)
-	}
-	order := *draftOf(t, s, path).OrderID
+	order := legacyPayWeb(t, s, path, "120.000") // đơn hẹn lấy kiểu 0.5.0 (005 FR-317)
 	_, page := get(staff, "/sales", url.Values{"f": {"1"}, "ship": {"later"}})
 	for _, want := range []string{`name="ship" value="later" checked`, `name="step" value="picked"`, "Hẹn lấy", "Khách đã lấy"} {
 		if !strings.Contains(page, want) {

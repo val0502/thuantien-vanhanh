@@ -519,3 +519,38 @@ func TripOf(ctx context.Context, c db.Conn, orderID int64) (*Trip, error) {
 	}
 	return Get(ctx, c, id)
 }
+
+// Crew là người của một chuyến đã kiểm, kèm chữ để ghi nhật ký (dùng cho chuyến nhiều phần, specs/005-don-dat).
+type Crew struct {
+	Vehicle string // chữ xe (biển số, tên); rỗng = không xe
+	Driver  string
+	Helpers []Ref // xếp theo tên
+}
+
+// HelperText là chữ các phụ, cách nhau dấu phẩy.
+func (c Crew) HelperText() string { return helperText(c.Helpers) }
+
+// FeeText là chữ tiền Xe thu (rỗng = chưa ghi).
+func FeeText(v *int64) string { return feeText(v) }
+
+// CheckCrew kiểm xe, tài xế, phụ của in (đã Clean) còn dùng, trừ người đã gán sẵn: cur* là xe đang gán và chữ của
+// nó, had* là tài xế, phụ đang gán (giữ được dù đã ngưng dùng, đúng vai đó). Lỗi là *InputError.
+func CheckCrew(ctx context.Context, tx pgx.Tx, in AssignInput, curVehicle *int64, curVehicleLabel string, hadDriver, hadHelpers map[int64]string) (Crew, error) {
+	var c Crew
+	var err error
+	if c.Vehicle, err = pickVehicle(ctx, tx, in.VehicleID, curVehicle, curVehicleLabel); err != nil {
+		return c, err
+	}
+	if c.Driver, err = pickCourier(ctx, tx, in.DriverID, hadDriver); err != nil {
+		return c, err
+	}
+	for _, h := range in.Helpers {
+		name, err := pickCourier(ctx, tx, &h, hadHelpers)
+		if err != nil {
+			return c, err
+		}
+		c.Helpers = append(c.Helpers, Ref{h, name})
+	}
+	slices.SortFunc(c.Helpers, func(a, b Ref) int { return strings.Compare(a.Name, b.Name) })
+	return c, nil
+}

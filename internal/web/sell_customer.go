@@ -230,6 +230,9 @@ type sellPreviewData struct {
 	Notice  string
 }
 
+// Prepaid là số khách trả lúc đặt (đơn đặt, 005): tiền mặt tính vào đơn và chuyển khoản.
+func (d sellPreviewData) Prepaid() int64 { return d.P.Order.PaidCash + d.P.Order.PaidTransfer }
+
 func (s *Server) draftPreview(w http.ResponseWriter, r *http.Request) {
 	id, ok := formFor(w, r)
 	if !ok {
@@ -253,6 +256,10 @@ func (s *Server) renderPreview(w http.ResponseWriter, r *http.Request, status in
 	}
 	if pv.PaidOrderID != 0 {
 		s.renderSellSale(w, r, http.StatusOK, pv.PaidOrderID, "")
+		return
+	}
+	if pv.PaidBookingID != 0 {
+		s.renderSellBooking(w, r, http.StatusOK, pv.PaidBookingID, "")
 		return
 	}
 	data := sellPreviewData{DraftID: id, P: pv, Cash: p.Cash, Notice: notice}

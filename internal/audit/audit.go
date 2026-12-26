@@ -53,6 +53,12 @@ const (
 	Trip     EntityType = "trip"
 	Vehicle  EntityType = "vehicle"
 	Courier  EntityType = "courier"
+
+	// Đơn đặt, phần giao, chuyến xe, phiếu thu đơn đặt (specs/005-don-dat).
+	Booking        EntityType = "booking"
+	Part           EntityType = "part"
+	Run            EntityType = "run"
+	BookingPayment EntityType = "booking_payment"
 )
 
 // Value là giá trị cũ hoặc mới: máy đọc được (ID hoặc Value hoặc Snapshot) kèm chữ hiển thị Text

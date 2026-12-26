@@ -12,6 +12,7 @@ import (
 
 	"thuantien/internal/audit"
 	"thuantien/internal/auth"
+	"thuantien/internal/booking"
 	"thuantien/internal/customers"
 	"thuantien/internal/money"
 	"thuantien/internal/sales"
@@ -126,6 +127,7 @@ type custDetailData struct {
 	Debts     []sales.DebtOrder
 	DebtTotal int64
 	Led       []customers.LedOrder
+	Bookings  []booking.Open // đơn đặt đang mở (005 tiêu chí 1.7)
 	Log       []audit.Row
 	CanDelete bool // tài khoản có quyền xóa khách
 	InUse     bool // khách đã có đơn, nháp: nút Xóa mờ
@@ -182,6 +184,9 @@ func (s *Server) renderCustDetail(w http.ResponseWriter, r *http.Request, status
 	}
 	if err == nil && c.IsContractor {
 		d.Led, err = customers.LedDebtOrders(ctx, s.DB, id)
+	}
+	if err == nil {
+		d.Bookings, err = booking.OpenFor(ctx, s.DB, id)
 	}
 	if err == nil {
 		d.Log, err = customers.History(ctx, s.DB, id)

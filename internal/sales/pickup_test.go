@@ -21,21 +21,17 @@ func TestGH9_1_HenLayTaoChuyenChoSoan(t *testing.T) {
 	if s := d.Shipping; s.Method != "later" || s.Address != "" || s.Phone != "" {
 		t.Errorf("nháp hẹn lấy: %+v", s)
 	}
-	o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000})
+	b, err := f.book(d.ID, 209000)
 	if err != nil {
-		t.Fatalf("Hoàn thành hẹn lấy: %v", err)
+		t.Fatalf("Lưu đơn đặt hẹn lấy: %v", err)
 	}
-	if o.Delivery == nil || o.Delivery.Method != "pickup" || o.Delivery.Date.Day() != tomorrow.Day() {
-		t.Fatalf("thông tin giao của đơn hẹn lấy: %+v", o.Delivery)
+	if b.Method != "pickup" || b.ShipDate.Day() != tomorrow.Day() {
+		t.Fatalf("đơn đặt hẹn lấy: %+v", b)
 	}
-	tr, err := delivery.Get(f.ctx, f.tx, f.tripOf(o.ID))
-	if err != nil {
-		t.Fatal(err)
+	if f.count(`SELECT count(*) FROM parts WHERE col = 'order' AND run_id IS NULL`) != 1 || f.count(`SELECT count(*) FROM runs`) != 0 {
+		t.Error("hẹn lấy: muốn một phần ở Đơn đặt, không chuyến")
 	}
-	if tr.Step != "waiting" || tr.DriverID != nil {
-		t.Errorf("chuyến hẹn lấy: bước %s, tài xế %v", tr.Step, tr.DriverID)
-	}
-	// Lấy ngay: không có chuyến (như 1.1).
+	// Lấy ngay: Hoàn thành, không có giao (như 1.1).
 	d2 := f.shipDraft(a.ID, sales.ShippingInput{Method: "pickup"})
 	o2, err := f.pay(f.staff, d2.ID, sales.Payment{Cash: 209000})
 	if err != nil {

@@ -122,6 +122,12 @@
   <div class="ochips" data-chips>{{range .Chips}}<span class="chip"><span>{{.Label}}: {{.Value}}</span><button type="button" data-chip-x="{{.Key}}" title="Bỏ" aria-label="Bỏ {{.Label}}">×</button></span>{{end}}</div>
   <div class="ohint" data-hint>{{.Hint}}</div>
   {{if and .Error (ne .Error .Hint)}}<div class="error">{{.Error}}</div>{{end}}
+  {{if .Bookings}}{{/* 005 tiêu chí 1.7: đơn đặt chưa có hóa đơn, nên không có trong bảng dưới. */}}
+  <details class="obook" data-sec="bookings"><summary>Đơn đặt đang mở: <b>{{num .BookingCount}}</b> <span class="muted">(chưa có hóa đơn; tách, giao, thu ở trang Chờ giao)</span></summary>
+    <table class="tbl"><thead><tr><th>Mã</th><th>Khách</th><th>Ngày đặt</th><th>Giao</th><th class="num">Tổng</th><th class="num">Trả trước</th><th class="num">Còn lại</th></tr></thead><tbody>
+    {{range .Bookings}}<tr><td><a href="/deliveries">{{.Code}}</a></td><td>{{if .CustomerCode}}<code>{{.CustomerCode}}</code> {{.CustomerName}}{{else}}Khách lẻ{{end}}</td><td>{{vndate .CreatedAt}}</td><td>{{methodLabel .Method}} {{vnday .ShipDate}}</td><td class="num">{{vnd .AmountDue}}</td><td class="num">{{vnd .Paid}}</td><td class="num">{{vnd .Left}}</td></tr>{{end}}
+    </tbody></table>{{if gt .BookingCount (len .Bookings)}}<p class="hint">Hiện {{len .Bookings}} đơn mới nhất.</p>{{end}}
+  </details>{{end}}
   {{with .List}}
   {{/* Tiền chỉ cộng hóa đơn (tiêu chí 9.9): Loại Nháp, Phiếu đổi trả chỉ ghi số đơn. */}}
   <div class="osum" data-sum><span><b>{{num .Count}}</b> đơn</span>{{if $d.Q.Courier}}<span data-trips><b>{{num .Count}}</b> chuyến</span>{{end}}{{if or (eq $d.Q.Kind "sale") (eq $d.Q.Kind "all")}}<span>Khách cần trả <b>{{vnd .AmountDue}}</b></span><span>Đã trả <b>{{vnd .Paid}}</b></span><span class="odebt">Còn nợ <b>{{vnd .Debt}}</b></span>{{if eq $d.Q.Kind "all"}}<span class="onote">tiền chỉ tính hóa đơn</span>{{end}}{{end}}</div>
@@ -194,7 +200,7 @@
     <a class="btn" href="/sales/{{$o.ID}}/print?reprint=1" target="_blank">In</a>
     {{if and $open $o.Debt}}<button type="button" class="btn" data-detail-act="debt">Thu nợ</button>{{end}}
     {{if $open}}<a class="btn" href="/sell?mo=return-{{$o.ID}}" target="_blank">Đổi trả</a>{{end}}
-    {{if and $open ($.Can "cancel_sale")}}{{if $o.Returns}}<span title="Đơn đã có phiếu đổi trả: không hủy được"><button type="button" class="btn btn-danger-line" disabled>Hủy đơn</button></span>{{else}}<button type="button" class="btn btn-danger-line" data-detail-act="cancel">Hủy đơn</button>{{end}}{{end}}
+    {{if and $open ($.Can "cancel_sale")}}{{if $o.Part}}<span class="note">Hóa đơn phần của đơn đặt: hủy bằng Lùi chuyến, Lùi hoặc Giao thiếu ở trang Chờ giao</span>{{else if $o.Returns}}<span title="Đơn đã có phiếu đổi trả: không hủy được"><button type="button" class="btn btn-danger-line" disabled>Hủy đơn</button></span>{{else}}<button type="button" class="btn btn-danger-line" data-detail-act="cancel">Hủy đơn</button>{{end}}{{end}}
   </div>
   {{if and $open $o.Debt}}<form class="odetail-form" method="post" action="/sales/{{$o.ID}}/receipts" data-detail-form="debt" hidden>
     <input type="hidden" name="back" value="orders">

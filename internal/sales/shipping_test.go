@@ -6,12 +6,19 @@ import (
 	"testing"
 	"time"
 
+	"thuantien/internal/booking"
 	"thuantien/internal/customers"
 	"thuantien/internal/sales"
 )
 
-// Câu chuyện 1 của specs/004-giao-hang phía máy chủ: ô giao trên nháp, Hoàn thành tạo thông tin giao và một
-// chuyến (FR-201–203, FR-207) [GH-01, GH-03, GH-08]. f.now = 18/12/2026 9:30; SH-3X6-12 giá 209.000 đ/cây.
+// Câu chuyện 1 của specs/004-giao-hang phía máy chủ: ô giao trên nháp (FR-201–203, FR-207) [GH-01, GH-03, GH-08].
+// Từ 0.6.0 nháp có giao Lưu đơn đặt (specs/005-don-dat FR-301): các test lưu đơn giao dùng f.book (thay Hoàn thành).
+// f.now = 18/12/2026 9:30; SH-3X6-12 giá 209.000 đ/cây.
+
+// book lưu nháp draftID thành đơn đặt (005 câu chuyện 1), khách trả trước cash.
+func (f *fx) book(draftID, cash int64) (*booking.Booking, error) {
+	return booking.Book(f.ctx, f.tx, f.staff, f.now, draftID, booking.BookInput{Cash: cash})
+}
 
 func (f *fx) custAt(name, phone, addr string) *customers.Customer {
 	f.t.Helper()
@@ -75,7 +82,7 @@ func TestGH1_2_DienSanTheoLanGiaoGanNhat(t *testing.T) {
 		t.Errorf("điền theo danh bạ: %+v", s)
 	}
 	f.mustShip(d.ID, giao)
-	if _, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000}); err != nil {
+	if _, err := f.book(d.ID, 209000); err != nil {
 		t.Fatal(err)
 	}
 	// Đơn sau: theo lần giao gần nhất, không theo danh bạ.
@@ -108,11 +115,11 @@ func TestGH1_2_NgayGiaoMacDinhNgayBan(t *testing.T) {
 	f := newFx(t)
 	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
 	d := f.shipDraft(a.ID, giao)
-	o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000})
+	b, err := f.book(d.ID, 209000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := o.Delivery.Date.Format("02/01/2006"); got != "18/12/2026" {
+	if got := b.ShipDate.Format("02/01/2006"); got != "18/12/2026" {
 		t.Errorf("ngày giao mặc định %s, muốn hôm nay 18/12/2026", got)
 	}
 	// Nháp lùi ngày: ngày giao mặc định là ngày bán đã chọn.
@@ -120,11 +127,11 @@ func TestGH1_2_NgayGiaoMacDinhNgayBan(t *testing.T) {
 	if err := sales.SetDraftSaleDate(f.ctx, f.tx, f.staff, f.now, d2.ID, day(12, 16)); err != nil {
 		t.Fatal(err)
 	}
-	o2, err := f.pay(f.staff, d2.ID, sales.Payment{Cash: 209000})
+	b2, err := f.book(d2.ID, 209000)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := o2.Delivery.Date.Format("02/01"); got != "16/12" {
+	if got := b2.ShipDate.Format("02/01"); got != "16/12" {
 		t.Errorf("đơn lùi ngày: ngày giao %s, muốn 16/12", got)
 	}
 	// Ngày giao trước ngày bán bị chặn; sau ngày bán thì được.
@@ -136,9 +143,9 @@ func TestGH1_2_NgayGiaoMacDinhNgayBan(t *testing.T) {
 	}
 	in.Date = day(12, 20)
 	f.mustShip(d3.ID, in)
-	o3, err := f.pay(f.staff, d3.ID, sales.Payment{Cash: 209000})
-	if err != nil || o3.Delivery.Date.Format("02/01") != "20/12" {
-		t.Errorf("ngày giao 20/12: %+v, %v", o3.Delivery, err)
+	b3, err := f.book(d3.ID, 209000)
+	if err != nil || b3.ShipDate.Format("02/01") != "20/12" {
+		t.Errorf("ngày giao 20/12: %+v, %v", b3, err)
 	}
 }
 
@@ -155,13 +162,13 @@ func TestGH1_4_ThieuDiaChiHoacSoDienThoai(t *testing.T) {
 		if pv.Blocked != sales.MsgShipMissing {
 			t.Errorf("%s: xem trước Blocked = %q", name, pv.Blocked)
 		}
-		_, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000})
+		_, err := f.book(d.ID, 209000)
 		var ie *sales.InputError
 		if !errors.As(err, &ie) || ie.Msg != "Đơn giao cần địa chỉ và số điện thoại người nhận" {
-			t.Errorf("%s: Hoàn thành: %v", name, err)
+			t.Errorf("%s: Lưu đơn đặt: %v", name, err)
 		}
 	}
-	if f.count(`SELECT count(*) FROM sale_orders`) != 0 {
+	if f.count(`SELECT count(*) FROM sale_orders`)+f.count(`SELECT count(*) FROM bookings`) != 0 {
 		t.Error("đơn thiếu thông tin giao vẫn được lưu")
 	}
 }
@@ -177,41 +184,41 @@ func TestGH1_6_HoanThanhTaoMotChuyen(t *testing.T) {
 		t.Fatal(err)
 	}
 	pv := f.preview(f.staff, d.ID, sales.Payment{Cash: 289000})
-	if pv.Blocked != "" || pv.Order.Delivery == nil || pv.Order.Delivery.Address != giao.Address {
-		t.Errorf("xem trước: blocked %q, giao %+v", pv.Blocked, pv.Order.Delivery)
+	if !pv.Book || pv.Blocked != "" || pv.Order.Delivery == nil || pv.Order.Delivery.Address != giao.Address || pv.Order.AmountDue != 289000 {
+		t.Errorf("xem trước: book %v, blocked %q, giao %+v, cần trả %d; muốn Lưu đơn đặt, 289.000", pv.Book, pv.Blocked, pv.Order.Delivery, pv.Order.AmountDue)
 	}
-	if f.count(`SELECT count(*) FROM delivery_trips`) != 0 {
-		t.Error("xem trước mà để lại chuyến")
+	if f.count(`SELECT count(*) FROM runs`)+f.count(`SELECT count(*) FROM bookings`) != 0 {
+		t.Error("xem trước mà để lại đơn đặt, chuyến")
 	}
-	o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 289000})
+	b, err := f.book(d.ID, 289000)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// FR-207: Xe thu không vào tiền khách cần trả; Phụ xe thì có.
-	if o.AmountDue != 289000 {
-		t.Errorf("khách cần trả %d, muốn 209.000 + phụ xe 80.000", o.AmountDue)
+	if b.AmountDue != 289000 {
+		t.Errorf("khách cần trả %d, muốn 209.000 + phụ xe 80.000", b.AmountDue)
 	}
-	g := o.Delivery
-	if g == nil || g.Method != "outside" || g.Address != giao.Address || g.Receiver != "" || g.Phone != giao.Phone || g.Note != giao.Note {
-		t.Fatalf("thông tin giao: %+v", g)
+	if b.Method != "outside" || b.Address != giao.Address || b.Phone != giao.Phone || b.ShipNote != giao.Note {
+		t.Fatalf("thông tin giao: %+v", b)
 	}
 	var step, carrier string
 	var fee *int64
-	if err := f.tx.QueryRow(f.ctx, `SELECT step, carrier, carrier_fee FROM delivery_trips WHERE order_id = $1`, o.ID).Scan(&step, &carrier, &fee); err != nil {
+	if err := f.tx.QueryRow(f.ctx, `SELECT r.step, r.carrier, r.carrier_fee FROM runs r JOIN parts p ON p.run_id = r.id
+		WHERE p.booking_id = $1`, b.ID).Scan(&step, &carrier, &fee); err != nil {
 		t.Fatal(err)
 	}
-	if step != "waiting" || carrier != "Anh Tám · 0900 000 888" || fee == nil || *fee != 60000 {
+	if step != "prep" || carrier != "Anh Tám · 0900 000 888" || fee == nil || *fee != 60000 {
 		t.Errorf("chuyến: %s %q %v", step, carrier, fee)
 	}
-	if f.count(`SELECT count(*) FROM delivery_trips`) != 1 {
-		t.Error("phải đúng một chuyến")
+	if f.count(`SELECT count(*) FROM runs`) != 1 || f.count(`SELECT count(*) FROM sale_orders`) != 0 {
+		t.Error("phải đúng một chuyến, chưa có hóa đơn")
 	}
-	// FR-203: sửa danh bạ sau đó không đổi thông tin giao của đơn cũ.
+	// FR-203: sửa danh bạ sau đó không đổi thông tin giao của đơn đặt.
 	if _, err := customers.Update(f.ctx, f.tx, f.staff, f.now, a.ID, customers.Input{Name: "Chủ nhà A", Phone: "0999", Address: "Ấp 9"}); err != nil {
 		t.Fatal(err)
 	}
-	if g := f.get(o.ID).Delivery; g.Address != giao.Address || g.Phone != giao.Phone {
-		t.Errorf("sửa danh bạ làm đổi giao của đơn cũ: %+v", g)
+	if g, _ := booking.Get(f.ctx, f.tx, b.ID); g.Address != giao.Address || g.Phone != giao.Phone {
+		t.Errorf("sửa danh bạ làm đổi giao của đơn đặt: %+v", g)
 	}
 }
 
@@ -219,14 +226,14 @@ func TestGH1_6_HoanThanhTaoMotChuyen(t *testing.T) {
 func TestGH1_6_ThanhToanHongKhongCoChuyen(t *testing.T) {
 	f := newFx(t)
 	d := f.shipDraft(0, giao)
-	if _, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 100000}); err == nil {
-		t.Fatal("khách lẻ còn nợ mà vẫn thanh toán được")
+	if _, err := f.book(d.ID, 100000); err == nil {
+		t.Fatal("khách lẻ trả thiếu mà vẫn lưu đơn đặt được")
 	}
-	if f.count(`SELECT count(*) FROM deliveries`)+f.count(`SELECT count(*) FROM delivery_trips`) != 0 {
-		t.Error("thanh toán hỏng mà để lại giao, chuyến")
+	if f.count(`SELECT count(*) FROM bookings`)+f.count(`SELECT count(*) FROM parts`)+f.count(`SELECT count(*) FROM runs`) != 0 {
+		t.Error("lưu hỏng mà để lại đơn đặt, phần, chuyến")
 	}
 	// Khách lẻ trả đủ thì đơn giao được (quyết định 11).
-	if o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000}); err != nil || o.Delivery == nil {
+	if _, err := f.book(d.ID, 209000); err != nil {
 		t.Errorf("khách lẻ trả đủ: %v", err)
 	}
 }

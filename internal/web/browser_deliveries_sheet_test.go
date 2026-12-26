@@ -91,50 +91,6 @@ func TestTrinhDuyet_GiaoHang_ChiTiet(t *testing.T) {
 	b.waitJS("Esc đóng", `!D.detail()`)
 }
 
-// dragJS kéo thẻ trip thả vào cột col bằng sự kiện kéo thả của trang (chuột).
-func dragJS(trip int64, col string) string {
-	return fmt.Sprintf(`(function () {
-  var card = document.querySelector('[data-trip="%d"]'), to = document.querySelector('[data-col="%s"]');
-  var dt = new DataTransfer();
-  card.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
-  setTimeout(function () {
-    window.D.dragCls = to.className;
-    to.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: dt }));
-    to.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
-    card.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
-  }, 30);
-})()`, trip, col)
-}
-
-// Quyết định 33: kéo sang cột kế; kéo thiếu người thì thẻ về chỗ cũ, mở khung chi tiết báo ở khối người.
-func TestTrinhDuyet_GiaoHang_KeoTha(t *testing.T) {
-	b := newBrowser(t, 1366, 900, true, false)
-	trip := delivSale(t, b, 0, 37000)
-	b.open("/deliveries")
-	b.exec(delivJS)
-	b.exec(dragJS(trip, "prepared"))
-	b.waitJS("kéo sang Đã soạn", fmt.Sprintf(`D.col(%d) === 'prepared'`, trip))
-	if c := evalJS[string](b, `D.dragCls || ''`); !hasAll(c, "drop-ok") {
-		t.Errorf("cột thả được khi đang kéo: %q, muốn có drop-ok", c)
-	}
-	b.exec(dragJS(trip, "delivered"))
-	b.waitJS("thiếu người: khung chi tiết báo", `!!D.detail() && !!document.querySelector('[data-crew-error]')`)
-	if c := evalJS[string](b, fmt.Sprintf(`D.col(%d)`, trip)); c != "prepared" {
-		t.Errorf("kéo không được mà thẻ rời chỗ: %q", c)
-	}
-	b.key(kb.Escape)
-	b.waitJS("Esc đóng", `!D.detail()`)
-	// Kéo lùi một cột: được (như nút ↶ Lùi).
-	b.exec(dragJS(trip, "waiting"))
-	b.waitJS("kéo lùi một cột", fmt.Sprintf(`D.col(%d) === 'waiting'`, trip))
-	b.locked(func() {
-		tr, err := delivery.Get(context.Background(), b.s.DB, trip)
-		if err != nil || tr.Step != "waiting" {
-			t.Errorf("bước sau khi kéo lùi: %+v %v", tr, err)
-		}
-	})
-}
-
 // Review phần thêm 2: khối Người đi giao lưu chồng nhau. Lần lưu đầu về chậm 1,5 giây, các lần sau 0,3 giây; chọn
 // xe rồi tài xế liền, bấm Xe đi khi chưa lưu xong: Xe đi chạy sau khi lưu (không báo thiếu người), kết quả lưu cũ
 // về sau không vẽ đè khung; máy chủ có cả xe, tài xế.

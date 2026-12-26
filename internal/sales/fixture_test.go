@@ -11,6 +11,7 @@ import (
 
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
+	"thuantien/internal/delivery"
 	"thuantien/internal/pricing"
 	"thuantien/internal/sales"
 	"thuantien/internal/settings"
@@ -138,4 +139,42 @@ func wantInputErr(t *testing.T, err error, what string) {
 	if !errors.As(err, &ie) {
 		t.Errorf("%s: muốn lỗi dữ liệu (*sales.InputError), có %v", what, err)
 	}
+}
+
+// legacyPay lập đơn giao kiểu bản 0.5.0 (hóa đơn + thông tin giao + chuyến một đơn), như dữ liệu thật còn lại sau
+// khi lên 0.6.0 (005 FR-317). Từ 0.6.0 nháp có giao không Hoàn thành được (FR-301), nên đơn kiểu cũ dựng bằng cách
+// Hoàn thành như Khách lấy rồi ghi giao, chuyến như bản cũ đã làm trong cùng giao dịch.
+func (f *fx) legacyPay(actor *auth.User, draftID int64, p sales.Payment) (*sales.Order, error) {
+	f.t.Helper()
+	d, err := sales.GetDraft(f.ctx, f.tx, draftID)
+	if err != nil {
+		return nil, err
+	}
+	s := d.Shipping
+	if err := sales.SetDraftShipping(f.ctx, f.tx, actor, f.now, draftID, sales.ShippingInput{Method: "pickup"}); err != nil {
+		return nil, err
+	}
+	o, err := sales.Pay(f.ctx, f.tx, actor, f.now, draftID, p)
+	if err != nil {
+		return nil, err
+	}
+	method, day := s.Method, s.Date
+	if method == "later" {
+		method = "pickup"
+	}
+	if day.IsZero() {
+		day = o.CreatedAt
+	}
+	var crew delivery.AssignInput
+	switch method {
+	case "own":
+		crew = delivery.AssignInput{VehicleID: s.VehicleID, DriverID: s.DriverID, Helpers: s.Helpers}
+	case "outside":
+		crew = delivery.AssignInput{Helpers: s.Helpers, Carrier: s.Carrier, CarrierFee: s.CarrierFee}
+	}
+	if err := delivery.CreateForOrder(f.ctx, f.tx, actor.ID, f.now, o.ID, delivery.Info{Method: method, Address: s.Address,
+		Phone: s.Phone, Date: day, Note: s.Note}, crew); err != nil {
+		return nil, err
+	}
+	return sales.Get(f.ctx, f.tx, o.ID)
 }

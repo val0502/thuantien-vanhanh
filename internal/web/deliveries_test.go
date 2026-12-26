@@ -33,10 +33,7 @@ func shipSale(t *testing.T, s *Server, staff *client, pid, cust int64, method st
 	if rec := staff.do("POST", path+"/shipping", f, hxSell...); rec.Code != http.StatusOK {
 		t.Fatalf("ô giao: %d", rec.Code)
 	}
-	if rec := staff.do("POST", path+"/pay", url.Values{"cash": {cash}}, hxSell...); rec.Code >= 400 {
-		t.Fatalf("thanh toán: %d %s", rec.Code, rec.Body.String())
-	}
-	order := *draftOf(t, s, path).OrderID
+	order := legacyPayWeb(t, s, path, cash) // đơn giao kiểu 0.5.0 (005 FR-317)
 	var trip int64
 	if err := s.DB.QueryRow(context.Background(), `SELECT id FROM delivery_trips WHERE order_id = $1`, order).Scan(&trip); err != nil {
 		t.Fatal(err)
@@ -74,7 +71,7 @@ func TestGH2_Web_TrangChoGiao(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("trang Chờ giao: %d", code)
 	}
-	for _, want := range []string{"Chờ soạn", "Đã soạn", "Đang giao", "Xong hôm nay", fmt.Sprintf(`data-trip="%d"`, trip),
+	for _, want := range []string{"Đơn đặt", "Soạn hàng", "Đang giao", "Xong hôm nay", fmt.Sprintf(`data-trip="%d"`, trip),
 		"Ấp 3, gần cầu sắt", "0900 000 077", a.Code + " Chủ nhà A", goods + " · 1 ", "Còn nợ 20.000", "chưa gán xe, người", `data-next="prepared"`,
 		`href="/deliveries"`, "/static/deliveries.js"} {
 		if !strings.Contains(body, want) {
@@ -390,6 +387,12 @@ func TestGH3_5_Web_CotXeThu(t *testing.T) {
 }
 
 // cardHTML là đoạn thẻ của chuyến trip trên trang Chờ giao ("" nếu không có).
+// legacyForm là đường dẫn mở khung Sửa, Khách không lấy của chuyến cũ 004 (từ 005: /deliveries/trip/{trip}/…, để
+// không trùng mẫu /deliveries/part/{id}, /deliveries/run/{id}); path là đường dẫn POST /deliveries/{trip}/….
+func legacyForm(path string) string {
+	return strings.Replace(path, "/deliveries/", "/deliveries/trip/", 1)
+}
+
 func cardHTML(page string, trip int64) string {
 	i := strings.Index(page, fmt.Sprintf(`data-trip="%d"`, trip))
 	if i < 0 {
@@ -408,7 +411,7 @@ func TestGH6_Web_Sua(t *testing.T) {
 	if c := cardHTML(page, trip); !strings.Contains(c, "data-edit") || !strings.Contains(c, ">Sửa<") {
 		t.Errorf("thẻ thiếu nút Sửa: %s", c)
 	}
-	code, dlg := get(staff, fmt.Sprintf("/deliveries/%d/edit", trip), nil, hxSell...)
+	code, dlg := get(staff, fmt.Sprintf("/deliveries/trip/%d/edit", trip), nil, hxSell...)
 	for _, want := range []string{"data-edit-form", `name="address" value="Ấp 3, gần cầu sắt"`, `name="date" value="` + s.Now().Format("2006-01-02") + `"`, "data-a="} {
 		if code != http.StatusOK || !strings.Contains(dlg, want) {
 			t.Errorf("khung Sửa (%d) thiếu %q", code, want)
@@ -445,7 +448,7 @@ func TestGH6_Web_KhachKhongLay(t *testing.T) {
 		t.Error("thẻ Chờ soạn thiếu nút Khách không lấy")
 	}
 	path := fmt.Sprintf("/deliveries/%d/notake", trip)
-	code, dlg := get(staff, path, nil, hxSell...)
+	code, dlg := get(staff, legacyForm(path), nil, hxSell...)
 	if code != http.StatusOK || !strings.Contains(dlg, "data-notake-form") || !strings.Contains(dlg, "· 1 cây") || !strings.Contains(dlg, "120.000") {
 		t.Errorf("khung Khách không lấy: %d", code)
 	}
@@ -482,7 +485,7 @@ func TestGH6_Web_KhachKhongLay(t *testing.T) {
 	if c := cardHTML(page, t2); c == "" || strings.Contains(c, "data-notake") {
 		t.Error("thẻ Đang giao có nút Khách không lấy")
 	}
-	if code, b := get(staff, fmt.Sprintf("/deliveries/%d/notake", t2), nil, hxSell...); code != http.StatusUnprocessableEntity || !strings.Contains(b, "Xe đã đi") {
+	if code, b := get(staff, fmt.Sprintf("/deliveries/trip/%d/notake", t2), nil, hxSell...); code != http.StatusUnprocessableEntity || !strings.Contains(b, "Xe đã đi") {
 		t.Errorf("mở khung khi đang giao: %d", code)
 	}
 	// Đã giao: nút ghi "Sửa ghi chú"; nhân viên sửa thì báo chỉ chủ.
@@ -520,7 +523,7 @@ func TestGH6_Web_KhachKhongLay_HangDoiTraBot(t *testing.T) {
 		Lines: []sales.ReturnLineInput{{SaleLineID: r1.NewLines[0].ID, Qty: units.MustDecimal("1")}}}); err != nil {
 		t.Fatal(err)
 	}
-	for _, path := range []string{fmt.Sprintf("/deliveries/%d/notake", trip), fmt.Sprintf("/deliveries/%d", trip)} {
+	for _, path := range []string{fmt.Sprintf("/deliveries/trip/%d/notake", trip), fmt.Sprintf("/deliveries/%d", trip)} {
 		_, b := get(staff, path, nil, hxSell...)
 		if !strings.Contains(b, "· 2 ") || strings.Contains(b, "· 3 ") {
 			t.Errorf("%s: phải kê 2 (đổi 3, trả lại 1), không kê 3", path)

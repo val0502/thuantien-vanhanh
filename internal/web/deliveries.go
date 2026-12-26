@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"thuantien/internal/auth"
+	"thuantien/internal/booking"
 	"thuantien/internal/delivery"
 	"thuantien/internal/money"
 	"thuantien/internal/sales"
@@ -27,20 +28,21 @@ func (s *Server) deliveryRoutes() {
 	s.route("POST /deliveries/{trip}/assign", auth.PermSell, s.tripAssign)
 	s.route("POST /deliveries/{trip}/carrier-fee", auth.PermSell, s.tripCarrierFee)
 	s.route("POST /deliveries/{trip}/signed", auth.PermSell, s.tripSigned)
+	s.bookingBoardRoutes()
 }
 
 type boardData struct {
-	B     *delivery.Board
+	B     *booking.Board
 	V     string
 	Error string
 }
 
 func (s *Server) boardData(r *http.Request, msg string) (*boardData, error) {
-	v, err := delivery.Version(r.Context(), s.DB, s.Now())
+	b, err := booking.GetBoard(r.Context(), s.DB, s.Now())
 	if err != nil {
 		return nil, err
 	}
-	b, err := delivery.GetBoard(r.Context(), s.DB, s.Now())
+	v, err := boardVersion(b)
 	if err != nil {
 		return nil, err
 	}
@@ -58,16 +60,16 @@ func (s *Server) deliveriesPage(w http.ResponseWriter, r *http.Request) {
 
 // deliveriesBoard: GET /deliveries/board?v=, 204 khi phiên bản chưa đổi (R3), đổi thì bảng mới.
 func (s *Server) deliveriesBoard(w http.ResponseWriter, r *http.Request) {
-	v, err := delivery.Version(r.Context(), s.DB, s.Now())
+	d, err := s.boardData(r, "")
 	if err != nil {
-		s.serverError(w, "đọc phiên bản bảng", err)
+		s.serverError(w, "đọc bảng Chờ giao", err)
 		return
 	}
-	if v == r.URL.Query().Get("v") {
+	if d.V == r.URL.Query().Get("v") {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	s.renderBoard(w, r, http.StatusOK, "")
+	s.renderBlock(w, r, http.StatusOK, "deliveries", "deliv_board", "", d)
 }
 
 func (s *Server) renderBoard(w http.ResponseWriter, r *http.Request, status int, msg string) {

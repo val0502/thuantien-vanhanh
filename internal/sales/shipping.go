@@ -188,6 +188,28 @@ func (s Shipping) shipCheck() string {
 // createDelivery ghi thông tin giao và chuyến của hóa đơn vừa lập từ nháp (tiêu chí 1.6, 7.5, 9.1); ngày giao
 // trống là ngày bán sold. Hẹn lấy: chuyến hẹn lấy, không người đi. Xe, người đã thôi dùng: lỗi nhập.
 func createDelivery(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, orderID int64, s Shipping, sold time.Time) error {
+	info := draftDelivery(s, sold)
+	if info == nil {
+		return nil
+	}
+	var crew delivery.AssignInput
+	switch s.Method {
+	case "own":
+		crew = delivery.AssignInput{VehicleID: s.VehicleID, DriverID: s.DriverID, Helpers: s.Helpers}
+	case "outside":
+		crew = delivery.AssignInput{Helpers: s.Helpers, Carrier: s.Carrier, CarrierFee: s.CarrierFee}
+	}
+	err := delivery.CreateForOrder(ctx, tx, actor, now, orderID, *info, crew)
+	var ie *delivery.InputError
+	if errors.As(err, &ie) {
+		return inputErr("%s", ie.Msg)
+	}
+	return err
+}
+
+// draftDelivery là thông tin giao của ô giao s (hẹn lấy ghi là pickup), ngày giao trống = ngày bán sold; nil = Lấy
+// ngay.
+func draftDelivery(s Shipping, sold time.Time) *delivery.Info {
 	method := s.Method
 	switch {
 	case s.Method == "later":
@@ -199,18 +221,5 @@ func createDelivery(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, 
 	if date.IsZero() {
 		date = vnDay(sold)
 	}
-	var crew delivery.AssignInput
-	switch s.Method {
-	case "own":
-		crew = delivery.AssignInput{VehicleID: s.VehicleID, DriverID: s.DriverID, Helpers: s.Helpers}
-	case "outside":
-		crew = delivery.AssignInput{Helpers: s.Helpers, Carrier: s.Carrier, CarrierFee: s.CarrierFee}
-	}
-	err := delivery.CreateForOrder(ctx, tx, actor, now, orderID, delivery.Info{Method: method, Address: s.Address,
-		Phone: s.Phone, Date: date, Note: s.Note}, crew)
-	var ie *delivery.InputError
-	if errors.As(err, &ie) {
-		return inputErr("%s", ie.Msg)
-	}
-	return err
+	return &delivery.Info{Method: method, Address: s.Address, Phone: s.Phone, Date: date, Note: s.Note}
 }

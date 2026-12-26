@@ -20,7 +20,7 @@ import (
 
 const delivJS = `
 window.D = {
-  col: function (trip) { var c = document.querySelector('[data-trip="' + trip + '"]'); return c ? c.closest('[data-col]').dataset.col : ''; },
+  col: function (trip) { var c = document.querySelector('[data-trip="' + trip + '"]'); return c ? c.dataset.step : ''; }, // 005: cột mới gộp Chờ soạn, Đã soạn; bước chuyến cũ ở thẻ
   card: function (trip) { return document.querySelector('[data-trip="' + trip + '"]'); },
   text: function (trip) { var c = D.card(trip); return c ? c.textContent.replace(/\s+/g, ' ').trim() : ''; },
   detail: function () { return document.querySelector('[data-trip-detail]'); },
@@ -28,7 +28,8 @@ window.D = {
   pick: function (name, v) { var e = D.dlg().elements[name]; e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); }
 };`
 
-// delivSale bán có giao 1 mét NANO9-394 (37.000) cho khách cust, trả cash; trả id chuyến.
+// delivSale bán có giao 1 mét NANO9-394 (37.000) cho khách cust, trả cash; trả id chuyến. Đơn giao kiểu 0.5.0
+// (legacyPayID; 005 FR-317): bảng mới thay ở việc viết lại trang Chờ giao.
 func delivSale(t *testing.T, b *browser, cust int64, cash int64) int64 {
 	t.Helper()
 	var trip int64
@@ -44,14 +45,11 @@ func delivSale(t *testing.T, b *browser, cust int64, cash int64) int64 {
 		if err == nil {
 			err = sales.SetDraftShipping(ctx, b.s.DB, u, time.Now(), d.ID, sales.ShippingInput{Method: "own", Address: "Ấp 3, gần cầu sắt", Phone: "0900 000 077"})
 		}
-		var o *sales.Order
-		if err == nil {
-			o, err = sales.Pay(ctx, b.s.DB, u, time.Now(), d.ID, sales.Payment{Cash: cash})
-		}
-		if err == nil {
-			err = b.s.DB.QueryRow(ctx, `SELECT id FROM delivery_trips WHERE order_id = $1`, o.ID).Scan(&trip)
-		}
 		if err != nil {
+			t.Fatal(err)
+		}
+		order := legacyPayID(t, b.s, d.ID, cash, time.Now())
+		if err := b.s.DB.QueryRow(ctx, `SELECT id FROM delivery_trips WHERE order_id = $1`, order).Scan(&trip); err != nil {
 			t.Fatal(err)
 		}
 	})

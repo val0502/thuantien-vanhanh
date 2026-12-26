@@ -1,0 +1,11 @@
+{{/* Đơn đặt có một món, chưa giao (specs/005-don-dat câu chuyện 7 tiêu chí 2): bấm số ở cột Đang đặt của trang
+     hàng hóa. Khách chỉ ghi theo mã. */}}
+{{define "content"}}{{with .Data}}<h1>Đang đặt · {{.Product.Code}}</h1>
+<p>{{.Product.Name}} · <a href="/products?q={{.Product.Code}}">về danh sách</a> · <a href="/deliveries">trang Chờ giao</a></p>
+{{if .Rows}}<table class="history booked-list">
+  <thead><tr><th>Đơn đặt</th><th>Khách</th><th class="r">Số chưa giao</th><th>Đang ở</th></tr></thead>
+  {{range .Rows}}<tr><td class="code">{{.Code}}</td><td class="code">{{if .CustomerCode}}{{.CustomerCode}}{{else}}Khách lẻ{{end}}</td>
+    <td class="r">{{qty .Qty}} {{$.Data.Product.BaseUnit}}</td><td>{{index $.Data.Cols .Col}}</td></tr>{{end}}
+  <tfoot><tr><td colspan="2">Tổng {{qty .Total}} {{.Product.BaseUnit}}</td><td></td><td></td></tr></tfoot>
+</table>{{else}}<p class="note">Không có đơn đặt nào đang chờ giao món này.</p>{{end}}
+{{end}}{{end}}

@@ -110,6 +110,11 @@ type Order struct {
 	Returns            []ReturnRef
 	Log                []audit.Row    // nhật ký đơn, phiếu thu, phiếu đổi trả; cũ trước
 	Delivery           *delivery.Info // thông tin giao (specs/004-giao-hang); nil = Khách lấy
+
+	Part bool // hóa đơn phần của đơn đặt (005): không hủy ở đây (Cancel chặn), hủy qua trang Chờ giao
+
+	// Hóa đơn phần (CreatePart): đơn đặt, số phần, bảng giá lúc đặt; 0 = hóa đơn thường.
+	bookingID, partNo, priceListID int64
 }
 
 // Line là một dòng hóa đơn (data-model.md sale_lines).
@@ -137,7 +142,8 @@ type Line struct {
 	ReturnedQty        *big.Rat      // đã trả qua các phiếu đổi trả
 	Pieces             []units.Piece // quy cách (FR-083), theo thứ tự
 
-	allowBelowFloor bool // hàng có dấu cho bán dưới giá sàn lúc lập (chỉ dùng khi kiểm, không lưu)
+	allowBelowFloor bool   // hàng có dấu cho bán dưới giá sàn lúc lập (chỉ dùng khi kiểm, không lưu)
+	bookingLineID   *int64 // dòng hóa đơn phần: dòng đơn đặt lấy hàng (CreatePart)
 }
 
 // Charge là một khoản thu khác trên hóa đơn.
@@ -475,17 +481,25 @@ func insert(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, o *
 	if err != nil {
 		return 0, err
 	}
+	if o.priceListID != 0 {
+		listID = o.priceListID
+	}
+	seller := actor.ID
+	if o.SellerID != 0 { // hóa đơn phần: người lập đơn đặt
+		seller = o.SellerID
+	}
 	var id int64
 	err = tx.QueryRow(ctx, `INSERT INTO sale_orders (code, created_at, seller_id, price_list_id, note, goods_total,
 			discount_pct, discount_amount, charges_total, rounding_step, rounding_mode, rounding_adj, amount_due,
 			paid_cash, paid_transfer, cash_given, change_given, customer_id, customer_code, customer_name, customer_phone,
-			customer_address, contractor_id, entered_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
+			customer_address, contractor_id, entered_at, booking_id, part_no)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24,
+			$25, $26)
 		RETURNING id`,
-		o.Code, now, actor.ID, listID, o.Note, o.GoodsTotal, db.Dec(o.DiscountPct), o.DiscountAmount, o.ChargesTotal,
+		o.Code, now, seller, listID, o.Note, o.GoodsTotal, db.Dec(o.DiscountPct), o.DiscountAmount, o.ChargesTotal,
 		o.RoundingStep, string(o.RoundingMode), o.RoundingAdj, o.AmountDue,
 		o.PaidCash, o.PaidTransfer, o.CashGiven, o.ChangeGiven, o.CustomerID, snap(o.Customer, "code"), snap(o.Customer, "name"),
-		snap(o.Customer, "phone"), snap(o.Customer, "address"), refPtr(o.Contractor), o.EnteredAt).Scan(&id)
+		snap(o.Customer, "phone"), snap(o.Customer, "address"), refPtr(o.Contractor), o.EnteredAt, nilIf0(o.bookingID), nilIf0(o.partNo)).Scan(&id)
 	if err != nil {
 		return 0, err
 	}
@@ -507,6 +521,13 @@ func insert(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, o *
 		})})
 }
 
+func nilIf0(v int64) *int64 {
+	if v == 0 {
+		return nil
+	}
+	return &v
+}
+
 // insertLines ghi các dòng vào đơn orderID; returnID khác nil là hàng mới của phiếu đổi trả đó (FR-042).
 func insertLines(ctx context.Context, tx pgx.Tx, orderID int64, returnID *int64, lines []Line) error {
 	for _, l := range lines {
@@ -520,11 +541,11 @@ func insertLines(ctx context.Context, tx pgx.Tx, orderID int64, returnID *int64,
 		var id int64
 		if err := tx.QueryRow(ctx, `INSERT INTO sale_lines (order_id, return_id, position, product_id, product_unit_id,
 				product_code, product_name, unit_name, unit_big_side, unit_factor, qty, list_price, floor_price, unit_price,
-				discount_pct, discount_per_unit, amount, order_discount_share, below_floor, note)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING id`,
+				discount_pct, discount_per_unit, amount, order_discount_share, below_floor, note, booking_line_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING id`,
 			orderID, returnID, l.Position, l.ProductID, unitID, l.ProductCode, l.ProductName, l.UnitName, bigSide,
 			db.Dec(l.UnitFactor), db.Dec(l.Qty), l.ListPrice, l.FloorPrice, l.UnitPrice, db.Dec(l.DiscountPct),
-			l.DiscountPerUnit, l.Amount, l.OrderDiscountShare, l.BelowFloor, l.Note).Scan(&id); err != nil {
+			l.DiscountPerUnit, l.Amount, l.OrderDiscountShare, l.BelowFloor, l.Note, l.bookingLineID).Scan(&id); err != nil {
 			return err
 		}
 		if err := insertPieces(ctx, tx, "sale_line_id", id, l.Pieces); err != nil {
@@ -549,7 +570,8 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 			o.rounding_adj, o.amount_due, o.paid_cash, o.paid_transfer, o.cash_given, o.change_given, b.debt, o.status,
 			o.cancelled_at, COALESCE(cu.username, ''), COALESCE(o.cancel_reason, ''), COALESCE(o.cancel_refund, 0),
 			COALESCE(o.cancel_refund_method, ''), (SELECT d.id FROM sale_drafts d WHERE d.order_id = o.id),
-			o.customer_code, o.customer_name, o.customer_phone, o.customer_address, o.contractor_id, t.code, t.name, o.entered_at
+			o.customer_code, o.customer_name, o.customer_phone, o.customer_address, o.contractor_id, t.code, t.name, o.entered_at,
+			o.booking_id IS NOT NULL
 		FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN price_lists l ON l.id = o.price_list_id
 			JOIN sale_order_balances b ON b.order_id = o.id LEFT JOIN users cu ON cu.id = o.cancelled_by
 			LEFT JOIN customers t ON t.id = o.contractor_id
@@ -557,7 +579,7 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 		&o.GoodsTotal, &disc, &o.DiscountAmount, &o.ChargesTotal, &o.RoundingStep, &mode, &o.RoundingAdj, &o.AmountDue,
 		&o.PaidCash, &o.PaidTransfer, &o.CashGiven, &o.ChangeGiven, &o.Debt, &o.Status,
 		&o.CancelledAt, &o.CancelledByName, &o.CancelReason, &o.CancelRefund, &o.CancelRefundMethod, &o.DraftID,
-		&cc, &cn, &cp, &ca, &thau, &tc, &tn, &o.EnteredAt)
+		&cc, &cn, &cp, &ca, &thau, &tc, &tn, &o.EnteredAt, &o.Part)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

@@ -191,7 +191,7 @@ func TestBangDanhSach_MenuCot(t *testing.T) {
 		order = append(order, k[1])
 	}
 	if got := strings.Join(order, " "); !strings.HasPrefix(got, "code image name category brand unit tags barcode old_code attrs attr:") ||
-		!strings.HasSuffix(got, "weight created status") {
+		!strings.HasSuffix(got, "weight created status booked") { // 005: cột Đang đặt (nhóm Bán hàng) cuối menu
 		t.Errorf("thứ tự cột trong menu: %s", got)
 	}
 

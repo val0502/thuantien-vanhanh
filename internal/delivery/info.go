@@ -104,9 +104,15 @@ func addrKey(s string) string { return strings.ToLower(strings.Join(strings.Fiel
 // PastAddresses là các địa chỉ giao trước của khách custID (đơn chưa hủy), mới trước, không trùng (bỏ khoảng
 // trắng thừa, không phân biệt hoa thường), rồi địa chỉ danh bạ nếu chưa có; tối đa MaxAddresses (FR-204, R5).
 func PastAddresses(ctx context.Context, c db.Conn, custID int64) ([]Address, error) {
-	rows, err := c.Query(ctx, `SELECT g.address, g.receiver, g.phone, o.code, o.created_at
-		FROM deliveries g JOIN sale_orders o ON o.id = g.order_id
-		WHERE o.customer_id = $1 AND o.status = 'completed' ORDER BY o.created_at DESC, o.id DESC LIMIT 200`, custID)
+	// Từ 0.6.0 đơn giao là đơn đặt (specs/005-don-dat): lấy cả địa chỉ của đơn đặt (trừ Khách không lấy, hẹn lấy).
+	rows, err := c.Query(ctx, `SELECT address, receiver, phone, code, at FROM (
+			SELECT g.address, g.receiver, g.phone, o.code, o.created_at AS at, o.id
+			FROM deliveries g JOIN sale_orders o ON o.id = g.order_id
+			WHERE o.customer_id = $1 AND o.status = 'completed' AND btrim(g.address) <> ''
+			UNION ALL
+			SELECT b.ship_address, '', b.ship_phone, b.code, b.created_at, b.id FROM bookings b
+			WHERE b.customer_id = $1 AND b.status <> 'no_take' AND btrim(b.ship_address) <> '') x
+		ORDER BY at DESC, id DESC LIMIT 200`, custID)
 	if err != nil {
 		return nil, err
 	}

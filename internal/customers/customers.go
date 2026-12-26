@@ -475,11 +475,12 @@ func Update(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 	return Get(ctx, c, id)
 }
 
-// InUse cho biết khách đã có hóa đơn (làm khách hoặc thầu) hoặc nháp đang mở chưa: có thì không xóa được.
+// InUse cho biết khách đã có hóa đơn, đơn đặt (làm khách hoặc thầu) hoặc nháp đang mở chưa: có thì không xóa được.
 func InUse(ctx context.Context, c db.Conn, id int64) (bool, error) {
 	var used bool
 	err := c.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM sale_orders WHERE customer_id = $1 OR contractor_id = $1)
-		OR EXISTS (SELECT 1 FROM sale_drafts WHERE status = 'open' AND (customer_id = $1 OR contractor_id = $1))`, id).Scan(&used)
+		OR EXISTS (SELECT 1 FROM sale_drafts WHERE status = 'open' AND (customer_id = $1 OR contractor_id = $1))
+		OR EXISTS (SELECT 1 FROM bookings WHERE customer_id = $1 OR contractor_id = $1)`, id).Scan(&used)
 	return used, err
 }
 

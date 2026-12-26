@@ -25,3 +25,7 @@ func nextCode(ctx context.Context, tx pgx.Tx, prefix string) (string, error) {
 
 // fmtCode viết mã: tiền tố + số, ít nhất 6 chữ số (BH000001).
 func fmtCode(prefix string, n int64) string { return fmt.Sprintf("%s%06d", prefix, n) }
+
+// NextCode lấy mã kế tiếp của bộ đếm prefix trong giao dịch tx (BH, TN, TR…). Gói booking dùng để đơn đặt, phiếu
+// thu đơn đặt chung bộ đếm với hóa đơn, phiếu thu (specs/005-don-dat research R1).
+func NextCode(ctx context.Context, tx pgx.Tx, prefix string) (string, error) { return nextCode(ctx, tx, prefix) }

@@ -1,0 +1,24 @@
+{{define "content"}}{{end}}
+{{define "print"}}{{$b := .Data.B}}{{$c := .Data.Cfg}}<!DOCTYPE html>
+<html lang="vi">
+<head>
+{{template "print_head" $c}}
+<title>Phiếu đơn đặt {{$b.Code}}</title>
+</head>
+<body>
+{{template "print_store" $c}}
+<h1>PHIẾU ĐƠN ĐẶT - CHƯA PHẢI HÓA ĐƠN</h1>
+<p>Mã đơn: <strong>{{$b.Code}}</strong> · Đặt lúc {{vntime $b.CreatedAt}} · Người lập: {{$b.CreatedByName}} · In lúc {{vntime .Data.PrintedAt}}</p>
+<p>Khách: {{if $b.CustomerCode}}<strong>{{$b.CustomerCode}}</strong> {{$b.CustomerName}}{{else}}Khách lẻ{{end}}</p>
+{{with $b.Ship}}{{if eq .Method "pickup"}}<p class="ship-to" data-print-ship><strong>Khách hẹn lấy ngày {{vnday .Date}}</strong>{{if .Note}} · {{.Note}}{{end}}</p>{{else}}<p class="ship-to" data-print-ship><strong>Giao tới:</strong> {{.Address}} · {{.Phone}}<br>{{.Label}} · ngày giao {{vndate .Date}}{{if .Note}} · {{.Note}}{{end}}</p>{{end}}{{end}}
+{{template "print_lines" .Data.Lines}}
+<table class="totals">
+{{template "print_goods" .Data.Totals}}
+<tr><th>Trả trước</th><td class="n">{{vnd $b.Paid}}</td></tr>
+<tr><th>Còn lại</th><td class="n"><strong>{{vnd $b.Left}}</strong></td></tr>
+</table>
+{{if $b.Note}}<p>Ghi chú: {{$b.Note}}</p>{{end}}
+<p>Hóa đơn lập khi giao hàng; giá giữ như lúc đặt.</p>
+</body>
+</html>
+{{end}}

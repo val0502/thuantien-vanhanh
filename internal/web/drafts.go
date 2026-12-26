@@ -95,6 +95,8 @@ func (s *Server) draftFail(w http.ResponseWriter, r *http.Request, id int64, err
 		s.renderDraft(w, r, http.StatusUnprocessableEntity, id, err.Error())
 	case errors.Is(err, sales.ErrDraftChanged):
 		s.renderDraft(w, r, http.StatusConflict, id, err.Error())
+	case errors.Is(err, sales.ErrDraftBooked):
+		s.renderDraft(w, r, http.StatusUnprocessableEntity, id, err.Error())
 	default:
 		s.serverError(w, "sửa nháp", err)
 	}

@@ -19,14 +19,20 @@
 {{if .Data.Cancelled}}<div class="cancelled">ĐÃ HỦY</div><p>Lý do hủy: {{$o.CancelReason}}</p>{{end}}
 <p>Mã đơn: <strong>{{$o.Code}}</strong> · {{vntime $o.CreatedAt}} · Người bán: {{$o.Seller}}</p>
 {{template "print_cust" $o.Customer}}
+{{with .Data.Part}}<p data-print-part>Đơn đặt <strong>{{.BookingCode}}</strong> · phần {{.PartNo}}</p>{{end}}
 {{with $o.Delivery}}{{if eq .Method "pickup"}}<p class="ship-to" data-print-ship><strong>Khách hẹn lấy ngày {{vnday .Date}}</strong>{{if .Note}} · {{.Note}}{{end}}</p>{{else}}<p class="ship-to" data-print-ship><strong>Giao tới:</strong> {{.Address}}{{if .Receiver}} · Người nhận: {{.Receiver}}{{end}} · {{.Phone}}<br>{{.Label}} · ngày giao {{vndate .Date}}{{if .Note}} · {{.Note}}{{end}}</p>{{end}}{{end}}
 {{template "print_lines" .Data.Lines}}
+{{with .Data.Part}}<table class="part-sum" data-print-todate>
+<thead><tr><th>Mã hàng</th><th>Tên hàng</th><th>Đặt</th><th>Đã giao tới nay</th><th>Còn lại</th></tr></thead>
+{{range .Lines}}<tr><td class="code">{{.Code}}</td><td>{{.Name}}</td><td class="n">{{qty .Ordered}} {{.Unit}}</td><td class="n">{{qty .ToDate}} {{.Unit}}</td><td class="n">{{qty .Left}} {{.Unit}}</td></tr>
+{{end}}</table>{{end}}
 <div class="end">
 <table class="totals">
 {{template "print_goods" .Data.Totals}}
 {{if $o.CashGiven}}<tr><th>Tiền mặt</th><td class="n">{{vnd $o.CashGiven}}</td></tr>{{end}}
 {{if $o.PaidTransfer}}<tr><th>Chuyển khoản</th><td class="n">{{vnd $o.PaidTransfer}}</td></tr>{{end}}
 {{if $o.ChangeGiven}}<tr><th>Tiền thối</th><td class="n">{{vnd $o.ChangeGiven}}</td></tr>{{end}}
+{{with .Data.Part}}{{if .Applied}}<tr><th>Trả trước đã trừ (đơn đặt {{.BookingCode}})</th><td class="n">{{vnd .Applied}}</td></tr>{{end}}{{end}}
 {{range $o.Receipts}}<tr><th>Phiếu thu {{.Code}} ({{vntime .CreatedAt}})</th><td class="n">{{vnd .Amount}}</td></tr>{{end}}
 {{range $o.Returns}}{{if .AppliedToDebt}}<tr><th>Phiếu đổi trả {{.Code}} trừ nợ</th><td class="n">{{vnd .AppliedToDebt}}</td></tr>{{end}}{{if gt .ExtraDue .ExtraPaid}}<tr><th>Phiếu đổi trả {{.Code}} khách trả thêm chưa trả</th><td class="n">{{vnd (subi .ExtraDue .ExtraPaid)}}</td></tr>{{end}}{{end}}
 {{if $o.Debt}}<tr class="key"><th>Còn nợ</th><td class="n">{{vnd $o.Debt}}</td></tr>{{end}}

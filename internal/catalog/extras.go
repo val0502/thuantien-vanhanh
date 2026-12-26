@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"math/big"
 	"time"
 
 	"thuantien/internal/db"
@@ -15,6 +16,7 @@ type RowExtra struct {
 	Weight    string           // kg trên 1 đơn vị cơ bản; rỗng = chưa có
 	CreatedAt time.Time        // ngày thêm hàng
 	Attrs     map[int64]string // mã thuộc tính → giá trị
+	Booked    *big.Rat         // số đang đặt (đơn vị cơ bản; 005 câu chuyện 7); nil = không có
 }
 
 // RowExtras đọc dữ liệu thêm của các hàng ids (chỉ các dòng của trang đang xem).
@@ -62,5 +64,18 @@ func RowExtras(ctx context.Context, c db.Conn, ids []int64) (map[int64]*RowExtra
 			e.Attrs[aid] = v
 		}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	booked, err := Booked(ctx, c, ids)
+	if err != nil {
+		return nil, err
+	}
+	for id, q := range booked {
+		if e := out[id]; e != nil {
+			e.Booked = q
+		}
+	}
+	return out, nil
 }
