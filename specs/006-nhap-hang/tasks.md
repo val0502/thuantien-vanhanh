@@ -28,13 +28,13 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 
 **Kiểm độc lập**: spec câu chuyện 2.
 
-- [ ] T004 [US2] Test `TestNH2_*` (`internal/sales/stock_test.go`): 2.1 hóa đơn 3 cây trừ 3, `cost` = 3 × avg làm
+- [x] T004 [US2] Test `TestNH2_*` (`internal/sales/stock_test.go`): 2.1 hóa đơn 3 cây trừ 3, `cost` = 3 × avg làm
   tròn; 2.2 bán 12 m trừ đúng 2 cây; 2.3 bán quá tồn → âm, không lỗi; 2.4 Lưu đơn đặt không trừ, Xe đi trừ theo
   hóa đơn phần, Giao thiếu (hủy -1, tạo -2) tồn theo số thật giao; 2.5 hủy hóa đơn, Lùi chuyến trả lại đúng số;
   2.6 đổi trả 1 cây lấy 2 cây khác: +1 / −2, hàng trả nhập lại với giá vốn của dòng gốc (không phải avg hiện tại);
   Khách không lấy (NoTake) trả lại kho; 2.7 tôn sóng hệ số 1,05 bán 10 m → tôn phẳng −10,5; 2.8 chưa có giá vốn →
   `cost` NULL, vẫn bán. Biên: hủy hoặc đổi trả hóa đơn trước 0.7.0 (không có dòng sổ) không cộng kho.
-- [ ] T005 [US2] Sửa `sales.insert`, `insertLines`, `Cancel`, `CancelPart`, lưu phiếu đổi trả, `NoTake` gọi
+- [x] T005 [US2] Sửa `sales.insert`, `insertLines`, `Cancel`, `CancelPart`, lưu phiếu đổi trả, `NoTake` gọi
   `inventory` (plan "Gói và chỗ nối"); `cost` tính trước insert (trigger cấm sửa `sale_lines`). Chạy lại toàn bộ
   test `sales`, `booking` (không đổi hành vi cũ ngoài kho).
 

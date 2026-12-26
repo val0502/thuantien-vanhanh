@@ -235,6 +235,9 @@ func CancelPart(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time,
 		cancel_reason = $4, cancel_refund = 0 WHERE id = $1`, id, now, actor.ID, reason); err != nil {
 		return err
 	}
+	if err := restockOrder(ctx, tx, actor.ID, id); err != nil {
+		return err
+	}
 	return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Cancel, EntityType: audit.SaleOrder,
 		EntityID: id, New: audit.Snapshot(fmt.Sprintf("Hủy hóa đơn phần %s, lý do: %s", code, reason),
 			map[string]any{"code": code, "reason": reason, "refund": 0})})
