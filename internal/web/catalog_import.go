@@ -215,7 +215,7 @@ func (s *Server) templateFile(w http.ResponseWriter, r *http.Request) {
 }
 
 // exportFilters: tham số lọc của danh sách hàng; có một trong số này thì xuất theo bộ lọc (T094).
-var exportFilters = []string{"q", "category", "brand", "status", "kind", "attr", "added", "from", "to"}
+var exportFilters = []string{"q", "category", "brand", "status", "kind", "stock", "attr", "added", "from", "to"}
 
 // exportIDs đọc hàng cần xuất (contracts/man-hinh.md GET /catalog/export): `id` lặp; không có thì theo
 // tham số lọc như danh sách; không có gì thì all (cả danh mục). bad: giá trị sai (400); err: lỗi máy chủ.

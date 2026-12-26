@@ -249,6 +249,8 @@ var funcs = template.FuncMap{
 	"money": catalog.MoneyText,
 	// vnd: số tiền đồng (int64) có dấu chấm ngăn nghìn: 1.284.500.
 	"vnd": money.Format,
+	// vndrat: tiền dạng phân số (giá vốn bình quân) làm tròn đồng.
+	"vndrat": func(r *big.Rat) string { return money.Format(money.Round(r)) },
 	// methodLabel: chữ cách giao (Xe nhà, Xe ngoài, Khách lấy).
 	"methodLabel": delivery.MethodLabel,
 	// fieldName: tên trường của khách trong nhật ký (customers_page.go).

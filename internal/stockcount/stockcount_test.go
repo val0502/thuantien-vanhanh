@@ -180,6 +180,10 @@ func TestNH5_1_BatDau(t *testing.T) {
 	if err != nil && !strings.Contains(err.Error(), "SH-2X4-12") {
 		t.Errorf("lời báo phải nêu mã hàng: %v", err)
 	}
+	// Hàng ngừng kinh doanh vẫn kiểm được (trường hợp biên của đặc tả).
+	if _, err := f.tx.Exec(f.ctx, `UPDATE products SET status = 'discontinued' WHERE code = 'GACH-1580-POR'`); err != nil {
+		t.Fatal(err)
+	}
 	if err := stockcount.AddLines(f.ctx, f.tx, f.staff, c.ID, []int64{f.prod("GACH-1580-POR").ID, f.prod("TON-DASC-DD-SLP-3D").ID}); err != nil {
 		t.Fatal(err)
 	}

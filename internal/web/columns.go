@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
 	"thuantien/internal/db"
 	"thuantien/internal/prefs"
@@ -23,8 +24,9 @@ const productsList = "products" // list_key trong user_list_prefs
 // colDef là một cột chọn được.
 type colDef struct {
 	Key, Label, Group string
-	Default           bool // có trong cách bày mặc định
-	HidePhone         bool // điện thoại không hiện
+	Default           bool      // có trong cách bày mặc định
+	HidePhone         bool      // điện thoại không hiện
+	Perm              auth.Perm // khác rỗng: chỉ người có quyền này có cột (Giá vốn, FR-413)
 }
 
 // productCols: thứ tự ở đây là thứ tự mặc định và thứ tự trong "Cột ▾". Mã hàng (code) luôn hiện,
@@ -43,6 +45,10 @@ var productCols = []colDef{
 	{Key: "created", Label: "Ngày thêm", Group: "Khác"},
 	{Key: "status", Label: "Trạng thái", Group: "Khác"},
 	{Key: "booked", Label: "Đang đặt", Group: "Bán hàng"}, // specs/005-don-dat câu chuyện 7
+	// specs/006-nhap-hang câu chuyện 6
+	{Key: "stock", Label: "Tồn", Group: "Kho"},
+	{Key: "cost", Label: "Giá vốn", Group: "Kho", Perm: auth.PermViewCost},
+	{Key: "counted", Label: "Kiểm lần cuối", Group: "Kho"},
 }
 
 const (
@@ -61,15 +67,18 @@ type column struct {
 // columnSet là mọi cột chọn được lúc này: cột cố định và một cột cho mỗi thuộc tính của danh mục.
 type columnSet map[string]colDef
 
-// productColumns trả mọi cột chọn được theo thứ tự trong "Cột ▾" (cột thuộc tính riêng ngay sau cột
-// "Thuộc tính" gộp) và tập cột để tra theo khóa.
-func productColumns(ctx context.Context, c db.Conn) ([]colDef, columnSet, error) {
+// productColumns trả mọi cột người u chọn được theo thứ tự trong "Cột ▾" (cột thuộc tính riêng ngay sau cột
+// "Thuộc tính" gộp) và tập cột để tra theo khóa. Cột cần quyền mà u không có thì không có.
+func productColumns(ctx context.Context, c db.Conn, u *auth.User) ([]colDef, columnSet, error) {
 	attrs, err := catalog.ListItems(ctx, c, catalog.ListAttributes)
 	if err != nil {
 		return nil, nil, err
 	}
 	var list []colDef
 	for _, d := range productCols {
+		if d.Perm != "" && !auth.Can(u, d.Perm) {
+			continue
+		}
 		list = append(list, d)
 		if d.Key == "attrs" {
 			for _, a := range attrs {
@@ -178,6 +187,23 @@ func (set columnSet) parseColumns(vals []string) ([]prefs.Column, error) {
 	return out, nil
 }
 
+// withoutDenied bỏ các giá trị `col` của cột cần quyền mà u không có (gửi thẳng cột Giá vốn thì bị bỏ, FR-413).
+func withoutDenied(vals []string, u *auth.User) []string {
+	out := vals[:0:0]
+	for _, v := range vals {
+		denied := false
+		for _, d := range productCols {
+			if d.Perm != "" && !auth.Can(u, d.Perm) && (v == d.Key || strings.HasPrefix(v, d.Key+":")) {
+				denied = true
+			}
+		}
+		if !denied {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 // savePrefs là POST /prefs/products (contracts/man-hinh.md): lưu cách bày bảng hàng của người đang
 // đăng nhập. Kiểm hết rồi mới ghi; sai thì 400, không ghi gì.
 func (s *Server) savePrefs(w http.ResponseWriter, r *http.Request) {
@@ -187,14 +213,14 @@ func (s *Server) savePrefs(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	uid := currentUser(r).ID
-	_, set, err := productColumns(ctx, s.DB)
+	_, set, err := productColumns(ctx, s.DB, currentUser(r))
 	if err != nil {
 		s.serverError(w, "danh sách cột", err)
 		return
 	}
 	var cols []prefs.Column
 	if r.PostForm.Get("cols") == "1" {
-		if cols, err = set.parseColumns(r.PostForm["col"]); err != nil {
+		if cols, err = set.parseColumns(withoutDenied(r.PostForm["col"], currentUser(r))); err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
@@ -254,7 +280,8 @@ type cellView struct {
 func (t tableView) needExtras() bool {
 	for _, c := range t.Cols {
 		switch {
-		case c.AttrID != 0, c.Key == "barcode", c.Key == "old_code", c.Key == "weight", c.Key == "created", c.Key == "booked":
+		case c.AttrID != 0, c.Key == "barcode", c.Key == "old_code", c.Key == "weight", c.Key == "created", c.Key == "booked",
+			c.Key == "stock", c.Key == "cost", c.Key == "counted":
 			return true
 		}
 	}
@@ -288,7 +315,7 @@ func (s *Server) tableLayout(r *http.Request) (tableView, string, error) {
 	if err != nil {
 		return tableView{}, "", err
 	}
-	list, set, err := productColumns(r.Context(), s.DB)
+	list, set, err := productColumns(r.Context(), s.DB, u)
 	if err != nil {
 		return tableView{}, "", err
 	}

@@ -109,7 +109,7 @@ type LineInput struct {
 	Reason   string
 }
 
-// Start mở phiếu kiểm mới. Bỏ hàng chế biến, hàng đã ngừng; hàng đang ở phiếu chưa duyệt khác thì báo (FR-412).
+// Start mở phiếu kiểm mới. Bỏ hàng chế biến, hàng đã xóa (hàng ngừng kinh doanh vẫn kiểm); hàng đang ở phiếu chưa duyệt khác thì báo (FR-412).
 func Start(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in StartInput) (*Count, error) {
 	var id int64
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
@@ -637,7 +637,7 @@ type Group struct {
 	LastCounted *time.Time
 }
 
-// Groups: các nhóm hàng theo đường dẫn; hàng chế biến, hàng đã ngừng không tính.
+// Groups: các nhóm hàng theo đường dẫn; hàng chế biến, hàng đã xóa không tính.
 func Groups(ctx context.Context, c db.Conn) ([]Group, error) {
 	rows, err := c.Query(ctx, `WITH RECURSIVE t AS (
 			SELECT id, name::text AS path, id AS top FROM categories WHERE parent_id IS NULL

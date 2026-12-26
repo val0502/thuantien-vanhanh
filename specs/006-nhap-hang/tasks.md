@@ -88,7 +88,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 
 ## Phase 7: Câu chuyện 6 - Trang hàng hóa, hàng chế biến (P3)
 
-- [ ] T016 [US6] Cột Tồn (âm đỏ), Giá vốn (chỉ `view_cost`, cả trong file xuất), Kiểm lần cuối; lọc tồn âm, chưa
+- [x] T016 [US6] Cột Tồn (âm đỏ), Giá vốn (chỉ `view_cost`, cả trong file xuất), Kiểm lần cuối; lọc tồn âm, chưa
   kiểm (`catalog` extras, `web/columns.go`). Test: nhân viên chọn cột Giá vốn không có trong menu và bị bỏ nếu gửi
   thẳng; menu cột thêm nhóm Kho; `TestBangDanhSach_MenuCot` cập nhật (ghi trong commit).
 - [ ] T017 [US6] Khung sửa hàng chế biến: nhãn Hệ số (`material_qty`), mặc định 1, dòng giải thích; chi tiết hàng có

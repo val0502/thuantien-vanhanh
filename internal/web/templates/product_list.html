@@ -85,6 +85,14 @@
     </div>
   </section>
 
+  <section class="fsec" data-fsec="stock">
+    <div class="fsec-head"><h3>Kho</h3></div>
+    <div class="fsec-inline">
+      <label><input name="stock" type="checkbox" value="neg"{{if index .Stock "neg"}} checked{{end}}> Tồn âm</label>
+      <label><input name="stock" type="checkbox" value="uncounted"{{if index .Stock "uncounted"}} checked{{end}}> Chưa kiểm</label>
+    </div>
+  </section>
+
   <section class="fsec" data-fsec="added">
     <div class="fsec-head"><h3>Ngày thêm hàng</h3></div>
     {{$a := .Added}}
@@ -193,6 +201,9 @@
   {{- else if eq $c.Key "weight"}}{{if $e.Weight}}{{$e.Weight}} kg{{end}}
   {{- else if eq $c.Key "created"}}{{vndate $e.CreatedAt}}
   {{- else if eq $c.Key "booked"}}{{if $e.Booked}}<a class="num" href="/products/{{.ID}}/booked" data-booked title="Đơn đặt có món này">{{qty $e.Booked}}</a>{{end}}
+  {{- else if eq $c.Key "stock"}}{{if $e.Stock}}<span class="num{{if lt $e.Stock.Sign 0}} neg{{end}}" data-stock>{{qty $e.Stock}}</span>{{end}}
+  {{- else if eq $c.Key "cost"}}{{if not .Processed}}<span class="num" data-cost>{{if $e.Avg}}{{vndrat $e.Avg}}{{end}}</span>{{end}}
+  {{- else if eq $c.Key "counted"}}{{if not .Processed}}{{if $e.CountedOn}}<span data-counted>{{vndate (derefT $e.CountedOn)}}</span>{{else}}<span class="muted">chưa kiểm</span>{{end}}{{end}}
   {{- end}}
 {{- end}}{{end}}
 

@@ -34,6 +34,15 @@ const (
 	ProductProcessed   ProductKind = "processed"
 )
 
+// StockFilter là lọc kho ở thanh lọc (specs/006-nhap-hang câu chuyện 6). Tick nhiều là "hoặc". Hàng chế biến không
+// có tồn riêng nên không vào.
+type StockFilter string
+
+const (
+	StockNegative  StockFilter = "neg"       // tồn âm
+	StockUncounted StockFilter = "uncounted" // chưa kiểm lần nào
+)
+
 // SearchQuery là điều kiện tìm (câu chuyện 3). Mọi trường để trống là không lọc theo trường đó.
 type SearchQuery struct {
 	Text        string  // mã, mã cũ, mã vạch, hoặc các từ có trong tên, thuộc tính (gõ không dấu được)
@@ -41,6 +50,7 @@ type SearchQuery struct {
 	BrandID     int64
 	BrandIDs    []int64       // tick nhiều thương hiệu: hoặc (gộp với BrandID)
 	Kinds       []ProductKind // loại hàng: hoặc
+	Stock       []StockFilter // lọc kho: hoặc
 	// ExcludeUsersOf (khác 0) bỏ hàng này và mọi hàng đang dùng nó làm nguyên liệu, trực tiếp hay qua
 	// nhiều bước (gợi ý nguyên liệu, tiêu chí 4.17: chọn chúng sẽ thành vòng); lọc trước khi cắt Limit.
 	ExcludeUsersOf int64
@@ -58,7 +68,7 @@ type SearchQuery struct {
 // Narrowed: có điều kiện làm chỉ một phần nhóm cùng loại khớp (tìm chữ, thuộc tính, loại hàng, ngày
 // thêm), nên dòng nhóm hiện "khớp k/n" như khi tìm. Nhóm hàng, thương hiệu là chung cả nhóm cùng loại.
 func (q SearchQuery) Narrowed() bool {
-	return strings.TrimSpace(q.Text) != "" || len(q.Attrs) > 0 || len(q.Kinds) > 0 ||
+	return strings.TrimSpace(q.Text) != "" || len(q.Attrs) > 0 || len(q.Kinds) > 0 || len(q.Stock) > 0 ||
 		!q.AddedFrom.IsZero() || !q.AddedTo.IsZero()
 }
 
@@ -163,6 +173,21 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Hit, error) {
 			}
 		}
 		where = append(where, "("+strings.Join(or, " OR ")+")")
+	}
+	if len(q.Stock) > 0 {
+		var or []string
+		for _, k := range q.Stock {
+			switch k {
+			case StockNegative:
+				or = append(or, "EXISTS (SELECT 1 FROM product_stock s WHERE s.product_id = p.id AND s.qty < 0)")
+			case StockUncounted:
+				or = append(or, "NOT EXISTS (SELECT 1 FROM product_stock s WHERE s.product_id = p.id AND s.counted_on IS NOT NULL)")
+			default:
+				return nil, fmt.Errorf("lọc kho không có: %q", k)
+			}
+		}
+		where = append(where, "("+strings.Join(or, " OR ")+")",
+			"NOT EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id)")
 	}
 	if q.ExcludeUsersOf != 0 {
 		where = append(where, `p.id NOT IN (WITH RECURSIVE up(id) AS (SELECT `+arg(q.ExcludeUsersOf)+`::bigint
