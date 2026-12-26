@@ -248,3 +248,18 @@ func (f *fx) legacyCopy(id int64, code string) int64 {
 }
 
 func itoa(v int64) string { return big.NewInt(v).String() }
+
+// Trường hợp biên của đặc tả 006 (6 lần 1 m = đúng 1 cây): sau sáu lần bán 1 m tồn đúng 7 cây, không còn phần dư
+// 1e-20 (phần dư làm hàng rơi vào lọc Tồn âm, kiểm kho đếm đúng mà vẫn báo lệch). Sổ kho vẫn khớp tồn.
+func TestNH2_2_SauLanMetKhongDu(t *testing.T) {
+	f := newFx(t)
+	p := f.seed("SH-25X50-12", "1", "120000")
+	for i := 0; i < 6; i++ {
+		f.sell("SH-25X50-12", "mét", "1")
+	}
+	f.wantStock(p, "0")
+	for i := 0; i < 6; i++ {
+		f.sell("SH-25X50-12", "mét", "1")
+	}
+	f.wantStock(p, "-1")
+}

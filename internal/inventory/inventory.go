@@ -145,7 +145,9 @@ func Apply(ctx context.Context, tx pgx.Tx, actor int64, moves []Move) ([]Result,
 		default:
 			unitCost = p.cost
 		}
-		s.qty = new(big.Rat).Add(s.qty, p.qty)
+		after := snap(new(big.Rat).Add(s.qty, p.qty))
+		p.qty = new(big.Rat).Sub(after, s.qty) // dòng sổ theo tồn đã làm tròn: sổ vẫn khớp tồn
+		s.qty = after
 		if p.m.ResetAvg {
 			s.avg = nil
 			if p.m.AvgTo != nil {
@@ -172,6 +174,18 @@ func Apply(ctx context.Context, tx pgx.Tx, actor int64, moves []Move) ([]Result,
 		}
 	}
 	return out, nil
+}
+
+// snapEps: tồn cách số 3 chữ số lẻ gần nhất dưới mức này là phần dư do cắt 20 chữ số lẻ (6 lần 1/6 cây), đưa về
+// đúng số đó (đặc tả 006 trường hợp biên: 6 lần 1 m = đúng 1 cây).
+var snapEps = big.NewRat(1, 1_000_000_000_000)
+
+func snap(r *big.Rat) *big.Rat {
+	g := round(r, 3)
+	if d := new(big.Rat).Sub(r, g); d.Abs(d).Cmp(snapEps) < 0 {
+		return g
+	}
+	return r
 }
 
 func check(m Move) error {
