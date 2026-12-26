@@ -138,8 +138,8 @@ Mỗi hóa đơn trừ kho, mỗi phiếu đổi trả, hủy đơn trả lại 
 
 1. **Khi** Hoàn thành hóa đơn 3 cây SH-2X4-12, **thì** tồn giảm 3; dòng hóa đơn ghi giá vốn 3 × giá vốn bình quân
    lúc đó.
-2. **Khi** bán theo đơn vị khác đơn vị cơ bản (vd `SH-2X4-12` theo m, quy đổi trong danh mục 0,167 cây/m), **thì**
-   tồn giảm theo quy đổi đó (bán 12 m: giảm 2,004 cây), cùng cách quy đổi lúc bán của 002.
+2. **Khi** bán theo đơn vị khác đơn vị cơ bản (vd `SH-2X4-12` theo m, 1 cây = 6 m), **thì** tồn giảm theo quy đổi
+   lúc bán của 002 (bán 12 m: giảm đúng 2 cây; bán 1 m sáu lần cũng giảm đúng 1 cây).
 3. **Khi** tồn 2 mà bán 5, **thì** bán được, tồn thành −3, trang hàng hóa hiện số âm màu đỏ.
 4. **Khi** Lưu đơn đặt (005), **thì** tồn không đổi; **khi** chuyến Xe đi (hoặc Khách đã lấy) ra hóa đơn phần, **thì**
    tồn trừ theo hóa đơn phần; Giao thiếu sửa hóa đơn phần thì tồn theo số thật giao.
@@ -228,7 +228,8 @@ Mỗi hóa đơn trừ kho, mỗi phiếu đổi trả, hủy đơn trả lại 
 - Phiếu kiểm đang chờ duyệt mà có phiếu nhập hàng đó: duyệt vẫn đúng vì tính theo lệch lúc đếm (tiêu chí 5.7).
 - Hai phiếu kiểm đang mở cùng một hàng: không cho; báo phiếu đang kiểm hàng đó.
 - Hàng ngừng kinh doanh vẫn nhập, kiểm được (nhập lại thì có thể bán lại theo luật 001).
-- Số lẻ: tồn, số lượng giữ 3 chữ số thập phân như số lượng bán; tiền làm tròn đồng.
+- Số lẻ: tồn tính đúng theo quy đổi (không làm tròn từng lần, để 6 lần 1 m = đúng 1 cây), hiện 3 chữ số; số
+  lượng gõ tối đa 3 chữ số thập phân như số lượng bán; tiền làm tròn đồng.
 - Hàng chế biến không nhập kho trực tiếp, không kiểm kho (không có tồn riêng); chọn trong phiếu nhập thì báo
   "nhập nguyên liệu".
 - Hóa đơn cũ trước bản 0.7.0 không trừ kho lại (tồn bắt đầu từ 0 lúc lên bản).
