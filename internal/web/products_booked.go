@@ -49,4 +49,5 @@ func (s *Server) productBooked(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) productBookedRoutes() {
 	s.route("GET /products/{id}/booked", auth.PermView, s.productBooked)
+	s.route("GET /products/{id}/stock", auth.PermView, s.productStock)
 }

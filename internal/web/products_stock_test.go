@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"html"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -151,5 +152,73 @@ func TestNH6_1_XuatTheoLocKho(t *testing.T) {
 	}
 	if len(file.Products) != 1 || file.Products[0].Code != "TON-HS-PHANG-4D" {
 		t.Errorf("xuất lọc tồn âm: %d hàng", len(file.Products))
+	}
+}
+
+// 6.2: sửa hàng chế biến: ô Hệ số, dòng "làm 1 [đơn vị] hàng này cần [hệ số] [đơn vị] [nguyên liệu]"; thêm mới thì
+// hệ số điền sẵn 1.
+func TestNH6_2_HeSo(t *testing.T) {
+	f := newPnFx(t)
+	var pid int64
+	var qty, base, mname, mbase string
+	if err := f.s.DB.QueryRow(context.Background(), `SELECT p.id, r.material_qty::text, pb.name, m.name, mb.name
+		FROM product_recipes r JOIN products p ON p.id = r.product_id JOIN units pb ON pb.id = p.base_unit_id
+		JOIN products m ON m.id = r.material_id JOIN units mb ON mb.id = m.base_unit_id ORDER BY p.code LIMIT 1`).
+		Scan(&pid, &qty, &base, &mname, &mbase); err != nil {
+		t.Fatal(err)
+	}
+	_, body := get(f.owner, fmt.Sprintf("/products/%d/edit", pid), nil)
+	if !strings.Contains(body, "Hệ số") || strings.Contains(body, "Cần bao nhiêu cho 1") {
+		t.Error("khối Nguyên liệu phải có cột Hệ số")
+	}
+	if strings.Contains(qty, ".") {
+		qty = strings.TrimRight(strings.TrimRight(qty, "0"), ".")
+	}
+	want := fmt.Sprintf("làm 1 %s hàng này cần %s %s %s", base, qty, mbase, mname)
+	if !strings.Contains(body, want) {
+		t.Errorf("thiếu dòng giải thích %q", want)
+	}
+	_, body = get(f.owner, "/products/new", url.Values{"kind": {"processed"}})
+	if !regexp.MustCompile(`name="material_qty" value="1"`).MatchString(body) {
+		t.Error("thêm hàng chế biến: hệ số điền sẵn 1")
+	}
+}
+
+// 6.3: chi tiết hàng có tab Tồn kho: tồn hiện tại, sổ kho mới trước (ngày, loại, chứng từ, số, tồn sau); hàng chế
+// biến báo không có tồn riêng.
+func TestNH6_3_LichSuTon(t *testing.T) {
+	f := stockFx(t)
+	sell(t, f.s, f.sh, "3")
+	rec := f.staff.do("GET", fmt.Sprintf("/products/%d/row", f.sh), nil, "HX-Request", "true")
+	if !strings.Contains(rec.Body.String(), fmt.Sprintf(`hx-get="/products/%d/stock"`, f.sh)) || !strings.Contains(rec.Body.String(), "Tồn kho") {
+		t.Fatalf("chi tiết hàng thiếu tab Tồn kho:\n%s", rec.Body.String())
+	}
+	code, body := get(f.staff, fmt.Sprintf("/products/%d/stock", f.sh), nil, "HX-Request", "true")
+	if code != http.StatusOK {
+		t.Fatalf("%d %s", code, body)
+	}
+	rows := regexp.MustCompile(`(?s)<tr data-move>.*?</tr>`).FindAllString(html.UnescapeString(body), -1)
+	if len(rows) != 2 {
+		t.Fatalf("muốn 2 dòng sổ (nhập, bán; kiểm khớp không đổi tồn):\n%s", body)
+	}
+	for i, want := range [][]string{{"Bán", "BH000002", "-3", ">32<"}, {"Nhập hàng", "PN000001", "+35", ">35<"}} {
+		for _, w := range want {
+			if !strings.Contains(rows[i], w) {
+				t.Errorf("dòng %d thiếu %q:\n%s", i+1, w, rows[i])
+			}
+		}
+	}
+	if !strings.Contains(body, "Tồn hiện tại") || !strings.Contains(body, "32 cây") {
+		t.Errorf("thiếu tồn hiện tại 32 cây:\n%s", body)
+	}
+	var processed int64
+	if err := f.s.DB.QueryRow(context.Background(), `SELECT product_id FROM product_recipes LIMIT 1`).Scan(&processed); err != nil {
+		t.Fatal(err)
+	}
+	if _, body = get(f.staff, fmt.Sprintf("/products/%d/stock", processed), nil, "HX-Request", "true"); !strings.Contains(body, "không có tồn riêng") {
+		t.Errorf("hàng chế biến:\n%s", body)
+	}
+	if code, _ := get(f.staff, "/products/999999/stock", nil); code != http.StatusNotFound {
+		t.Errorf("hàng không có: %d", code)
 	}
 }

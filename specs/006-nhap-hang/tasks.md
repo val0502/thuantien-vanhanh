@@ -91,7 +91,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 - [x] T016 [US6] Cột Tồn (âm đỏ), Giá vốn (chỉ `view_cost`, cả trong file xuất), Kiểm lần cuối; lọc tồn âm, chưa
   kiểm (`catalog` extras, `web/columns.go`). Test: nhân viên chọn cột Giá vốn không có trong menu và bị bỏ nếu gửi
   thẳng; menu cột thêm nhóm Kho; `TestBangDanhSach_MenuCot` cập nhật (ghi trong commit).
-- [ ] T017 [US6] Khung sửa hàng chế biến: nhãn Hệ số (`material_qty`), mặc định 1, dòng giải thích; chi tiết hàng có
+- [x] T017 [US6] Khung sửa hàng chế biến: nhãn Hệ số (`material_qty`), mặc định 1, dòng giải thích; chi tiết hàng có
   lịch sử tồn (`inventory.History`). Test 6.2, 6.3.
 
 ## Phase 8: Hoàn thiện

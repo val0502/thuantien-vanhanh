@@ -510,10 +510,11 @@
       var tbody = document.getElementById(add.dataset.addRow);
       if (!tbody || !tbody.rows.length) { return; }
       var row = tbody.rows[tbody.rows.length - 1].cloneNode(true);
-      row.querySelectorAll("input").forEach(function (i) { i.value = ""; });
+      row.querySelectorAll("input").forEach(function (i) { i.value = i.name === "material_qty" ? "1" : ""; }); // hệ số mặc định 1
       row.querySelectorAll("select").forEach(function (s) { s.selectedIndex = 0; });
       row.querySelectorAll("td.note, .mat-name, .pick-list").forEach(function (el) { el.textContent = ""; });
       row.querySelectorAll("[data-picked]").forEach(function (el) { delete el.dataset.picked; });
+      row.querySelectorAll(".picker").forEach(function (el) { el.dataset.unit = ""; });
       tbody.appendChild(row);
       if (window.htmx) { htmx.process(row); } // ô tìm nguyên liệu của dòng mới
       syncRowButtons(tbody);
@@ -554,6 +555,22 @@
     var p = e.target.name === "material" && e.target.closest(".picker");
     if (!p) { return; }
     p.querySelector(".mat-name").textContent = ""; // gõ lại: tên cũ không còn đúng
+    p.dataset.unit = "";
+    matMean(p.closest("tr"));
+  });
+  // Dòng "Nghĩa là" của nguyên liệu (specs/006-nhap-hang câu chuyện 6): làm 1 [đơn vị] hàng này cần [hệ số] [đơn vị] [nguyên liệu].
+  function matMean(tr) {
+    var cell = tr && tr.querySelector(".mat-mean");
+    if (!cell) { return; }
+    var p = tr.querySelector(".picker"), name = p.querySelector(".mat-name").textContent.trim();
+    var q = tr.querySelector("input[name=material_qty]").value.trim();
+    var bu = document.querySelector("[name=base_unit]"), base = (bu && bu.value.trim()) || "đơn vị";
+    cell.textContent = name && q ? "làm 1 " + base + " hàng này cần " + q + " " + (p.dataset.unit || "") + " " + name : "";
+  }
+  document.addEventListener("input", function (e) {
+    if (e.target.name === "material_qty" || e.target.name === "base_unit") {
+      if (e.target.name === "base_unit") { document.querySelectorAll("#mat-rows tr").forEach(matMean); } else { matMean(e.target.closest("tr")); }
+    }
   });
   document.addEventListener("click", function (e) {
     document.querySelectorAll(".picker .pick-list").forEach(function (l) {
@@ -566,7 +583,9 @@
     p.querySelector("input[name=material]").value = b.dataset.pick;
     p.dataset.picked = b.dataset.pick; // lượt tìm còn chờ (gõ ngay trước khi bấm) không mở lại danh sách
     p.querySelector(".mat-name").textContent = b.dataset.name;
+    p.dataset.unit = b.dataset.unit || "";
     p.querySelector(".pick-list").innerHTML = "";
+    matMean(p.closest("tr"));
   });
 
   // Menu "+ Thêm hàng ▾": chọn một loại hoặc bấm ra ngoài thì đóng menu. "Cột ▾": bấm ra ngoài đóng.

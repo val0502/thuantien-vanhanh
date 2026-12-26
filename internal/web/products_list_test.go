@@ -110,9 +110,11 @@ func TestUS3_DongMoChiTiet(t *testing.T) {
 		}
 	}
 	// 5 tab theo tiêu chí 3.11; tab "Lịch sử thay đổi" có từ T070 (trước đó test đếm 4). Tab "Giá" thêm
-	// theo đặc tả 002 (contracts/man-hinh.md); anh Dũng duyệt sửa test thành 6 tab ngày 18/12/2026.
-	if strings.Count(body, "data-tab=") != 6 || strings.Count(body, "data-panel=") != 6 || !strings.Contains(body, `data-tab="prices"`) {
-		t.Errorf("phải có 6 tab (có tab Giá): %s", body)
+	// theo đặc tả 002 (contracts/man-hinh.md); anh Dũng duyệt sửa test thành 6 tab ngày 18/12/2026. Tab "Tồn kho"
+	// thêm theo đặc tả 006 câu chuyện 6 tiêu chí 3 (lịch sử tồn): 7 tab.
+	if strings.Count(body, "data-tab=") != 7 || strings.Count(body, "data-panel=") != 7 || !strings.Contains(body, `data-tab="prices"`) ||
+		!strings.Contains(body, `data-tab="stock"`) {
+		t.Errorf("phải có 7 tab (có tab Giá, Tồn kho): %s", body)
 	}
 	for _, p := range []string{"/products/999999999/row", "/products/abc/row"} {
 		if code, _ := get(staff, p, nil); code != http.StatusNotFound {

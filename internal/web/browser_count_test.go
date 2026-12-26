@@ -58,3 +58,27 @@ func TestTrinhDuyet_KiemKho(t *testing.T) {
 	b.load(chromedp.Click(chromedp.CSS(`form[action$="/approve"] button`)))
 	b.waitJS("đã duyệt", `document.querySelector('.pn-head .tag').textContent === 'đã duyệt'`)
 }
+
+// T017: khung Nguyên liệu (specs/006-nhap-hang câu chuyện 6 tiêu chí 2): gõ hệ số thì dòng "Nghĩa là" đổi theo; thêm
+// dòng thì hệ số điền sẵn 1; chọn nguyên liệu thì dòng mới có giải thích.
+func TestTrinhDuyet_HeSoNguyenLieu(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	var pid int64
+	b.locked(func() {
+		if err := b.s.DB.QueryRow(context.Background(), `SELECT product_id FROM product_recipes ORDER BY product_id LIMIT 1`).Scan(&pid); err != nil {
+			t.Fatal(err)
+		}
+	})
+	b.open(fmt.Sprintf("/products/%d/edit", pid))
+	mean := `document.querySelector('#mat-rows tr .mat-mean').textContent`
+	b.waitJS("có giải thích", mean+`.indexOf('hàng này cần') > 0`)
+	b.exec(`var q = document.querySelector('#mat-rows input[name=material_qty]'); q.value = '1.25'; q.dispatchEvent(new Event('input', { bubbles: true }))`)
+	b.waitJS("giải thích theo hệ số mới", mean+`.indexOf('cần 1.25 ') > 0`)
+	b.run(chromedp.Click(chromedp.CSS(`[data-add-row="mat-rows"]`)))
+	b.waitJS("dòng mới hệ số 1", `(function () { var r = document.querySelectorAll('#mat-rows tr'); var l = r[r.length - 1];
+		return r.length === 2 && l.querySelector('input[name=material_qty]').value === '1' && l.querySelector('.mat-mean').textContent === ''; })()`)
+	b.run(chromedp.SendKeys(chromedp.CSS(`#mat-rows tr:last-child input[name=material]`), "GACH-1580"))
+	b.waitJS("gợi ý", `document.querySelector('#mat-rows tr:last-child [data-pick]') !== null`)
+	b.run(chromedp.Click(chromedp.CSS(`#mat-rows tr:last-child [data-pick]`)))
+	b.waitJS("giải thích dòng mới", `document.querySelector('#mat-rows tr:last-child .mat-mean').textContent.indexOf('cần 1 m2 ') > 0`)
+}

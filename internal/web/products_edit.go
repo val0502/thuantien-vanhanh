@@ -103,7 +103,8 @@ type attrRow struct{ Name, Value string }
 type unitRow struct{ Name, Side, Factor, Barcode, OldCodes string }
 
 // matRow là một dòng bảng nguyên liệu: mã, tên (hiện dưới ô tìm), số lượng cho 1 đơn vị cơ bản.
-type matRow struct{ Code, Name, Qty string }
+// matRow là một dòng nguyên liệu: Qty là hệ số (specs/006-nhap-hang câu chuyện 6), Unit là đơn vị cơ bản của nguyên liệu.
+type matRow struct{ Code, Name, Unit, Qty string }
 
 // productForm là dữ liệu form thêm, sửa: chữ đúng như người dùng gõ (lưu lỗi thì vẽ lại y nguyên).
 type productForm struct {
@@ -166,7 +167,7 @@ func (f *productForm) padRows() {
 		f.Units = append(f.Units, unitRow{Side: string(units.BigBase)})
 	}
 	if len(f.Mats) == 0 {
-		f.Mats = append(f.Mats, matRow{})
+		f.Mats = append(f.Mats, matRow{Qty: "1"}) // hệ số mặc định 1 (FR-414)
 	}
 }
 
@@ -190,10 +191,10 @@ func (s *Server) loadOptions(r *http.Request, f *productForm) error {
 func (s *Server) renderForm(w http.ResponseWriter, r *http.Request, status int, f *productForm) {
 	f.Kinds = productKinds
 	for i := range f.Mats { // tên lấy theo mã, không theo chữ gửi lên
-		f.Mats[i].Name = ""
+		f.Mats[i].Name, f.Mats[i].Unit = "", ""
 		if code := catalog.NormalizeCode(f.Mats[i].Code); code != "" {
 			if m, err := catalog.GetProductByCode(r.Context(), s.DB, code); err == nil && m.DeletedAt == nil {
-				f.Mats[i].Name = m.Name
+				f.Mats[i].Name, f.Mats[i].Unit = m.Name, m.BaseUnit
 			}
 		}
 	}

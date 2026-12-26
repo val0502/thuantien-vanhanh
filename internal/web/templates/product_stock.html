@@ -1,0 +1,13 @@
+{{define "content"}}{{with .Data}}<div class="pn-page"><div class="pn-head"><a href="/products?q={{.Product.Code}}&status=all">← {{.Product.Code}}</a><h1>Tồn kho {{.Product.Name}}</h1></div>{{end}}
+{{template "stock" .}}</div>{{end}}
+
+{{/* Tab Tồn kho (specs/006-nhap-hang câu chuyện 6 tiêu chí 3). */}}
+{{define "stock"}}{{with .Data}}
+{{if .Processed}}<p class="note">Hàng chế biến không có tồn riêng: bán thì kho trừ nguyên liệu theo hệ số. Xem tồn ở nguyên liệu.</p>
+{{else}}<p>Tồn hiện tại: <b class="{{if eq (index .Qty 0) '-'}}neg{{end}}">{{.Qty}} {{.Product.BaseUnit}}</b></p>
+{{if .Rows}}<table class="history stock-moves">
+  <thead><tr><th>Ngày</th><th>Loại</th><th>Chứng từ</th><th class="num">Số</th><th class="num">Tồn sau</th></tr></thead>
+  <tbody>{{range .Rows}}<tr data-move><td>{{vntime .E.At}}</td><td>{{.Kind}}</td><td>{{.E.DocCode}}</td><td class="num">{{.Qty}}</td><td class="num">{{.After}}</td></tr>{{end}}</tbody>
+</table>{{if .More}}<p class="note">Chỉ hiện {{len .Rows}} dòng gần nhất.</p>{{end}}
+{{else}}<p class="note">Chưa có lần nhập, bán, kiểm nào.</p>{{end}}{{end}}
+{{end}}{{end}}
