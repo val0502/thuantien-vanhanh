@@ -16,7 +16,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
   `payout_allocations`, `stock_counts`, `stock_count_lines`, `sale_lines.cost`; audit entity mới. Test `internal/db`:
   từng CHECK bị chặn khi sai (qty 0, amount âm, `kind` lạ, hai cột chứng từ, payout supplier thiếu supplier_id,
   freight thiếu purchase_id); sửa, xóa `stock_moves` bị chặn; Down chạy được.
-- [ ] T002 Gói `internal/inventory`: `Move`/`MoveMany` (khóa theo product_id tăng dần, tạo `product_stock` nếu chưa
+- [x] T002 Gói `internal/inventory`: `Move`/`MoveMany` (khóa theo product_id tăng dần, tạo `product_stock` nếu chưa
   có), bình quân khi nhập (research R3), `CostOf` (hàng chế biến: nguyên liệu × hệ số), `Stock(ids)`,
   `History(id)`. Test: nhập 200 cây vốn 118.748 vào tồn 0 → avg 118.748; nhập tiếp 100 cây vốn 121.000 → avg
   (200·118.748 + 100·121.000)/300; tồn −5 rồi nhập 10 vốn 120.000 → avg 120.000, tồn 5 (bắt cách làm sai: tính gộp
