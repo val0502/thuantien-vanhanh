@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"thuantien/internal/auth"
+	"thuantien/internal/booking"
 	"thuantien/internal/money"
 	"thuantien/internal/sales"
 	"thuantien/internal/settings"
@@ -53,7 +54,8 @@ type salePrintData struct {
 	Totals    printTotals
 	Reprint   bool
 	Cancelled bool
-	QR        *printQR // nil: đủ trả, hoặc thiếu thông tin tài khoản
+	QR        *printQR         // nil: đủ trả, hoặc thiếu thông tin tài khoản
+	Part      *booking.Invoice // hóa đơn phần của đơn đặt (005 FR-316); nil = hóa đơn thường
 	printSign
 }
 
@@ -100,6 +102,7 @@ func returnConfirm(refunded int64, newGoods bool, debt int64) string {
 
 func (s *Server) printRoutes() {
 	s.route("GET /sales/{id}/print", auth.PermSell, s.salePrint)
+	s.route("GET /print/run/{id}", auth.PermSell, s.runPrint)
 }
 
 // salePrint: GET /sales/{id}/print[?reprint=1] hóa đơn bán (tiêu chí 5.1–5.4). Còn nợ và QR tính lúc in.
@@ -129,6 +132,10 @@ func (s *Server) salePrint(w http.ResponseWriter, r *http.Request) {
 		printSign: printSign{Copies: printCopies(cfg.PrintCopies), Confirm: saleConfirm(o.Debt), Signer: o.Seller}}
 	for _, l := range o.Lines {
 		data.Lines = append(data.Lines, newPrintLine(l.ProductCode, l.ProductName, l.UnitName, l.Note, l.Qty, l.ListPrice, l.UnitPrice, l.Amount))
+	}
+	if data.Part, err = booking.InvoiceOf(r.Context(), s.DB, o.ID); err != nil {
+		s.serverError(w, "đọc đơn đặt", err)
+		return
 	}
 	if o.Debt > 0 {
 		if data.QR, err = saleQR(cfg, o.Debt, o.Code); err != nil {

@@ -159,8 +159,12 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
   *Khi làm*: `catalog.Booked`, `catalog.BookedList` (đơn vị cơ bản theo quy đổi chép trên dòng đơn đặt); cột
   `booked` chọn ở "Cột ▾" (nhóm Bán hàng), chưa bật mặc định (cách bày mặc định của 001 giữ nguyên); bấm số mở
   GET /products/{id}/booked. `TestBangDanhSach_MenuCot`: đuôi thứ tự menu thêm `booked`
-- [ ] T021 [P] In hóa đơn phần (dòng đơn đặt, phần n, đã giao tới nay / còn lại, trả trước đã trừ), bảng kê chuyến
+- [x] T021 [P] In hóa đơn phần (dòng đơn đặt, phần n, đã giao tới nay / còn lại, trả trước đã trừ), bảng kê chuyến
   (research R8). Test: không chữ "phí giao", "phí vận chuyển", "cước" (FR-316)
+  *Khi làm*: `booking.InvoiceOf` (đã giao tới nay = các hóa đơn phần chưa hủy tới số phần này, nên in lại phần cũ
+  không đổi; đặt = số đặt trừ đã bớt); trang /sales/{id}/print thêm dòng đơn đặt · phần n, bảng Đặt / Đã giao tới
+  nay / Còn lại, dòng "Trả trước đã trừ"; GET /print/run/{id} bảng kê (không in phí thuê ngoài), nút ở ⋯ khung
+  chuyến (mọi bước)
 
 ## Phase 9: Xong
 

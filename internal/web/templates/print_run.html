@@ -1,0 +1,27 @@
+{{/* Bảng kê chuyến (specs/005-don-dat research R8): in từ khung chuyến, nút ⋯ "In bảng kê chuyến". Mẫu tạm theo
+     trang in hóa đơn; bố cục riêng chờ đặc tả mẫu in. .Data là runPrintData. */}}
+{{define "content"}}{{end}}
+{{define "print"}}{{$r := .Data.Run}}{{$c := .Data.Cfg}}<!DOCTYPE html>
+<html lang="vi">
+<head>
+{{template "print_head" $c}}
+<title>Bảng kê chuyến {{$r.No}}</title>
+</head>
+<body>
+{{template "print_store" $c}}
+<h1>BẢNG KÊ CHUYẾN {{$r.No}}</h1>
+<p>In lúc {{vntime .Data.PrintedAt}} · {{if eq $r.Method "outside"}}Thuê ngoài: {{$r.Carrier}}{{else}}Xe {{$r.Vehicle}} · Tài xế: {{$r.Driver}}{{if .Data.Helpers}} · Phụ xe: {{.Data.Helpers}}{{end}}{{end}} · {{len .Data.Cards}} thẻ</p>
+<table data-print-run>
+<thead><tr><th>STT</th><th>Hóa đơn</th><th>Khách</th><th>Giao tới</th><th>Hàng</th><th>SL</th><th>Ký nhận</th></tr></thead>
+{{range $i, $k := .Data.Cards}}{{range $j, $l := $k.Lines}}<tr>
+{{if eq $j 0}}<td rowspan="{{len $k.Lines}}" class="n">{{add $i 1}}</td>
+<td rowspan="{{len $k.Lines}}" class="code"><strong>{{$k.Code}}</strong>{{if $k.Label}}<br>{{$k.Label}}{{end}}</td>
+<td rowspan="{{len $k.Lines}}" class="code">{{if $k.Customer}}{{$k.Customer}}{{else}}Khách lẻ{{end}}</td>
+<td rowspan="{{len $k.Lines}}">{{$k.Address}}{{if $k.Phone}}<br>{{$k.Phone}}{{end}}</td>{{end}}
+<td><span class="code">{{$l.Code}}</span> {{$l.Name}}</td><td class="n">{{qty $l.Qty}} {{$l.Unit}}</td>
+{{if eq $j 0}}<td rowspan="{{len $k.Lines}}" style="width: 25mm"></td>{{end}}
+</tr>{{end}}{{end}}
+</table>
+</body>
+</html>
+{{end}}

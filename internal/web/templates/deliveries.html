@@ -180,9 +180,10 @@
     {{if eq $r.Step "prep"}}<button type="button" class="btn primary" data-run-act="go"{{if .NotReady}} disabled{{end}}>Xe đi</button>{{if .NotReady}}<span class="muted">còn {{.NotReady}} thẻ chưa soạn xong</span>{{end}}{{end}}
     {{if eq $r.Step "road"}}<button type="button" class="btn" data-run-act="back">↶ Lùi chuyến</button>{{end}}
     <span class="grow"></span>
-    {{if eq $r.Step "prep"}}<details class="more"><summary class="btn" title="Việc khác">⋯</summary><div class="menu">
-      <button type="button" class="danger" data-run-act="break">Bỏ xếp (các thẻ về lại Soạn hàng)</button>
-    </div></details>{{end}}
+    <details class="more"><summary class="btn" title="Việc khác">⋯</summary><div class="menu">
+      <a href="/print/run/{{$r.ID}}" target="_blank">In bảng kê chuyến</a>
+      {{if eq $r.Step "prep"}}<button type="button" class="danger" data-run-act="break">Bỏ xếp (các thẻ về lại Soạn hàng)</button>{{end}}
+    </div></details>
     <button type="button" class="btn" data-close title="Đóng khung (như dấu ✕); đã lưu khi chọn">Xong</button>
   </div>
 </aside>
