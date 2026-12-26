@@ -192,6 +192,7 @@
   {{- else if eq $c.Key "old_code"}}<span class="code">{{join $e.OldCodes ", "}}</span>
   {{- else if eq $c.Key "weight"}}{{if $e.Weight}}{{$e.Weight}} kg{{end}}
   {{- else if eq $c.Key "created"}}{{vndate $e.CreatedAt}}
+  {{- else if eq $c.Key "booked"}}{{if $e.Booked}}<a class="num" href="/products/{{.ID}}/booked" data-booked title="Đơn đặt có món này">{{qty $e.Booked}}</a>{{end}}
   {{- end}}
 {{- end}}{{end}}
 

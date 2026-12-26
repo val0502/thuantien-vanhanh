@@ -28,9 +28,20 @@ func webBooking(t *testing.T, s *Server, staff *client, pid int64, qty, cash str
 // webBookingShip như webBooking với ô giao ship (hẹn lấy: method pickup, later 1).
 func webBookingShip(t *testing.T, s *Server, staff *client, pid int64, qty, cash string, ship url.Values) int64 {
 	t.Helper()
+	return webBookingFull(t, s, staff, pid, 0, qty, cash, ship)
+}
+
+// webBookingUnit như webBooking, đặt theo đơn vị quy đổi unit (id product_units).
+func webBookingUnit(t *testing.T, s *Server, staff *client, pid, unit int64, qty, cash string) int64 {
+	t.Helper()
+	return webBookingFull(t, s, staff, pid, unit, qty, cash, shipForm("own", "Ấp 3, gần cầu sắt", "0900 000 077"))
+}
+
+func webBookingFull(t *testing.T, s *Server, staff *client, pid, unit int64, qty, cash string, ship url.Values) int64 {
+	t.Helper()
 	c := newCustomer(t, s, customers.Input{Name: "Khách đặt", Phone: "0900 000 012", Address: "Ấp 1", ConfirmPhone: true})
 	path := newDraftWeb(t, staff)
-	if rec := staff.do("POST", path+"/lines", url.Values{"product": {fmt.Sprint(pid)}, "unit": {"0"}, "qty": {qty}}); rec.Code != http.StatusSeeOther {
+	if rec := staff.do("POST", path+"/lines", url.Values{"product": {fmt.Sprint(pid)}, "unit": {fmt.Sprint(unit)}, "qty": {qty}}); rec.Code != http.StatusSeeOther {
 		t.Fatalf("thêm dòng: %d", rec.Code)
 	}
 	staff.do("POST", path+"/customer", url.Values{"customer": {fmt.Sprint(c.ID)}}, hxSell...)

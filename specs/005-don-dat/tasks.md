@@ -154,8 +154,11 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
 
 ## Phase 8: Câu chuyện 7 và in (P3)
 
-- [ ] T020 [P] [US7] Cột Đang đặt (`internal/catalog`, trang hàng hóa), danh sách đơn đặt theo món. Test: số đúng
+- [x] T020 [P] [US7] Cột Đang đặt (`internal/catalog`, trang hàng hóa), danh sách đơn đặt theo món. Test: số đúng
   sau tách, giao, bớt; 0 thì trống
+  *Khi làm*: `catalog.Booked`, `catalog.BookedList` (đơn vị cơ bản theo quy đổi chép trên dòng đơn đặt); cột
+  `booked` chọn ở "Cột ▾" (nhóm Bán hàng), chưa bật mặc định (cách bày mặc định của 001 giữ nguyên); bấm số mở
+  GET /products/{id}/booked. `TestBangDanhSach_MenuCot`: đuôi thứ tự menu thêm `booked`
 - [ ] T021 [P] In hóa đơn phần (dòng đơn đặt, phần n, đã giao tới nay / còn lại, trả trước đã trừ), bảng kê chuyến
   (research R8). Test: không chữ "phí giao", "phí vận chuyển", "cước" (FR-316)
 

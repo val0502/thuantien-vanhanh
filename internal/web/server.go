@@ -87,6 +87,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.customerPageRoutes()
 	s.deliverySetupRoutes()
 	s.shippingRoutes()
+	s.productBookedRoutes()
 	s.deliveryRoutes()
 	s.deliveryEditRoutes()
 	s.route("GET /products", auth.PermView, s.productList)

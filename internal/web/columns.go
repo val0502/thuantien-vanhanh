@@ -42,6 +42,7 @@ var productCols = []colDef{
 	{Key: "weight", Label: "Trọng lượng", Group: "Khác"},
 	{Key: "created", Label: "Ngày thêm", Group: "Khác"},
 	{Key: "status", Label: "Trạng thái", Group: "Khác"},
+	{Key: "booked", Label: "Đang đặt", Group: "Bán hàng"}, // specs/005-don-dat câu chuyện 7
 }
 
 const (
@@ -253,7 +254,7 @@ type cellView struct {
 func (t tableView) needExtras() bool {
 	for _, c := range t.Cols {
 		switch {
-		case c.AttrID != 0, c.Key == "barcode", c.Key == "old_code", c.Key == "weight", c.Key == "created":
+		case c.AttrID != 0, c.Key == "barcode", c.Key == "old_code", c.Key == "weight", c.Key == "created", c.Key == "booked":
 			return true
 		}
 	}
