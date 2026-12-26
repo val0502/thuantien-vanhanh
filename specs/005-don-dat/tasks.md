@@ -133,9 +133,12 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
 
 ## Phase 7: Câu chuyện 6 - Trang Chờ giao làm lại (P2)
 
-- [ ] T017 [US6] `booking.Board` (`internal/booking/board.go`): đọc phần, chuyến mới, chuyến cũ 004 vào bốn cột.
+- [x] T017 [US6] `booking.Board` (`internal/booking/board.go`): đọc phần, chuyến mới, chuyến cũ 004 vào bốn cột.
   Test: đơn cũ đúng cột (Chờ soạn/Đã soạn → Soạn hàng), không ở Đơn đặt; phần `gone` không hiện; 60 thẻ dưới
   300 ms
+  *Khi làm*: hàm là `booking.GetBoard`; đơn cũ đọc qua `delivery.GetBoard` (Card.Legacy). Khung chuyến chưa đi ở
+  Soạn hàng, đang giao ở Đang giao; thẻ xong hôm nay ở Xong hôm nay ngoài khung, giữ màu chuyến. Thử làm hỏng ba
+  chỗ: test bắt cả ba
 - [ ] T018 [US6] Web route theo contracts/man-hinh.md (`internal/web/deliveries.go`, `booking_*.go`), mẫu
   `templates/deliveries.html` (thẻ, khung chuyến màu, khung thẻ, khung chuyến, khối Tiền, Đổi trả, nút ⋯, Xong),
   `static/deliveries.js` (chọn thẻ, thanh xếp xe, kéo vào/ra chuyến, cuộn từng cột), biến `--trip-1..5` ở

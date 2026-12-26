@@ -479,8 +479,8 @@ func crewOK(method string, vehicle, driver *int64, carrier string) bool {
 	return vehicle != nil && driver != nil
 }
 
-func names(ctx context.Context, tx pgx.Tx, sql string, args ...any) (map[int64]string, error) {
-	rows, err := tx.Query(ctx, sql, args...)
+func names(ctx context.Context, c db.Conn, sql string, args ...any) (map[int64]string, error) {
+	rows, err := c.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, err
 	}
