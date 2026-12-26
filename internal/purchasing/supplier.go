@@ -1,0 +1,190 @@
+// Package purchasing: nhà cung cấp, phiếu nhập, phiếu chi trả NCC và tiền xe (specs/006-nhap-hang).
+package purchasing
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+
+	"thuantien/internal/audit"
+	"thuantien/internal/auth"
+	"thuantien/internal/db"
+	"thuantien/internal/sales"
+)
+
+// InputError: dữ liệu người nhập sai; màn hình báo lại, không phải lỗi máy chủ.
+type InputError struct{ Msg string }
+
+func (e *InputError) Error() string { return e.Msg }
+
+func inputErr(format string, args ...any) error { return &InputError{fmt.Sprintf(format, args...)} }
+
+// ErrNotFound: không có NCC, phiếu này.
+var ErrNotFound = errors.New("không có chứng từ này")
+
+// Supplier là một nhà cung cấp kèm công nợ: số phiếu nhập (chưa hủy), số phiếu chưa trả hết, đang nợ.
+type Supplier struct {
+	ID        int64
+	Code      string
+	Name      string
+	Phone     string
+	Address   string
+	Note      string
+	CreatedAt time.Time
+	Purchases int
+	Unpaid    int
+	Debt      int64
+}
+
+// SupplierInput là khung thêm, sửa NCC.
+type SupplierInput struct {
+	Name, Phone, Address, Note string
+}
+
+func (in *SupplierInput) clean() error {
+	in.Name = strings.TrimSpace(in.Name)
+	in.Phone = strings.TrimSpace(in.Phone)
+	in.Address = strings.TrimSpace(in.Address)
+	in.Note = strings.TrimSpace(in.Note)
+	switch {
+	case in.Name == "":
+		return inputErr("Ghi tên nhà cung cấp")
+	case utf8.RuneCountInString(in.Name) > 120:
+		return inputErr("Tên nhà cung cấp tối đa 120 chữ")
+	case utf8.RuneCountInString(in.Phone) > 30:
+		return inputErr("Số điện thoại tối đa 30 chữ")
+	case utf8.RuneCountInString(in.Address) > 300 || utf8.RuneCountInString(in.Note) > 300:
+		return inputErr("Địa chỉ, ghi chú tối đa 300 chữ")
+	}
+	return nil
+}
+
+// CreateSupplier thêm NCC (tiêu chí 1.11): mọi tài khoản bán hàng; mã NCC tiếp theo; nhật ký cùng giao dịch.
+func CreateSupplier(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in SupplierInput) (*Supplier, error) {
+	if err := auth.Require(actor, auth.PermSell, "thêm nhà cung cấp"); err != nil {
+		return nil, err
+	}
+	if err := in.clean(); err != nil {
+		return nil, err
+	}
+	var id int64
+	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		code, err := sales.NextCode(ctx, tx, "NCC")
+		if err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO suppliers (code, name, phone, address, note, created_at, created_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, code, in.Name, in.Phone, in.Address, in.Note, now, actor.ID).Scan(&id); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Create, EntityType: audit.Supplier, EntityID: id,
+			New: audit.Snapshot(code+" "+in.Name, map[string]any{"code": code, "name": in.Name, "phone": in.Phone,
+				"address": in.Address, "note": in.Note})})
+	})
+	if err != nil {
+		return nil, err
+	}
+	return GetSupplier(ctx, c, id)
+}
+
+// UpdateSupplier sửa tên, điện thoại, địa chỉ, ghi chú (tiêu chí 3.7): mã không đổi; mỗi ô đổi một dòng nhật ký.
+func UpdateSupplier(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, in SupplierInput) (*Supplier, error) {
+	if err := auth.Require(actor, auth.PermSell, "sửa nhà cung cấp"); err != nil {
+		return nil, err
+	}
+	if err := in.clean(); err != nil {
+		return nil, err
+	}
+	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		var old SupplierInput
+		err := tx.QueryRow(ctx, `SELECT name, phone, address, note FROM suppliers WHERE id = $1 FOR UPDATE`, id).
+			Scan(&old.Name, &old.Phone, &old.Address, &old.Note)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		changes := []struct{ field, o, n string }{
+			{"name", old.Name, in.Name}, {"phone", old.Phone, in.Phone}, {"address", old.Address, in.Address}, {"note", old.Note, in.Note},
+		}
+		changed := false
+		for _, ch := range changes {
+			if ch.o == ch.n {
+				continue
+			}
+			changed = true
+			if err := audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Update, EntityType: audit.Supplier,
+				EntityID: id, Field: ch.field, Old: audit.Text(ch.o), New: audit.Text(ch.n)}); err != nil {
+				return err
+			}
+		}
+		if !changed {
+			return nil
+		}
+		_, err = tx.Exec(ctx, `UPDATE suppliers SET name = $2, phone = $3, address = $4, note = $5 WHERE id = $1`,
+			id, in.Name, in.Phone, in.Address, in.Note)
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return GetSupplier(ctx, c, id)
+}
+
+// purchaseDebt (với p là purchases): nợ của phiếu nhập = tiền hàng − đã trả qua phiếu chi (FR-408); tiền xe không vào nợ.
+const purchaseDebt = `(p.goods_total - COALESCE((SELECT sum(a.amount) FROM payout_allocations a WHERE a.purchase_id = p.id), 0))`
+
+const supplierCols = `SELECT s.id, s.code, s.name, s.phone, s.address, s.note, s.created_at,
+		COALESCE(d.n, 0), COALESCE(d.unpaid, 0), COALESCE(d.debt, 0)
+	FROM suppliers s
+	LEFT JOIN LATERAL (SELECT count(*) AS n, count(*) FILTER (WHERE x.debt > 0) AS unpaid, sum(x.debt)::bigint AS debt
+		FROM (SELECT ` + purchaseDebt + ` AS debt FROM purchases p WHERE p.supplier_id = s.id AND p.status = 'done') x) d ON true`
+
+func scanSupplier(row pgx.Row) (Supplier, error) {
+	var s Supplier
+	err := row.Scan(&s.ID, &s.Code, &s.Name, &s.Phone, &s.Address, &s.Note, &s.CreatedAt, &s.Purchases, &s.Unpaid, &s.Debt)
+	return s, err
+}
+
+// GetSupplier đọc một NCC kèm công nợ.
+func GetSupplier(ctx context.Context, c db.Conn, id int64) (*Supplier, error) {
+	s, err := scanSupplier(c.QueryRow(ctx, supplierCols+` WHERE s.id = $1`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &s, nil
+}
+
+// SupplierList là trang Nhà cung cấp (tiêu chí 3.1): mọi NCC theo tên, tổng đang nợ.
+type SupplierList struct {
+	Suppliers []Supplier
+	TotalDebt int64
+}
+
+// ListSuppliers đọc mọi NCC (cửa hàng có ít NCC: không chia trang).
+func ListSuppliers(ctx context.Context, c db.Conn) (*SupplierList, error) {
+	rows, err := c.Query(ctx, supplierCols+` ORDER BY s.name, s.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := &SupplierList{}
+	for rows.Next() {
+		s, err := scanSupplier(rows)
+		if err != nil {
+			return nil, err
+		}
+		out.Suppliers = append(out.Suppliers, s)
+		out.TotalDebt += s.Debt
+	}
+	return out, rows.Err()
+}

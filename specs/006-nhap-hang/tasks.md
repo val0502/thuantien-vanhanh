@@ -40,7 +40,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 
 ## Phase 3: Câu chuyện 1 - Lập phiếu nhập (P1)
 
-- [ ] T006 [US1] Gói `internal/purchasing` phần NCC: `CreateSupplier`, `UpdateSupplier`, `ListSuppliers` (kèm số
+- [x] T006 [US1] Gói `internal/purchasing` phần NCC: `CreateSupplier`, `UpdateSupplier`, `ListSuppliers` (kèm số
   phiếu, số phiếu chưa trả hết, đang nợ), `GetSupplier`; mã NCC từ `sales.NextCode`. Test: tên trống bị chặn; sửa
   ghi nhật ký, mã không đổi (3.7).
 - [ ] T007 [US1] `purchasing.CreatePurchase`: dựng dòng (quy đổi như sales, kg theo barem hoặc gõ), chia tiền xe
