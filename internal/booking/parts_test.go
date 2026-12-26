@@ -26,13 +26,7 @@ func rat(s string) *big.Rat {
 func (f *fx) bigBooking() (*booking.Booking, int64, int64, booking.Part) {
 	f.t.Helper()
 	d := f.draft(f.customer(), xeNha)
-	p, err := catalog.GetProductByCode(f.ctx, f.tx, "NANO9-394")
-	if err != nil {
-		f.t.Fatal(err)
-	}
-	if _, err := sales.AddDraftLine(f.ctx, f.tx, f.owner, f.now, d, sales.DraftLineAdd{ProductID: p.ID, Qty: units.MustDecimal("60.5")}); err != nil {
-		f.t.Fatal(err)
-	}
+	f.addTon(d, "60.5")
 	b, err := booking.Book(f.ctx, f.tx, f.owner, f.now, d, booking.BookInput{})
 	if err != nil {
 		f.t.Fatal(err)
@@ -42,6 +36,18 @@ func (f *fx) bigBooking() (*booking.Booking, int64, int64, booking.Part) {
 		f.t.Fatalf("đơn đặt: %d phần, %d dòng", len(ps), len(b.Lines))
 	}
 	return b, b.Lines[0].ID, b.Lines[1].ID, ps[0]
+}
+
+// addTon thêm q mét tôn NANO9-394 vào nháp d.
+func (f *fx) addTon(d int64, q string) {
+	f.t.Helper()
+	p, err := catalog.GetProductByCode(f.ctx, f.tx, "NANO9-394")
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	if _, err := sales.AddDraftLine(f.ctx, f.tx, f.owner, f.now, d, sales.DraftLineAdd{ProductID: p.ID, Qty: units.MustDecimal(q)}); err != nil {
+		f.t.Fatal(err)
+	}
 }
 
 func (f *fx) parts(bookingID int64) []booking.Part {

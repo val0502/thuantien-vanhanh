@@ -207,6 +207,10 @@ ALTER TABLE line_pieces ADD CONSTRAINT line_pieces_owner_check CHECK (
     (draft_line_id IS NOT NULL)::int + (sale_line_id IS NOT NULL)::int + (booking_line_id IS NOT NULL)::int = 1);
 CREATE UNIQUE INDEX line_pieces_booking_pos ON line_pieces (booking_line_id, position) WHERE booking_line_id IS NOT NULL;
 
+-- Dòng hóa đơn phần nhớ dòng đơn đặt (research R4: số đã lập hóa đơn mỗi dòng).
+ALTER TABLE sale_lines ADD COLUMN booking_line_id BIGINT REFERENCES booking_lines (id);
+CREATE INDEX sale_lines_booking_line_idx ON sale_lines (booking_line_id) WHERE booking_line_id IS NOT NULL;
+
 ALTER TABLE audit_log DROP CONSTRAINT audit_log_entity_type_check;
 ALTER TABLE audit_log ADD CONSTRAINT audit_log_entity_type_check CHECK (entity_type IN (
     'product', 'product_unit', 'product_family', 'category', 'brand', 'unit', 'attribute', 'import_batch',
@@ -282,6 +286,7 @@ ALTER TABLE audit_log ADD CONSTRAINT audit_log_entity_type_check CHECK (entity_t
 ALTER TABLE sale_drafts DROP CONSTRAINT sale_drafts_paid_check;
 ALTER TABLE sale_drafts DROP COLUMN booking_id;
 ALTER TABLE sale_drafts ADD CONSTRAINT sale_drafts_check CHECK ((status = 'paid') = (order_id IS NOT NULL));
+ALTER TABLE sale_lines DROP COLUMN booking_line_id;
 DROP INDEX line_pieces_booking_pos;
 ALTER TABLE line_pieces DROP CONSTRAINT line_pieces_owner_check;
 ALTER TABLE line_pieces DROP COLUMN booking_line_id;

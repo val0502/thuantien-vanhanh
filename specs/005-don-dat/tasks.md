@@ -87,8 +87,12 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
   → mọi phần `road`, mỗi phần một hóa đơn `BH……-n` đúng dòng, giá lúc đặt; một phần lỗi thì không phần nào đi),
   3.10 (bỏ xếp), 3.12 (thẻ hẹn lấy không lên xe). Biên: chuyến rỗng sau rút cuối bị xóa; hai máy xếp một thẻ vào
   hai chuyến → máy sau `ErrStale`
-- [ ] T011 [US3] `sales.CreatePart` (`internal/sales/part.go`, research R4). Test riêng: phụ thu ở phần đầu; giảm
+- [x] T011 [US3] `sales.CreatePart` (`internal/sales/part.go`, research R4). Test riêng: phụ thu ở phần đầu; giảm
   giá cả đơn chia theo dòng; ba phần cộng lại đúng bằng `bookings.amount_due` (phần cuối nhận chênh làm tròn)
+  *Khi làm*: thêm `sale_lines.booking_line_id` vào 00028 (chưa phát hành) để biết số đã lập hóa đơn mỗi dòng.
+  Tiền mỗi dòng chia theo số lũy kế nên các phần cộng đúng bằng dòng đơn đặt. Người bán của hóa đơn phần là người
+  lập đơn đặt. Mã, số phần ghi ngay lúc lập (hóa đơn đã lưu không sửa được). Test ở
+  `internal/booking/part_invoice_test.go`; đã thử làm hỏng ba chỗ (chênh phần cuối, phụ thu, giá lúc đặt): test bắt cả ba
 - [ ] T012 [US3] `booking.NewRun`, `AddToRun`, `SplitToRun`, `Unrun`, `BreakRun`, `SetCrew`, `Go`
   (`internal/booking/runs.go`, `deliver.go`)
 
