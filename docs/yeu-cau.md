@@ -346,10 +346,11 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   một kg) / số lượng quy về đơn vị cơ bản. Không chọn "nguồn kg". Hàng thiếu trọng lượng trong danh mục: nhắc gõ kg.
   Anh chấp nhận mặc định barem cho bây giờ (26/12/2026). Ý sau này: tôn cùng số dem nhưng mỗi cuộn in số kg khác
   nhau (hàng nhẹ ký, hàng đủ ký) nên cần hiệu chỉnh kg theo từng cuộn, đi cùng quản lý lô (KH-01, GĐ2).
-- [x] Tiền xe ba cách (chốt 26/12/2026): Theo kg (giá một kg, xe ngoài); Tổng tiền (xe nhà, thuê chuyến; chia theo
-  kg); Từng dòng (chành xe: gõ tiền xe một đơn vị, vd 35.000/thùng sơn). NCC chở tới, phí nằm trong giá: tiền xe 0.
-  Thiếu kg mà có tiền xe chia theo kg: bắt gõ kg (cố gắng tìm kg khi lấy hàng), không chia tạm theo tiền; lưu xong
-  hỏi có ghi kg vào trọng lượng của hàng trong danh mục không.
+- [x] Tiền xe hai cách (chốt 26/12/2026; bỏ cách "Từng dòng" anh thử rồi thấy rối): Theo kg (giá một kg, xe ngoài);
+  Tổng tiền (xe nhà, thuê chuyến; chia theo kg). Gửi chành: anh cộng phí chành vào thành tiền của dòng, tiền xe 0.
+  NCC chở tới, phí nằm trong giá: tiền xe 0. Tiền xe 0 thì không bắt nhập kg (hàng đặt bao phí khó biết kg, số
+  lượng ít). Có tiền xe mà dòng thiếu kg: bắt gõ kg (cố gắng tìm kg khi lấy hàng), không chia tạm theo tiền; lưu
+  xong hỏi có ghi kg vào trọng lượng của hàng trong danh mục không.
 - [x] Bán khi tồn không đủ (trả lời 26/12/2026): cho bán âm. Ý sau này: tồn kho đã kiểm soát được thì thẻ không
   vào Soạn hàng được khi kho thiếu; giai đoạn đầu (chưa kiểm kho kỹ) không chặn, để hệ thống không bị khựng.
 - [x] Kiểm kho (chốt 26/12/2026, anh duyệt đề xuất của Claude): kiểm dần từng nhóm hàng hoặc vài mặt hàng; đang
