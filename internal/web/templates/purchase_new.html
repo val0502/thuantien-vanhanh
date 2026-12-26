@@ -1,0 +1,95 @@
+{{define "content"}}
+{{/* Phiếu nhập mới (specs/006-nhap-hang câu chuyện 1; giao-dien.md mục nhập hàng 2; bản vẽ 13). purchase.js gửi cả
+     biểu mẫu tới POST /purchases/preview mỗi lần đổi ô rồi thay #pn bằng mảnh trả về. */}}
+<div class="pn-page">
+  <div class="pn-head"><h1>Phiếu nhập mới</h1><span class="muted">Lưu là cộng tồn ngay, ai cũng lập được</span></div>
+  {{with .Data.Saved}}<div class="pn-saved save-ok" role="status">Đã lưu {{.Code}} · {{.SupplierCode}} {{.SupplierName}} · tiền hàng {{vnd .GoodsTotal}}{{if .FreightTotal}}, tiền xe {{vnd .FreightTotal}}{{end}} · còn nợ {{vnd .Debt}}. Tồn và giá vốn đã cập nhật.</div>{{end}}
+  {{range .Data.Hints}}<form class="pn-weight" method="post" action="/purchases/{{$.Data.Saved.ID}}/weights">
+    <input type="hidden" name="product" value="{{.H.ProductID}}"><input type="hidden" name="kg" value="{{.KgText}}">
+    <span>Ghi {{.KgText}} kg/{{.H.BaseUnit}} vào trọng lượng của {{.H.ProductCode}}?</span> <span class="muted">{{.H.ProductName}} chưa có trọng lượng trong danh mục; lần sau ô kg tự điền.</span>
+    <button class="btn primary">Ghi vào danh mục</button></form>{{end}}
+  {{template "pn_form" .}}
+</div>
+<dialog id="pn-sup" class="pn-sup" aria-labelledby="pn-sup-h"><form class="dlg-form" data-pn-sup-form>
+  <div class="dlg-head" id="pn-sup-h">Thêm nhà cung cấp</div>
+  <div class="dlg-body pn-sup-body">
+    <label>Tên <input name="name" required maxlength="120"></label>
+    <label>Điện thoại <input name="phone" maxlength="30"></label>
+    <label>Địa chỉ <input name="address" maxlength="300"></label>
+    <label>Ghi chú <input name="note" maxlength="300"></label>
+    <p class="field-error" data-pn-sup-err hidden></p>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn" data-pn-sup-close>Bỏ</button><button class="btn primary">Lưu nhà cung cấp</button></div>
+</form></dialog>
+<script src="/static/purchase.js" defer></script>
+{{end}}
+
+{{define "pn_form"}}{{with .Data}}{{$d := .}}
+<form id="pn" class="pn" method="post" action="/purchases" autocomplete="off">
+<div class="pn-left">
+  <div class="pn-card pn-top">
+    <label class="pn-row"><span>Nhà cung cấp</span><select name="supplier" id="pn-supplier" data-pn-supplier data-prev="{{if .SupplierID}}{{.SupplierID}}{{end}}">
+      <option value="">Chọn nhà cung cấp</option>
+      {{range .Suppliers}}<option value="{{.ID}}"{{if eq .ID $d.SupplierID}} selected{{end}}>{{.Code}} · {{.Name}}</option>{{end}}
+      <option value="new">+ Thêm nhà cung cấp mới…</option>
+    </select></label>
+    <div class="pn-row"><label><span>Số hóa đơn NCC</span><input name="invoice" id="pn-invoice" value="{{.Invoice}}" maxlength="60"></label>
+      <label><span>Ngày nhập</span><input type="date" name="received_on" id="pn-date" value="{{.Date}}"></label></div>
+  </div>
+  <div class="pn-card">
+  <table class="pn-lines">
+    <thead><tr><th>Hàng</th><th>Số lượng</th><th class="num">Tổng kg</th><th class="num">Thành tiền</th><th class="num">Tiền xe</th><th class="num">Giá vốn / đơn vị</th><th></th></tr></thead>
+    <tbody>
+    {{range .Lines}}<tr class="pn-line{{if .Err}} pn-line-err{{end}}" data-line="{{.Index}}">
+      <td><input type="hidden" name="product" value="{{.ProductID}}"><b>{{.Name}}</b> <code>{{.Code}}</code>
+        <div class="pn-hint pn-muted">tồn {{.Stock}} {{.Base}}{{if .Avg}} · vốn {{.Avg}}/{{.Base}}{{end}}</div>
+        {{if .Err}}<div class="pn-hint pn-bad">{{.Err}}</div>{{end}}</td>
+      <td class="pn-q"><input class="pn-num" name="qty" id="pn-qty-{{.Index}}" value="{{.QtyText}}" inputmode="decimal" aria-label="Số lượng">
+        {{if .Units}}<select name="unit" id="pn-unit-{{.Index}}" aria-label="Đơn vị">{{range .Units}}<option value="{{.ID}}"{{if .Selected}} selected{{end}}>{{.Name}}</option>{{end}}</select>{{else}}<input type="hidden" name="unit" value="{{.UnitID}}">{{end}}
+        {{if .BaseQty}}<div class="pn-hint pn-muted">{{.BaseQty}}</div>{{end}}</td>
+      <td class="num"><input type="hidden" name="kgset" value="{{if .KgSet}}1{{end}}" data-pn-kgset>
+        <input class="pn-num{{if and .L .L.KgEdited}} pn-kg-edited{{end}}" name="kg" id="pn-kg-{{.Index}}" value="{{.KgText}}" placeholder="kg" inputmode="decimal" aria-label="Tổng kg" data-pn-kg>
+        {{if .KgHint}}<div class="pn-hint {{.KgHintClass}}">{{.KgHint}}</div>{{end}}</td>
+      <td class="num"><input class="pn-num pn-money" name="amount" id="pn-amount-{{.Index}}" value="{{.AmountTxt}}" inputmode="numeric" aria-label="Thành tiền"></td>
+      <td class="num">{{if .L}}{{if not .Err}}{{vnd .L.FreightShare}}{{end}}{{end}}</td>
+      <td class="num">{{if .UnitCost}}<b>{{.UnitCost}}</b>/{{.Base}}{{if .NewAvg}}<div class="pn-hint pn-muted">vốn mới {{.NewAvg}}</div>{{end}}{{end}}</td>
+      <td><button type="button" class="row-del" data-pn-del title="Bỏ dòng" aria-label="Bỏ dòng">×</button></td>
+    </tr>{{end}}
+    <tr class="pn-add"><td colspan="7"><div class="pn-find"><input id="pn-find" data-pn-find placeholder="+ Thêm hàng: gõ mã hoặc tên (vd gạch, xi măng)" aria-label="Thêm hàng">
+      <div class="find-hits pn-hits" data-pn-hits hidden></div></div></td></tr>
+    </tbody>
+    {{if .Lines}}<tfoot><tr><td colspan="2">Tổng {{len .Lines}} dòng</td><td class="num">{{.TotalKg}} kg</td><td class="num">{{if .P}}{{vnd .P.GoodsTotal}}{{end}}</td><td class="num">{{if .P}}{{vnd .P.FreightTotal}}{{end}}</td><td></td><td></td></tr></tfoot>{{end}}
+  </table>
+  <p class="hint">Ô kg nền vàng là số đã sửa theo phiếu hoặc số cân; xóa trống để lấy lại theo barem. Giá vốn/đơn vị = (thành tiền + tiền xe của dòng) ÷ số lượng quy về đơn vị cơ bản.{{if .CanCost}} "Vốn mới" là giá vốn bình quân sau khi nhập.{{end}}</p>
+  </div>
+</div>
+<div class="pn-right">
+  <div class="pn-card"><h3>Tiền xe</h3>
+    <div class="pn-seg" role="radiogroup"><label><input type="radio" name="freight_mode" value="kg"{{if eq .Mode "kg"}} checked{{end}}> Theo kg</label><label><input type="radio" name="freight_mode" value="total"{{if eq .Mode "total"}} checked{{end}}> Tổng tiền</label></div>
+    <div class="pn-kv">
+      {{if eq .Mode "kg"}}<span>Giá một kg</span><span><input class="pn-num pn-money" name="freight_per_kg" id="pn-perkg" value="{{.PerKgText}}" inputmode="numeric"></span>
+      <span>Tổng kg</span><span class="num">{{if .TotalKg}}{{.TotalKg}}{{else}}0{{end}} kg</span>
+      {{else}}<span>Tổng tiền xe</span><span><input class="pn-num pn-money" name="freight_total" id="pn-ftotal" value="{{.TotalText}}" inputmode="numeric"></span>
+      <span>Một kg</span><span class="num">{{if .OneKg}}{{.OneKg}}{{else}}0{{end}} đ</span>{{end}}
+      <span class="pn-line-top">Tiền xe</span><b class="num pn-line-top">{{if .P}}{{vnd .P.FreightTotal}}{{else}}0{{end}}</b>
+    </div>
+    <label class="pn-check"><input type="checkbox" name="freight_paid" value="1" id="pn-fpaid"{{if .FreightPaid}} checked{{end}}> Đã trả tiền xe (lập phiếu chi tiền xe)</label>
+    {{if .FreightPaid}}<div class="pn-kv"><span>Trả cho</span><span><input name="freight_payee" id="pn-fpayee" value="{{.FreightPayee}}" placeholder="vd xe chú Tư" maxlength="120"></span>
+      <span>Cách trả</span><span><select name="freight_method" id="pn-fmethod"><option value="cash"{{if eq .FreightMethod "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq .FreightMethod "transfer"}} selected{{end}}>Chuyển khoản</option></select></span></div>{{end}}
+    <p class="hint">Tiền xe vào giá vốn, không cộng vào nợ nhà cung cấp.</p>
+  </div>
+  <div class="pn-card"><h3>Trả nhà cung cấp</h3>
+    <div class="pn-kv">
+      <span>Tiền hàng</span><span class="num pn-big">{{if .P}}{{vnd .P.GoodsTotal}}{{else}}0{{end}}</span>
+      <span>Trả ngay</span><span><input class="pn-num pn-money" name="pay_now" id="pn-paynow" value="{{.PayNowText}}" inputmode="numeric">
+        {{if .P}}{{if .P.GoodsTotal}}<a href="#" class="pn-full" data-pn-full="{{vnd .P.GoodsTotal}}">Trả đủ {{vnd .P.GoodsTotal}}</a>{{end}}{{end}}</span>
+      <span>Cách trả</span><span><select name="pay_method" id="pn-paymethod"><option value="cash"{{if eq .PayMethod "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq .PayMethod "transfer"}} selected{{end}}>Chuyển khoản</option></select></span>
+      <span class="pn-line-top">Còn nợ phiếu này</span><b class="num pn-line-top{{if .Owe}} pn-owe{{end}}">{{vnd .Owe}}</b>
+    </div>
+    {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}
+    <button class="btn primary pn-save" data-pn-save>Lưu phiếu nhập</button>
+    <p class="hint">Trả ngay lớn hơn 0 thì lập phiếu chi kèm phiếu nhập.</p>
+  </div>
+</div>
+</form>
+{{end}}{{end}}

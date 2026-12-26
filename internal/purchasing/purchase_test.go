@@ -220,6 +220,9 @@ func TestNH1_6_7_ThieuKg(t *testing.T) {
 	if pv.Lines[1].Problem != "chưa có trọng lượng: gõ kg" || pv.Lines[0].Problem != "" {
 		t.Errorf("báo dòng: %q, %q", pv.Lines[0].Problem, pv.Lines[1].Problem)
 	}
+	if pv.Lines[0].UnitCost != nil {
+		t.Errorf("tiền xe chưa chia được thì chưa có giá vốn dòng: %s", show(pv.Lines[0].UnitCost))
+	}
 	before := f.count(`SELECT count(*) FROM purchases`)
 	_, err = purchasing.CreatePurchase(f.ctx, f.tx, f.staff, f.now, in)
 	wantInputErr(t, err, "có tiền xe mà thiếu kg")
@@ -353,7 +356,7 @@ func TestNH1_GhiTrongLuongVaoDanhMuc(t *testing.T) {
 	noW := f.pl("SH-25X50-12", "mét", "12", 200000) // 12 m = 2 cây, gõ 15 kg → 7,5 kg/cây
 	noW.Kg = rat("15")
 	hasW := f.pl("SH-2X4-12", "cây", "10", 1000000)
-	hasW.Kg = rat("50") // lệch barem 57,87: không gợi ý
+	hasW.Kg = rat("50")                          // lệch barem 57,87: không gợi ý
 	plain := f.pl("SH-2X4-14", "cây", "1", 1000) // theo barem
 	p, err := purchasing.CreatePurchase(f.ctx, f.tx, f.staff, f.now, f.input(sup.ID, noW, hasW, plain))
 	if err != nil {

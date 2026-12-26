@@ -135,7 +135,7 @@ func Apply(ctx context.Context, tx pgx.Tx, actor int64, moves []Move) ([]Result,
 		case KindPurchase:
 			unitCost = p.cost
 			avgBefore, qtyBefore = s.avg, s.qty
-			s.avg = newAvg(s.qty, s.avg, p.qty, p.cost)
+			s.avg = NewAvg(s.qty, s.avg, p.qty, p.cost)
 		case KindSale, KindCount:
 			unitCost = s.avg
 		default:
@@ -188,8 +188,8 @@ func check(m Move) error {
 	return nil
 }
 
-// newAvg: bình quân gia quyền khi nhập; tồn ≤ 0 hoặc chưa có giá vốn thì lấy vốn lần nhập (research R3).
-func newAvg(qty, avg, q, c *big.Rat) *big.Rat {
+// NewAvg (tồn qty, vốn avg, nhập q giá c): bình quân gia quyền khi nhập; trang phiếu nhập dùng để hiện "vốn mới". Tồn ≤ 0 hoặc chưa có giá vốn thì lấy vốn lần nhập (research R3).
+func NewAvg(qty, avg, q, c *big.Rat) *big.Rat {
 	if avg == nil || qty.Sign() <= 0 {
 		return new(big.Rat).Set(c)
 	}

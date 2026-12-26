@@ -52,7 +52,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
   vào nợ; 1.12 không NCC, không dòng, qty ≤ 0, amount < 0, hàng chế biến → lỗi đúng dòng.
 - [x] T008 [US1] Ghi trọng lượng vào danh mục (FR-418, đề xuất 21): `purchasing.WeightHints` (hàng chưa có
   trọng lượng mà dòng có kg gõ) và `catalog.SetWeight` có nhật ký. Test: hàng đã có trọng lượng thì không gợi ý.
-- [ ] T009 [US1] Web: `GET /purchases/new`, `POST /purchases` (htmx tính lại từng dòng ở máy chủ: kg, tiền xe, vốn;
+- [x] T009 [US1] Web: `GET /purchases/new`, `POST /purchases` (htmx tính lại từng dòng ở máy chủ: kg, tiền xe, vốn;
   "vốn mới" và tồn × vốn chỉ khi `view_cost`), khung thêm NCC từ dòng cuối ô chọn. Test `internal/web`
   `TestNH1_Web_*`: các nhãn dưới ô (theo barem, nặng/nhẹ hơn barem, chưa có trọng lượng chỉ khi có tiền xe), dòng
   Tổng tách khỏi ô thêm hàng; nhân viên không nhận số avg trong HTML; trình duyệt `TestTrinhDuyet_PhieuNhap_*`:

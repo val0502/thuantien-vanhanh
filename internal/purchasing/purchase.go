@@ -145,7 +145,9 @@ func Preview(ctx context.Context, c db.Conn, in Input) (*Purchase, error) {
 	case FreightTotal:
 		pu.FreightTotal, pu.FreightPerKg = in.FreightTotal, 0
 	}
-	shareFreight(pu)
+	if !shareFreight(pu) {
+		return pu, nil // tiền xe chưa chia được: chưa có giá vốn dòng nào
+	}
 	for i := range pu.Lines {
 		l := &pu.Lines[i]
 		if l.Problem == "" && l.BaseQty.Sign() > 0 {
@@ -207,15 +209,16 @@ func buildLine(i int, li LineInput, p *catalog.Product) Line {
 }
 
 // shareFreight chia tiền xe theo kg từng dòng, phần lẻ dồn vào dòng kg lớn nhất (research R5, FR-402, FR-403). Có
-// tiền xe mà dòng không có kg: dòng báo lỗi (quyết định 5); tiền xe 0: dòng thiếu kg chỉ ghi chữ nhỏ.
-func shareFreight(pu *Purchase) {
+// tiền xe mà dòng không có kg: dòng báo lỗi (quyết định 5); tiền xe 0: dòng thiếu kg chỉ ghi chữ nhỏ. Trả false khi
+// có tiền xe mà chưa chia được.
+func shareFreight(pu *Purchase) bool {
 	if pu.FreightTotal <= 0 {
 		for i := range pu.Lines {
 			if l := &pu.Lines[i]; l.Problem == "" && l.Kg == nil {
 				l.Hint = "không có tiền xe: không cần kg"
 			}
 		}
-		return
+		return true
 	}
 	missing := false
 	for i := range pu.Lines {
@@ -224,7 +227,7 @@ func shareFreight(pu *Purchase) {
 		}
 	}
 	if missing || pu.TotalKg.Sign() == 0 {
-		return
+		return false
 	}
 	var sum int64
 	big1 := -1
@@ -243,6 +246,7 @@ func shareFreight(pu *Purchase) {
 	if big1 >= 0 {
 		pu.Lines[big1].FreightShare += pu.FreightTotal - sum
 	}
+	return true
 }
 
 // DeviationText là chữ dưới ô kg khi kg khác barem (NH-02): "nhẹ hơn barem 5,0%", "nặng hơn barem 2,0%".
