@@ -50,7 +50,10 @@ func ref(p booking.Part) booking.PartRef { return booking.PartRef{ID: p.ID, Vers
 // crew: xe, tài xế, phụ còn dùng.
 func (f *fx) crew() (vehicle, driver, helper int64) {
 	f.t.Helper()
-	return f.id(`INSERT INTO vehicles (plate, name, active) VALUES ('67C-123.45', 'Xe tải nhỏ', true) RETURNING id`),
+	return f.id(`WITH old AS (SELECT id FROM vehicles WHERE plate = '67C-123.45'),
+			ins AS (INSERT INTO vehicles (plate, name, active) SELECT '67C-123.45', 'Xe tải nhỏ', true
+				WHERE NOT EXISTS (SELECT 1 FROM old) RETURNING id)
+			SELECT id FROM old UNION ALL SELECT id FROM ins`),
 		f.id(`INSERT INTO couriers (name) VALUES ('Tài xế Một') RETURNING id`),
 		f.id(`INSERT INTO couriers (name) VALUES ('Phụ Hai') RETURNING id`)
 }

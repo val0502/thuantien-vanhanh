@@ -75,7 +75,7 @@ func Book(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, draft
 			if p.amount == 0 {
 				continue
 			}
-			if err := insertPayment(ctx, tx, actor.ID, now, id, "in", p.method, p.amount, "Trả trước lúc đặt"); err != nil {
+			if _, err := insertPayment(ctx, tx, actor.ID, now, id, "in", p.method, p.amount, "Trả trước lúc đặt"); err != nil {
 				return err
 			}
 		}
@@ -156,17 +156,17 @@ func insertPart(ctx context.Context, tx pgx.Tx, bookingID int64, col string, run
 	return id, err
 }
 
-func insertPayment(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, bookingID int64, kind, method string, amount int64, note string) error {
+func insertPayment(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, bookingID int64, kind, method string, amount int64, note string) (string, error) {
 	code, err := sales.NextCode(ctx, tx, "TN")
 	if err != nil {
-		return err
+		return "", err
 	}
 	var id int64
 	if err := tx.QueryRow(ctx, `INSERT INTO booking_payments (code, booking_id, kind, method, amount, note, created_at, created_by)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, code, bookingID, kind, method, amount, note, now, actor).Scan(&id); err != nil {
-		return err
+		return "", err
 	}
-	return audit.Record(ctx, tx, audit.Entry{ActorID: actor, Action: audit.Create, EntityType: audit.BookingPayment,
+	return code, audit.Record(ctx, tx, audit.Entry{ActorID: actor, Action: audit.Create, EntityType: audit.BookingPayment,
 		EntityID: id, New: audit.Text(code)})
 }
 

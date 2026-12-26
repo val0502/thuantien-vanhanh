@@ -29,7 +29,7 @@ type PartLine struct {
 // CreatePart lập hóa đơn phần kế tiếp (mã <mã đơn đặt>-n) của đơn đặt bookingID với số lines; người gọi đã khóa
 // đơn đặt (booking.WithBooking). Hàng, giá, giảm lấy đúng lúc đặt; thành tiền và phần giảm cả đơn mỗi dòng chia theo
 // số lũy kế (round(tổng × số đã lập / số đặt) trừ phần đã lập), nên các phần cộng lại đúng bằng dòng đơn đặt. Phụ thu
-// nằm ở hóa đơn phần đầu. Mỗi hóa đơn làm tròn theo cách của đơn đặt; hóa đơn làm hết đơn đặt (không bớt hàng)
+// nằm ở hóa đơn phần đầu. Mỗi hóa đơn làm tròn theo cách của đơn đặt; hóa đơn làm hết đơn đặt (số đặt trừ đã bớt)
 // nhận phần chênh để tổng các hóa đơn phần đúng bằng tổng đơn đặt. Tiền trả trước không ghi trên hóa đơn phần
 // (sale_order_balances.booking_applied tính).
 func CreatePart(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, bookingID int64, lines []PartLine) (*Order, error) {
@@ -109,7 +109,7 @@ func CreatePart(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time,
 	raw := o.GoodsTotal - o.DiscountAmount + o.ChargesTotal
 	var last bool
 	if err := tx.QueryRow(ctx, `SELECT NOT EXISTS (SELECT 1 FROM booking_lines l WHERE l.booking_id = $1
-			AND (l.reduced_qty > 0 OR l.qty > COALESCE((SELECT sum(x.qty) FROM sale_lines x JOIN sale_orders so ON so.id = x.order_id WHERE x.booking_line_id = l.id AND so.status = 'completed'), 0)
+			AND (l.qty - l.reduced_qty > COALESCE((SELECT sum(x.qty) FROM sale_lines x JOIN sale_orders so ON so.id = x.order_id WHERE x.booking_line_id = l.id AND so.status = 'completed'), 0)
 				+ COALESCE((SELECT q FROM unnest($2::bigint[], $3::numeric[]) AS n(id, q) WHERE n.id = l.id), 0)))`,
 		bookingID, lineIDs(lines), lineQtys(lines)).Scan(&last); err != nil {
 		return nil, err

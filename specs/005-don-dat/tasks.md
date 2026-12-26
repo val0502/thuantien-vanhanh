@@ -117,12 +117,19 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
 
 ## Phase 6: Câu chuyện 5 - Tiền, đổi trả trong khung thẻ (P1)
 
-- [ ] T015 [US5] Test `TestDD5_*` (`internal/booking/money_test.go`): 5.2 (phiếu thu 500.000 → `booking_payments`,
+- [x] T015 [US5] Test `TestDD5_*` (`internal/booking/money_test.go`): 5.2 (phiếu thu 500.000 → `booking_payments`,
   nợ các hóa đơn phần giảm cũ trước), 5.4–5.5 (bớt 5 bao xi măng: `reduced_qty`, tổng đơn giảm, lý do bắt buộc; dư
   tiền → hoàn bằng `refund` hoặc giữ), 5.6 (bớt hết + không phần đã giao → đơn `no_take`, rời bảng), 5.8 (Khách
   không lấy: hủy mọi phần chưa giao, phần đã giao giữ). Biên: bớt nhiều hơn số chưa giao bị chặn; hoàn nhiều hơn
   trả trước còn bị chặn; trả hàng đã giao dùng phiếu 002 (đề xuất 22) và tiền về đơn đặt (T002)
-- [ ] T016 [US5] `booking.Pay`, `Reduce`, `NoTake`; nối trả hàng 002 trên hóa đơn phần
+- [x] T016 [US5] `booking.Pay`, `Reduce`, `NoTake`; nối trả hàng 002 trên hóa đơn phần
+  *Khi làm*: thêm `GetMoney` (khối Tiền 5.1, 5.3). Bớt theo thẻ (hộp mở từ thẻ). Tiền bớt chia lũy kế như hóa
+  đơn phần (hóa đơn từ đầu số đặt, bớt từ cuối), tổng đơn đặt giảm; hóa đơn làm hết số đặt trừ đã bớt nhận chênh.
+  Bớt hết mà chưa có hóa đơn: tổng về 0 (bỏ phụ thu). Hoàn tối đa phần trả trước dư. Đơn không còn thẻ chưa giao
+  thì đóng: chưa giao gì là `no_take`, có phần đã giao là `done`. Pay kiểm version đơn đặt (bấm hai lần). Trả hàng
+  đã giao: phiếu 002 chạy sẵn trên hóa đơn phần, test chỉ kiểm nối (xanh ngay). Thử làm hỏng năm chỗ: test đầu
+  không bắt tiền bớt lũy kế và hóa đơn cuối khi có bớt, thêm `TestDD5_BotHang_TienKhop` (giảm 7%, phụ thu, làm
+  tròn, bớt nhiều lần) thì bắt cả năm
 
 ## Phase 7: Câu chuyện 6 - Trang Chờ giao làm lại (P2)
 
