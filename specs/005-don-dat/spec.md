@@ -77,6 +77,9 @@ chốt 25/12/2026. Bản vẽ là bản thử bấm được; số liệu, tên 
 25. **Khách lẻ** (không chọn khách) vẫn lưu đơn đặt được nếu trả đủ trước (khách lẻ không được nợ, 003); ô số
     điện thoại bắt buộc như 004.
 26. **Cột "đang đặt"** ở trang hàng hóa chỉ là số để xem, không chặn bán, không cảnh báo ở bản này.
+27. **Quyền** (anh Dũng 26/12/2026): mọi tài khoản xem được danh sách đơn đặt có một món (bấm số ở cột Đang
+    đặt); mọi tài khoản bán hàng bớt hàng, Khách không lấy và hoàn trả trước được. Chia quyền chi tiết làm ở đặc
+    tả tài khoản, nhân viên.
 
 ## Còn để mở
 

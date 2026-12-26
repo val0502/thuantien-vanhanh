@@ -30,6 +30,9 @@
   Đề xuất: trả về bộ của chức vụ mới, có cảnh báo trước khi đổi.
 - Khi sửa bộ quyền chức vụ, có cần báo danh sách tài khoản đang dùng quyền riêng (không nhận thay
   đổi) không? Đề xuất: có.
+- Đơn đặt (005, anh Dũng 26/12/2026): bản 0.6.0 cho mọi tài khoản xem danh sách đơn đặt theo món, mọi tài
+  khoản bán hàng bớt hàng, Khách không lấy, hoàn trả trước. Chia quyền chi tiết (ví dụ hoàn tiền chỉ người có
+  quyền hủy đơn) khi làm đặc tả tài khoản, nhân viên.
 
 ## Để sau (future work)
 
