@@ -1,0 +1,31 @@
+{{define "content"}}
+{{/* Kiểm kho (specs/006-nhap-hang câu chuyện 5 tiêu chí 1; giao-dien.md mục nhập hàng 5) [KH-04]. */}}
+{{with .Data}}<div class="pn-page sup-page">
+  <div class="pn-head"><h1>Kiểm kho</h1><span class="pn-muted">Kiểm dần từng nhóm, đang kiểm vẫn bán bình thường</span><span class="grow"></span></div>
+  {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}
+  <div class="sup-grid"><div>
+    <div class="pn-card"><h3>Phiếu kiểm</h3>
+      <table class="pn-lines"><thead><tr><th>Mã</th><th>Ngày</th><th>Kiểm</th><th class="num">Số hàng</th><th>Người kiểm</th><th>Trạng thái</th></tr></thead>
+      <tbody>{{range .Counts}}<tr class="sup-row" data-kk="{{.Code}}" data-href="/counts/{{.ID}}"><td><a href="/counts/{{.ID}}">{{.Code}}</a></td>
+        <td>{{vndate .CreatedAt}}</td><td>{{.Scope}}</td><td class="num">{{.Lines}}</td><td>{{.CreatedByName}}</td><td>{{template "kk_status" .Status}}</td></tr>
+      {{else}}<tr><td colspan="6" class="muted">Chưa có phiếu kiểm</td></tr>{{end}}</tbody></table>
+    </div>
+    <div class="pn-card"><h3>Hàng theo nhóm · kiểm lần cuối</h3>
+      <table class="pn-lines"><thead><tr><th>Nhóm</th><th class="num">Số mặt hàng</th><th class="num">Đã kiểm</th><th>Kiểm lần cuối</th></tr></thead>
+      <tbody>{{range .Groups}}{{if .Products}}<tr><td>{{.Path}}</td><td class="num">{{.Products}}</td><td class="num">{{if .Counted}}{{.Counted}}{{else}}<span class="pn-muted">0</span>{{end}}</td>
+        <td>{{if .LastCounted}}{{vndate (derefT .LastCounted)}}{{else}}<span class="pn-muted">chưa kiểm</span>{{end}}</td></tr>{{end}}{{end}}</tbody></table>
+    </div>
+  </div><div>
+    <section class="pn-card kk-new"><h3>Phiếu kiểm mới</h3>
+      <form method="post" action="/counts">
+        <label>Kiểm nhóm <select name="category" required>{{range .Groups}}{{if .Products}}<option value="{{.ID}}">{{.Path}} ({{.Products}})</option>{{end}}{{end}}</select></label>
+        <p class="hint">Hoặc chọn vài mặt hàng lẻ (gõ tên) sau khi mở phiếu.</p>
+        <button class="btn primary">Bắt đầu kiểm</button>
+      </form>
+    </section>
+  </div></div>
+</div>{{end}}
+<script src="/static/suppliers.js" defer></script>
+{{end}}
+
+{{define "kk_status"}}{{if eq . "open"}}<span class="tag">đang kiểm</span>{{else if eq . "waiting"}}<span class="tag sup-tag-part">chờ chủ duyệt</span>{{else}}<span class="tag sup-tag-ok">đã duyệt</span>{{end}}{{end}}

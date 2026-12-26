@@ -27,6 +27,7 @@ func (s *Server) purchaseRoutes() {
 	s.route("POST /purchases", auth.PermSell, s.purchaseCreate)
 	s.route("POST /purchases/{id}/weights", auth.PermSell, s.purchaseWeight)
 	s.route("POST /suppliers", auth.PermSell, s.supplierCreate)
+	s.countRoutes()
 	s.route("GET /purchases", auth.PermSell, s.purchaseList)
 	s.route("GET /purchases/{id}", auth.PermSell, s.purchaseView)
 	s.route("POST /purchases/{id}/cancel", auth.PermSell, s.purchaseCancel)

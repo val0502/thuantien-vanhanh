@@ -154,16 +154,16 @@ func TestMenu_CheDoThu(t *testing.T) {
 	s.EnableDemoMenu()
 	_, body = get(owner, "/products", nil)
 	h := header(t, body)
-	for _, want := range []string{`href="/demo/ban-hang"`, `>Kho <span class="caret">▾</span>`, `href="/demo/nhap-hang"`, `href="/demo/doi-mat-khau"`} {
+	for _, want := range []string{`href="/demo/ban-hang"`, `>Sổ quỹ, công nợ <span class="caret">▾</span>`, `href="/demo/so-quy"`, `href="/demo/doi-mat-khau"`} {
 		if !strings.Contains(h, want) {
 			t.Errorf("bật thử menu: thiếu %s", want)
 		}
 	}
-	code, page := get(owner, "/demo/nhap-hang", nil)
-	if code != http.StatusOK || !strings.Contains(page, "Trang ảo để thử menu") || !strings.Contains(page, "Nhập hàng") {
+	code, page := get(owner, "/demo/so-quy", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Trang ảo để thử menu") || !strings.Contains(page, "Sổ quỹ") {
 		t.Fatalf("trang ảo: %d", code)
 	}
-	if !strings.Contains(header(t, page), `<a href="/demo/nhap-hang" class="on" aria-current="page">`) {
+	if !strings.Contains(header(t, page), `<a href="/demo/so-quy" class="on" aria-current="page">`) {
 		t.Error("trang ảo đang mở phải được đánh dấu trong menu")
 	}
 	for _, l := range regexp.MustCompile(`href="(/demo/[^"]*)"`).FindAllStringSubmatch(h, -1) {

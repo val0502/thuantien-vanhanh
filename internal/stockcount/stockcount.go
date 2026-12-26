@@ -1,4 +1,4 @@
-// Package stockcount: phiếu kiểm kho (specs/006-nhap-hang câu chuyện 5, FR-409–FR-412). Kiểm dần từng nhóm hoặc
+// Package stockcount: phiếu kiểm kho [KH-04] (specs/006-nhap-hang câu chuyện 5, FR-411, FR-412). Kiểm dần từng nhóm hoặc
 // vài hàng; đang kiểm vẫn bán; tồn chỉ đổi khi chủ duyệt, theo lệch lúc đếm (đề xuất 9).
 package stockcount
 
@@ -265,70 +265,104 @@ func SetLine(ctx context.Context, c db.Conn, actor *auth.User, countID, lineID i
 		if err := mustOpen(code, status); err != nil {
 			return err
 		}
-		var productID int64
-		var system db.Decimal
-		var weight db.Decimal
-		err = tx.QueryRow(ctx, `SELECT l.product_id, l.system_qty, p.weight_kg FROM stock_count_lines l JOIN products p ON p.id = l.product_id
-			WHERE l.id = $1 AND l.count_id = $2`, lineID, countID).Scan(&productID, &system, &weight)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
+		if in.Qty == nil {
+			tag, err := tx.Exec(ctx, `UPDATE stock_count_lines SET qty = NULL, base_qty = NULL, system_qty = NULL, product_unit_id = NULL,
+				by_kg = false, estimate = false, reason = '' WHERE id = $1 AND count_id = $2`, lineID, countID)
+			if err == nil && tag.RowsAffected() == 0 {
+				err = ErrNotFound
+			}
+			return err
 		}
+		pv, err := compute(ctx, tx, countID, lineID, in, true)
 		if err != nil {
 			return err
 		}
-		if in.Qty == nil {
-			_, err := tx.Exec(ctx, `UPDATE stock_count_lines SET qty = NULL, base_qty = NULL, system_qty = NULL, product_unit_id = NULL,
-				by_kg = false, estimate = false, reason = '' WHERE id = $1`, lineID)
-			return err
-		}
-		if in.Qty.Sign() < 0 {
-			return inputErr("Số đếm không được âm")
-		}
-		if !new(big.Rat).Mul(in.Qty, big.NewRat(1000, 1)).IsInt() {
-			return inputErr("Số đếm lẻ tối đa 3 chữ số")
-		}
-		base := new(big.Rat).Set(in.Qty)
-		var unitID any
-		switch {
-		case in.ByKg:
-			if weight.Rat == nil || weight.Rat.Sign() <= 0 {
-				return inputErr("Hàng chưa có trọng lượng: không đếm bằng kg được")
-			}
-			base = round20(new(big.Rat).Quo(in.Qty, weight.Rat))
-		case in.UnitID != 0:
-			var side string
-			var factor db.Decimal
-			err := tx.QueryRow(ctx, `SELECT big_side, factor FROM product_units WHERE id = $1 AND product_id = $2`, in.UnitID, productID).Scan(&side, &factor)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return inputErr("Đơn vị không thuộc hàng này")
-			}
-			if err != nil {
-				return err
-			}
-			base = round20(units.ToBase(in.Qty, side, factor.Rat))
+		base, system, unitID := pv.BaseQty, pv.SystemQty, any(nil)
+		if in.UnitID != 0 && !in.ByKg {
 			unitID = in.UnitID
 		}
-		if system.Rat == nil {
-			if err := inventory.Lock(ctx, tx, []int64{productID}); err != nil {
-				return err
-			}
-			lv, err := inventory.Stock(ctx, tx, []int64{productID})
-			if err != nil {
-				return err
-			}
-			system.Rat = lv[productID].Qty
-		}
 		reason := strings.TrimSpace(in.Reason)
-		if base.Cmp(system.Rat) == 0 {
+		if base.Cmp(system) == 0 {
 			reason = ""
 		} else if !validReason(reason) {
 			return inputErr("Số đếm khác tồn máy: chọn lý do lệch")
 		}
 		_, err = tx.Exec(ctx, `UPDATE stock_count_lines SET qty = $2, base_qty = $3, system_qty = $4, product_unit_id = $5, by_kg = $6,
 			estimate = $7, reason = $8 WHERE id = $1`,
-			lineID, db.Dec(in.Qty), db.Dec(base), db.Dec(system.Rat), unitID, in.ByKg, in.Estimate, reason)
+			lineID, db.Dec(in.Qty), db.Dec(base), db.Dec(system), unitID, in.ByKg, in.Estimate, reason)
 		return err
 	})
+}
+
+// LinePreview: số quy về đơn vị cơ bản, tồn máy dùng để tính lệch, lệch.
+type LinePreview struct {
+	BaseQty, SystemQty, Diff *big.Rat
+}
+
+// Preview tính một dòng như SetLine mà không lưu: màn hình giữ số vừa gõ của dòng lệch chưa có lý do (đặc tả 5.5).
+func Preview(ctx context.Context, c db.Conn, countID, lineID int64, in LineInput) (*LinePreview, error) {
+	if in.Qty == nil {
+		return nil, inputErr("Chưa có số đếm")
+	}
+	var pv *LinePreview
+	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		var err error
+		pv, err = compute(ctx, tx, countID, lineID, in, false)
+		return err
+	})
+	return pv, err
+}
+
+// compute kiểm số đếm, quy về đơn vị cơ bản, lấy tồn máy (đã ghi lúc đếm, hoặc tồn hiện tại; lock: khóa tồn trước).
+func compute(ctx context.Context, tx pgx.Tx, countID, lineID int64, in LineInput, lock bool) (*LinePreview, error) {
+	var productID int64
+	var system, weight db.Decimal
+	err := tx.QueryRow(ctx, `SELECT l.product_id, l.system_qty, p.weight_kg FROM stock_count_lines l JOIN products p ON p.id = l.product_id
+		WHERE l.id = $1 AND l.count_id = $2`, lineID, countID).Scan(&productID, &system, &weight)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if in.Qty.Sign() < 0 {
+		return nil, inputErr("Số đếm không được âm")
+	}
+	if !new(big.Rat).Mul(in.Qty, big.NewRat(1000, 1)).IsInt() {
+		return nil, inputErr("Số đếm lẻ tối đa 3 chữ số")
+	}
+	base := new(big.Rat).Set(in.Qty)
+	switch {
+	case in.ByKg:
+		if weight.Rat == nil || weight.Rat.Sign() <= 0 {
+			return nil, inputErr("Hàng chưa có trọng lượng: không đếm bằng kg được")
+		}
+		base = round20(new(big.Rat).Quo(in.Qty, weight.Rat))
+	case in.UnitID != 0:
+		var side string
+		var factor db.Decimal
+		err := tx.QueryRow(ctx, `SELECT big_side, factor FROM product_units WHERE id = $1 AND product_id = $2`, in.UnitID, productID).Scan(&side, &factor)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, inputErr("Đơn vị không thuộc hàng này")
+		}
+		if err != nil {
+			return nil, err
+		}
+		base = round20(units.ToBase(in.Qty, side, factor.Rat))
+	}
+	if system.Rat == nil {
+		if lock {
+			if err := inventory.Lock(ctx, tx, []int64{productID}); err != nil {
+				return nil, err
+			}
+		}
+		lv, err := inventory.Stock(ctx, tx, []int64{productID})
+		if err != nil {
+			return nil, err
+		}
+		system.Rat = lv[productID].Qty
+	}
+	return &LinePreview{BaseQty: base, SystemQty: system.Rat, Diff: new(big.Rat).Sub(base, system.Rat)}, nil
 }
 
 func validReason(r string) bool {
@@ -561,4 +595,72 @@ func round20(r *big.Rat) *big.Rat {
 	s := r.FloatString(20)
 	out, _ := new(big.Rat).SetString(s)
 	return out
+}
+
+// Summary là một dòng danh sách phiếu kiểm.
+type Summary struct {
+	ID            int64
+	Code          string
+	Scope         string
+	Status        string
+	CreatedAt     time.Time
+	CreatedByName string
+	Lines         int
+}
+
+// List: phiếu kiểm mới nhất trước (100 phiếu gần nhất).
+func List(ctx context.Context, c db.Conn) ([]Summary, error) {
+	rows, err := c.Query(ctx, `SELECT c.id, c.code, c.scope, c.status, c.created_at, u.username,
+			(SELECT count(*) FROM stock_count_lines l WHERE l.count_id = c.id)
+		FROM stock_counts c JOIN users u ON u.id = c.created_by ORDER BY c.id DESC LIMIT 100`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Summary
+	for rows.Next() {
+		var s Summary
+		if err := rows.Scan(&s.ID, &s.Code, &s.Scope, &s.Status, &s.CreatedAt, &s.CreatedByName, &s.Lines); err != nil {
+			return nil, err
+		}
+		out = append(out, s)
+	}
+	return out, rows.Err()
+}
+
+// Group là một nhóm hàng (cả nhóm con) trên trang Kiểm kho: số mặt hàng kiểm được, số đã kiểm, ngày kiểm gần nhất.
+type Group struct {
+	ID          int64
+	Path        string // "SẮT >> SẮT HỘP"
+	Products    int
+	Counted     int
+	LastCounted *time.Time
+}
+
+// Groups: các nhóm hàng theo đường dẫn; hàng chế biến, hàng đã ngừng không tính.
+func Groups(ctx context.Context, c db.Conn) ([]Group, error) {
+	rows, err := c.Query(ctx, `WITH RECURSIVE t AS (
+			SELECT id, name::text AS path, id AS top FROM categories WHERE parent_id IS NULL
+			UNION ALL SELECT c.id, t.path || ' >> ' || c.name, c.id FROM categories c JOIN t ON c.parent_id = t.id),
+		sub AS (SELECT id AS root, id FROM categories
+			UNION ALL SELECT sub.root, c.id FROM categories c JOIN sub ON c.parent_id = sub.id)
+		SELECT t.id, t.path, count(p.id), count(s.counted_on), max(s.counted_on)
+		FROM t JOIN sub ON sub.root = t.id
+		LEFT JOIN products p ON p.category_id = sub.id AND p.deleted_at IS NULL
+			AND NOT EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id)
+		LEFT JOIN product_stock s ON s.product_id = p.id
+		GROUP BY t.id, t.path ORDER BY t.path`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Group
+	for rows.Next() {
+		var g Group
+		if err := rows.Scan(&g.ID, &g.Path, &g.Products, &g.Counted, &g.LastCounted); err != nil {
+			return nil, err
+		}
+		out = append(out, g)
+	}
+	return out, rows.Err()
 }

@@ -69,6 +69,9 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Nhà cung cấp", Pages: []menuPage{
 				{Label: "Nhà cung cấp", Path: "/suppliers", Prefix: "/suppliers/", Perm: auth.PermSell},
 			}},
+			{Label: "Kiểm kho", Pages: []menuPage{
+				{Label: "Kiểm kho", Path: "/counts", Prefix: "/counts/", Perm: auth.PermSell},
+			}},
 		},
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
@@ -180,7 +183,6 @@ func withDemo(m menuDef) menuDef {
 		groups = append(groups, g)
 	}
 	groups = append(groups,
-		menuGroup{Label: "Kho", Pages: []menuPage{demoPage("Nhập hàng", "nhap-hang"), demoPage("Kiểm kho", "kiem-kho"), demoPage("Nhà cung cấp", "nha-cung-cap")}},
 		menuGroup{Label: "Khách hàng", Pages: []menuPage{demoPage("Khách hàng, công trình", "khach-hang")}},
 		menuGroup{Label: "Sổ quỹ, công nợ", Pages: []menuPage{demoPage("Sổ quỹ", "so-quy"), demoPage("Công nợ khách", "cong-no-khach"), demoPage("Công nợ nhà cung cấp", "cong-no-ncc")}},
 		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},

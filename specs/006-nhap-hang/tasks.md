@@ -83,7 +83,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
   lý do; 5.5 Gửi bị chặn khi thiếu lý do, dòng trống không đổi tồn; 5.6 nhân viên Duyệt bị chặn, phiếu chờ duyệt
   không sửa được; 5.7 bán 2 sau lúc đếm rồi duyệt → tồn = đếm − 2 (bắt cách làm sai: gán tồn = số đếm); avg không
   đổi; 5.8 Bỏ phiếu không đổi tồn.
-- [ ] T015 [US5] Web: `/counts`, `/counts/{id}` theo bản vẽ 13 (lệch thành tiền chỉ khi `view_cost`; nút Duyệt chỉ
+- [x] T015 [US5] Web: `/counts`, `/counts/{id}` theo bản vẽ 13 (lệch thành tiền chỉ khi `view_cost`; nút Duyệt chỉ
   chủ). Test web + trình duyệt: bắt đầu kiểm, nhập số, gửi, chủ duyệt.
 
 ## Phase 7: Câu chuyện 6 - Trang hàng hóa, hàng chế biến (P3)

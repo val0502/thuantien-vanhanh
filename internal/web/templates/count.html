@@ -1,0 +1,51 @@
+{{define "content"}}
+{{/* Phiếu kiểm (specs/006-nhap-hang câu chuyện 5 tiêu chí 1–8; giao-dien.md mục nhập hàng 5) [KH-04]. Lệch thành tiền
+     chỉ khi xem được giá vốn (FR-413); Duyệt, Trả lại chỉ chủ (FR-411). */}}
+{{with .Data}}{{$d := .}}{{$c := .C}}<div class="pn-page kk-page" data-kk-count="{{$c.ID}}">
+  <div class="pn-head"><a href="/counts">← Kiểm kho</a><h1>{{$c.Code}} · {{$c.Scope}}</h1>{{template "kk_status" $c.Status}}<span class="grow"></span>
+    <span class="pn-muted">Lập bởi {{$c.CreatedByName}} lúc {{vntime $c.CreatedAt}}</span></div>
+  {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}
+  <div class="pn-card">
+    <table class="pn-lines kk-table">
+      <thead><tr><th>Hàng</th><th class="num">Tồn máy</th><th>Số đếm</th><th class="num">Lệch</th>{{if .CanCost}}<th class="num">Lệch thành tiền</th>{{end}}<th>Lý do</th></tr></thead>
+      <tbody>{{range .Rows}}{{template "kk_tr" .}}{{end}}</tbody>
+      <tfoot><tr><td colspan="4"><span data-kk-diffs>{{.Diffs}}</span> dòng lệch</td>{{if .CanCost}}<td class="num" data-kk-total>{{.Total}}</td>{{end}}<td></td></tr></tfoot>
+    </table>
+    {{if eq $c.Status "open"}}<div class="kk-add">
+      <input data-kk-find placeholder="+ Thêm hàng lẻ: gõ tên hoặc mã" aria-label="Thêm hàng vào phiếu kiểm" autocomplete="off">
+      <div class="pn-hits" data-kk-hits hidden></div>
+      <form method="post" action="/counts/{{$c.ID}}/lines" data-kk-addform hidden><input type="hidden" name="product"></form>
+    </div>{{end}}
+    <div class="kk-foot">
+      {{if eq $c.Status "open"}}<span class="hint" data-kk-hint>Dòng để trống = không đếm, không đổi tồn</span>
+        <form method="post" action="/counts/{{$c.ID}}/drop" data-confirm="Bỏ phiếu {{$c.Code}}? Số đã đếm sẽ mất, tồn không đổi."><button class="btn btn-danger-line">Bỏ phiếu</button></form>
+        <form method="post" action="/counts/{{$c.ID}}/send"><button class="btn primary" data-kk-send>Gửi chủ duyệt</button></form>
+      {{else if eq $c.Status "waiting"}}{{if .CanOwner}}
+        <form method="post" action="/counts/{{$c.ID}}/back"><button class="btn">Trả lại người kiểm</button></form>
+        <form method="post" action="/counts/{{$c.ID}}/approve"><button class="btn primary">Duyệt: đổi tồn theo số đếm</button></form>
+      {{else}}<span class="pn-muted">Chờ chủ duyệt</span>{{end}}
+      {{else}}<span class="ok">Đã duyệt{{if $c.ApprovedAt}} lúc {{vntime (derefT $c.ApprovedAt)}}{{end}} bởi {{$c.ApprovedByName}}: tồn đã đổi theo số đếm</span>{{end}}
+    </div>
+  </div>
+  <p class="hint">Tồn máy lấy lúc nhập số đếm từng dòng; trước đó tồn máy chạy theo các đơn bán. Hàng đã soạn chờ xe vẫn là hàng trong kho: đếm cả.</p>
+</div>{{end}}
+<script src="/static/counts.js" defer></script>
+{{end}}
+
+{{define "kk_row"}}{{with .Data}}{{template "kk_tr" .}}{{end}}{{end}}
+
+{{define "kk_tr"}}{{$r := .}}<tr class="kk-line{{if .Pending}} kk-pending{{end}}" data-kk-line="{{.L.ID}}" data-count="{{.CountID}}" data-pending="{{if .Pending}}1{{end}}" data-diff="{{.DiffSign}}" data-val="{{.ValRaw}}">
+  <td><b>{{.L.Name}}</b> <code>{{.L.Code}}</code></td>
+  <td class="num">{{.System}} {{.L.BaseUnit}}<div class="hint">{{if .Live}}đang chạy theo bán{{else}}lấy lúc nhập số đếm{{end}}</div></td>
+  <td>{{if .Edit}}<input name="qty" value="{{.Qty}}" inputmode="decimal" class="kk-qty" aria-label="Số đếm {{.L.Code}}">
+    <select name="unit" aria-label="Đơn vị đếm">{{range .L.Units}}<option value="{{if .ID}}{{.ID}}{{end}}"{{if .ID}}{{if eq (printf "%d" .ID) $r.Unit}} selected{{end}}{{else}}{{if eq $r.Unit ""}} selected{{end}}{{end}}>{{.Name}}</option>{{end}}{{if .KgOK}}<option value="kg"{{if eq .Unit "kg"}} selected{{end}}>kg (quy ra {{.L.BaseUnit}})</option>{{end}}</select>
+    <label class="kk-est"><input type="checkbox" name="est" value="1"{{if .Est}} checked{{end}}> số ước tính</label>
+    {{else}}{{if .Qty}}{{.Qty}} {{.L.UnitName}}{{if .Est}} <span class="tag sup-tag-part">số ước tính</span>{{end}}{{else}}<span class="pn-muted">không đếm</span>{{end}}{{end}}
+    {{if .BaseHint}}<div class="hint">{{.BaseHint}}</div>{{end}}
+    {{if .Err}}<div class="error" role="alert">{{.Err}}</div>{{end}}</td>
+  <td class="num{{if lt .DiffSign 0}} pn-owe{{end}}">{{.Diff}}</td>
+  {{if .CanCost}}<td class="num{{if lt .ValRaw 0}} pn-owe{{end}}">{{.Val}}</td>{{end}}
+  <td>{{if .DiffSign}}{{if .Edit}}<select name="reason" aria-label="Lý do lệch"><option value="">— chọn lý do —</option>{{range .Reasons}}<option{{if eq . $r.Reason}} selected{{end}}>{{.}}</option>{{end}}</select>
+    {{else}}{{.Reason}}{{end}}{{else if .Edit}}<input type="hidden" name="reason" value="">{{end}}</td>
+</tr>{{end}}
+{{define "kk_status"}}{{if eq . "open"}}<span class="tag">đang kiểm</span>{{else if eq . "waiting"}}<span class="tag sup-tag-part">chờ chủ duyệt</span>{{else}}<span class="tag sup-tag-ok">đã duyệt</span>{{end}}{{end}}

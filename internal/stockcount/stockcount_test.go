@@ -21,7 +21,7 @@ import (
 	"thuantien/internal/units"
 )
 
-// Câu chuyện 5 của specs/006-nhap-hang: kiểm kho (T014) [NH-05].
+// Câu chuyện 5 của specs/006-nhap-hang: kiểm kho (T014) [KH-04].
 
 type fx struct {
 	t            *testing.T
@@ -384,4 +384,76 @@ func TestNH5_8_BoPhieu(t *testing.T) {
 		t.Errorf("bỏ phiếu đổi tồn: %s", show(lv.Qty))
 	}
 	f.start("SH-2X4-12")
+}
+
+// 5.4, 5.5 (màn hình): dòng lệch chưa có lý do không lưu được; Preview tính lệch để màn hình giữ số vừa gõ, hiện
+// lệch và làm mờ Gửi; Preview không ghi gì.
+func TestNH5_XemThuDong(t *testing.T) {
+	f := newFx(t)
+	f.buy("SH-2X4-12", "35", 3500000)
+	c := f.start("SH-2X4-12")
+	l := line(f.get(c.ID), "SH-2X4-12")
+	pv, err := stockcount.Preview(f.ctx, f.tx, c.ID, l.ID, stockcount.LineInput{Qty: rat("30")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !ratIs(pv.BaseQty, "30") || !ratIs(pv.SystemQty, "35") || !ratIs(pv.Diff, "-5") {
+		t.Errorf("xem thử: %s, tồn máy %s, lệch %s", show(pv.BaseQty), show(pv.SystemQty), show(pv.Diff))
+	}
+	if g := line(f.get(c.ID), "SH-2X4-12"); g.Qty != nil {
+		t.Error("Preview không được lưu số đếm")
+	}
+	if err := f.set(c, "SH-2X4-12", stockcount.LineInput{Qty: rat("30"), Reason: stockcount.ReasonLost}); err != nil {
+		t.Fatal(err)
+	}
+	f.sell("SH-2X4-12", "1")
+	pv, err = stockcount.Preview(f.ctx, f.tx, c.ID, l.ID, stockcount.LineInput{Qty: rat("29")})
+	if err != nil || !ratIs(pv.SystemQty, "35") || !ratIs(pv.Diff, "-6") {
+		t.Errorf("dòng đã đếm: xem thử giữ tồn máy lúc đếm: %v %s %s", err, show(pv.SystemQty), show(pv.Diff))
+	}
+	_, err = stockcount.Preview(f.ctx, f.tx, c.ID, l.ID, stockcount.LineInput{Qty: rat("-1")})
+	wantInputErr(t, err, "xem thử số âm")
+}
+
+// 5.1 (trang Kiểm kho): danh sách phiếu mới nhất trước; bảng nhóm hàng · số mặt hàng · đã kiểm · kiểm lần cuối.
+func TestNH5_DanhSachVaNhom(t *testing.T) {
+	f := newFx(t)
+	f.buy("SH-2X4-12", "35", 3500000)
+	a := f.start("SH-2X4-12")
+	b := f.start("GACH-1580-POR")
+	list, err := stockcount.List(f.ctx, f.tx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 || list[0].Code != b.Code || list[1].Code != a.Code || list[0].CreatedByName != "nv_kiem" || list[0].Lines != 1 {
+		t.Fatalf("danh sách: %+v", list)
+	}
+	if err := f.set(a, "SH-2X4-12", stockcount.LineInput{Qty: rat("35")}); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.Send(f.ctx, f.tx, f.staff, f.now, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	day := time.Date(2026, 12, 27, 8, 0, 0, 0, time.Local)
+	if err := stockcount.Approve(f.ctx, f.tx, f.owner, day, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	groups, err := stockcount.Groups(f.ctx, f.tx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sh *stockcount.Group
+	for i := range groups {
+		if strings.HasSuffix(groups[i].Path, "SẮT HỘP") {
+			sh = &groups[i]
+		}
+	}
+	if sh == nil || sh.Products < 2 || sh.Counted != 1 || sh.LastCounted == nil || sh.LastCounted.Format("02/01/2006") != "27/12/2026" {
+		t.Errorf("nhóm SẮT HỘP: %+v", sh)
+	}
+	for _, g := range groups {
+		if g.ID == 0 || g.Path == "" {
+			t.Errorf("nhóm thiếu mã, tên: %+v", g)
+		}
+	}
 }
