@@ -60,7 +60,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 
 ## Phase 4: Câu chuyện 3 - Nhà cung cấp, công nợ, phiếu chi (P1)
 
-- [ ] T010 [US3] `purchasing.Pay` (cũ nhất trước hoặc một phiếu; không quá nợ; phiếu đã hủy không nhận). Test
+- [x] T010 [US3] `purchasing.Pay` (cũ nhất trước hoặc một phiếu; không quá nợ; phiếu đã hủy không nhận). Test
   `TestNH3_*`: 3.3 1.500.000 trả hết PN1, PN2 còn 1.500.000; 3.4 chỉ PN2; 3.5 quá nợ (NCC, phiếu) bị chặn; hai phiếu
   chi song song không trả quá.
 - [ ] T011 [US3] Web: `/suppliers`, `/suppliers/{id}` (khối Công nợ, khối Trả tiền NCC riêng, hết nợ thì câu "Không
