@@ -15,6 +15,7 @@ import (
 	"thuantien/internal/auth"
 	"thuantien/internal/db"
 	"thuantien/internal/delivery"
+	"thuantien/internal/inventory"
 	"thuantien/internal/sales"
 )
 
@@ -95,6 +96,18 @@ func lockRun(ctx context.Context, tx pgx.Tx, id int64, version int, prepOnly boo
 		return nil, inputErr("Chuyến đã đi, không xếp lại được")
 	}
 	return GetRun(ctx, tx, id)
+}
+
+// lockStock khóa trước tồn kho mọi hàng của các đơn đặt có phần partIDs, theo mã hàng tăng dần (specs/006-nhap-hang
+// plan "Thứ tự khóa"). Gọi trước vòng lặp ra hoặc hủy nhiều hóa đơn phần trong một giao dịch: mỗi hóa đơn tự khóa
+// hàng của nó, nên không khóa trước thì thứ tự khóa qua cả vòng lặp không tăng dần và có thể khóa chéo.
+func lockStock(ctx context.Context, tx pgx.Tx, partIDs []int64) error {
+	products, err := ids(ctx, tx, `SELECT DISTINCT l.product_id FROM booking_lines l
+		WHERE l.booking_id IN (SELECT booking_id FROM parts WHERE id = ANY($1))`, partIDs)
+	if err != nil {
+		return err
+	}
+	return inventory.Lock(ctx, tx, products)
 }
 
 // lockBookings khóa các đơn đặt của các phần partIDs theo id tăng dần, kiểm còn mở, rồi tăng version; trả đơn đặt
@@ -525,6 +538,9 @@ func Go(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, runID i
 			return ErrNeedCrew
 		}
 		if _, err := lockBookings(ctx, tx, r.Parts); err != nil {
+			return err
+		}
+		if err := lockStock(ctx, tx, r.Parts); err != nil {
 			return err
 		}
 		for _, id := range r.Parts {

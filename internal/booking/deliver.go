@@ -122,6 +122,9 @@ func Short(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, part
 			return inputErr("Giao đủ số trên thẻ: bấm Giao xong")
 		}
 		old := *p.SaleOrderID
+		if err := lockStock(ctx, tx, []int64{p.ID}); err != nil {
+			return err
+		}
 		if err := sales.CancelPart(ctx, tx, actor, now, old, ReasonShort); err != nil {
 			return err
 		}
@@ -201,6 +204,9 @@ func BackRun(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, ru
 			return inputErr("Chuyến có %d thẻ đã Giao xong: không lùi chuyến được", done)
 		}
 		if _, err := lockBookings(ctx, tx, r.Parts); err != nil {
+			return err
+		}
+		if err := lockStock(ctx, tx, r.Parts); err != nil {
 			return err
 		}
 		for _, id := range r.Parts {
