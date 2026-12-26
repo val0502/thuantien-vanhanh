@@ -168,7 +168,7 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
 
 ## Phase 9: Xong
 
-- [ ] T022 Cả bộ trên GitHub xanh; review theo superpowers:requesting-code-review, sửa theo review; ảnh so bản vẽ
+- [x] T022 Cả bộ trên GitHub xanh; review theo superpowers:requesting-code-review, sửa theo review; ảnh so bản vẽ
   12; cập nhật docs/tai-lieu-chot/giao-dien/giao-dien.md (luật bảng Chờ giao mới); anh Dũng thử trên staging
   *Khi làm* (review 26/12/2026): đơn đặt giao hết tự đóng (done, "Giao hết"), lùi thẻ đã giao thì mở lại; thẻ
   đã giao của đơn đã đóng vẫn liên ký, lùi được; `sales.Cancel` chặn hóa đơn phần (hủy qua Lùi chuyến, Lùi, Giao
@@ -179,6 +179,7 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
   `.grow` chung (min-width 220px) đẩy ⋯ Xong xuống dòng; nút tắt chưa mờ; thẻ chưa có hóa đơn thiếu "Còn nợ"
   (tiêu chí 6.2; cùng số với khung thẻ, trừ cả tiền khách trả hóa đơn phần cách khác)
 
+  - Release 0.6.0 ngày 27/12/2026 theo lời anh Dũng ("release đi"); phần anh thử trên staging còn nhớ làm sau.
 ## Thứ tự
 
 Phase 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9. Lõi (T008–T016) không cần giao diện; T020, T021 làm song song sau T011.
