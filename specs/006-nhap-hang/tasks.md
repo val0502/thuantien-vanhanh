@@ -98,6 +98,13 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 
 - [ ] T018 Ảnh chụp so bản vẽ 13 (`TestTrinhDuyet_NhapHang_AnhChup` khi đặt SHOT_DIR), sửa lệch; `TestStyle`;
   mục giao-dien.md khớp. Review toàn nhánh (subagent), sửa theo review; chạy cả bộ trên CI; báo anh Dũng thử.
+  - Review 26/12/2026 (base 3c28aba): sửa phần dư 1e-20 khi bán theo mét (6d7ce4f), ngày kiểm theo giờ Việt Nam
+    (128c287), giữ số đang gõ khi máy chủ chậm và khóa Gửi khi dòng đang lưu (1281133), chỉ ghi trọng lượng hàng
+    có trong phiếu (eb920a2).
+  - Để sau (nhỏ): mã chống gửi trùng khi Lưu phiếu nhập / lập phiếu chi; hủy P1 rồi P2 cùng hàng thì giá vốn về
+    avg_before của P2 (còn phần P1) — hỏi anh Dũng; Approve báo rõ mã hàng khi hàng đã thành hàng chế biến;
+    ghi vào đặc tả 5.2: tồn máy chụp lúc lưu dòng (lúc có lý do nếu lệch); thiếu test song song FR-412 và hủy
+    nhập song song nhập mới.
 
 ## Phụ thuộc
 
