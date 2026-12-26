@@ -71,7 +71,11 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 	}
 	rows, err := c.Query(ctx, `SELECT p.id, p.booking_id, b.code, n.no, n.total, p.col, b.ship_method, b.ship_address, b.ship_date,
 			COALESCE(b.customer_code || ' ' || b.customer_name, ''), p.ready_at IS NOT NULL, p.signed_at IS NOT NULL, p.run_id,
-			COALESCE(r.color, 0), p.sale_order_id, COALESCE(x.debt, 0),
+			COALESCE(r.color, 0), p.sale_order_id,
+			GREATEST(LEAST(m.delivered + CASE WHEN p.sale_order_id IS NULL AND p.col <> 'done' THEN
+					COALESCE((SELECT sum(round(l.amount * pl.qty / l.qty)) FROM part_lines pl
+						JOIN booking_lines l ON l.id = pl.booking_line_id WHERE pl.part_id = p.id), 0) ELSE 0 END,
+				b.amount_due) - m.paid, 0)::bigint,
 			EXISTS (SELECT 1 FROM booking_reductions d WHERE d.booking_id = b.id)
 				OR EXISTS (SELECT 1 FROM sale_returns t JOIN sale_orders o ON o.id = t.order_id WHERE o.booking_id = b.id),
 			p.version
@@ -79,7 +83,8 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 			JOIN (SELECT id, row_number() OVER w AS no, count(*) OVER (PARTITION BY booking_id) AS total
 				FROM parts WHERE col <> 'gone' AND booking_id IN (SELECT booking_id FROM parts WHERE `+boardVisible+`)
 				WINDOW w AS (PARTITION BY booking_id ORDER BY created_at, id)) n ON n.id = p.id
-			LEFT JOIN runs r ON r.id = p.run_id LEFT JOIN sale_order_balances x ON x.order_id = p.sale_order_id
+			LEFT JOIN runs r ON r.id = p.run_id
+			CROSS JOIN LATERAL (SELECT `+oweBase+`) m
 		WHERE `+strings.ReplaceAll(boardVisible, "col", "p.col")+`
 		ORDER BY b.ship_date, b.created_at, b.id, p.created_at, p.id`, today, today.AddDate(0, 0, 1))
 	if err != nil {
@@ -169,6 +174,14 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 	}
 	return b, nil
 }
+
+// oweBase (với b là bookings): delivered = tổng các hóa đơn phần chưa hủy; paid = tiền đơn đặt (thu − hoàn) cộng tiền
+// khách trả hóa đơn phần cách khác (lúc lập, phiếu thu thường, đổi trả trừ nợ). Còn nợ của thẻ, khung thẻ ("tính tới
+// hết phần này") = max(min(delivered + tiền phần này nếu chưa có hóa đơn, tổng đơn) − paid, 0) (câu chuyện 5, 6).
+const oweBase = `COALESCE((SELECT sum(o.amount_due) FROM sale_orders o WHERE o.booking_id = b.id AND o.status = 'completed'), 0) AS delivered,
+	COALESCE((SELECT sum(CASE kind WHEN 'in' THEN amount ELSE -amount END) FROM booking_payments WHERE booking_id = b.id), 0)
+	+ COALESCE((SELECT sum(x.amount_due - x.debt - x.booking_applied) FROM sale_orders o JOIN sale_order_balances x ON x.order_id = o.id
+		WHERE o.booking_id = b.id AND o.status = 'completed'), 0) AS paid`
 
 // boardVisible: phần hiện trên bảng (review T022: không đọc thẻ đã xong các ngày trước, chúng tăng mãi): chưa
 // giao, hoặc giao xong trong ngày [$1, $2).

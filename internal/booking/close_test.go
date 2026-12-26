@@ -96,6 +96,15 @@ func TestDD5_PhieuThuSauPhieuThuHoaDon(t *testing.T) {
 	if _, err := sales.AddReceipt(f.ctx, f.tx, f.owner, f.now, o.ID, sales.ReceiptInput{Method: sales.MethodCash, Amount: o.Debt - 1000}); err != nil {
 		t.Fatal(err)
 	}
+	// Thẻ trên bảng (Xong hôm nay) và khối Tiền cũng trừ phiếu thu thường: còn nợ 1.000.
+	for _, c := range allCards(col(f.board(), booking.ColDone)) {
+		if c.PartID == p.ID && c.Debt != 1000 {
+			t.Errorf("thẻ còn nợ %d, muốn 1.000", c.Debt)
+		}
+	}
+	if m, err := booking.GetMoney(f.ctx, f.tx, b.ID); err != nil || m.Other != o.Debt-1000 {
+		t.Errorf("khối Tiền: khách trả cách khác %+v %v", m, err)
+	}
 	var ie *booking.InputError
 	cur := f.booking(b.ID)
 	if _, err := booking.Pay(f.ctx, f.tx, f.owner, f.now, b.ID, cur.Version, booking.PayInput{Amount: 1001, Method: sales.MethodCash}); !errors.As(err, &ie) {

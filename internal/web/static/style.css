@@ -796,8 +796,9 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .deliv .sheet.still { animation: none; }
 @keyframes sheet-in { from { transform: translateX(105%); } to { transform: none; } }
 .deliv .sh-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px 8px; background: var(--c-bg); }
-.deliv .sh-head h2 { margin: 0; font-size: var(--fs-xl); font-weight: 700; }
-.deliv .sh-head .grow, .deliv .sh-foot .grow { flex: 1; }
+.deliv .sh-head h2 { margin: 0; font-size: var(--fs-xl); font-weight: 700; white-space: nowrap; }
+.deliv .sh-head .badge, .deliv .sh-head .tag { white-space: nowrap; }
+.deliv .sh-head .grow, .deliv .sh-foot .grow { flex: 1; min-width: 0; } /* .grow chung có min-width 220px, đẩy ⋯ Xong xuống dòng */
 .deliv .badge { background: var(--c-tint); color: var(--c-primary); border-radius: 12px; padding: 2px 10px; font-weight: 600; font-size: var(--fs-md); }
 .deliv .stepbar { display: flex; gap: 4px; padding: 0 16px 12px; background: var(--c-bg); border-bottom: 1px solid var(--c-line); }
 .deliv .stepbar span { flex: 1; border-top: 3px solid var(--c-line); padding-top: 5px; font-size: var(--fs-sm); color: var(--c-muted); text-align: center; }
@@ -821,6 +822,7 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .deliv .saved.show { opacity: 1; }
 .deliv .sh-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 10px 12px; background: var(--c-bg); border-top: 1px solid var(--c-line); }
 .deliv .sh-foot .btn.primary { min-height: 38px; padding: 0 16px; font-weight: 600; }
+.deliv .btn:disabled { opacity: .45; cursor: not-allowed; }
 .deliv .btn.danger { color: var(--c-danger); border-color: var(--c-danger-line); }
 .deliv .seg label.off { color: var(--c-disabled); cursor: not-allowed; }
 
@@ -913,7 +915,7 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .deliv .selbar[hidden] { display: none; }
 .btn.tinted { border-color: var(--tc); background: var(--tb); }
 .deliv .sheet .s.tripsec { border: 2px solid var(--tc); background: var(--tb); }
-.deliv table.ln { width: 100%; border-collapse: collapse; }
+.deliv table.ln { display: table; width: 100%; padding: 0; border-bottom: 0; border-collapse: collapse; } /* không ăn lưới .ln của màn bán hàng */
 .deliv table.ln td, .deliv table.ln th { padding: 5px 4px; border-bottom: 1px solid var(--c-line-soft); text-align: left; }
 .deliv table.ln th { font-size: var(--fs-sm); color: var(--c-muted); font-weight: 600; }
 .deliv table.ln .r { text-align: right; }

@@ -174,6 +174,10 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
   đã giao của đơn đã đóng vẫn liên ký, lùi được; `sales.Cancel` chặn hóa đơn phần (hủy qua Lùi chuyến, Lùi, Giao
   thiếu); phiếu thu đơn đặt trừ cả tiền khách đã trả hóa đơn phần cách khác; view sale_order_balances viết lại
   (không CTE dùng hai lần, thêm sale_order_residuals); bảng chỉ đọc thẻ đang hiện (chỉ mục parts_done_idx)
+  *Khi làm* (ảnh so bản vẽ 12, 26/12/2026): `TestTrinhDuyet_DonDat_AnhChup` chụp bảng, khung thẻ, khung chuyến
+  khi đặt SHOT_DIR. Sửa: bảng hàng khung thẻ ăn nhầm lưới `.ln` của màn bán hàng; nhãn, tên chuyến xuống dòng;
+  `.grow` chung (min-width 220px) đẩy ⋯ Xong xuống dòng; nút tắt chưa mờ; thẻ chưa có hóa đơn thiếu "Còn nợ"
+  (tiêu chí 6.2; cùng số với khung thẻ, trừ cả tiền khách trả hóa đơn phần cách khác)
 
 ## Thứ tự
 

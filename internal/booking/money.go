@@ -58,6 +58,7 @@ type Money struct {
 	Total       int64 // cả đơn (sau bớt)
 	Delivered   int64 // tổng các hóa đơn phần chưa hủy
 	Paid        int64 // thu trừ hoàn
+	Other       int64 // khách trả hóa đơn phần cách khác (lúc lập, phiếu thu thường, đổi trả trừ nợ)
 	Debt        int64 // còn nợ trên các hóa đơn phần
 	PrepaidLeft int64 // trả trước chưa trừ vào hóa đơn phần nào
 	Payments    []Payment
@@ -68,10 +69,11 @@ func GetMoney(ctx context.Context, c db.Conn, id int64) (*Money, error) {
 	m := &Money{}
 	if err := c.QueryRow(ctx, `SELECT b.amount_due,
 			COALESCE((SELECT sum(CASE kind WHEN 'in' THEN amount ELSE -amount END) FROM booking_payments WHERE booking_id = b.id), 0),
-			COALESCE(sum(o.amount_due), 0), COALESCE(sum(x.debt), 0), COALESCE(sum(x.booking_applied), 0)
+			COALESCE(sum(o.amount_due), 0), COALESCE(sum(x.debt), 0), COALESCE(sum(x.booking_applied), 0),
+			COALESCE(sum(o.amount_due - x.debt - x.booking_applied), 0)
 		FROM bookings b LEFT JOIN sale_orders o ON o.booking_id = b.id AND o.status = 'completed'
 			LEFT JOIN sale_order_balances x ON x.order_id = o.id
-		WHERE b.id = $1 GROUP BY b.id`, id).Scan(&m.Total, &m.Paid, &m.Delivered, &m.Debt, &m.PrepaidLeft); err != nil {
+		WHERE b.id = $1 GROUP BY b.id`, id).Scan(&m.Total, &m.Paid, &m.Delivered, &m.Debt, &m.PrepaidLeft, &m.Other); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
 		}

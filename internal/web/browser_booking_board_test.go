@@ -384,3 +384,45 @@ func TestTrinhDuyet_DonDat_BanPhim(t *testing.T) {
 	b.run(chromedp.Click(`[data-part-detail] [data-sheet-foot] [data-close]`))
 	b.waitJS("Xong đóng", `!P.sheet()`)
 }
+
+// T022 (so bản vẽ 12): khung thẻ, khung chuyến: bảng hàng rộng hết khối (không ăn kiểu lưới .ln của màn bán hàng);
+// tên, nhãn bước ở đầu khung một dòng; nút đáy khung một hàng; "Xe đi" chưa đủ điều kiện thì mờ.
+func TestTrinhDuyet_DonDat_BoCucKhung(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	a := browserBooking(t, b, "10", false, 0)
+	pa := partsOf(t, b, a.ID)[0]
+	b.open("/deliveries")
+	b.exec(bboardJS)
+	b.run(chromedp.Click(fmt.Sprintf(`[data-part="%d"] .who`, pa.ID)))
+	b.waitJS("khung thẻ", `!!P.sheet() && P.still()`)
+	oneLine := `(function (sel) { var e = document.querySelector(sel); var lh = parseFloat(getComputedStyle(e).lineHeight) || 24; return e.getBoundingClientRect().height < lh * 1.6; })`
+	if !evalJS[bool](b, `(function () { var t = document.querySelector('[data-part-detail] table.ln'), s = t.closest('.s'); return getComputedStyle(t).display === 'table' && t.offsetWidth >= s.clientWidth - 30; })()`) {
+		t.Error("bảng hàng khung thẻ không rộng hết khối")
+	}
+	if !evalJS[bool](b, oneLine+`('[data-part-detail] .sh-head .badge')`) {
+		t.Error("nhãn bước khung thẻ xuống dòng")
+	}
+	foot := `(function (sel) { var bs = document.querySelectorAll(sel + ' [data-sheet-foot] > .btn, ' + sel + ' [data-sheet-foot] > .more > summary'); var top = bs[0].getBoundingClientRect().top; for (var i = 1; i < bs.length; i++) if (Math.abs(bs[i].getBoundingClientRect().top - top) > 6) return false; return bs.length >= 3; })`
+	if !evalJS[bool](b, foot+`('[data-part-detail]')`) {
+		t.Error("nút đáy khung thẻ không cùng một hàng")
+	}
+	// Khung chuyến chưa soạn xong: tên chuyến một dòng, Xe đi mờ.
+	b.run(chromedp.Click(`[data-part-detail] [data-sheet-foot] [data-act="move"]`))
+	b.waitJS("soạn cả đơn", fmt.Sprintf(`P.col(%d) === 'prep'`, pa.ID))
+	b.waitJS("khung thẻ vẽ lại", `!!P.sheet() && P.still()`)
+	b.run(chromedp.Click(`[data-part-detail] [data-sheet-foot] [data-close]`))
+	b.waitJS("đóng khung thẻ", `!P.sheet()`)
+	b.exec(fmt.Sprintf(`document.querySelector('[data-part="%d"] [data-pick]').click()`, pa.ID))
+	b.waitJS("thanh xếp xe", `!document.querySelector('[data-selbar]').hidden`)
+	b.run(chromedp.Click(`[data-selbar] [data-sel-new]`))
+	b.waitJS("khung chuyến", `!!P.rsheet() && P.still()`)
+	if !evalJS[bool](b, oneLine+`('[data-run-detail] .sh-head h2')`) || !evalJS[bool](b, oneLine+`('[data-run-detail] .sh-head .badge')`) {
+		t.Error("tên chuyến hoặc nhãn bước xuống dòng")
+	}
+	if !evalJS[bool](b, `(function () { var x = document.querySelector('[data-run-detail] [data-run-act="go"]'); return x.disabled && parseFloat(getComputedStyle(x).opacity) < 0.7; })()`) {
+		t.Error("Xe đi chưa soạn xong mà không mờ")
+	}
+	if !evalJS[bool](b, `(function () { var x = document.querySelector('[data-run] [data-run-go]'); return x.disabled && parseFloat(getComputedStyle(x).opacity) < 0.7; })()`) {
+		t.Error("Xe đi trên khung chuyến ở bảng không mờ")
+	}
+}

@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"fmt"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -418,4 +419,31 @@ type httpRec struct {
 
 func wrap(r *httptest.ResponseRecorder) *httpRec {
 	return &httpRec{Code: r.Code, Body: r.Body.String()}
+}
+
+// Câu chuyện 6 tiêu chí 2 (so bản vẽ 12): thẻ chưa có hóa đơn cũng hiện còn nợ, cùng số với khung thẻ ("tính tới hết
+// phần này"): 10 cây × 120.000, trả trước 500.000; tách 4 cây sang Soạn hàng: thẻ 6 cây còn nợ 220.000 (720.000 −
+// 500.000), thẻ 4 cây đủ (480.000 ≤ 500.000) [BH-06].
+func TestDD6_Web_TheConNo(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	ctx := context.Background()
+	id := webBooking(t, s, staff, pid, "10", "500000")
+	line := lineOf(t, s, id)
+	p := onlyPart(t, s, id, booking.ColOrder)
+	prep, err := booking.Move(ctx, s.DB, chuUser(t, s), s.Now(), p.ID, p.Version, booking.ColPrep, map[int64]*big.Rat{line: big.NewRat(4, 1)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, page := get(staff, "/deliveries", nil)
+	card := func(pid int64) string {
+		return regexp.MustCompile(fmt.Sprintf(`(?s)<article class="tk[^"]*" data-part="%d".*?</article>`, pid)).FindString(page)
+	}
+	if c := card(p.ID); !strings.Contains(c, "Còn nợ 220.000") {
+		t.Errorf("thẻ 6 cây: %q, muốn Còn nợ 220.000", c)
+	}
+	if c := card(prep.ID); c == "" || strings.Contains(c, "Còn nợ") {
+		t.Errorf("thẻ 4 cây (trả trước đủ): %q", c)
+	}
+	_, sheet := get(staff, fmt.Sprintf("/deliveries/part/%d", p.ID), nil)
+	mustHave(t, "khung thẻ 6 cây", sheet, "Còn nợ 220.000")
 }

@@ -202,7 +202,7 @@ func (s *Server) partView(r *http.Request, id int64) (*partView, error) {
 	if v.M, err = booking.GetMoney(ctx, s.DB, b.ID); err != nil {
 		return nil, err
 	}
-	v.Due = max(v.M.Total-v.M.Paid, 0)
+	v.Due = max(v.M.Total-v.M.Paid-v.M.Other, 0)
 	upTo := v.M.Delivered
 	if p.Col != booking.ColDone {
 		if p.SaleOrderID == nil { // chưa có hóa đơn: tính tiền phần này theo đơn giá dòng
@@ -216,7 +216,7 @@ func (s *Server) partView(r *http.Request, id int64) (*partView, error) {
 			}
 		}
 	}
-	v.Owe = max(min(upTo, v.M.Total)-v.M.Paid, 0)
+	v.Owe = max(min(upTo, v.M.Total)-v.M.Paid-v.M.Other, 0) // cùng cách với thẻ (booking.oweBase)
 	rows, err := s.DB.Query(ctx, `SELECT id, code FROM sale_orders WHERE booking_id = $1 AND status <> 'cancelled' ORDER BY part_no`, b.ID)
 	if err != nil {
 		return nil, err
