@@ -1,0 +1,27 @@
+{{define "content"}}
+{{/* Phiếu nhập (danh sách) (specs/006-nhap-hang câu chuyện 4 tiêu chí 1; giao-dien.md mục nhập hàng 3). Đổi lọc, ô tìm:
+     htmx thay phần bảng. */}}
+{{with .Data}}{{$d := .}}<div class="pn-page sup-page">
+  <div class="pn-head"><h1>Phiếu nhập</h1><span class="grow"></span><a class="btn primary" href="/purchases/new">+ Phiếu nhập mới</a></div>
+  <form class="pnl-filter" method="get" action="/purchases" autocomplete="off" hx-get="/purchases" hx-target="#pnl-rows" hx-swap="outerHTML"
+    hx-trigger="change, input changed delay:300ms from:input[name=q]" hx-push-url="true">
+    <select name="supplier" aria-label="Nhà cung cấp"><option value="">Mọi nhà cung cấp</option>{{range .Suppliers}}<option value="{{.ID}}"{{if eq .ID $d.SupplierID}} selected{{end}}>{{.Code}} · {{.Name}}</option>{{end}}</select>
+    <select name="status" aria-label="Trạng thái"><option value="">Mọi trạng thái</option><option value="owe"{{if eq .Status "owe"}} selected{{end}}>Còn nợ</option><option value="paid"{{if eq .Status "paid"}} selected{{end}}>Đã trả hết</option></select>
+    <input name="q" value="{{.Q}}" placeholder="Tìm mã phiếu, số hóa đơn NCC, tên hàng" aria-label="Tìm phiếu nhập">
+  </form>
+  {{template "pnl_rows" $}}
+</div>{{end}}
+<script src="/static/suppliers.js" defer></script>
+{{end}}
+
+{{define "pnl_rows"}}{{with .Data}}<div id="pnl-rows" class="pn-card">
+<table class="pn-lines pnl-table">
+  <thead><tr><th>Mã</th><th>Ngày</th><th>Nhà cung cấp</th><th class="num">Tiền hàng</th><th class="num">Tiền xe</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th></th></tr></thead>
+  <tbody>{{range .Rows}}<tr class="sup-row" data-pn="{{.Code}}" data-href="/purchases/{{.ID}}">
+    <td><a href="/purchases/{{.ID}}">{{.Code}}</a></td><td>{{vndate .ReceivedOn}}</td><td><a href="/suppliers/{{.SupplierID}}">{{.SupplierName}}</a></td>
+    <td class="num">{{vnd .GoodsTotal}}</td><td class="num pn-muted">{{vnd .FreightTotal}}</td>
+    {{if eq .Status "cancelled"}}<td></td><td></td><td><span class="tag tag-off">đã hủy</span></td>
+    {{else}}<td class="num">{{vnd .Paid}}</td><td class="num{{if .Debt}} pn-owe{{end}}">{{vnd .Debt}}</td>
+    <td>{{if not .Debt}}<span class="tag sup-tag-ok">đã trả hết</span>{{else if .Paid}}<span class="tag sup-tag-part">trả một phần</span>{{else}}<span class="tag sup-tag-no">chưa trả</span>{{end}}</td>{{end}}
+  </tr>{{else}}<tr><td colspan="8" class="muted">Không có phiếu</td></tr>{{end}}</tbody>
+</table></div>{{end}}{{end}}

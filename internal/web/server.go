@@ -274,6 +274,8 @@ var funcs = template.FuncMap{
 	// pageSizeOpts: các lựa chọn "Mỗi trang" theo thứ tự.
 	"pageSizeOpts": func() []string { return []string{"20", "50", "100", "all"} },
 	// dec viết số thập phân (big.Rat) để hiển thị.
+	// pnshow: số lượng để đọc, dấu chấm ngăn nghìn (phiếu nhập).
+	"pnshow": pnShow,
 	"dec": func(r *big.Rat) string {
 		if r == nil {
 			return ""

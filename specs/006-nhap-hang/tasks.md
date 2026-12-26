@@ -71,8 +71,8 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 - [x] T012 [US4] `purchasing.ListPurchases` (lọc NCC, trạng thái, tìm mã, số hóa đơn NCC, tên hàng), `GetPurchase`,
   `CancelPurchase` (research R4). Test `TestNH4_*`: 4.3 hủy trả tồn, avg về trước nếu chưa nhập sau, giữ avg nếu đã
   nhập sau (nhật ký ghi); 4.4 có phiếu chi thì chặn; hủy hai lần bị chặn.
-- [ ] T013 [US4] Web: `/purchases`, `/purchases/{id}` (giá vốn dòng chỉ khi `view_cost`), nút Hủy có lý do, Hủy mờ khi
-  đã trả. Menu thêm Nhập hàng, Nhà cung cấp, Kiểm kho. Test web + trình duyệt lọc, hủy.
+- [x] T013 [US4] Web: `/purchases`, `/purchases/{id}` (giá vốn dòng chỉ khi `view_cost`), nút Hủy có lý do, Hủy mờ khi
+  đã trả. Menu thêm Nhập hàng, Nhà cung cấp (Kiểm kho thêm ở T015, khi có trang). Test web + trình duyệt lọc, hủy.
 
 ## Phase 6: Câu chuyện 5 - Kiểm kho (P2)
 

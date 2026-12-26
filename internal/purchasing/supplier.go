@@ -228,6 +228,7 @@ func SupplierPurchases(ctx context.Context, c db.Conn, supplierID int64) ([]Purc
 type PayoutRow struct {
 	ID        int64
 	Code      string
+	Kind      string // supplier | freight (PurchasePayouts)
 	CreatedAt time.Time
 	Method    string
 	Amount    int64
@@ -249,6 +250,28 @@ func SupplierPayouts(ctx context.Context, c db.Conn, supplierID int64) ([]Payout
 	for rows.Next() {
 		var r PayoutRow
 		if err := rows.Scan(&r.ID, &r.Code, &r.CreatedAt, &r.Method, &r.Amount, &r.Note, &r.To); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// PurchasePayouts: phiếu chi của một phiếu nhập: phần trả NCC trừ vào phiếu (Amount là phần trừ vào) và phiếu chi tiền xe.
+func PurchasePayouts(ctx context.Context, c db.Conn, purchaseID int64) ([]PayoutRow, error) {
+	rows, err := c.Query(ctx, `SELECT o.id, o.code, o.kind, o.created_at, o.method, a.amount, o.note
+			FROM payout_allocations a JOIN payouts o ON o.id = a.payout_id WHERE a.purchase_id = $1
+		UNION ALL SELECT o.id, o.code, o.kind, o.created_at, o.method, o.amount, o.payee
+			FROM payouts o WHERE o.kind = 'freight' AND o.purchase_id = $1
+		ORDER BY 2`, purchaseID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []PayoutRow
+	for rows.Next() {
+		var r PayoutRow
+		if err := rows.Scan(&r.ID, &r.Code, &r.Kind, &r.CreatedAt, &r.Method, &r.Amount, &r.Note); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

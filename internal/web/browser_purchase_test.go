@@ -172,3 +172,40 @@ func TestTrinhDuyet_NCC_LapPhieuChi(t *testing.T) {
 	b.load(chromedp.Click(chromedp.CSS(`#sup-new button.primary`)))
 	b.waitJS("trang NCC mới", `document.querySelector('h1') && document.querySelector('h1').textContent === 'NCC000002 · Gạch Đồng Tâm'`)
 }
+
+// T013: danh sách phiếu nhập lọc bằng ô tìm, ô chọn (htmx thay bảng); mở phiếu, hủy có lý do.
+func TestTrinhDuyet_PhieuNhap_LocVaHuy(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	sup := b.pnSupplier("Thép Miền Tây")
+	var codes []string
+	b.locked(func() {
+		p, err := catalog.GetProductByCode(context.Background(), b.s.DB, "SH-2X4-12")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, inv := range []string{"HD 111", "HD 222"} {
+			pu, err := purchasing.CreatePurchase(context.Background(), b.s.DB, chuUser(t, b.s), b.s.Now(), purchasing.Input{SupplierID: sup.ID,
+				ReceivedOn: b.s.Now(), FreightMode: purchasing.FreightTotal, SupplierInvoice: inv, PayNow: int64(i) * 1000000, PayMethod: purchasing.MethodCash,
+				Lines: []purchasing.LineInput{{ProductID: p.ID, Qty: units.MustDecimal("10"), Amount: 1000000}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			codes = append(codes, pu.Code)
+		}
+	})
+	b.open("/purchases")
+	rows := `document.querySelectorAll('#pnl-rows tr[data-pn]').length`
+	b.waitJS("hai phiếu", rows+` === 2`)
+	b.run(chromedp.SendKeys(chromedp.CSS(`.pnl-filter input[name=q]`), "222"))
+	b.waitJS("lọc theo số hóa đơn", rows+` === 1 && document.querySelector('#pnl-rows tr[data-pn]').dataset.pn === '`+codes[1]+`'`)
+	b.exec(`var q = document.querySelector('.pnl-filter input[name=q]'); q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true }))`)
+	b.waitJS("bỏ tìm", rows+` === 2`)
+	b.exec(`var s = document.querySelector('.pnl-filter select[name=status]'); s.value = 'owe'; s.dispatchEvent(new Event('change', { bubbles: true }))`)
+	b.waitJS("lọc còn nợ", rows+` === 1 && document.querySelector('#pnl-rows tr[data-pn]').dataset.pn === '`+codes[0]+`'`)
+
+	b.load(chromedp.Click(chromedp.CSS(`#pnl-rows tr[data-pn] td:nth-child(5)`)))
+	b.waitJS("trang phiếu", `document.querySelector('h1') && document.querySelector('h1').textContent === '`+codes[0]+`'`)
+	b.run(chromedp.SendKeys(chromedp.CSS(`.pnv-cancel input[name=reason]`), "nhập nhầm"))
+	b.load(chromedp.Click(chromedp.CSS(`.pnv-cancel button`)))
+	b.waitJS("đã hủy", `document.querySelector('.pn-head .tag-off') && document.body.textContent.indexOf('nhập nhầm') >= 0 && !document.querySelector('.pnv-cancel')`)
+}

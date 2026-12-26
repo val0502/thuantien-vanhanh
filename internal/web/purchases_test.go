@@ -101,7 +101,7 @@ func TestNH1_Web_TrangMoi(t *testing.T) {
 			t.Errorf("thiếu %q", want)
 		}
 	}
-	if h := header(t, body); !strings.Contains(h, `href="/purchases/new"`) || !strings.Contains(h, "Nhập hàng") {
+	if h := header(t, body); !strings.Contains(h, `href="/purchases"`) || !strings.Contains(h, "Nhập hàng") { // mở danh sách (4.1)
 		t.Error("menu phải có Nhập hàng")
 	}
 	if !regexp.MustCompile(`<option value="new">\+ Thêm nhà cung cấp mới…</option>\s*</select>`).MatchString(body) {

@@ -64,7 +64,7 @@ func siteMenu(demo bool) menuDef {
 				{Label: "Hàng đã xóa", Path: "/products/deleted", Perm: auth.PermAdmin},
 			}},
 			{Label: "Nhập hàng", Pages: []menuPage{
-				{Label: "Nhập hàng", Path: "/purchases/new", Prefix: "/purchases", Perm: auth.PermSell},
+				{Label: "Nhập hàng", Path: "/purchases", Prefix: "/purchases", Perm: auth.PermSell},
 			}},
 			{Label: "Nhà cung cấp", Pages: []menuPage{
 				{Label: "Nhà cung cấp", Path: "/suppliers", Prefix: "/suppliers/", Perm: auth.PermSell},
