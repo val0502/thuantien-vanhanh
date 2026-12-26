@@ -335,15 +335,24 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Chi phí nhập (trả lời 26/12/2026): tiền xe, bốc dỡ tính hết vào giá vốn, chia theo đơn vị cơ bản. Sắt, tôn
   nhập theo kg: chia tiền xe theo kg. Giá vốn một đơn vị bán = (giá nhập một kg + tiền xe một kg) × số kg của
   đơn vị đó (vd 1 cây sắt, 1 mét tôn). Nhập tôn ghi cả số kg và số mét.
-  Bổ sung 26/12/2026: xe ngoài tính tiền theo kg, giá một kg tùy nơi; hàng ít khi bán theo kg. Mỗi lần nhập, kg
-  lấy theo một trong ba nguồn: cân thực, barem (NCC không cho cân; tôn loại 2 không phiếu), ước tính; tôn thường
-  theo số ghi trên phiếu. Anh tính kg một đơn vị nhập theo nguồn đó rồi nhân giá xe một kg. Sắt và xi măng chung
-  xe nhà (anh tự đi lấy) thì chia theo cách nào cũng được. Câu anh hỏi: nhập theo kg thực mà bán theo barem, có
-  cần ghi để theo dõi lợi nhuận thực không (Claude đề xuất trong trả lời, chờ anh duyệt).
+  Bổ sung 26/12/2026: xe ngoài tính tiền theo kg, giá một kg tùy nơi; hàng ít khi bán theo kg. Kg lấy theo cân
+  thực, cân mẫu (cân một tấm nhân lên), barem, số nhà máy báo hoặc ước tính; tôn theo số ghi trên phiếu. Phiếu NCC
+  thường ghi 2, 3 cột đơn vị tự quy đổi (gạch: thùng, m²; tôn: mét, kg; sắt: kg, bó, cây).
+- [x] Cách ghi phiếu nhập (chốt 26/12/2026, anh duyệt đề xuất đơn giản, mục đích là biết giá vốn từng đơn vị):
+  mỗi dòng có hàng; số lượng + đơn vị (chọn trong các đơn vị của hàng, máy quy về đơn vị cơ bản để cộng tồn);
+  tổng kg (máy điền = số lượng × trọng lượng trong danh mục, sửa được theo số trên phiếu hoặc số cân; khác danh mục
+  thì hiện "nặng/nhẹ hơn barem x%" để biết NCC giao thiếu, NH-02); thành tiền (số trên phiếu). Cả phiếu một ô
+  tiền xe: giá một kg hoặc tổng tiền, chia theo kg. Giá vốn một đơn vị cơ bản = (thành tiền + tổng kg × tiền xe
+  một kg) / số lượng quy về đơn vị cơ bản. Không chọn "nguồn kg". Hàng thiếu trọng lượng trong danh mục: nhắc gõ kg.
 - [x] Bán khi tồn không đủ (trả lời 26/12/2026): cho bán âm. Ý sau này: tồn kho đã kiểm soát được thì thẻ không
   vào Soạn hàng được khi kho thiếu; giai đoạn đầu (chưa kiểm kho kỹ) không chặn, để hệ thống không bị khựng.
-- [ ] Kiểm kho: chưa kiểm hết được ngay ở giai đoạn đầu và anh không muốn chặn hệ thống (26/12/2026). Còn hỏi:
-  kiểm từng nhóm hàng, từng kệ được không; đang kiểm có bán tiếp không; lệch nhỏ có cần chủ duyệt không.
+- [x] Kiểm kho (chốt 26/12/2026, anh duyệt đề xuất của Claude): kiểm dần từng nhóm hàng hoặc vài mặt hàng; đang
+  kiểm vẫn bán, tồn máy lấy lúc nhập số đếm từng dòng (hàng đã soạn chờ xe vẫn là tồn, phải đếm); người kiểm nhập
+  số đếm theo đơn vị bất kỳ của hàng, mỗi dòng lệch có lý do (đếm sai lần trước, hư hỏng, mất, nhập sai, hao cắt
+  hoặc đo không chính xác, chưa rõ); chủ duyệt cả phiếu một lần rồi tồn mới đổi; dòng đánh dấu "số ước tính" cho
+  tôn cuộn, hàng theo mét (cân được cuộn thì nhập kg, quy ra mét theo barem); mỗi hàng ghi "kiểm lần cuối", sau
+  này có thể chỉ chặn soạn hàng với hàng đã kiểm. Để sau: in phiếu đếm theo kệ, kiểm bằng điện thoại, mức lệch
+  nhỏ không cần duyệt.
 - [x] Công nợ NCC (trả lời 26/12/2026): vừa số tổng, vừa xem từng phiếu nhập đã trả hết chưa. Nhà cung cấp là
   một trang riêng. Trả NCC phải có phiếu chi. Thiết kế tách hai luồng: giá vốn, lợi nhuận (trên giấy) và tiền
   thực tế (dòng tiền).
