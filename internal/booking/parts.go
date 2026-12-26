@@ -24,7 +24,7 @@ var thousand = big.NewRat(1000, 1)
 
 // withPart khóa đơn đặt của phần id (R6), kiểm actor bán hàng, version thẻ người dùng thấy, đơn còn mở; rồi chạy
 // fn với phần đã đọc trong giao dịch.
-func withPart(ctx context.Context, c db.Conn, actor *auth.User, id int64, version int, action string,
+func withPart(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, version int, action string,
 	fn func(tx pgx.Tx, b *Booking, p *Part) error) error {
 	if err := auth.Require(actor, auth.PermSell, action); err != nil {
 		return err
@@ -45,24 +45,62 @@ func withPart(ctx context.Context, c db.Conn, actor *auth.User, id int64, versio
 				return err
 			}
 		}
-		return withLockedBooking(ctx, tx, bookingID, id, version, fn)
+		return withLockedBooking(ctx, tx, actor.ID, now, bookingID, id, version, fn)
 	})
 }
 
-func withLockedBooking(ctx context.Context, c db.Conn, bookingID, id int64, version int, fn func(tx pgx.Tx, b *Booking, p *Part) error) error {
+func withLockedBooking(ctx context.Context, c db.Conn, actor int64, now time.Time, bookingID, id int64, version int, fn func(tx pgx.Tx, b *Booking, p *Part) error) error {
 	return WithBooking(ctx, c, bookingID, func(tx pgx.Tx, b *Booking) error {
 		if err := CheckPart(ctx, tx, id, version); err != nil {
 			return err
-		}
-		if b.Status != "open" {
-			return &InputError{MsgClosed}
 		}
 		p, err := GetPart(ctx, tx, id)
 		if err != nil {
 			return err
 		}
-		return fn(tx, b, p)
+		// Đơn đã đóng: chỉ thẻ đã giao của đơn giao hết (done) còn thao tác được (liên ký, lùi).
+		if b.Status != "open" && (b.Status != "done" || p.Col != ColDone) {
+			return &InputError{MsgClosed}
+		}
+		if err := fn(tx, b, p); err != nil {
+			return err
+		}
+		return syncStatus(ctx, tx, actor, now, b.ID)
 	})
+}
+
+// ReasonAllDone là lý do đóng đơn đặt khi mọi phần đã giao (khách đã lấy).
+const ReasonAllDone = "Giao hết"
+
+// syncStatus (review T022): đơn đang mở mà không còn phần ở Đơn đặt, Soạn hàng, Đang giao và đã có hóa đơn phần
+// thì đóng (done, "Giao hết"); đơn done mà lại có phần chưa giao (lùi thẻ đã giao) thì mở lại.
+func syncStatus(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, id int64) error {
+	var open, invoices int
+	if err := tx.QueryRow(ctx, `SELECT (SELECT count(*) FROM parts WHERE booking_id = $1 AND col IN ('order', 'prep', 'road')),
+			(SELECT count(*) FROM sale_orders WHERE booking_id = $1 AND status = 'completed')`, id).Scan(&open, &invoices); err != nil {
+		return err
+	}
+	var cur string
+	if err := tx.QueryRow(ctx, `SELECT status FROM bookings WHERE id = $1`, id).Scan(&cur); err != nil {
+		return err
+	}
+	switch {
+	case cur == "open" && open == 0 && invoices > 0:
+		if _, err := tx.Exec(ctx, `UPDATE bookings SET status = 'done', closed_at = $2, closed_by = $3, close_reason = $4
+			WHERE id = $1`, id, now, actor, ReasonAllDone); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{ActorID: actor, Action: audit.Update, EntityType: audit.Booking, EntityID: id,
+			Field: "status", Old: audit.Text("open"), New: audit.Text("done")})
+	case cur == "done" && open > 0:
+		if _, err := tx.Exec(ctx, `UPDATE bookings SET status = 'open', closed_at = NULL, closed_by = NULL, close_reason = ''
+			WHERE id = $1`, id); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.Entry{ActorID: actor, Action: audit.Update, EntityType: audit.Booking, EntityID: id,
+			Field: "status", Old: audit.Text("done"), New: audit.Text("open")})
+	}
+	return nil
 }
 
 // Move chuyển phần id (version người dùng thấy) sang cột to (Đơn đặt hoặc Soạn hàng). q là số từng món
@@ -71,7 +109,7 @@ func withLockedBooking(ctx context.Context, c db.Conn, bookingID, id int64, vers
 // chuyến, bỏ dấu soạn xong. Trả phần ở cột to sau khi gom.
 func Move(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, version int, to string, q map[int64]*big.Rat) (*Part, error) {
 	var dest int64
-	err := withPart(ctx, c, actor, id, version, "chuyển phần giao", func(tx pgx.Tx, b *Booking, p *Part) error {
+	err := withPart(ctx, c, actor, now, id, version, "chuyển phần giao", func(tx pgx.Tx, b *Booking, p *Part) error {
 		if to != ColOrder && to != ColPrep || p.Col != ColOrder && p.Col != ColPrep {
 			return inputErr("Không chuyển được thẻ sang cột này")
 		}
@@ -132,7 +170,7 @@ func Back(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id in
 
 // Ready đánh dấu phần id ở Soạn hàng đã soạn xong (tiêu chí 2.4).
 func Ready(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, version int) error {
-	return withPart(ctx, c, actor, id, version, "soạn xong", func(tx pgx.Tx, b *Booking, p *Part) error {
+	return withPart(ctx, c, actor, now, id, version, "soạn xong", func(tx pgx.Tx, b *Booking, p *Part) error {
 		if p.Col != ColPrep {
 			return inputErr("Chỉ thẻ ở Soạn hàng mới soạn xong được")
 		}

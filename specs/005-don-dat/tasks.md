@@ -170,6 +170,10 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
 
 - [ ] T022 Cả bộ trên GitHub xanh; review theo superpowers:requesting-code-review, sửa theo review; ảnh so bản vẽ
   12; cập nhật docs/tai-lieu-chot/giao-dien/giao-dien.md (luật bảng Chờ giao mới); anh Dũng thử trên staging
+  *Khi làm* (review 26/12/2026): đơn đặt giao hết tự đóng (done, "Giao hết"), lùi thẻ đã giao thì mở lại; thẻ
+  đã giao của đơn đã đóng vẫn liên ký, lùi được; `sales.Cancel` chặn hóa đơn phần (hủy qua Lùi chuyến, Lùi, Giao
+  thiếu); phiếu thu đơn đặt trừ cả tiền khách đã trả hóa đơn phần cách khác; view sale_order_balances viết lại
+  (không CTE dùng hai lần, thêm sale_order_residuals); bảng chỉ đọc thẻ đang hiện (chỉ mục parts_done_idx)
 
 ## Thứ tự
 

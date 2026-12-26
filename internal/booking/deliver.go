@@ -72,7 +72,7 @@ func finishRun(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, runID
 
 // Deliver: Giao xong cả thẻ đang giao (tiêu chí 4.1).
 func Deliver(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, partID int64, version int) error {
-	return withPart(ctx, c, actor, partID, version, "giao xong", func(tx pgx.Tx, b *Booking, p *Part) error {
+	return withPart(ctx, c, actor, now, partID, version, "giao xong", func(tx pgx.Tx, b *Booking, p *Part) error {
 		if p.Col != ColRoad {
 			return inputErr("Chỉ thẻ Đang giao mới Giao xong được")
 		}
@@ -90,7 +90,7 @@ func Deliver(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, pa
 // (0 tới số trên thẻ, ít nhất một món thiếu). Hóa đơn phần cũ hủy (lý do Giao thiếu), hóa đơn mới số phần kế theo số
 // giao được, thẻ sang Xong; phần thiếu về Đơn đặt, gom. Giao 0 hết: như không giao, cả thẻ về Đơn đặt.
 func Short(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, partID int64, version int, got map[int64]*big.Rat) error {
-	return withPart(ctx, c, actor, partID, version, "giao thiếu", func(tx pgx.Tx, b *Booking, p *Part) error {
+	return withPart(ctx, c, actor, now, partID, version, "giao thiếu", func(tx pgx.Tx, b *Booking, p *Part) error {
 		if p.Col != ColRoad {
 			return inputErr("Chỉ thẻ Đang giao mới giao thiếu được")
 		}
@@ -162,7 +162,7 @@ func Short(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, part
 
 // Sign: Đã nhận liên ký của thẻ đã giao (tiêu chí 4.4); hẹn lấy không có liên ký.
 func Sign(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, partID int64, version int) error {
-	return withPart(ctx, c, actor, partID, version, "nhận liên ký", func(tx pgx.Tx, b *Booking, p *Part) error {
+	return withPart(ctx, c, actor, now, partID, version, "nhận liên ký", func(tx pgx.Tx, b *Booking, p *Part) error {
 		switch {
 		case b.Method == "pickup":
 			return inputErr("Khách hẹn lấy: không có liên ký")
@@ -230,7 +230,7 @@ func BackRun(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, ru
 // BackDone lùi thẻ đã xong: thẻ giao về Đang giao (bỏ liên ký, chuyến xong mở lại); thẻ khách đã lấy về Soạn hàng
 // (hủy hóa đơn phần). Đã xong từ ngày trước: chỉ chủ (FR-321).
 func BackDone(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, partID int64, version int) error {
-	return withPart(ctx, c, actor, partID, version, "lùi thẻ đã giao", func(tx pgx.Tx, b *Booking, p *Part) error {
+	return withPart(ctx, c, actor, now, partID, version, "lùi thẻ đã giao", func(tx pgx.Tx, b *Booking, p *Part) error {
 		if p.Col != ColDone {
 			return inputErr("Chỉ thẻ đã xong mới lùi được")
 		}
@@ -281,7 +281,7 @@ func BackDone(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, p
 // phần còn lại ở Soạn hàng. Trả phần đã lấy.
 func Pickup(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, partID int64, version int, q map[int64]*big.Rat) (*Part, error) {
 	var dest int64
-	err := withPart(ctx, c, actor, partID, version, "khách đã lấy", func(tx pgx.Tx, b *Booking, p *Part) error {
+	err := withPart(ctx, c, actor, now, partID, version, "khách đã lấy", func(tx pgx.Tx, b *Booking, p *Part) error {
 		if b.Method != "pickup" {
 			return inputErr("Chỉ đơn hẹn lấy mới bấm Khách đã lấy")
 		}

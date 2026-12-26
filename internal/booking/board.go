@@ -77,9 +77,10 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 			p.version
 		FROM parts p JOIN bookings b ON b.id = p.booking_id
 			JOIN (SELECT id, row_number() OVER w AS no, count(*) OVER (PARTITION BY booking_id) AS total
-				FROM parts WHERE col <> 'gone' WINDOW w AS (PARTITION BY booking_id ORDER BY created_at, id)) n ON n.id = p.id
+				FROM parts WHERE col <> 'gone' AND booking_id IN (SELECT booking_id FROM parts WHERE `+boardVisible+`)
+				WINDOW w AS (PARTITION BY booking_id ORDER BY created_at, id)) n ON n.id = p.id
 			LEFT JOIN runs r ON r.id = p.run_id LEFT JOIN sale_order_balances x ON x.order_id = p.sale_order_id
-		WHERE p.col <> 'gone' AND (p.col <> 'done' OR p.delivered_at >= $1 AND p.delivered_at < $2)
+		WHERE `+strings.ReplaceAll(boardVisible, "col", "p.col")+`
 		ORDER BY b.ship_date, b.created_at, b.id, p.created_at, p.id`, today, today.AddDate(0, 0, 1))
 	if err != nil {
 		return nil, err
@@ -97,7 +98,7 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 	if err != nil {
 		return nil, err
 	}
-	goods, err := partGoods(ctx, c)
+	goods, err := partGoods(ctx, c, today)
 	if err != nil {
 		return nil, err
 	}
@@ -169,11 +170,15 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 	return b, nil
 }
 
-// partGoods là tóm tắt hàng của mọi phần chưa gone ("Tôn 4 dem 5 · 12 m"), theo thứ tự dòng đơn đặt.
-func partGoods(ctx context.Context, c db.Conn) (map[int64][]string, error) {
+// boardVisible: phần hiện trên bảng (review T022: không đọc thẻ đã xong các ngày trước, chúng tăng mãi): chưa
+// giao, hoặc giao xong trong ngày [$1, $2).
+const boardVisible = `(col IN ('order', 'prep', 'road') OR col = 'done' AND delivered_at >= $1 AND delivered_at < $2)`
+
+// partGoods là tóm tắt hàng của các phần trên bảng ngày today ("Tôn 4 dem 5 · 12 m"), theo thứ tự dòng đơn đặt.
+func partGoods(ctx context.Context, c db.Conn, today time.Time) (map[int64][]string, error) {
 	rows, err := c.Query(ctx, `SELECT pl.part_id, l.product_name || ' · ' || replace(trim_scale(pl.qty)::text, '.', ',') || ' ' || l.unit_name
 		FROM part_lines pl JOIN parts p ON p.id = pl.part_id JOIN booking_lines l ON l.id = pl.booking_line_id
-		WHERE p.col <> 'gone' ORDER BY pl.part_id, l.position`)
+		WHERE `+strings.ReplaceAll(boardVisible, "col", "p.col")+` ORDER BY pl.part_id, l.position`, today, today.AddDate(0, 0, 1))
 	if err != nil {
 		return nil, err
 	}

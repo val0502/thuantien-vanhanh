@@ -75,7 +75,8 @@ func TestDD_T002_TraTruocTruCuTruoc(t *testing.T) {
 // Hủy hóa đơn cũ (lùi chuyến, giao thiếu): tiền về đơn đặt, trừ sang hóa đơn còn lại; dư thành trả trước còn.
 func TestDD_T002_HuyHoaDonTienVeDonDat(t *testing.T) {
 	f := newBkFx(t)
-	if _, err := sales.Cancel(f.ctx, f.tx, f.owner, f.now, f.a, sales.CancelInput{Reason: "Lùi chuyến"}); err != nil {
+	// Review T022: hóa đơn phần chỉ hủy qua sales.CancelPart (Lùi chuyến, Lùi, Giao thiếu); sales.Cancel chặn.
+	if err := sales.CancelPart(f.ctx, f.tx, f.owner, f.now, f.a, "Lùi chuyến"); err != nil {
 		t.Fatalf("hủy -1: %v", err)
 	}
 	if a, b := f.debts(); a != 0 || b != 0 {

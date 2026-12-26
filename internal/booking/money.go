@@ -119,7 +119,14 @@ func Pay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int
 		if err != nil {
 			return err
 		}
-		if left := b.AmountDue - paid; in.Amount > left {
+		// Tiền khách đã trả hóa đơn phần theo cách khác (lúc lập, phiếu thu thường, đổi trả trừ nợ) cũng trừ vào.
+		var other int64
+		if err := tx.QueryRow(ctx, `SELECT COALESCE(sum(x.amount_due - x.debt - x.booking_applied), 0)::bigint
+			FROM sale_orders o JOIN sale_order_balances x ON x.order_id = o.id
+			WHERE o.booking_id = $1 AND o.status = 'completed'`, id).Scan(&other); err != nil {
+			return err
+		}
+		if left := b.AmountDue - paid - other; in.Amount > left {
 			return inputErr("Đơn chỉ còn phải trả %s", money.Format(max(left, 0)))
 		}
 		code, err = insertPayment(ctx, tx, actor.ID, now, id, "in", in.Method, in.Amount, note)
@@ -139,7 +146,7 @@ func paidNet(ctx context.Context, tx pgx.Tx, id int64) (int64, error) {
 // thẻ hết hàng thì mất; đơn không còn thẻ chưa giao thì đóng.
 func Reduce(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, partID int64, version int, in ReduceInput) error {
 	reason := strings.TrimSpace(in.Reason)
-	return withPart(ctx, c, actor, partID, version, "bớt hàng chưa giao", func(tx pgx.Tx, b *Booking, p *Part) error {
+	return withPart(ctx, c, actor, now, partID, version, "bớt hàng chưa giao", func(tx pgx.Tx, b *Booking, p *Part) error {
 		if reason == "" {
 			return inputErr("Bớt hàng phải ghi lý do")
 		}

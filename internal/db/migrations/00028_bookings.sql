@@ -185,6 +185,7 @@ CREATE TABLE parts (
 CREATE INDEX parts_booking_idx ON parts (booking_id);
 CREATE INDEX parts_run_idx ON parts (run_id);
 CREATE INDEX parts_board_idx ON parts (col) WHERE col <> 'gone';
+CREATE INDEX parts_done_idx ON parts (delivered_at) WHERE col = 'done'; -- Xong hôm nay (bảng không đọc thẻ cũ)
 
 CREATE TABLE part_lines (
     part_id         BIGINT NOT NULL REFERENCES parts (id),
@@ -218,50 +219,50 @@ ALTER TABLE audit_log ADD CONSTRAINT audit_log_entity_type_check CHECK (entity_t
     'delivery', 'trip', 'vehicle', 'courier', 'booking', 'part', 'run', 'booking_payment'));
 
 -- R3: tiền đơn đặt (thu − hoàn) chia vào các hóa đơn phần chưa hủy, cũ trước; mỗi hóa đơn nhận tối đa phần nợ
--- còn lại sau tiền trả lúc lập, phiếu thu và đổi trả của nó.
+-- còn lại sau tiền trả lúc lập, phiếu thu và đổi trả của nó. Không dùng CTE dùng hai lần (PostgreSQL tính trọn
+-- CTE đó): sale_order_residuals là view thường, phiếu thu và đổi trả đọc theo từng đơn (chỉ mục order_id); phần chia trả trước
+-- tính riêng cho từng hóa đơn phần, chỉ đọc các hóa đơn cùng đơn đặt (chỉ mục sale_orders_part_unique).
 DROP VIEW sale_order_balances;
+CREATE VIEW sale_order_residuals AS
+SELECT o.id AS order_id, o.booking_id, o.created_at, o.status,
+       o.amount_due,
+       o.paid_cash + o.paid_transfer AS paid_at_sale,
+       COALESCE(r.total, 0)::bigint AS receipts_total,
+       COALESCE(sr.unpaid, 0)::bigint AS exchange_unpaid,
+       COALESCE(sr.to_debt, 0)::bigint AS returns_to_debt,
+       (CASE WHEN o.status = 'cancelled' THEN 0
+             ELSE o.amount_due - o.paid_cash - o.paid_transfer - COALESCE(r.total, 0)
+                  + COALESCE(sr.unpaid, 0) - COALESCE(sr.to_debt, 0)
+        END)::bigint AS residual
+FROM sale_orders o
+CROSS JOIN LATERAL (SELECT sum(amount) AS total FROM receipts WHERE order_id = o.id) r
+CROSS JOIN LATERAL (SELECT sum(extra_due - paid_cash - paid_transfer) AS unpaid, sum(applied_to_debt) AS to_debt
+                    FROM sale_returns WHERE order_id = o.id) sr;
+
 CREATE VIEW sale_order_balances AS
-WITH base AS (
-    SELECT o.id AS order_id, o.booking_id, o.created_at, o.status,
-           o.amount_due,
-           o.paid_cash + o.paid_transfer AS paid_at_sale,
-           COALESCE(r.total, 0)::bigint AS receipts_total,
-           COALESCE(sr.unpaid, 0)::bigint AS exchange_unpaid,
-           COALESCE(sr.to_debt, 0)::bigint AS returns_to_debt,
-           (CASE WHEN o.status = 'cancelled' THEN 0
-                 ELSE o.amount_due - o.paid_cash - o.paid_transfer - COALESCE(r.total, 0)
-                      + COALESCE(sr.unpaid, 0) - COALESCE(sr.to_debt, 0)
-            END)::bigint AS residual
-    FROM sale_orders o
-    LEFT JOIN (SELECT order_id, sum(amount) AS total FROM receipts GROUP BY order_id) r ON r.order_id = o.id
-    LEFT JOIN (SELECT order_id, sum(extra_due - paid_cash - paid_transfer) AS unpaid, sum(applied_to_debt) AS to_debt
-               FROM sale_returns GROUP BY order_id) sr ON sr.order_id = o.id
-), credit AS (
-    SELECT booking_id, sum(CASE WHEN kind = 'in' THEN amount ELSE -amount END)::bigint AS total
-    FROM booking_payments GROUP BY booking_id
-), alloc AS (
-    SELECT b.order_id,
-           GREATEST(b.residual, 0) AS need,
-           COALESCE(c.total, 0) AS credit,
-           COALESCE(sum(GREATEST(b.residual, 0)) OVER (PARTITION BY b.booking_id ORDER BY b.created_at, b.order_id
-               ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0)::bigint AS before
-    FROM base b
-    LEFT JOIN credit c ON c.booking_id = b.booking_id
-    WHERE b.booking_id IS NOT NULL AND b.status <> 'cancelled'
-)
 SELECT b.order_id,
        b.amount_due,
        b.paid_at_sale,
        b.receipts_total,
        b.exchange_unpaid,
        b.returns_to_debt,
-       COALESCE(LEAST(a.need, GREATEST(a.credit - a.before, 0)), 0)::bigint AS booking_applied,
-       (b.residual - COALESCE(LEAST(a.need, GREATEST(a.credit - a.before, 0)), 0))::bigint AS debt
-FROM base b
-LEFT JOIN alloc a ON a.order_id = b.order_id;
+       a.applied AS booking_applied,
+       (b.residual - a.applied)::bigint AS debt
+FROM sale_order_residuals b
+CROSS JOIN LATERAL (
+    SELECT (CASE WHEN b.booking_id IS NULL OR b.status = 'cancelled' THEN 0
+                 ELSE LEAST(GREATEST(b.residual, 0), GREATEST(
+                     COALESCE((SELECT sum(CASE WHEN kind = 'in' THEN amount ELSE -amount END) FROM booking_payments
+                               WHERE booking_id = b.booking_id), 0)
+                     - COALESCE((SELECT sum(GREATEST(p.residual, 0)) FROM sale_order_residuals p
+                                 WHERE p.booking_id = b.booking_id AND p.status <> 'cancelled'
+                                   AND (p.created_at, p.order_id) < (b.created_at, b.order_id)), 0), 0))
+            END)::bigint AS applied
+) a;
 
 -- +goose Down
 DROP VIEW sale_order_balances;
+DROP VIEW sale_order_residuals;
 CREATE VIEW sale_order_balances AS
 SELECT o.id AS order_id,
        o.amount_due,

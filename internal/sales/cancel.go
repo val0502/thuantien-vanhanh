@@ -33,7 +33,8 @@ func Cancel(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 	}
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		var code, status string
-		err := tx.QueryRow(ctx, `SELECT code, status FROM sale_orders WHERE id = $1 FOR UPDATE`, id).Scan(&code, &status)
+		var bookingID *int64
+		err := tx.QueryRow(ctx, `SELECT code, status, booking_id FROM sale_orders WHERE id = $1 FOR UPDATE`, id).Scan(&code, &status, &bookingID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -42,6 +43,10 @@ func Cancel(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 		}
 		if status == StatusCancelled {
 			return inputErr("Đơn %s đã hủy", code)
+		}
+		// Hóa đơn phần của đơn đặt (005): hủy qua trang Chờ giao (Lùi chuyến, Lùi, Giao thiếu) để thẻ khớp hóa đơn.
+		if bookingID != nil {
+			return inputErr("%s là hóa đơn phần của đơn đặt: hủy bằng Lùi chuyến, Lùi hoặc Giao thiếu ở trang Chờ giao", code)
 		}
 		var returns int
 		if err := tx.QueryRow(ctx, `SELECT count(*) FROM sale_returns WHERE order_id = $1`, id).Scan(&returns); err != nil {
