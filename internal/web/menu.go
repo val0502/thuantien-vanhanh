@@ -182,8 +182,8 @@ func withDemo(m menuDef) menuDef {
 		}
 		groups = append(groups, g)
 	}
+	// Không có nhóm ảo "Khách hàng", "Kho": các trang đó đã có thật (003, 006), nhóm ảo trùng tên làm thanh menu tràn.
 	groups = append(groups,
-		menuGroup{Label: "Khách hàng", Pages: []menuPage{demoPage("Khách hàng, công trình", "khach-hang")}},
 		menuGroup{Label: "Sổ quỹ, công nợ", Pages: []menuPage{demoPage("Sổ quỹ", "so-quy"), demoPage("Công nợ khách", "cong-no-khach"), demoPage("Công nợ nhà cung cấp", "cong-no-ncc")}},
 		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
 		menuGroup{Label: "Nhân sự", Pages: []menuPage{demoPage("Chấm công", "cham-cong"), demoPage("Bảng lương", "bang-luong")}},
