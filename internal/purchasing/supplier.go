@@ -199,6 +199,9 @@ type PurchaseRow struct {
 	Debt         int64
 	FreightTotal int64
 	Status       string
+	SupplierID   int64 // ListPurchases
+	SupplierCode string
+	SupplierName string
 }
 
 // SupplierPurchases: các phiếu nhập của NCC, mới nhất trước (câu chuyện 3 tiêu chí 2).

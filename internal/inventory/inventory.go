@@ -45,6 +45,10 @@ type Move struct {
 	SaleLineID     int64
 	ReturnLineID   int64
 	CountLineID    int64
+	// ResetAvg (chỉ dòng hủy nhập): đặt giá vốn bình quân về AvgTo (nil = chưa có giá vốn) sau khi trừ tồn; nơi gọi
+	// quyết định khi nào trả giá vốn về (đề xuất 17: chưa nhập thêm sau lần nhập bị hủy).
+	ResetAvg bool
+	AvgTo    *big.Rat
 }
 
 // Result là dòng sổ đã ghi. ProductID là hàng giữ tồn (nguyên liệu nếu Move là hàng chế biến); Qty, UnitCost
@@ -142,6 +146,12 @@ func Apply(ctx context.Context, tx pgx.Tx, actor int64, moves []Move) ([]Result,
 			unitCost = p.cost
 		}
 		s.qty = new(big.Rat).Add(s.qty, p.qty)
+		if p.m.ResetAvg {
+			s.avg = nil
+			if p.m.AvgTo != nil {
+				s.avg = round(p.m.AvgTo, costScale)
+			}
+		}
 		var id int64
 		err := tx.QueryRow(ctx, `INSERT INTO stock_moves (product_id, kind, qty, qty_after, unit_cost, avg_before, qty_before,
 			purchase_line_id, sale_line_id, return_line_id, count_line_id, actor_id)
@@ -165,6 +175,9 @@ func Apply(ctx context.Context, tx pgx.Tx, actor int64, moves []Move) ([]Result,
 }
 
 func check(m Move) error {
+	if m.ResetAvg && m.Kind != KindPurchaseCancel {
+		return fmt.Errorf("chỉ dòng hủy nhập mới đặt lại giá vốn")
+	}
 	if m.Qty == nil || m.Qty.Sign() == 0 {
 		return fmt.Errorf("số đổi tồn hàng %d phải khác 0", m.ProductID)
 	}
