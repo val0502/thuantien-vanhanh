@@ -344,6 +344,8 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   thì hiện "nặng/nhẹ hơn barem x%" để biết NCC giao thiếu, NH-02); thành tiền (số trên phiếu). Cả phiếu một ô
   tiền xe: giá một kg hoặc tổng tiền, chia theo kg. Giá vốn một đơn vị cơ bản = (thành tiền + tổng kg × tiền xe
   một kg) / số lượng quy về đơn vị cơ bản. Không chọn "nguồn kg". Hàng thiếu trọng lượng trong danh mục: nhắc gõ kg.
+  Anh chấp nhận mặc định barem cho bây giờ (26/12/2026). Ý sau này: tôn cùng số dem nhưng mỗi cuộn in số kg khác
+  nhau (hàng nhẹ ký, hàng đủ ký) nên cần hiệu chỉnh kg theo từng cuộn, đi cùng quản lý lô (KH-01, GĐ2).
 - [x] Bán khi tồn không đủ (trả lời 26/12/2026): cho bán âm. Ý sau này: tồn kho đã kiểm soát được thì thẻ không
   vào Soạn hàng được khi kho thiếu; giai đoạn đầu (chưa kiểm kho kỹ) không chặn, để hệ thống không bị khựng.
 - [x] Kiểm kho (chốt 26/12/2026, anh duyệt đề xuất của Claude): kiểm dần từng nhóm hàng hoặc vài mặt hàng; đang
