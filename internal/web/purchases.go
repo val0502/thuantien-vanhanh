@@ -392,6 +392,23 @@ func (s *Server) purchaseWeight(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Trọng lượng phải là số lớn hơn 0", http.StatusUnprocessableEntity)
 		return
 	}
+	pu, err := purchasing.GetPurchase(r.Context(), s.DB, id)
+	if errors.Is(err, purchasing.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		s.serverError(w, "đọc phiếu nhập", err)
+		return
+	}
+	inPurchase := false // chỉ hàng có trong phiếu này (gợi ý ghi trọng lượng của phiếu)
+	for _, l := range pu.Lines {
+		inPurchase = inPurchase || l.ProductID == pid
+	}
+	if !inPurchase {
+		http.NotFound(w, r)
+		return
+	}
 	err = catalog.SetWeight(r.Context(), s.DB, catalog.Op{ActorID: currentUser(r).ID}, pid, kg)
 	switch {
 	case errors.Is(err, catalog.ErrNotFound):

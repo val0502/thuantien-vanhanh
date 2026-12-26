@@ -287,3 +287,25 @@ func TestNH1_Web_ThemNCC(t *testing.T) {
 		t.Fatalf("tên trống: %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// Sửa theo review: chỉ ghi trọng lượng cho hàng có trong phiếu nhập đó (không ghi hàng bất kỳ qua đường dẫn phiếu).
+func TestNH1_Web_GhiTrongLuongChiHangCuaPhieu(t *testing.T) {
+	f := newPnFx(t)
+	rec := f.staff.do("POST", "/purchases", f.form("total", "", "0", pnLine{id64(f.ton), "0", "40", "30", "2.000.000"}))
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("lưu: %d %s", rec.Code, rec.Body.String())
+	}
+	pid := strings.TrimPrefix(rec.Header().Get("Location"), "/purchases/new?saved=")
+	var other int64
+	if err := f.s.DB.QueryRow(context.Background(), `UPDATE products SET weight_kg = NULL WHERE id = (SELECT id FROM products WHERE id <> $1 AND deleted_at IS NULL
+		ORDER BY id LIMIT 1) RETURNING id`, f.ton).Scan(&other); err != nil {
+		t.Fatal(err)
+	}
+	if rec := f.staff.do("POST", "/purchases/"+pid+"/weights", url.Values{"product": {id64(other)}, "kg": {"3"}}); rec.Code != http.StatusNotFound {
+		t.Errorf("hàng không có trong phiếu: %d", rec.Code)
+	}
+	var w *string
+	if err := f.s.DB.QueryRow(context.Background(), `SELECT weight_kg::text FROM products WHERE id = $1`, other).Scan(&w); err != nil || w != nil {
+		t.Errorf("trọng lượng hàng ngoài phiếu bị ghi: %v %v", w, err)
+	}
+}
