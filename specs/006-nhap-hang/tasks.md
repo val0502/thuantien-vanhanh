@@ -43,7 +43,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 - [x] T006 [US1] Gói `internal/purchasing` phần NCC: `CreateSupplier`, `UpdateSupplier`, `ListSuppliers` (kèm số
   phiếu, số phiếu chưa trả hết, đang nợ), `GetSupplier`; mã NCC từ `sales.NextCode`. Test: tên trống bị chặn; sửa
   ghi nhật ký, mã không đổi (3.7).
-- [ ] T007 [US1] `purchasing.CreatePurchase`: dựng dòng (quy đổi như sales, kg theo barem hoặc gõ), chia tiền xe
+- [x] T007 [US1] `purchasing.CreatePurchase`: dựng dòng (quy đổi như sales, kg theo barem hoặc gõ), chia tiền xe
   (research R5), giá vốn dòng, gọi `inventory.MoveMany`, trả ngay → phiếu chi, đã trả tiền xe → phiếu chi tiền xe.
   Test `TestNH1_*`: 1.1 kg 1.157,4; 1.2 tiền xe 173.610, vốn 118.748; 1.3 thùng gạch quy m²; 1.4 kg gõ 1.100 →
   lệch −5,0%; 1.5 Tổng tiền 300.000 chia 200.000/100.000; phần lẻ: 100.000 chia ba dòng 1 kg → tổng đúng 100.000;
