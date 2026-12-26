@@ -258,7 +258,8 @@ func TestTrinhDuyet_InHaiLienSangTrang(t *testing.T) {
 		fresh = append(fresh, sales.LineInput{ProductID: prods[k].id, Qty: units.MustDecimal("1"), Price: &price})
 		freshCodes = append(freshCodes, prods[k].code)
 	}
-	r, err := sales.CreateReturn(ctx, b.s.DB, owner, time.Now(), src.ID, sales.ReturnInput{Lines: back, NewLines: fresh,
+	// Ngày cố định một ngày sau đơn (anh Dũng đồng ý 26/12/2026): giờ thật thì từ 26/12 quá 7 ngày, đòi lý do trả.
+	r, err := sales.CreateReturn(ctx, b.s.DB, owner, time.Date(2026, 12, 19, 9, 0, 0, 0, vnZone), src.ID, sales.ReturnInput{Lines: back, NewLines: fresh,
 		Cash: 1000000000}) // khách lẻ trả đủ phần trả thêm (đặc tả 003 câu chuyện 10; anh Dũng đồng ý sửa test 24/12/2026)
 	if err != nil {
 		t.Fatal(err)
