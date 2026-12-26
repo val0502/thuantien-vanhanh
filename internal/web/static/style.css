@@ -1014,3 +1014,4 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .kk-foot { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; margin-top: 12px; }
 .kk-foot form { margin: 0; }
 .num.neg, td .neg { color: var(--c-danger); }
+.pn-page .btn:disabled { opacity: .45; cursor: not-allowed; } /* Hủy phiếu khi đã trả tiền, Gửi chủ duyệt khi còn dòng chờ lý do */
