@@ -9,6 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"thuantien/internal/audit"
 	"thuantien/internal/auth"
 	"thuantien/internal/customers"
 	"thuantien/internal/db"
@@ -199,4 +200,42 @@ func lineQtys(ls []PartLine) []string {
 		out[i] = l.Qty.FloatString(3)
 	}
 	return out
+}
+
+// CancelPart hủy hóa đơn phần id với lý do reason (Giao thiếu, Lùi chuyến; research R2). Tài khoản bán hàng làm được
+// (FR-321), khác Cancel: chỉ hóa đơn phần chưa có phiếu thu, phiếu đổi trả (không có tiền phải hoàn; trả trước của
+// đơn đặt tự chia lại cho các hóa đơn phần còn lại).
+func CancelPart(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, id int64, reason string) error {
+	if err := auth.Require(actor, auth.PermSell, "hủy hóa đơn phần"); err != nil {
+		return err
+	}
+	var code, status string
+	var booking *int64
+	var paid int64
+	var returns int
+	err := tx.QueryRow(ctx, `SELECT o.code, o.status, o.booking_id, o.paid_cash + o.paid_transfer + b.receipts_total,
+			(SELECT count(*) FROM sale_returns r WHERE r.order_id = o.id)
+		FROM sale_orders o JOIN sale_order_balances b ON b.order_id = o.id WHERE o.id = $1 FOR UPDATE OF o`, id).Scan(
+		&code, &status, &booking, &paid, &returns)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	switch {
+	case booking == nil:
+		return inputErr("Đơn %s không phải hóa đơn phần", code)
+	case status == StatusCancelled:
+		return inputErr("Hóa đơn %s đã hủy", code)
+	case returns > 0 || paid > 0:
+		return inputErr("Hóa đơn %s đã có phiếu thu hoặc phiếu đổi trả: không hủy được", code)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE sale_orders SET status = 'cancelled', cancelled_at = $2, cancelled_by = $3,
+		cancel_reason = $4, cancel_refund = 0 WHERE id = $1`, id, now, actor.ID, reason); err != nil {
+		return err
+	}
+	return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Cancel, EntityType: audit.SaleOrder,
+		EntityID: id, New: audit.Snapshot(fmt.Sprintf("Hủy hóa đơn phần %s, lý do: %s", code, reason),
+			map[string]any{"code": code, "reason": reason, "refund": 0})})
 }

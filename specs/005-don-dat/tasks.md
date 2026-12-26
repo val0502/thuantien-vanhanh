@@ -103,12 +103,17 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
 
 ## Phase 5: Câu chuyện 4 - Giao xong, giao thiếu, liên ký, hẹn lấy (P1)
 
-- [ ] T013 [US4] Test `TestDD4_*` (`internal/booking/deliver_test.go`): 4.1–4.2 (giao thiếu 30/40: hóa đơn -1 hủy
+- [x] T013 [US4] Test `TestDD4_*` (`internal/booking/deliver_test.go`): 4.1–4.2 (giao thiếu 30/40: hóa đơn -1 hủy
   lý do "Giao thiếu", -2 có 30 m; 10 m về order gom; trả trước chuyển đúng — research R2), 4.3 (chuyến `done` khi
   mọi thẻ xong), 4.4 (liên ký từng thẻ; hẹn lấy bị chặn), 4.5 (lùi chuyến: hóa đơn phần hủy, phần về prep; có thẻ
   đã giao → chặn), 4.6 (khách đã lấy ra hóa đơn, tách được). Biên: giao thiếu 0 hết → như không giao (hủy hóa đơn,
   cả phần về order); Lùi Đã giao quá ngày chỉ chủ (FR-321)
-- [ ] T014 [US4] `booking.Deliver`, `Short`, `BackRun`, `BackDone`, `Sign`, `Pickup`
+- [x] T014 [US4] `booking.Deliver`, `Short`, `BackRun`, `BackDone`, `Sign`, `Pickup`
+  *Khi làm*: thêm `sales.CancelPart` (tài khoản bán hàng hủy được hóa đơn phần chưa có phiếu thu, đổi trả; FR-321).
+  Theo R2, giao thiếu hủy hóa đơn -1 và lập -2, không sửa -1 như câu "hóa đơn BH000012-1 còn 30 mét tôn" ở kiểm độc
+  lập (hóa đơn đã lưu không sửa được). Chuyến xong khi không còn thẻ Đang giao. Lùi thẻ khách đã lấy: hủy hóa đơn,
+  về Soạn hàng. Chưa làm: đóng đơn đặt (status done) khi giao hết; báo anh Dũng. Thử làm hỏng bốn chỗ: test bắt cả
+  bốn
 
 ## Phase 6: Câu chuyện 5 - Tiền, đổi trả trong khung thẻ (P1)
 
