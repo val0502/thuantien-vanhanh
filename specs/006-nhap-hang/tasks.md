@@ -50,7 +50,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
   1.6 có tiền xe mà dòng kg 0 → lỗi, không lưu gì (tồn không đổi); 1.7 tiền xe 0, thiếu kg → lưu được; 1.8 tồn và
   avg đổi, nhật ký; 1.9 trả ngay > tiền hàng bị chặn, trả ngay tạo phiếu chi trừ vào phiếu; 1.10 tiền xe không
   vào nợ; 1.12 không NCC, không dòng, qty ≤ 0, amount < 0, hàng chế biến → lỗi đúng dòng.
-- [ ] T008 [US1] Ghi trọng lượng vào danh mục (FR-418, đề xuất 21): `purchasing.PurchaseWeightHints` (hàng chưa có
+- [x] T008 [US1] Ghi trọng lượng vào danh mục (FR-418, đề xuất 21): `purchasing.WeightHints` (hàng chưa có
   trọng lượng mà dòng có kg gõ) và `catalog.SetWeight` có nhật ký. Test: hàng đã có trọng lượng thì không gợi ý.
 - [ ] T009 [US1] Web: `GET /purchases/new`, `POST /purchases` (htmx tính lại từng dòng ở máy chủ: kg, tiền xe, vốn;
   "vốn mới" và tồn × vốn chỉ khi `view_cost`), khung thêm NCC từ dòng cuối ô chọn. Test `internal/web`

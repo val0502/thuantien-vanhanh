@@ -341,3 +341,45 @@ func (f *fx) count(sql string) int {
 	}
 	return n
 }
+
+// FR-418, đề xuất 21: lưu phiếu có dòng gõ kg mà hàng chưa có trọng lượng thì gợi ý ghi kg/đơn vị cơ bản; đồng ý thì
+// danh mục có trọng lượng, có nhật ký. Hàng đã có trọng lượng (kg lệch barem) không gợi ý.
+func TestNH1_GhiTrongLuongVaoDanhMuc(t *testing.T) {
+	f := sampleFx(t)
+	sup := f.supplier("Thép")
+	if _, err := f.tx.Exec(f.ctx, `UPDATE products SET weight_kg = NULL WHERE code = 'SH-25X50-12'`); err != nil {
+		t.Fatal(err)
+	}
+	noW := f.pl("SH-25X50-12", "mét", "12", 200000) // 12 m = 2 cây, gõ 15 kg → 7,5 kg/cây
+	noW.Kg = rat("15")
+	hasW := f.pl("SH-2X4-12", "cây", "10", 1000000)
+	hasW.Kg = rat("50") // lệch barem 57,87: không gợi ý
+	plain := f.pl("SH-2X4-14", "cây", "1", 1000) // theo barem
+	p, err := purchasing.CreatePurchase(f.ctx, f.tx, f.staff, f.now, f.input(sup.ID, noW, hasW, plain))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hints, err := purchasing.WeightHints(f.ctx, f.tx, p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hints) != 1 || hints[0].ProductCode != "SH-25X50-12" || !ratIs(hints[0].KgPerUnit, "7.5") || hints[0].BaseUnit != "cây" {
+		t.Fatalf("gợi ý: %+v", hints)
+	}
+	if err := catalog.SetWeight(f.ctx, f.tx, catalog.Op{ActorID: f.staff.ID}, hints[0].ProductID, hints[0].KgPerUnit); err != nil {
+		t.Fatal(err)
+	}
+	if w := f.prod("SH-25X50-12").WeightKg; !ratIs(w, "7.5") {
+		t.Errorf("trọng lượng sau khi ghi: %s", show(w))
+	}
+	rows, err := audit.List(f.ctx, f.tx, audit.Product, hints[0].ProductID)
+	if err != nil || len(rows) == 0 || rows[len(rows)-1].Field != "weight_kg" || rows[len(rows)-1].NewText() != "7.5" { // cũ trước
+		t.Errorf("nhật ký ghi trọng lượng: %+v %v", rows, err)
+	}
+	if again, _ := purchasing.WeightHints(f.ctx, f.tx, p.ID); len(again) != 0 {
+		t.Errorf("đã có trọng lượng mà còn gợi ý: %+v", again)
+	}
+	if err := catalog.SetWeight(f.ctx, f.tx, catalog.Op{ActorID: f.staff.ID}, hints[0].ProductID, rat("9")); err == nil {
+		t.Error("ghi đè trọng lượng đã có phải bị từ chối (sửa ở trang hàng hóa)")
+	}
+}

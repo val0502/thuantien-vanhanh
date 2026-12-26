@@ -452,3 +452,38 @@ func GetPurchase(ctx context.Context, c db.Conn, id int64) (*Purchase, error) {
 	}
 	return pu, rows.Err()
 }
+
+// WeightHint là gợi ý ghi trọng lượng vào danh mục: hàng chưa có trọng lượng mà phiếu nhập có dòng gõ kg (FR-418).
+type WeightHint struct {
+	ProductID   int64
+	ProductCode string
+	ProductName string
+	BaseUnit    string
+	KgPerUnit   *big.Rat // tổng kg gõ ÷ tổng số quy về đơn vị cơ bản, 3 chữ số lẻ
+}
+
+// WeightHints trả gợi ý của phiếu nhập purchaseID; hàng đã có trọng lượng thì không gợi ý (đề xuất 21).
+func WeightHints(ctx context.Context, c db.Conn, purchaseID int64) ([]WeightHint, error) {
+	rows, err := c.Query(ctx, `SELECT p.id, p.code, p.name, u.name, sum(l.kg), sum(l.base_qty)
+		FROM purchase_lines l JOIN products p ON p.id = l.product_id JOIN units u ON u.id = p.base_unit_id
+		WHERE l.purchase_id = $1 AND l.kg_edited AND l.kg > 0 AND p.weight_kg IS NULL
+		GROUP BY p.id, p.code, p.name, u.name ORDER BY min(l.position)`, purchaseID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []WeightHint
+	for rows.Next() {
+		var h WeightHint
+		var kg, base db.Decimal
+		if err := rows.Scan(&h.ProductID, &h.ProductCode, &h.ProductName, &h.BaseUnit, &kg, &base); err != nil {
+			return nil, err
+		}
+		h.BaseUnit = strings.ToLower(h.BaseUnit)
+		if r := units.RoundQty(new(big.Rat).Quo(kg.Rat, base.Rat)); r.Sign() > 0 {
+			h.KgPerUnit = r
+			out = append(out, h)
+		}
+	}
+	return out, rows.Err()
+}
