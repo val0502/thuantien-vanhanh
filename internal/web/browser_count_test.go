@@ -9,6 +9,7 @@ import (
 
 	"thuantien/internal/catalog"
 	"thuantien/internal/purchasing"
+	"thuantien/internal/stockcount"
 	"thuantien/internal/units"
 )
 
@@ -81,4 +82,40 @@ func TestTrinhDuyet_HeSoNguyenLieu(t *testing.T) {
 	b.waitJS("gợi ý", `document.querySelector('#mat-rows tr:last-child [data-pick]') !== null`)
 	b.run(chromedp.Click(chromedp.CSS(`#mat-rows tr:last-child [data-pick]`)))
 	b.waitJS("giải thích dòng mới", `document.querySelector('#mat-rows tr:last-child .mat-mean').textContent.indexOf('cần 1 m2 ') > 0`)
+}
+
+// Sửa theo review: gõ số rồi bấm Gửi ngay khi dòng còn đang lưu: nút Gửi mờ tới khi lưu xong; còn dòng chờ lý do thì
+// không thêm hàng lẻ (thêm hàng tải lại trang, mất số đang chờ).
+func TestTrinhDuyet_KiemKho_GuiKhiDangLuu(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	var cid int64
+	b.locked(func() {
+		ctx := context.Background()
+		p, err := catalog.GetProductByCode(ctx, b.s.DB, "SH-2X4-12")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := stockcount.Start(ctx, b.s.DB, chuUser(t, b.s), b.s.Now(), stockcount.StartInput{ProductIDs: []int64{p.ID}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		cid = c.ID
+	})
+	b.open(fmt.Sprintf("/counts/%d", cid))
+	// Lưu dòng về sau 600 ms.
+	b.exec(`window.__f = window.fetch; window.fetch = function (u, o) { var p = window.__f(u, o);
+		return String(u).indexOf('/lines/') >= 0 ? p.then(function (r) { return new Promise(function (ok) { setTimeout(function () { ok(r); }, 600); }); }) : p; };`)
+	if !b.truthy(`(function () { var q = document.querySelector('tr[data-kk-line] input[name=qty]'); q.value = '0'; q.dispatchEvent(new Event('change', { bubbles: true }));
+		return document.querySelector('[data-kk-send]').disabled; })()`) {
+		t.Error("đang lưu dòng: Gửi chủ duyệt phải mờ")
+	}
+	b.waitJS("lưu xong (khớp tồn): Gửi sáng", `!document.querySelector('[data-kk-send]').disabled && document.querySelector('tr[data-kk-line]').textContent.indexOf('lấy lúc nhập số đếm') >= 0`)
+	b.exec(`var q = document.querySelector('tr[data-kk-line] input[name=qty]'); q.value = '5'; q.dispatchEvent(new Event('change', { bubbles: true }))`)
+	b.waitJS("chờ lý do", `document.querySelector('tr[data-kk-line]').dataset.pending === '1'`)
+	b.exec(`window.alert = function (m) { window.__alert = m; }`)
+	b.run(chromedp.SendKeys(chromedp.CSS(`[data-kk-find]`), "GACH-1580-POR"))
+	b.waitJS("kết quả tìm", `document.querySelector('[data-kk-hit]') !== null`)
+	b.run(chromedp.Click(chromedp.CSS(`[data-kk-hit]`)))
+	b.waitJS("không thêm, báo chọn lý do", `(window.__alert || '').indexOf('lý do') >= 0 && document.querySelectorAll('tr[data-kk-line]').length === 1 &&
+		document.querySelector('tr[data-kk-line] input[name=qty]').value === '5'`)
 }

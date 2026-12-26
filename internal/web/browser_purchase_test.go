@@ -209,3 +209,22 @@ func TestTrinhDuyet_PhieuNhap_LocVaHuy(t *testing.T) {
 	b.load(chromedp.Click(chromedp.CSS(`.pnv-cancel button`)))
 	b.waitJS("đã hủy", `document.querySelector('.pn-head .tag-off') && document.body.textContent.indexOf('nhập nhầm') >= 0 && !document.querySelector('.pnv-cancel')`)
 }
+
+// Sửa theo review: máy chủ trả lời chậm, người nhập Tab sang ô kế rồi gõ ngay; khi phần tính lại về, số đang gõ không
+// mất, con trỏ vẫn ở ô đó, và phiếu được tính lại theo số mới.
+func TestTrinhDuyet_PhieuNhap_GoKhiChoTinhLai(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	b.open("/purchases/new")
+	b.exec(pnJS)
+	b.run(chromedp.SendKeys(chromedp.CSS(`#pn-find`), "SH-2X4-12"))
+	b.waitJS("danh sách hàng", `P.hits() > 0`)
+	b.run(chromedp.SendKeys(chromedp.CSS(`#pn-find`), kb.Enter))
+	b.waitJS("thêm dòng", `P.lines() === 1`)
+	// Phần tính lại về sau 600 ms.
+	b.exec(`window.__f = window.fetch; window.fetch = function (u, o) { var p = window.__f(u, o);
+		return String(u).indexOf('/purchases/preview') >= 0 ? p.then(function (r) { return new Promise(function (ok) { setTimeout(function () { ok(r); }, 600); }); }) : p; };`)
+	b.exec(`P.set('pn-qty-0', '200'); var a = document.getElementById('pn-amount-0'); a.focus(); a.value = '23.576.000';`)
+	b.waitJS("số đang gõ còn, con trỏ ở ô thành tiền, tính lại theo số mới",
+		`P.val('pn-kg-0') === '1188' && P.val('pn-amount-0') === '23.576.000' && document.activeElement && document.activeElement.id === 'pn-amount-0' &&
+		P.text(0).indexOf('117.880') >= 0`)
+}

@@ -8,20 +8,41 @@
   function form() { return document.getElementById('pn'); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
-  // refresh gửi biểu mẫu để máy chủ tính lại; kết quả của lần gửi cũ về muộn thì bỏ. Giữ ô đang gõ sau khi thay.
+  // typed: giá trị các ô gõ chữ (theo id) để biết ô nào người nhập gõ thêm trong lúc chờ máy chủ.
+  function typed(f) {
+    var m = {};
+    [].forEach.call(f.querySelectorAll('input[id]'), function (i) { if (i.type !== 'hidden' && i.type !== 'checkbox' && i.type !== 'radio' && !i.matches('[data-pn-find]')) m[i.id] = i.value; });
+    return m;
+  }
+
+  // refresh gửi biểu mẫu để máy chủ tính lại; kết quả của lần gửi cũ về muộn thì bỏ. Giữ ô đang gõ sau khi thay; ô gõ
+  // thêm trong lúc chờ (máy chủ chậm) được chép sang biểu mẫu mới rồi tính lại lần nữa.
   function refresh(focusId) {
     var f = form();
     if (!f) return;
     var my = ++seq;
     var active = focusId || (document.activeElement && document.activeElement.id);
+    var sent = typed(f), atSend = document.activeElement && document.activeElement.id;
     fetch('/purchases/preview', { method: 'POST', body: new URLSearchParams(new FormData(f)), credentials: 'same-origin' })
       .then(function (r) { if (!r.ok) throw new Error('Lỗi máy chủ'); return r.text(); })
       .then(function (html) {
         if (my !== seq) return;
         var cur = form();
+        var now = typed(cur), changed = false;
+        var focused = document.activeElement && cur.contains(document.activeElement) && document.activeElement.id;
+        if (focused && focused !== atSend && document.activeElement.tagName === 'INPUT') active = focused; // người nhập đã sang ô khác trong lúc chờ
         cur.outerHTML = html;
+        Object.keys(now).forEach(function (id) {
+          if (now[id] === sent[id]) return;
+          var n = document.getElementById(id);
+          if (n) { n.value = now[id]; changed = true; }
+        });
         var el = active && document.getElementById(active);
-        if (el) { el.focus(); if (el.select && el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio') el.select(); }
+        if (el) {
+          el.focus();
+          if (!changed && el.select && el.tagName === 'INPUT' && el.type !== 'checkbox' && el.type !== 'radio') el.select();
+        }
+        if (changed) refresh(active);
       })
       .catch(function () { if (my === seq) alert('Không tính lại được (mất mạng?)'); });
   }

@@ -3,7 +3,7 @@
 // Gửi chủ duyệt. Thêm hàng lẻ: tìm qua GET /sales/products (JSON), bấm một hàng thì gửi biểu mẫu thêm.
 (function () {
   'use strict';
-  var seq = {};
+  var seq = {}, inflight = 0; // inflight: số dòng đang lưu
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function money(n) { return (n < 0 ? '-' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
@@ -16,7 +16,7 @@
     });
     var d = document.querySelector('[data-kk-diffs]'); if (d) d.textContent = diffs;
     var t = document.querySelector('[data-kk-total]'); if (t) t.textContent = money(total);
-    var send = document.querySelector('[data-kk-send]'); if (send) send.disabled = pending > 0;
+    var send = document.querySelector('[data-kk-send]'); if (send) send.disabled = pending > 0 || inflight > 0;
     var hint = document.querySelector('[data-kk-hint]');
     if (hint) hint.textContent = pending ? 'Dòng lệch phải có lý do trước khi gửi' : 'Dòng để trống = không đếm, không đổi tồn';
   }
@@ -27,8 +27,10 @@
     tr.querySelectorAll('input[name], select[name]').forEach(function (el) {
       if (el.type === 'checkbox') { if (el.checked) body.append(el.name, el.value); } else body.append(el.name, el.value);
     });
+    inflight++;
+    sum(); // Gửi mờ ngay, trước khi bấm Gửi kịp tới nút
     fetch('/counts/' + tr.dataset.count + '/lines/' + lid, { method: 'POST', body: body, credentials: 'same-origin' })
-      .then(function (r) { if (r.status >= 500 || r.status === 404) throw new Error(); return r.text(); })
+      .then(function (r) { inflight--; if (r.status >= 500 || r.status === 404) throw new Error(); return r.text(); }, function (e) { inflight--; throw e; })
       .then(function (html) {
         if (my !== seq[lid]) return;
         var cur = document.querySelector('tr[data-kk-line="' + lid + '"]');
@@ -39,7 +41,7 @@
         var el = focusName && now && now.querySelector('[name="' + focusName + '"]');
         if (el) el.focus();
       })
-      .catch(function () { alert('Không ghi được số đếm (mất mạng?)'); });
+      .catch(function () { sum(); alert('Không ghi được số đếm (mất mạng?)'); });
   }
 
   document.addEventListener('change', function (e) {
@@ -83,6 +85,10 @@
   document.addEventListener('click', function (e) {
     var hit = e.target.closest && e.target.closest('[data-kk-hit]');
     if (!hit) return;
+    if (inflight > 0 || document.querySelector('tr[data-kk-line][data-pending="1"]')) {
+      alert('Chọn lý do cho dòng lệch (hoặc chờ lưu xong) trước khi thêm hàng: thêm hàng tải lại trang.');
+      return;
+    }
     var f = document.querySelector('[data-kk-addform]');
     f.querySelector('[name=product]').value = hit.dataset.kkHit;
     f.submit();
