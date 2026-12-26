@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Bản vẽ 11 — khung chi tiết chuyến (thử)</title>
+<style>
+:root{--c-nav:#22605e;--c-primary:#22605e;--c-tint:#e6f2f1;--c-tint-soft:#f2f8f7;--c-tint-line:#bcdcd8;--c-text:#1d2433;--c-text-2:#444;--c-muted:#667;--c-bg:#fff;--c-bg-soft:#f7f8fa;--c-gutter:#eceef2;--c-line:#e3e6ec;--c-input:#cfd5df;--c-danger:#c62828;--c-danger-line:#e0a5a5;--c-ok:#1d6b1d;--c-warn:#fff1d6;--c-warn-fg:#8a5a00}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,"Segoe UI",Roboto,sans-serif;color:var(--c-text);background:var(--c-bg-soft);overflow:hidden;height:100vh}
+nav{height:48px;background:var(--c-nav);color:#fff;display:flex;align-items:center;gap:22px;padding:0 16px;font-size:15px}nav .on{border-bottom:3px solid #8fdccf;padding:13px 0 10px}
+.note{position:fixed;left:16px;bottom:12px;z-index:5;background:#fffbe6;border:1px solid #e0c060;border-radius:8px;padding:8px 12px;font-size:12.5px;max-width:520px}
+.note button{margin-top:6px}
+h1{font-size:20px;margin:10px 16px}.board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 16px}
+.colm{background:var(--c-gutter);border-radius:8px;padding:10px;min-height:420px}.colm h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between}
+.tk{background:#fff;border:1px solid var(--c-line);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px;line-height:1.5}.tk.open{outline:2px solid var(--c-tint-line)}
+.btn{font:inherit;height:32px;padding:0 .8rem;border:1px solid var(--c-input);border-radius:6px;background:#fff;cursor:pointer;color:var(--c-text)}
+.btn.primary{background:var(--c-primary);border-color:var(--c-primary);color:#fff;font-weight:600}.btn.danger{color:var(--c-danger);border-color:var(--c-danger-line)}
+.btn.sm{height:28px;font-size:12.5px;padding:0 .6rem}.link{background:none;border:0;padding:0;color:var(--c-primary);cursor:pointer;font:inherit;font-size:13px}
+.back{position:fixed;inset:48px 0 0 0;background:rgba(20,25,35,.35);animation:fade .25s ease}
+.sheet{position:fixed;top:56px;right:8px;bottom:8px;width:520px;max-width:calc(100% - 16px);background:var(--c-gutter);border-radius:14px;box-shadow:-8px 0 30px rgba(0,0,0,.18);display:flex;flex-direction:column;animation:slide .28s cubic-bezier(.2,.8,.2,1);font-size:15px}
+@keyframes slide{from{transform:translateX(105%)}to{transform:none}}@keyframes fade{from{opacity:0}}
+.sh-head{display:flex;align-items:center;gap:10px;padding:14px 16px 10px}.sh-head h2{margin:0;font-size:20px}
+.badge{background:var(--c-tint);color:var(--c-primary);border:1px solid var(--c-tint-line);border-radius:12px;padding:1px 10px;font-size:13px;font-weight:600}
+.steps{display:flex;gap:4px;padding:0 16px 10px;font-size:12px;color:var(--c-muted)}.steps span{flex:1;text-align:center;border-top:3px solid var(--c-line);padding-top:4px}.steps .done{border-color:var(--c-primary);color:var(--c-primary)}.steps .cur{border-color:var(--c-primary);color:var(--c-text);font-weight:700}
+.sh-body{flex:1;overflow-y:auto;padding:0 10px 10px;display:flex;flex-direction:column;gap:8px}
+.s{background:#fff;border:1px solid var(--c-line);border-radius:10px;padding:12px 14px}
+.t{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:var(--c-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}.t .link{text-transform:none;letter-spacing:0;font-weight:500}
+.big{font-size:16px;font-weight:600}.muted{color:var(--c-muted)}.owe{color:var(--c-danger);font-weight:700}
+ul.goods{margin:0;padding-left:18px;line-height:1.7}
+.seg{display:flex;margin-bottom:8px}.seg label{flex:1;text-align:center;border:1px solid var(--c-input);padding:5px 0;font-size:14px;cursor:pointer;margin-left:-1px}.seg label:first-child{border-radius:6px 0 0 6px;margin:0}.seg label:last-child{border-radius:0 6px 6px 0}.seg .on{background:var(--c-tint);border-color:var(--c-tint-line);font-weight:600;color:var(--c-primary);position:relative}
+.fld{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:8px;margin-top:8px}.fld>span{font-size:14px;color:var(--c-text-2)}
+select,input{font:inherit;height:34px;padding:0 .5rem;border:1px solid var(--c-input);border-radius:6px;background:#fff;width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{border:1px solid var(--c-input);border-radius:14px;padding:3px 12px;font-size:14px;cursor:pointer;user-select:none}.chips .on{background:var(--c-tint);border-color:var(--c-tint-line);color:var(--c-primary);font-weight:600}
+.saved{font-size:12px;color:var(--c-ok);text-transform:none;letter-spacing:0;font-weight:500;opacity:0;transition:opacity .3s}.saved.show{opacity:1}
+.pay{display:flex;gap:6px;margin-top:8px}.pay input{width:120px;text-align:right}.pay select{width:auto}
+.log{list-style:none;margin:0;padding:0;font-size:13.5px}.log li{display:flex;gap:10px;padding:5px 0;border-bottom:1px dashed var(--c-line)}.log time{color:var(--c-muted);width:46px;flex:none}
+.sh-foot{background:#fff;border-top:1px solid var(--c-line);border-radius:0 0 14px 14px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sh-foot .grow{flex:1}.sh-foot .btn{height:38px}.sh-foot .btn.primary{min-width:130px;font-size:15px}
+kbd{font:11px monospace;border:1px solid #ccd;border-bottom-width:2px;border-radius:3px;padding:0 3px;color:var(--c-muted);margin-left:4px;background:#fff}
+</style></head><body>
+<nav><b>Thuận Tiến</b><span>Bán hàng</span><span>Đơn hàng</span><span class="on">Chờ giao</span><span>Khách hàng</span></nav>
+<h1>Chờ giao</h1>
+<div class="board">
+ <div class="colm"><h3>Chờ soạn <span>2</span></h3>
+  <div class="tk open"><b>BH000002</b><br><b>Ấp Vĩnh Lợi, cạnh trường</b><br>0900 000 102<br><span class="muted">KH000002 Khách thử B</span><br>… </div>
+  <div class="tk"><b>BH000006</b><br><b>Kênh 7, nhà màu xanh</b><br>…</div></div>
+ <div class="colm"><h3>Đã soạn <span>0</span></h3></div><div class="colm"><h3>Đang giao <span>0</span></h3></div><div class="colm"><h3>Đã giao hôm nay <span>0</span></h3></div>
+</div>
+<div class="back"></div>
+<aside class="sheet" id="sheet">
+ <div class="sh-head"><h2>BH000002</h2><span class="badge">Chờ soạn</span><span style="flex:1"></span><button class="btn">✕</button></div>
+ <div class="steps"><span class="cur">Chờ soạn</span><span>Đã soạn</span><span>Đang giao</span><span>Tới nơi</span><span>Giao xong</span></div>
+ <div class="sh-body">
+  <div class="s"><div class="t">Giao tới <button class="link">Sửa</button></div>
+   <div class="big">Ấp Vĩnh Lợi, cạnh trường</div>
+   <div>0900 000 102 · <span class="muted">KH000002 Khách thử B</span></div>
+   <div class="muted">Giao hôm nay 25/12 · Xe nhà</div></div>
+  <div class="s"><div class="t">Hàng còn phải giao</div>
+   <ul class="goods"><li>Tấm ốp nano 9mm · 3 mét</li><li>Tôn lạnh 4 dem 5 · 4 tấm</li></ul></div>
+  <div class="s"><div class="t">Người đi giao <span class="saved" id="saved">✓ Đã lưu</span></div>
+   <div class="seg"><label class="on">Xe nhà</label><label>Xe ngoài</label></div>
+   <div class="fld"><span>Xe</span><select onchange="sv()"><option>— chọn xe —</option><option>67C-123.45 xe tải nhỏ</option><option>67C-678.90 xe tải lớn</option></select></div>
+   <div class="fld"><span>Tài xế</span><select onchange="sv()"><option>— chọn —</option><option>Tài</option><option>Hậu</option><option>Lộc</option><option>Minh</option></select></div>
+   <div class="fld"><span>Phụ</span><div class="chips"><span onclick="tg(this)">Tài</span><span onclick="tg(this)">Hậu</span><span onclick="tg(this)">Lộc</span><span onclick="tg(this)">Minh</span></div></div></div>
+  <div class="s"><div class="t">Tiền</div>
+   <div class="owe">Còn nợ 315.000</div>
+   <div class="pay"><input value="315.000"><select><option>Tiền mặt</option><option>Chuyển khoản</option></select><button class="btn">Lập phiếu thu</button></div>
+   <div class="muted" style="font-size:12.5px;margin-top:4px">Người giao đưa tiền về thì lập phiếu thu.</div></div>
+  <div class="s"><div class="t">Nhật ký</div>
+   <ul class="log"><li><time>11:02</time>Lập đơn · chu</li></ul></div>
+ </div>
+ <div class="sh-foot">
+  <button class="btn primary">Đã soạn<kbd>Enter</kbd></button>
+  <button class="btn">Sửa</button><button class="btn danger">Khách không lấy</button>
+  <span class="grow"></span><button class="btn">In hóa đơn</button>
+ </div>
+</aside>
+<div class="note"><b>Anh Dũng chốt 25/12/2026.</b> Khung trượt ra từ bên phải, bo góc, chữ lớn hơn, chia phần như cột phải kiểu D. Nút bước, Sửa, Khách không lấy luôn nằm ở đáy khung. Chọn xe, tài xế, phụ ngay trong khung: đổi là tự lưu (hiện "✓ Đã lưu"), không còn khung Gán người riêng.<br>
+<button class="btn sm" onclick="replay()">Xem lại hiệu ứng trượt</button></div>
+<script>
+function sv(){var s=document.getElementById('saved');s.classList.add('show');clearTimeout(window._t);window._t=setTimeout(function(){s.classList.remove('show')},1500)}
+function tg(e){e.classList.toggle('on');sv()}
+function replay(){var s=document.getElementById('sheet'),b=document.querySelector('.back');[s,b].forEach(function(x){x.style.animation='none';x.offsetHeight;x.style.animation=''})}
+</script>
+</body></html>

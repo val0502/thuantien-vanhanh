@@ -47,7 +47,7 @@ func (f *fx) shipDraft(cust int64, in sales.ShippingInput) *sales.Draft {
 	return f.draft(d.ID)
 }
 
-var giao = sales.ShippingInput{Method: "own", Address: "Ấp 3, gần cầu sắt", Receiver: "Chị B", Phone: "0900 000 077", Note: "đổ cát trước cổng"}
+var giao = sales.ShippingInput{Method: "own", Address: "Ấp 3, gần cầu sắt", Phone: "0900 000 077", Note: "đổ cát trước cổng"}
 
 func TestGH1_1_NhapMoiKhachLay(t *testing.T) {
 	f := newFx(t)
@@ -71,7 +71,7 @@ func TestGH1_2_DienSanTheoLanGiaoGanNhat(t *testing.T) {
 	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
 	// Chưa giao lần nào: theo danh bạ.
 	d := f.shipDraft(a.ID, sales.ShippingInput{Method: "own"})
-	if s := d.Shipping; s.Address != "Ấp 1" || s.Receiver != "Chủ nhà A" || s.Phone != "0900 000 019" {
+	if s := d.Shipping; s.Address != "Ấp 1" || s.Phone != "0900 000 019" {
 		t.Errorf("điền theo danh bạ: %+v", s)
 	}
 	f.mustShip(d.ID, giao)
@@ -81,7 +81,7 @@ func TestGH1_2_DienSanTheoLanGiaoGanNhat(t *testing.T) {
 	// Đơn sau: theo lần giao gần nhất, không theo danh bạ.
 	f.now = f.now.Add(time.Hour)
 	d2 := f.shipDraft(a.ID, sales.ShippingInput{Method: "outside"})
-	if s := d2.Shipping; s.Address != giao.Address || s.Receiver != giao.Receiver || s.Phone != giao.Phone {
+	if s := d2.Shipping; s.Address != giao.Address || s.Phone != giao.Phone {
 		t.Errorf("điền theo lần giao gần nhất: %+v", s)
 	}
 	// Đã gõ tay thì đổi cách giao không ghi đè; chọn khách sau khi đã chọn Xe nhà cũng điền.
@@ -192,7 +192,7 @@ func TestGH1_6_HoanThanhTaoMotChuyen(t *testing.T) {
 		t.Errorf("khách cần trả %d, muốn 209.000 + phụ xe 80.000", o.AmountDue)
 	}
 	g := o.Delivery
-	if g == nil || g.Method != "outside" || g.Address != giao.Address || g.Receiver != "Chị B" || g.Phone != giao.Phone || g.Note != giao.Note {
+	if g == nil || g.Method != "outside" || g.Address != giao.Address || g.Receiver != "" || g.Phone != giao.Phone || g.Note != giao.Note {
 		t.Fatalf("thông tin giao: %+v", g)
 	}
 	var step, carrier string
@@ -280,7 +280,7 @@ func TestGH1_2_DoiKhachDienLai(t *testing.T) {
 	if err := f.setCust(d.ID, b.ID); err != nil {
 		t.Fatal(err)
 	}
-	if s := f.draft(d.ID).Shipping; s.Address != "Ấp 2" || s.Receiver != "Chủ nhà B" || s.Phone != "0900 000 020" {
+	if s := f.draft(d.ID).Shipping; s.Address != "Ấp 2" || s.Phone != "0900 000 020" {
 		t.Errorf("đổi sang B: %+v, muốn theo B", s)
 	}
 	// Sửa tay số điện thoại rồi đổi về A: giữ.

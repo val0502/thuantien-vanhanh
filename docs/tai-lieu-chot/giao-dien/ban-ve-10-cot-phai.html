@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Bản vẽ 10 — cột phải màn bán hàng (thử)</title>
+<style>
+:root{--c-primary:#22605e;--c-tint:#e6f2f1;--c-tint-soft:#f2f8f7;--c-tint-line:#bcdcd8;--c-text:#1d2433;--c-text-2:#444;--c-muted:#667;--c-bg:#fff;--c-bg-soft:#f7f8fa;--c-gutter:#eceef2;--c-line:#e3e6ec;--c-line-soft:#f0f1f4;--c-input:#cfd5df;--c-danger:#c62828;--c-ok:#1d6b1d;--fs-xs:11px;--fs-sm:12.5px;--fs-base:14px;--fs-lg:18px}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,"Segoe UI",Roboto,sans-serif;color:var(--c-text);background:#dfe3e8}
+header{padding:12px 20px;background:#22605e;color:#fff}header h1{margin:0;font-size:17px}header p{margin:4px 0 0;font-size:13px;opacity:.9}
+.wrap{display:flex;gap:18px;padding:18px;align-items:flex-start;overflow-x:auto}
+.v{flex:none;width:340px}.v>h2{font-size:14px;margin:0 0 4px}.v>p.d{font-size:12px;color:#444;margin:0 0 8px;min-height:48px}
+.col{background:var(--c-bg);border:1px solid var(--c-line);border-radius:8px;overflow:hidden}
+.row{display:flex;justify-content:space-between;align-items:center;min-height:34px;gap:8px}
+.row input,.row select{width:140px;text-align:right}
+input,select,button{font:inherit}input,select{height:32px;padding:0 .5rem;border:1px solid var(--c-input);border-radius:6px;background:#fff}
+.btn{height:32px;padding:0 .8rem;border:1px solid var(--c-input);border-radius:6px;background:#fff;cursor:pointer}
+.pay{width:100%;height:44px;border:0;border-radius:6px;background:var(--c-primary);color:#fff;font-weight:600;font-size:15px}
+.due b{font-size:var(--fs-lg)}.link{color:var(--c-primary);font-size:var(--fs-sm);background:none;border:0;padding:0;cursor:pointer}
+.muted{color:var(--c-muted)}.req{color:var(--c-danger)}
+.seg{display:flex}.seg label{flex:1;text-align:center;border:1px solid var(--c-input);padding:5px 0;font-size:13px;cursor:pointer;margin-left:-1px}.seg label:first-child{border-radius:6px 0 0 6px;margin:0}.seg label:last-child{border-radius:0 6px 6px 0}.seg .on{background:var(--c-tint);border-color:var(--c-tint-line);font-weight:600;color:var(--c-primary);position:relative}
+.fld{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:6px;margin-top:6px}.fld span{font-size:13px;color:var(--c-text-2)}.fld input,.fld select{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chips span{border:1px solid var(--c-input);border-radius:12px;padding:1px 9px;font-size:12.5px;color:var(--c-text)}.chips .on{background:var(--c-tint);border-color:var(--c-tint-line);color:var(--c-primary);font-weight:600}
+.cust{display:flex;justify-content:space-between;align-items:flex-start}.cust b{display:block}.cust small{color:var(--c-muted)}
+.owe{color:var(--c-danger);font-size:12.5px}
+.btns{display:flex;gap:6px;margin-bottom:8px}.btns .btn{flex:1;padding:0 4px;font-size:13px}.btns .del{color:var(--c-danger);border-color:#e0a5a5}
+.hint{font-size:12px;color:var(--c-muted);margin-top:4px}
+.note{width:100%;text-align:left!important;margin-top:4px}
+
+/* A: thẻ trắng trên nền xám */
+.A .col{background:var(--c-gutter);border:0;padding:8px;display:flex;flex-direction:column;gap:8px}
+.A .s{background:#fff;border-radius:8px;padding:10px 12px;border:1px solid var(--c-line)}
+.A .t{font-size:var(--fs-sm);font-weight:700;color:var(--c-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
+/* B: tiêu đề lớn + vạch mảnh */
+.B .s{padding:12px 14px}.B .s+.s{border-top:1px solid var(--c-line)}
+.B .t{font-size:15px;font-weight:700;color:var(--c-text);margin-bottom:6px}
+/* C: dải tiêu đề màu */
+.C .t{background:var(--c-tint-soft);border-top:1px solid var(--c-line);border-bottom:1px solid var(--c-line);padding:6px 12px;font-size:var(--fs-sm);font-weight:700;color:var(--c-primary);text-transform:uppercase;letter-spacing:.03em}
+.C .s:first-child .t{border-top:0}.C .b{padding:8px 12px}
+/* D (đề xuất): như A, ô Giao hàng gọn lại khi đã điền, người đi giao là nhóm phụ nhạt */
+.D .col{background:var(--c-gutter);border:0;padding:8px;display:flex;flex-direction:column;gap:8px}
+.D .s{background:#fff;border-radius:8px;padding:10px 12px;border:1px solid var(--c-line)}
+.D .t{display:flex;justify-content:space-between;align-items:center;font-size:var(--fs-sm);font-weight:700;color:var(--c-muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
+.D .t .link{text-transform:none;font-weight:500;letter-spacing:0}
+.D .sum{font-size:13.5px;line-height:1.5}.D .sum .muted{font-size:12.5px}
+.D .crew{margin-top:8px;background:var(--c-tint-soft);border:1px dashed var(--c-tint-line);border-radius:6px;padding:6px 8px}
+.D .crew .ct{font-size:12px;color:var(--c-muted);margin-bottom:2px}
+.D .duebar{background:var(--c-tint);border-radius:6px;padding:0 8px;margin:4px -4px}
+</style></head><body>
+<header><h1>Bản vẽ 10 — cột phải màn bán hàng: 4 cách chia phần · anh Dũng chọn D (25/12/2026)</h1>
+<p>Cùng một nội dung. Ô Giao hàng đã thêm Xe, Tài xế, Phụ (để trống được, điền sau trên trang Chờ giao); bỏ ô Người nhận (người nhận là khách, SĐT mặc định số của khách).</p></header>
+<div class="wrap">
+
+<!-- ===== A ===== -->
+<div class="v A"><h2>A. Thẻ trắng trên nền xám</h2><p class="d">Ý anh: mỗi phần một khối trắng, khoảng cách giữa các khối màu xám nhạt. Tiêu đề nhỏ in hoa như hiện nay.</p>
+<div class="col">
+ <div class="s"><div class="row"><span>Ngày bán</span><input type="date" value="2026-12-25"></div></div>
+ <div class="s"><div class="t">Khách</div><div class="cust"><div><b>KH000123 · Chủ nhà A</b><small>0900 000 019 · Ấp 3, gần cầu sắt</small><div class="owe">Đang nợ 1.250.000</div></div><button class="link">Đổi</button></div>
+  <div class="fld"><span>Thầu</span><input placeholder="tìm thầu (để trống được)"></div></div>
+ <div class="s"><div class="t">Tiền</div>
+  <div class="row"><span>Tổng tiền hàng</span><b>2.418.000</b></div>
+  <div class="row"><span>Giảm đơn</span><input placeholder="0"></div>
+  <div class="row"><span>Phụ xe</span><input value="50.000"></div>
+  <button class="link">+ Thu khác</button>
+  <div class="row due"><span>Khách cần trả</span><b>2.468.000</b></div>
+  <input class="note" placeholder="Ghi chú đơn (in trên hóa đơn)"></div>
+ <div class="s"><div class="t">Trả tiền</div>
+  <div class="seg"><label class="on">Tiền mặt</label><label>Chuyển khoản</label><label>Cả hai</label></div>
+  <div class="row"><span>Tiền mặt khách đưa</span><input placeholder="0"></div><button class="link">Khách trả đủ 2.468.000</button></div>
+ <div class="s"><div class="t">Giao hàng</div>
+  <div class="seg"><label>Khách tự lấy</label><label class="on">Xe nhà</label><label>Xe ngoài</label></div>
+  <div class="fld"><span>Địa chỉ <b class="req">*</b></span><input value="Ấp 3, gần cầu sắt"></div>
+  <div class="fld"><span>SĐT nhận <b class="req">*</b></span><input value="0900 000 019"></div>
+  <div class="fld"><span>Ngày giao <b class="req">*</b></span><input type="date" value="2026-12-25"></div>
+  <div class="fld"><span>Ghi chú giao</span><input placeholder="hẻm nhỏ, gọi trước"></div>
+  <div class="fld"><span>Xe</span><select><option>— điền sau —</option><option>67C-123.45 xe tải nhỏ</option></select></div>
+  <div class="fld"><span>Tài xế</span><select><option>— điền sau —</option><option>Tài</option></select></div>
+  <div class="fld"><span>Phụ</span><div class="chips"><span>Hậu</span><span>Lộc</span><span>Minh</span></div></div></div>
+ <div class="s"><div class="btns"><button class="btn del">Xóa nháp</button><button class="btn">In tạm tính</button><button class="btn muted">Lưu đơn đặt</button></div><button class="pay">Thanh toán 2.468.000 (F9)</button></div>
+</div></div>
+
+<!-- ===== B ===== -->
+<div class="v B"><h2>B. Tiêu đề lớn hơn, vạch ngang mảnh</h2><p class="d">Một nền trắng liền. Mỗi phần có tiêu đề chữ thường đậm cỡ lớn hơn, ngăn bằng vạch xám mảnh, đệm rộng hơn.</p>
+<div class="col">
+ <div class="s"><div class="row"><span>Ngày bán</span><input type="date" value="2026-12-25"></div></div>
+ <div class="s"><div class="t">Khách</div><div class="cust"><div><b>KH000123 · Chủ nhà A</b><small>0900 000 019 · Ấp 3, gần cầu sắt</small><div class="owe">Đang nợ 1.250.000</div></div><button class="link">Đổi</button></div>
+  <div class="fld"><span>Thầu</span><input placeholder="tìm thầu (để trống được)"></div></div>
+ <div class="s"><div class="t">Tiền</div>
+  <div class="row"><span>Tổng tiền hàng</span><b>2.418.000</b></div>
+  <div class="row"><span>Giảm đơn</span><input placeholder="0"></div>
+  <div class="row"><span>Phụ xe</span><input value="50.000"></div>
+  <button class="link">+ Thu khác</button>
+  <div class="row due"><span>Khách cần trả</span><b>2.468.000</b></div>
+  <input class="note" placeholder="Ghi chú đơn (in trên hóa đơn)"></div>
+ <div class="s"><div class="t">Trả tiền</div>
+  <div class="seg"><label class="on">Tiền mặt</label><label>Chuyển khoản</label><label>Cả hai</label></div>
+  <div class="row"><span>Tiền mặt khách đưa</span><input placeholder="0"></div><button class="link">Khách trả đủ 2.468.000</button></div>
+ <div class="s"><div class="t">Giao hàng</div>
+  <div class="seg"><label>Khách tự lấy</label><label class="on">Xe nhà</label><label>Xe ngoài</label></div>
+  <div class="fld"><span>Địa chỉ <b class="req">*</b></span><input value="Ấp 3, gần cầu sắt"></div>
+  <div class="fld"><span>SĐT nhận <b class="req">*</b></span><input value="0900 000 019"></div>
+  <div class="fld"><span>Ngày giao <b class="req">*</b></span><input type="date" value="2026-12-25"></div>
+  <div class="fld"><span>Ghi chú giao</span><input placeholder="hẻm nhỏ, gọi trước"></div>
+  <div class="fld"><span>Xe</span><select><option>— điền sau —</option></select></div>
+  <div class="fld"><span>Tài xế</span><select><option>— điền sau —</option></select></div>
+  <div class="fld"><span>Phụ</span><div class="chips"><span>Hậu</span><span>Lộc</span><span>Minh</span></div></div></div>
+ <div class="s"><div class="btns"><button class="btn del">Xóa nháp</button><button class="btn">In tạm tính</button><button class="btn muted">Lưu đơn đặt</button></div><button class="pay">Thanh toán 2.468.000 (F9)</button></div>
+</div></div>
+
+<!-- ===== C ===== -->
+<div class="v C"><h2>C. Dải tiêu đề có màu</h2><p class="d">Một nền trắng liền. Đầu mỗi phần là một dải xanh rất nhạt chạy hết bề ngang, chữ tiêu đề màu xanh chính.</p>
+<div class="col">
+ <div class="s"><div class="b"><div class="row"><span>Ngày bán</span><input type="date" value="2026-12-25"></div></div></div>
+ <div class="s"><div class="t">Khách</div><div class="b"><div class="cust"><div><b>KH000123 · Chủ nhà A</b><small>0900 000 019 · Ấp 3, gần cầu sắt</small><div class="owe">Đang nợ 1.250.000</div></div><button class="link">Đổi</button></div>
+  <div class="fld"><span>Thầu</span><input placeholder="tìm thầu (để trống được)"></div></div></div>
+ <div class="s"><div class="t">Tiền</div><div class="b">
+  <div class="row"><span>Tổng tiền hàng</span><b>2.418.000</b></div>
+  <div class="row"><span>Giảm đơn</span><input placeholder="0"></div>
+  <div class="row"><span>Phụ xe</span><input value="50.000"></div>
+  <button class="link">+ Thu khác</button>
+  <div class="row due"><span>Khách cần trả</span><b>2.468.000</b></div>
+  <input class="note" placeholder="Ghi chú đơn (in trên hóa đơn)"></div></div>
+ <div class="s"><div class="t">Trả tiền</div><div class="b">
+  <div class="seg"><label class="on">Tiền mặt</label><label>Chuyển khoản</label><label>Cả hai</label></div>
+  <div class="row"><span>Tiền mặt khách đưa</span><input placeholder="0"></div><button class="link">Khách trả đủ 2.468.000</button></div></div>
+ <div class="s"><div class="t">Giao hàng</div><div class="b">
+  <div class="seg"><label>Khách tự lấy</label><label class="on">Xe nhà</label><label>Xe ngoài</label></div>
+  <div class="fld"><span>Địa chỉ <b class="req">*</b></span><input value="Ấp 3, gần cầu sắt"></div>
+  <div class="fld"><span>SĐT nhận <b class="req">*</b></span><input value="0900 000 019"></div>
+  <div class="fld"><span>Ngày giao <b class="req">*</b></span><input type="date" value="2026-12-25"></div>
+  <div class="fld"><span>Ghi chú giao</span><input placeholder="hẻm nhỏ, gọi trước"></div>
+  <div class="fld"><span>Xe</span><select><option>— điền sau —</option></select></div>
+  <div class="fld"><span>Tài xế</span><select><option>— điền sau —</option></select></div>
+  <div class="fld"><span>Phụ</span><div class="chips"><span>Hậu</span><span>Lộc</span><span>Minh</span></div></div></div></div>
+ <div class="s"><div class="b"><div class="btns"><button class="btn del">Xóa nháp</button><button class="btn">In tạm tính</button><button class="btn muted">Lưu đơn đặt</button></div><button class="pay">Thanh toán 2.468.000 (F9)</button></div></div>
+</div></div>
+
+<!-- ===== D ===== -->
+<div class="v D"><h2>D. Tôi đề xuất: A + ô Giao hàng gọn lại</h2><p class="d">Như A. Thêm: ô Giao hàng đã điền thì thu gọn thành 2 dòng tóm tắt, bấm Sửa mới mở ra. Xe, tài xế, phụ là nhóm phụ nền nhạt, viền đứt, ghi "điền sau được". "Khách cần trả" có nền nhấn.</p>
+<div class="col">
+ <div class="s"><div class="row"><span>Ngày bán</span><input type="date" value="2026-12-25"></div></div>
+ <div class="s"><div class="t">Khách <button class="link">Đổi</button></div><div class="cust"><div><b>KH000123 · Chủ nhà A</b><small>0900 000 019 · Ấp 3, gần cầu sắt</small><div class="owe">Đang nợ 1.250.000</div></div></div>
+  <div class="fld"><span>Thầu</span><input placeholder="tìm thầu (để trống được)"></div></div>
+ <div class="s"><div class="t">Tiền</div>
+  <div class="row"><span>Tổng tiền hàng</span><b>2.418.000</b></div>
+  <div class="row"><span>Giảm đơn</span><input placeholder="0"></div>
+  <div class="row"><span>Phụ xe</span><input value="50.000"></div>
+  <button class="link">+ Thu khác</button>
+  <div class="row due duebar"><span>Khách cần trả</span><b>2.468.000</b></div>
+  <input class="note" placeholder="Ghi chú đơn (in trên hóa đơn)"></div>
+ <div class="s"><div class="t">Trả tiền</div>
+  <div class="seg"><label class="on">Tiền mặt</label><label>Chuyển khoản</label><label>Cả hai</label></div>
+  <div class="row"><span>Tiền mặt khách đưa</span><input placeholder="0"></div><button class="link">Khách trả đủ 2.468.000</button></div>
+ <div class="s"><div class="t">Giao hàng · Xe nhà <button class="link">Sửa (F10)</button></div>
+  <div class="sum">Ấp 3, gần cầu sắt · 0900 000 019<br><span class="muted">Giao hôm nay 25/12 · hẻm nhỏ, gọi trước</span></div>
+  <div class="crew"><div class="ct">Người đi giao · điền sau được</div>
+   <div class="fld" style="margin-top:2px"><span>Xe</span><select><option>67C-123.45 xe tải nhỏ</option></select></div>
+   <div class="fld"><span>Tài xế</span><select><option>Tài</option></select></div>
+   <div class="fld"><span>Phụ</span><div class="chips"><span class="on">Hậu</span><span>Lộc</span><span>Minh</span></div></div></div>
+  <div class="hint">Chưa điền đủ địa chỉ, SĐT thì ô mở sẵn như cột A.</div></div>
+ <div class="s"><div class="btns"><button class="btn del">Xóa nháp</button><button class="btn">In tạm tính</button><button class="btn muted">Lưu đơn đặt</button></div><button class="pay">Thanh toán 2.468.000 (F9)</button></div>
+</div></div>
+
+</div></body></html>

@@ -18,10 +18,12 @@ import (
 const MsgInfoMissing = "Đơn giao cần địa chỉ và số điện thoại người nhận"
 
 // EditInput là khung Sửa thông tin giao trên thẻ Chờ giao (specs/004-giao-hang câu chuyện 6, quyết định 20).
+// Method: "own", "outside", "pickup" (Khách tự lấy, câu chuyện 9); trống = giữ cách giao.
 type EditInput struct {
-	Address, Receiver, Phone string
-	Date                     time.Time // ngày giao (giờ Việt Nam); bắt buộc
-	Note                     string
+	Method         string
+	Address, Phone string
+	Date           time.Time // ngày giao (giờ Việt Nam); bắt buộc
+	Note           string
 }
 
 func (in *EditInput) clean() error {
@@ -29,14 +31,16 @@ func (in *EditInput) clean() error {
 		what string
 		v    *string
 		max  int
-	}{{"Địa chỉ giao", &in.Address, 300}, {"Người nhận", &in.Receiver, 120}, {"Số điện thoại", &in.Phone, 30}, {"Ghi chú giao", &in.Note, 300}} {
+	}{{"Địa chỉ giao", &in.Address, 300}, {"Số điện thoại", &in.Phone, 30}, {"Ghi chú giao", &in.Note, 300}} {
 		*f.v = strings.TrimSpace(*f.v)
 		if n := utf8.RuneCountInString(*f.v); n > f.max {
 			return &InputError{f.what + " dài " + strconv.Itoa(n) + " ký tự, tối đa " + strconv.Itoa(f.max)}
 		}
 	}
-	if in.Address == "" || in.Phone == "" {
-		return &InputError{MsgInfoMissing}
+	switch in.Method {
+	case "", "own", "outside", "pickup":
+	default:
+		return &InputError{"Cách giao không đúng"}
 	}
 	if in.Date.IsZero() {
 		return &InputError{"Chọn ngày giao"}
@@ -47,18 +51,31 @@ func (in *EditInput) clean() error {
 
 // EditInfo sửa thông tin giao của chuyến id (tiêu chí 6.1–6.4, FR-212): giữ mã đơn, mỗi ô đổi một dòng nhật ký.
 // Trước Đã giao: tài khoản bán hàng sửa mọi ô; ngày giao không trước ngày bán. Đã giao: chỉ chủ, chỉ ghi chú
-// (quyết định 18).
+// (quyết định 18). Đổi cách giao (câu chuyện 9 tiêu chí 4–6): Xe nhà ↔ Xe ngoài trước Đã giao, bỏ người không
+// hợp, giữ phụ; sang Khách tự lấy chỉ ở Chờ soạn, Đã soạn, bỏ người đi; giao (không phải hẹn lấy) cần địa chỉ, số.
 func EditInfo(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, in EditInput) error {
 	if err := in.clean(); err != nil {
 		return err
 	}
 	return editTrip(ctx, c, actor, now, id, func(tx pgx.Tx, t *Trip) error {
 		old := t.Info
+		if in.Method == "" {
+			in.Method = old.Method
+		}
+		if in.Method != "pickup" && (in.Address == "" || in.Phone == "") {
+			return &InputError{MsgInfoMissing}
+		}
+		if t.Step == "delivered" && in.Method != old.Method {
+			return &InputError{"Chuyến đã xong: không đổi cách giao"}
+		}
+		if t.Step == "on_road" && in.Method == "pickup" && old.Method != "pickup" {
+			return &InputError{"Xe đã đi: Lùi về Đã soạn rồi đổi"}
+		}
 		if t.Step == "delivered" {
 			if err := auth.Require(actor, auth.PermManageDeliverySetup, "sửa thông tin giao của chuyến đã giao"); err != nil {
 				return err
 			}
-			if in.Address != old.Address || in.Receiver != old.Receiver || in.Phone != old.Phone || !in.Date.Equal(old.Date) {
+			if in.Address != old.Address || in.Phone != old.Phone || !in.Date.Equal(old.Date) {
 				return &InputError{"Chuyến đã giao xong: chỉ sửa ghi chú giao"}
 			}
 		}
@@ -70,13 +87,24 @@ func EditInfo(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, i
 			return &InputError{"Ngày giao không được trước ngày bán"}
 		}
 		changed, err := recordChanges(ctx, tx, actor.ID, audit.Trip, id, []change{
-			{"address", old.Address, in.Address}, {"receiver", old.Receiver, in.Receiver}, {"phone", old.Phone, in.Phone},
+			{"address", old.Address, in.Address}, {"phone", old.Phone, in.Phone},
 			{"ship_date", old.Date.Format("02/01/2006"), in.Date.Format("02/01/2006")}, {"note", old.Note, in.Note}})
-		if err != nil || !changed {
+		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `UPDATE deliveries SET address = $2, receiver = $3, phone = $4, ship_date = $5, note = $6,
-			updated_at = $7 WHERE order_id = $1`, t.OrderID, in.Address, in.Receiver, in.Phone, in.Date.Format("2006-01-02"), in.Note, now)
-		return err
+		if changed {
+			if _, err := tx.Exec(ctx, `UPDATE deliveries SET address = $2, phone = $3, ship_date = $4, note = $5,
+				updated_at = $6 WHERE order_id = $1`, t.OrderID, in.Address, in.Phone, in.Date.Format("2006-01-02"), in.Note, now); err != nil {
+				return err
+			}
+		}
+		if in.Method == old.Method {
+			return nil
+		}
+		crew := AssignInput{Method: in.Method, VehicleID: t.VehicleID, DriverID: t.DriverID, Carrier: t.Carrier, CarrierFee: t.CarrierFee}
+		for _, h := range t.Helpers {
+			crew.Helpers = append(crew.Helpers, h.ID)
+		}
+		return assignCrew(ctx, tx, actor.ID, now, t, crew)
 	})
 }

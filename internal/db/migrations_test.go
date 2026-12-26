@@ -3,6 +3,7 @@ package db_test
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -638,7 +639,8 @@ func TestMigrations_GiaoHang(t *testing.T) {
 	ins := `INSERT INTO deliveries (order_id, method, address, receiver, phone, ship_date) VALUES ($1, $2, $3, '', $4, '2026-12-25')`
 	expectFail(t, tx, "thiếu địa chỉ", ins, s.order, "own", " ", "0900")
 	expectFail(t, tx, "thiếu SĐT", ins, s.order, "own", "Ấp 3", "")
-	expectFail(t, tx, "giao mà Khách lấy", ins, s.order, "pickup", "Ấp 3", "0900")
+	// 00027 (quyết định 36): 'pickup' là chuyến hẹn lấy, hợp lệ; xem TestMigrations_GiaoHang2.
+	expectFail(t, tx, "cách giao lạ", ins, s.order, "bike", "Ấp 3", "0900")
 	mustExec(t, tx, ins, s.order, "own", "Ấp 3", "0900")
 
 	// Chuyến: bước phải có lúc, ai của bước đó và các bước trước; một đơn một chuyến (GĐ1).
@@ -666,4 +668,34 @@ func TestMigrations_GiaoHang(t *testing.T) {
 	for _, e := range []string{"delivery", "trip", "vehicle", "courier"} {
 		mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'update', $2, 1)`, s.user, e)
 	}
+}
+
+// 00027, specs/004-giao-hang phần thêm 2 (câu chuyện 7, 9): người đi giao trên nháp, Hẹn lấy.
+func TestMigrations_GiaoHang2(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	ctx := context.Background()
+	car := mustID(t, tx, `INSERT INTO vehicles (plate) VALUES ('67C-123.45') RETURNING id`)
+	drv := mustID(t, tx, `INSERT INTO couriers (name) VALUES ('Tài') RETURNING id`)
+	d := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
+	var helpers []int64
+	if err := tx.QueryRow(ctx, `SELECT ship_helpers FROM sale_drafts WHERE id = $1`, d).Scan(&helpers); err != nil || len(helpers) != 0 {
+		t.Errorf("ship_helpers mặc định %v, %v; muốn rỗng", helpers, err)
+	}
+	mustExec(t, tx, `UPDATE sale_drafts SET ship_method = 'later' WHERE id = $1`, d)
+	mustExec(t, tx, `UPDATE sale_drafts SET ship_method = 'own', ship_vehicle_id = $2, ship_driver_id = $3, ship_helpers = ARRAY[$3]::bigint[] WHERE id = $1`, d, car, drv)
+	expectFail(t, tx, "nháp chọn xe không có", `UPDATE sale_drafts SET ship_vehicle_id = 999999 WHERE id = $1`, d)
+	expectFail(t, tx, "nháp chọn tài xế không có", `UPDATE sale_drafts SET ship_driver_id = 999999 WHERE id = $1`, d)
+	expectFail(t, tx, "cách giao nháp lạ", `UPDATE sale_drafts SET ship_method = 'bike' WHERE id = $1`, d)
+
+	ins := `INSERT INTO deliveries (order_id, method, address, phone, ship_date) VALUES ($1, $2, $3, $4, '2026-12-25')`
+	mustExec(t, tx, `SAVEPOINT a`)
+	mustExec(t, tx, ins, s.order, "pickup", "", "") // hẹn lấy: không cần địa chỉ, số
+	mustExec(t, tx, `ROLLBACK TO SAVEPOINT a`)
+	expectFail(t, tx, "Xe nhà thiếu địa chỉ", ins, s.order, "own", " ", "0900")
+	expectFail(t, tx, "Xe ngoài thiếu SĐT", ins, s.order, "outside", "Ấp 3", " ")
+	expectFail(t, tx, "hẹn lấy địa chỉ quá dài", ins, s.order, "pickup", strings.Repeat("a", 301), "")
+	mustExec(t, tx, ins, s.order, "own", "Ấp 3", "0900")
+	expectFail(t, tx, "đổi sang Xe nhà mà xóa địa chỉ", `UPDATE deliveries SET address = '' WHERE order_id = $1`, s.order)
+	mustExec(t, tx, `UPDATE deliveries SET method = 'pickup', address = '', phone = '' WHERE order_id = $1`, s.order)
 }

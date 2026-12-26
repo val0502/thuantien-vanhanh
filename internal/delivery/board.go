@@ -79,7 +79,7 @@ func LogGoodsGone(ctx context.Context, tx pgx.Tx, actor, orderID int64, label st
 // BoardGoods là số dòng hàng hiện trên thẻ.
 const BoardGoods = 3
 
-// GetBoard dựng bảng lúc now: Chờ soạn, Đã soạn, Đang giao, Đã giao hôm nay (theo giờ Việt Nam); đơn hủy không
+// GetBoard dựng bảng lúc now: Chờ soạn, Đã soạn, Đang giao, Xong hôm nay (theo giờ Việt Nam); đơn hủy không
 // hiện. Trong cột: ngày giao sớm trước, cùng ngày thì đơn lập trước.
 func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 	today := dateOnly(now)
@@ -117,7 +117,7 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 	for i, s := range []string{"waiting", "prepared", "on_road", "delivered"} {
 		label := StepLabel(s)
 		if s == "delivered" {
-			label = "Đã giao hôm nay"
+			label = "Xong hôm nay"
 		}
 		b.Cols = append(b.Cols, Column{Step: s, Label: label})
 		idx[s] = i
@@ -138,7 +138,7 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 			cd.Customer = "Khách lẻ"
 		}
 		cd.NeedFee = cd.Method == "outside" && cd.Step == "delivered" && x.feeNull
-		cd.NotSigned = cd.Step == "delivered" && x.signNull
+		cd.NotSigned = cd.Step == "delivered" && x.signNull && cd.Method != "pickup" // hẹn lấy: không có liên ký
 		if cd.Step == "on_road" && x.vehicle != nil {
 			for _, code := range byCar[*x.vehicle] {
 				if code != cd.OrderCode {

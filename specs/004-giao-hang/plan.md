@@ -107,6 +107,36 @@ internal/
 - **Đếm chuyến theo người (5.3)**: lọc theo người thì chỉ chuyến Đã giao, khoảng ngày theo lúc giao xong.
 - Không bảng mới, không migration, không thư viện mới.
 
+## Phần thêm 2, bản 0.5.0 (câu chuyện 7, 8, 9, quyết định 25–37)
+
+- **Migration 00027** (không sửa 00026 đã phát hành):
+  - `sale_drafts`: `ship_vehicle_id`, `ship_driver_id` (khóa ngoài `vehicles`, `couriers`, để trống được),
+    `ship_helpers BIGINT[]` (phụ của nháp; nháp hay đổi, không cần bảng riêng), `ship_method` thêm giá trị
+    `later` (Khách lấy · Hẹn lấy).
+  - `deliveries.method` thêm `pickup` (chuyến hẹn lấy); địa chỉ, số điện thoại chỉ bắt buộc khi `own`,
+    `outside` (đổi CHECK). Cột `receiver` giữ nguyên (đơn cũ), không ghi mới.
+  - Chuyến hẹn lấy dùng lại các bước sẵn có: "Khách đã lấy" là `delivered` của chuyến `pickup` (giữ các ràng
+    buộc giờ bước, đếm chuyến theo người tự loại vì không có người đi). Không thêm bước mới.
+- **Lúc bán**: `sales.Shipping` thêm `VehicleID`, `DriverID`, `Helpers`, `Later bool`; bỏ `Receiver` khỏi
+  đầu vào. `Pay` tạo chuyến kèm người đã chọn qua hàm sẵn có của gói `delivery` (cùng luật: xe, người còn
+  dùng; phụ không trùng tài xế), nhật ký chuyến ghi người gán lúc lập; Hẹn lấy tạo chuyến `pickup`.
+- **Đổi cách giao** (FR-223): `delivery.Assign` đã đổi được `own` ↔ `outside`; thêm `pickup` (chỉ Chờ soạn,
+  Đã soạn; bỏ người đi) và từ `pickup` sang giao (đòi địa chỉ, số điện thoại: nhận thêm hai ô này). Đổi thì bỏ
+  người không hợp, ghi nhật ký người bị bỏ.
+- **Kéo thả nhiều bước** (quyết định 33): `delivery.Move(ctx, c, actor, now, tripID, from, to)` làm lần lượt
+  các bước `Step` trong một giao dịch (tới trước nhiều cột), lùi chỉ một cột (`Undo`); chuyến `pickup` không
+  vào `on_road`. Route `POST /deliveries/{trip}/move`.
+- **Khung chi tiết** (bản vẽ 11): viết lại mẫu `deliv_detail`; khối Người đi giao là một form, mỗi lần đổi gửi
+  `POST /deliveries/{trip}/assign` (route sẵn có) và nhận lại khối đó (htmx-style bằng fetch như deliveries.js);
+  đáy khung dính dưới. Bỏ mẫu `deliv_assign` và nút Gán người. Hiệu ứng trượt bằng CSS (`@keyframes`).
+- **Kéo thả**: HTML5 drag and drop sẵn có của trình duyệt trong deliveries.js (không thư viện); chỉ chuột.
+- **Cột phải màn bán hàng** (bản vẽ 10 kiểu D): đổi mẫu `sell.html` cột phải thành các khối, CSS mới; ô Giao
+  hàng thu gọn khi đủ địa chỉ và số (máy chủ dựng phần tóm tắt, JS chỉ mở/đóng). Biến màu mới `--c-gutter`.
+- **In, xem trước**: khối "Giao tới" ghi tên khách thay người nhận; đơn hẹn lấy in "Khách hẹn lấy ngày …".
+- **Trang Đơn hàng**: lọc Giao hàng thêm "Hẹn lấy".
+- Không thư viện mới. Test: mỗi tiêu chí một test trước (đỏ rồi xanh); test cũ về người nhận, khung Gán
+  người, tên cột "Đã giao hôm nay" phải đổi theo đặc tả: liệt kê từng test trong việc T031 và tách commit riêng.
+
 ## Theo dõi độ phức tạp
 
 Không có chỗ lệch constitution.

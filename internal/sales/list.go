@@ -66,9 +66,10 @@ type DocQuery struct {
 	Status []string
 	// Backdated: chỉ hóa đơn lùi ngày (ngày bán khác ngày nhập, 003 tiêu chí 9.6).
 	Backdated bool
-	// Lọc giao (specs/004-giao-hang câu chuyện 5), chỉ hóa đơn. Ship: "yes" (Có giao), "no" (Không giao).
-	// Steps: bước của chuyến (waiting, prepared, on_road, delivered) hoặc "unsigned" (Đã giao, chưa nhận liên
-	// ký). Vehicle, Courier: id xe, người đi giao (lái hay phụ); 0 = không lọc.
+	// Lọc giao (specs/004-giao-hang câu chuyện 5, 9), chỉ hóa đơn. Ship: "yes" (Có giao: Xe nhà, Xe ngoài),
+	// "later" (Khách hẹn lấy), "no" (Không giao: khách lấy ngay). Steps: bước của chuyến (waiting, prepared,
+	// on_road, delivered: Đã giao của chuyến giao), "picked" (Khách đã lấy) hoặc "unsigned" (Đã giao, chưa nhận
+	// liên ký). Vehicle, Courier: id xe, người đi giao (lái hay phụ); 0 = không lọc.
 	Ship     []string
 	Steps    []string
 	Vehicle  int64
@@ -228,10 +229,10 @@ func checkDocQuery(q *DocQuery) error {
 	if err := check("Cách trả", q.Method, MethodCash, MethodTransfer, MethodMixed); err != nil {
 		return err
 	}
-	if err := check("Giao hàng", q.Ship, "yes", "no"); err != nil {
+	if err := check("Giao hàng", q.Ship, "yes", "later", "no"); err != nil {
 		return err
 	}
-	if err := check("Bước giao", q.Steps, "waiting", "prepared", "on_road", "delivered", "unsigned"); err != nil {
+	if err := check("Bước giao", q.Steps, "waiting", "prepared", "on_road", "delivered", "picked", "unsigned"); err != nil {
 		return err
 	}
 	return check("Trạng thái", q.Status, StatusCompleted, StatusCancelled, StatusReturned)
@@ -330,17 +331,24 @@ func (b *sqlb) custMatch(c string) string {
 func (b *sqlb) shipConds(q DocQuery, from, to time.Time) {
 	var or []string
 	for _, v := range q.Ship {
-		or = append(or, map[string]string{"yes": "EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = o.id)",
-			"no": "NOT EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = o.id)"}[v])
+		or = append(or, map[string]string{"yes": "EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = o.id AND g.method <> 'pickup')",
+			"later": "EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = o.id AND g.method = 'pickup')",
+			"no":    "NOT EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = o.id)"}[v])
 	}
 	if len(or) > 0 {
 		b.add("(" + strings.Join(or, " OR ") + ")")
 	}
 	or = nil
 	for _, v := range q.Steps {
-		if v == "unsigned" {
-			or = append(or, "(t.step = 'delivered' AND t.signed_at IS NULL)")
-		} else {
+		pickup := "EXISTS (SELECT 1 FROM deliveries g WHERE g.order_id = t.order_id AND g.method = 'pickup')"
+		switch v {
+		case "unsigned":
+			or = append(or, "(t.step = 'delivered' AND t.signed_at IS NULL AND NOT "+pickup+")")
+		case "picked":
+			or = append(or, "(t.step = 'delivered' AND "+pickup+")")
+		case "delivered":
+			or = append(or, "(t.step = 'delivered' AND NOT "+pickup+")")
+		default:
 			or = append(or, "t.step = "+b.arg(v))
 		}
 	}

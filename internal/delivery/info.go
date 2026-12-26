@@ -44,18 +44,31 @@ func dateOnly(t time.Time) time.Time {
 
 // CreateForOrder ghi thông tin giao của hóa đơn orderID và một chuyến Chờ soạn (tiêu chí 1.6), trong giao dịch
 // thanh toán tx. carrier, fee: người chở, Xe thu của chuyến Xe ngoài (nhập lúc bán, có thể trống).
-func CreateForOrder(ctx context.Context, tx pgx.Tx, orderID int64, in Info, carrier string, fee *int64) error {
+//
+// crew là người chọn lúc bán (câu chuyện 7 tiêu chí 5): ghi vào chuyến như Gán người, nhật ký chuyến ghi người
+// gán lúc lập; xe, người đã thôi dùng thì *InputError. Chuyến hẹn lấy (method pickup) không có người đi.
+func CreateForOrder(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, orderID int64, in Info, crew AssignInput) error {
 	if _, err := tx.Exec(ctx, `INSERT INTO deliveries (order_id, method, address, receiver, phone, ship_date, note)
 		VALUES ($1, $2, $3, $4, $5, $6::date, $7)`, orderID, in.Method, strings.TrimSpace(in.Address), strings.TrimSpace(in.Receiver),
 		strings.TrimSpace(in.Phone), dateOnly(in.Date).Format(time.DateOnly), strings.TrimSpace(in.Note)); err != nil {
 		return err
 	}
-	if in.Method != "outside" {
-		carrier, fee = "", nil
+	var id int64
+	if err := tx.QueryRow(ctx, `INSERT INTO delivery_trips (order_id) VALUES ($1) RETURNING id`, orderID).Scan(&id); err != nil {
+		return err
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO delivery_trips (order_id, carrier, carrier_fee) VALUES ($1, $2, $3)`,
-		orderID, strings.TrimSpace(carrier), fee)
-	return err
+	if in.Method == "pickup" || crew.VehicleID == nil && crew.DriverID == nil && len(crew.Helpers) == 0 && crew.Carrier == "" && crew.CarrierFee == nil {
+		return nil
+	}
+	if err := crew.Clean(); err != nil {
+		return err
+	}
+	t, err := Get(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	crew.Method = ""
+	return assignCrew(ctx, tx, actor, now, t, crew)
 }
 
 // InfoFor đọc thông tin giao của hóa đơn orderID; nil nếu đơn không có giao (Khách lấy).

@@ -21,9 +21,9 @@ func (s *Server) deliveryRoutes() {
 	s.route("GET /deliveries", auth.PermSell, s.deliveriesPage)
 	s.route("GET /deliveries/board", auth.PermSell, s.deliveriesBoard)
 	s.route("GET /deliveries/{trip}", auth.PermSell, s.tripDetail)
-	s.route("GET /deliveries/{trip}/assign", auth.PermSell, s.tripAssignForm)
 	s.route("POST /deliveries/{trip}/step", auth.PermSell, s.tripStep)
 	s.route("POST /deliveries/{trip}/undo", auth.PermSell, s.tripUndo)
+	s.route("POST /deliveries/{trip}/move", auth.PermSell, s.tripMove)
 	s.route("POST /deliveries/{trip}/assign", auth.PermSell, s.tripAssign)
 	s.route("POST /deliveries/{trip}/carrier-fee", auth.PermSell, s.tripCarrierFee)
 	s.route("POST /deliveries/{trip}/signed", auth.PermSell, s.tripSigned)
@@ -33,19 +33,6 @@ type boardData struct {
 	B     *delivery.Board
 	V     string
 	Error string
-}
-
-// nextStep là nút bước tiếp theo của thẻ ở cột step.
-func nextStep(step string) (to, label string) {
-	switch step {
-	case "waiting":
-		return "prepared", "Đã soạn"
-	case "prepared":
-		return "on_road", "Xe đi"
-	case "on_road":
-		return "delivered", "Giao xong"
-	}
-	return "", ""
 }
 
 func (s *Server) boardData(r *http.Request, msg string) (*boardData, error) {
@@ -100,7 +87,8 @@ type logLine struct {
 	Undo bool
 }
 
-var stepOrder = map[string]int{"Chờ soạn": 0, "Đã soạn": 1, "Đang giao": 2, "Tới nơi": 3, "Đã giao": 4, "Đã giao (nhập bù)": 4}
+var stepOrder = map[string]int{"Chờ soạn": 0, "Đã soạn": 1, "Đang giao": 2, "Tới nơi": 3, "Đã giao": 4, "Đã giao (nhập bù)": 4,
+	delivery.StepLabelPickup: 4}
 
 var fieldLabel = map[string]string{"vehicle": "Xe", "driver": "Tài xế", "helpers": "Phụ", "carrier": "Người chở",
 	"carrier_fee": "Xe thu", "method": "Cách giao", "address": "Địa chỉ giao", "receiver": "Người nhận",
@@ -135,15 +123,29 @@ func tripLog(t *delivery.Trip, o *sales.Order) []logLine {
 	return out
 }
 
+// barStep là một ô của thanh bước trong khung chi tiết (câu chuyện 8 tiêu chí 1): Cls "done" (đã qua), "cur".
+type barStep struct{ Label, Cls string }
+
+// nextView là dữ liệu của nút bước kế tiếp (mẫu deliv_next, dùng chung với thẻ).
+type nextView struct {
+	Step, Method string
+	Arrived      bool
+}
+
 type tripView struct {
-	T      *delivery.Trip
-	O      *sales.Order
-	Goods  []string // hàng còn phải giao: hàng đơn trừ hàng trả, cộng hàng mới của phiếu đổi trả
-	Log    []logLine
-	PhuXe  int64
-	Fee    string
-	Error  string
-	Notice string
+	Next    nextView
+	Crew    *assignView // khối Người đi giao (không có ở chuyến hẹn lấy)
+	Bar     []barStep
+	Badge   string // nhãn bước đang ở
+	DayText string // "Giao hôm nay 25/12"
+	T       *delivery.Trip
+	O       *sales.Order
+	Goods   []string // hàng còn phải giao: hàng đơn trừ hàng trả, cộng hàng mới của phiếu đổi trả
+	Log     []logLine
+	PhuXe   int64
+	Fee     string
+	Error   string
+	Notice  string
 }
 
 func (s *Server) tripView(r *http.Request, id int64) (*tripView, error) {
@@ -180,6 +182,40 @@ func (s *Server) tripView(r *http.Request, id int64) (*tripView, error) {
 	if t.CarrierFee != nil {
 		v.Fee = money.Format(*t.CarrierFee)
 	}
+	steps, cur := []string{"Chờ soạn", "Đã soạn", "Đang giao", "Tới nơi", "Giao xong"}, 0
+	switch t.Seen() {
+	case "prepared":
+		cur = 1
+	case "on_road":
+		cur = 2
+	case "arrived":
+		cur = 3
+	case "delivered":
+		cur = 4
+	}
+	v.Next = nextView{Step: t.Step, Method: t.Info.Method, Arrived: t.ArrivedAt != nil}
+	v.Badge = delivery.StepLabel(t.Seen())
+	if t.Info.Method == "pickup" {
+		steps = []string{"Chờ soạn", "Đã soạn", delivery.StepLabelPickup}
+		cur = min(cur, 2)
+		if t.Step == "delivered" {
+			v.Badge = delivery.StepLabelPickup
+		}
+	}
+	for i, l := range steps {
+		b := barStep{Label: l}
+		if i < cur {
+			b.Cls = "done"
+		} else if i == cur {
+			b.Cls = "cur"
+		}
+		v.Bar = append(v.Bar, b)
+	}
+	day, now := t.Info.Date, s.Now().In(vnZone)
+	v.DayText = "Giao " + day.Format("02/01")
+	if day.Year() == now.Year() && day.YearDay() == now.YearDay() {
+		v.DayText = "Giao hôm nay " + day.Format("02/01")
+	}
 	return v, nil
 }
 
@@ -194,6 +230,12 @@ func (s *Server) renderTrip(w http.ResponseWriter, r *http.Request, status int, 
 		return
 	}
 	v.Error, v.Notice = msg, notice
+	if v.T.Info.Method != "pickup" {
+		if v.Crew, err = s.crewView(r, v, nil); err != nil {
+			s.serverError(w, "đọc xe, người", err)
+			return
+		}
+	}
 	s.renderBlock(w, r, status, "deliveries", "deliv_detail", "", v)
 }
 
@@ -205,8 +247,13 @@ func (s *Server) tripDetail(w http.ResponseWriter, r *http.Request) {
 	s.renderTrip(w, r, http.StatusOK, id, "", "")
 }
 
-// assignView là khung Gán người: lựa chọn (xe, người còn dùng, cộng người đang gán) và giá trị đang chọn.
+// assignView là khối Người đi giao của khung chi tiết (câu chuyện 8 tiêu chí 4): lựa chọn (xe, người còn dùng,
+// cộng người đang gán) và giá trị đang chọn. Saved: vừa lưu ("✓ Đã lưu"); Focus: ô thiếu đầu tiên khi Xe đi
+// thiếu người (vehicle, driver, carrier); Done: chuyến đã giao, chỉ còn Xe thu.
 type assignView struct {
+	Saved    bool
+	Focus    string
+	Done     bool
 	T        *delivery.Trip
 	Method   string
 	Vehicles []delivery.Vehicle
@@ -222,8 +269,9 @@ type assignView struct {
 	Error    string
 }
 
+// renderAssign vẽ khung chi tiết của chuyến id, khối Người đi giao theo form (nil = theo chuyến) kèm câu báo của
+// form (Error) hoặc "✓ Đã lưu" (Saved).
 func (s *Server) renderAssign(w http.ResponseWriter, r *http.Request, status int, id int64, then string, form *assignView) {
-	ctx := r.Context()
 	tv, err := s.tripView(r, id)
 	if errors.Is(err, delivery.ErrNotFound) {
 		http.NotFound(w, r)
@@ -233,10 +281,23 @@ func (s *Server) renderAssign(w http.ResponseWriter, r *http.Request, status int
 		s.serverError(w, "đọc chuyến", err)
 		return
 	}
+	if tv.Crew, err = s.crewView(r, tv, form); err != nil {
+		s.serverError(w, "đọc xe, người", err)
+		return
+	}
+	tv.Crew.Then = then
+	s.renderBlock(w, r, status, "deliveries", "deliv_detail", "", tv)
+}
+
+// crewView dựng khối Người đi giao của tv theo form (nil = theo chuyến).
+func (s *Server) crewView(r *http.Request, tv *tripView, form *assignView) (*assignView, error) {
+	ctx := r.Context()
+	var err error
 	t := tv.T
 	v := form
-	if v == nil {
-		v = &assignView{Method: t.Info.Method, Carrier: t.Carrier, Fee: tv.Fee, Helpers: map[int64]bool{}}
+	if v == nil || v.Method == "" { // theo chuyến (Saved: vừa lưu xong)
+		saved := v != nil && v.Saved
+		v = &assignView{Saved: saved, Method: t.Info.Method, Carrier: t.Carrier, Fee: tv.Fee, Helpers: map[int64]bool{}}
 		if t.VehicleID != nil {
 			v.Vehicle = *t.VehicleID
 		}
@@ -247,11 +308,10 @@ func (s *Server) renderAssign(w http.ResponseWriter, r *http.Request, status int
 			v.Helpers[h.ID] = true
 		}
 	}
-	v.T, v.Then, v.PhuXe = t, then, tv.PhuXe
+	v.T, v.PhuXe = t, tv.PhuXe
 	all, err := delivery.Vehicles(ctx, s.DB, false)
 	if err != nil {
-		s.serverError(w, "đọc xe", err)
-		return
+		return nil, err
 	}
 	for _, x := range all {
 		if x.Active || t.VehicleID != nil && *t.VehicleID == x.ID {
@@ -260,8 +320,7 @@ func (s *Server) renderAssign(w http.ResponseWriter, r *http.Request, status int
 	}
 	people, err := delivery.Couriers(ctx, s.DB, false)
 	if err != nil {
-		s.serverError(w, "đọc người đi giao", err)
-		return
+		return nil, err
 	}
 	on := map[int64]bool{}
 	if t.DriverID != nil {
@@ -276,18 +335,10 @@ func (s *Server) renderAssign(w http.ResponseWriter, r *http.Request, status int
 		}
 	}
 	if v.Carriers, err = delivery.CarrierNames(ctx, s.DB); err != nil {
-		s.serverError(w, "đọc người chở", err)
-		return
+		return nil, err
 	}
-	s.renderBlock(w, r, status, "deliveries", "deliv_assign", "", v)
-}
-
-func (s *Server) tripAssignForm(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "trip")
-	if !ok {
-		return
-	}
-	s.renderAssign(w, r, http.StatusOK, id, r.URL.Query().Get("then"), nil)
+	v.Done = t.Step == "delivered"
+	return v, nil
 }
 
 // tripDone trả lời sau một thao tác trên chuyến id: thành công thì bảng mới (htmx) hoặc về /deliveries; chuyến đã
@@ -307,7 +358,7 @@ func (s *Server) tripDone(w http.ResponseWriter, r *http.Request, id int64, err 
 	case errors.Is(err, delivery.ErrStepChanged):
 		s.renderBoard(w, r, http.StatusConflict, "Chuyến vừa đổi ở máy khác; bảng đã cập nhật")
 	case errors.Is(err, delivery.ErrNeedAssign):
-		s.renderAssign(w, r, http.StatusUnprocessableEntity, id, "on_road", nil)
+		s.needPeople(w, r, id)
 	case errors.As(err, &ie):
 		if !isHX(r) {
 			s.renderPageMsg(w, r, ie.Msg)
@@ -347,6 +398,48 @@ func (s *Server) tripStep(w http.ResponseWriter, r *http.Request) {
 	}
 	err := delivery.Step(r.Context(), s.DB, currentUser(r), s.Now(), id, r.PostForm.Get("from"), r.PostForm.Get("to"))
 	s.tripDone(w, r, id, err)
+}
+
+// tripMove: POST /deliveries/{trip}/move, from, to (kéo thả, câu chuyện 8 tiêu chí 7, quyết định 33).
+func (s *Server) tripMove(w http.ResponseWriter, r *http.Request) {
+	id, ok := tripForm(w, r)
+	if !ok {
+		return
+	}
+	err := delivery.Move(r.Context(), s.DB, currentUser(r), s.Now(), id, r.PostForm.Get("from"), r.PostForm.Get("to"))
+	s.tripDone(w, r, id, err)
+}
+
+// needPeople: Xe đi (hay kéo tới Đang giao) khi chưa đủ người: khung chi tiết 422, khối Người đi giao báo thiếu,
+// con trỏ ở ô thiếu đầu tiên (tiêu chí 8.5).
+func (s *Server) needPeople(w http.ResponseWriter, r *http.Request, id int64) {
+	t, err := delivery.Get(r.Context(), s.DB, id)
+	if err != nil {
+		s.tripDone(w, r, id, err)
+		return
+	}
+	form := &assignView{Method: t.Info.Method, Carrier: t.Carrier, Helpers: map[int64]bool{}, Error: delivery.MsgNeedPeople}
+	if t.CarrierFee != nil {
+		form.Fee = money.Format(*t.CarrierFee)
+	}
+	for _, h := range t.Helpers {
+		form.Helpers[h.ID] = true
+	}
+	if t.VehicleID != nil {
+		form.Vehicle = *t.VehicleID
+	}
+	if t.DriverID != nil {
+		form.Driver = *t.DriverID
+	}
+	switch {
+	case t.Info.Method == "outside":
+		form.Focus = "carrier"
+	case t.VehicleID == nil:
+		form.Focus = "vehicle"
+	default:
+		form.Focus = "driver"
+	}
+	s.renderAssign(w, r, http.StatusUnprocessableEntity, id, "", form)
 }
 
 func (s *Server) tripUndo(w http.ResponseWriter, r *http.Request) {
@@ -413,6 +506,10 @@ func (s *Server) tripAssign(w http.ResponseWriter, r *http.Request) {
 	if ie != nil || errors.As(err, &ie) {
 		form.Error = ie.Msg
 		s.renderAssign(w, r, http.StatusUnprocessableEntity, id, then, form)
+		return
+	}
+	if err == nil && f.Get("inline") == "1" { // khối Người đi giao của khung chi tiết: lưu ngay khi đổi
+		s.renderAssign(w, r, http.StatusOK, id, "", &assignView{Saved: true})
 		return
 	}
 	if err == nil && then == "on_road" {

@@ -28,16 +28,18 @@ func logFields(tr *delivery.Trip) map[string]string {
 func TestGH6_1_SuaThongTinGiao(t *testing.T) {
 	f := newFx(t)
 	tr := f.rawTrip()
-	in := delivery.EditInput{Address: " Ấp 5, gần chợ ", Receiver: "Anh C", Phone: "0900 000 099", Date: dayVN(2026, 12, 26), Note: "gọi trước"}
+	// Đơn cũ đã ghi người nhận: khung Sửa không còn ô này, người nhận giữ nguyên (quyết định 26).
+	f.exec(`UPDATE deliveries SET receiver = 'Chị B' WHERE order_id = (SELECT order_id FROM delivery_trips WHERE id = $1)`, tr)
+	in := delivery.EditInput{Address: " Ấp 5, gần chợ ", Phone: "0900 000 099", Date: dayVN(2026, 12, 26), Note: "gọi trước"}
 	if err := delivery.EditInfo(f.ctx, f.tx, f.staff, f.now, tr, in); err != nil {
 		t.Fatal(err)
 	}
 	g := f.trip(tr)
-	if g.Info.Address != "Ấp 5, gần chợ" || g.Info.Receiver != "Anh C" || g.Info.Phone != "0900 000 099" || !g.Info.Date.Equal(dayVN(2026, 12, 26)) || g.Info.Note != "gọi trước" {
+	if g.Info.Address != "Ấp 5, gần chợ" || g.Info.Receiver != "Chị B" || g.Info.Phone != "0900 000 099" || !g.Info.Date.Equal(dayVN(2026, 12, 26)) || g.Info.Note != "gọi trước" {
 		t.Errorf("sau khi sửa: %+v", g.Info)
 	}
 	lf := logFields(g)
-	for _, k := range []string{"address", "receiver", "phone", "ship_date", "note"} {
+	for _, k := range []string{"address", "phone", "ship_date", "note"} {
 		if lf[k] == "" {
 			t.Errorf("nhật ký thiếu ô %s: %v", k, lf)
 		}
@@ -92,7 +94,7 @@ func TestGH6_4_SuaTheoBuoc(t *testing.T) {
 	f.mustStep(tr, "prepared", "on_road")
 	cur := func() delivery.EditInput {
 		i := f.trip(tr).Info
-		return delivery.EditInput{Address: i.Address, Receiver: i.Receiver, Phone: i.Phone, Date: i.Date, Note: i.Note}
+		return delivery.EditInput{Address: i.Address, Phone: i.Phone, Date: i.Date, Note: i.Note}
 	}
 	in := cur()
 	in.Address = "Ấp 7"

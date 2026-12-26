@@ -92,7 +92,7 @@ func TestGH2_1_Bang4Cot(t *testing.T) {
 	f.sellOn(f.staff, time.Time{}) // bán tại quầy: không lên bảng
 
 	b := f.board()
-	if len(b.Cols) != 4 || b.Cols[0].Label != "Chờ soạn" || b.Cols[1].Label != "Đã soạn" || b.Cols[2].Label != "Đang giao" || b.Cols[3].Label != "Đã giao hôm nay" {
+	if len(b.Cols) != 4 || b.Cols[0].Label != "Chờ soạn" || b.Cols[1].Label != "Đã soạn" || b.Cols[2].Label != "Đang giao" || b.Cols[3].Label != "Xong hôm nay" {
 		t.Fatalf("cột: %+v", b.Cols)
 	}
 	// 2.2: ngày giao sớm trước, cùng ngày thì đơn lập trước.
@@ -104,7 +104,7 @@ func TestGH2_1_Bang4Cot(t *testing.T) {
 		cards[c.OrderCode] = c
 	}
 	c1 := cards[o1.Code]
-	if c1.ShowDate || c1.Late || c1.Address != giao.Address || c1.Receiver != "Chị B" || c1.Phone != giao.Phone ||
+	if c1.ShowDate || c1.Late || c1.Address != giao.Address || c1.Receiver != "" || c1.Phone != giao.Phone ||
 		c1.Customer != a.Code+" Chủ nhà A" || len(c1.Goods) != 3 || c1.More != 1 || c1.Debt != 4*209000-500000 {
 		t.Errorf("thẻ o1: %+v", c1)
 	}
