@@ -65,13 +65,13 @@ chéo khi hai hóa đơn cùng hai hàng). `inventory.MoveMany` sắp các dòng
 ```text
 internal/db/migrations/00029_inventory.sql
 internal/inventory/{stock.go, cost.go, history.go, *_test.go}
-internal/purchasing/{supplier.go, receipt.go, payout.go, *_test.go}
+internal/purchasing/{supplier.go, purchase.go, payout.go, *_test.go}
 internal/stockcount/{count.go, *_test.go}
 internal/sales/{order.go, cancel.go, part.go, returns.go, no_take.go} (sửa)
-internal/web/{receipts.go, suppliers.go, stock_counts.go, columns.go, product_form.go, ...}
-internal/web/templates/{receipt_list.html, receipt_new.html, receipt_view.html, supplier_list.html,
+internal/web/{purchases.go, suppliers.go, stock_counts.go, columns.go, product_form.go, ...}
+internal/web/templates/{purchase_list.html, purchase_new.html, purchase_view.html, supplier_list.html,
   supplier_view.html, count_list.html, count_view.html} + sửa product_list.html, product_form.html, nav
-internal/web/static/{receipt.js, style.css}
+internal/web/static/{purchase.js, style.css}
 ```
 
 ## Rủi ro

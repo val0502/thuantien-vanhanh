@@ -808,3 +808,126 @@ func TestMigrations_DonDat(t *testing.T) {
 		t.Errorf("hóa đơn cũ: nợ %d, trừ trả trước %d, %v; muốn 0, 0", debt, applied, err)
 	}
 }
+
+// specs/006-nhap-hang/data-model.md (migration 00029): NCC, tồn, sổ kho chỉ thêm, phiếu nhập, phiếu chi, kiểm kho,
+// giá vốn trên dòng hóa đơn; bộ đếm PN, PC, KK, NCC; nhật ký nhận loại mới.
+func TestMigrations_NhapHang(t *testing.T) {
+	tx := testkit.Tx(t)
+	s := saleSetup(t, tx)
+	ctx := context.Background()
+
+	var n int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM doc_counters WHERE prefix IN ('PN', 'PC', 'KK', 'NCC') AND last = 0`).Scan(&n); err != nil || n != 4 {
+		t.Errorf("bộ đếm PN, PC, KK, NCC: %d dòng, %v", n, err)
+	}
+
+	// suppliers: mã NCC……, tên không trống.
+	insS := `INSERT INTO suppliers (code, name, created_by) VALUES ($1, $2, $3) RETURNING id`
+	expectFail(t, tx, "tên NCC trống", insS, "NCC000001", " ", s.user)
+	expectFail(t, tx, "mã NCC sai", insS, "KH000001", "Thép Hòa Phát", s.user)
+	sup := mustID(t, tx, insS, "NCC000001", "Thép Hòa Phát", s.user)
+	expectFail(t, tx, "mã NCC trùng", insS, "NCC000001", "Khác", s.user)
+
+	// product_stock: tồn âm được, giá vốn không âm, một dòng một hàng.
+	mustExec(t, tx, `INSERT INTO product_stock (product_id, qty) VALUES ($1, -5)`, s.product)
+	expectFail(t, tx, "hai dòng tồn một hàng", `INSERT INTO product_stock (product_id) VALUES ($1)`, s.product)
+	expectFail(t, tx, "giá vốn âm", `UPDATE product_stock SET avg_cost = -1 WHERE product_id = $1`, s.product)
+	mustExec(t, tx, `UPDATE product_stock SET avg_cost = 118748.1234 WHERE product_id = $1`, s.product)
+
+	// purchases: mã PN, cách tính tiền xe, tiền không âm, trạng thái, hủy phải có lý do.
+	insP := `INSERT INTO purchases (code, supplier_id, received_on, freight_mode, freight_per_kg, freight_total, goods_total, created_by)
+		VALUES ($1, $2, '2026-12-26', $3, $4, $5, $6, $7) RETURNING id`
+	expectFail(t, tx, "mã phiếu nhập sai", insP, "NH000001", sup, "kg", 150, 173610, 23576000, s.user)
+	expectFail(t, tx, "cách tính tiền xe lạ", insP, "PN000001", sup, "line", 0, 0, 0, s.user)
+	expectFail(t, tx, "tiền xe âm", insP, "PN000001", sup, "total", 0, -1, 0, s.user)
+	expectFail(t, tx, "tiền hàng âm", insP, "PN000001", sup, "kg", 0, 0, -1, s.user)
+	pur := mustID(t, tx, insP, "PN000001", sup, "kg", 150, 173610, 23576000, s.user)
+	expectFail(t, tx, "trạng thái lạ", `UPDATE purchases SET status = 'x' WHERE id = $1`, pur)
+	expectFail(t, tx, "hủy thiếu lý do", `UPDATE purchases SET status = 'cancelled', cancelled_at = now(), cancelled_by = $2, cancel_reason = ' ' WHERE id = $1`, pur, s.user)
+	expectFail(t, tx, "hủy thiếu lúc, ai", `UPDATE purchases SET status = 'cancelled', cancel_reason = 'nhập nhầm' WHERE id = $1`, pur)
+
+	// purchase_lines: số > 0 bội 0,001, kg, tiền, tiền xe không âm; vị trí không trùng.
+	insL := `INSERT INTO purchase_lines (purchase_id, position, product_id, product_code, product_name, unit_name,
+		qty, base_qty, kg, kg_edited, amount, freight_share, unit_cost)
+		VALUES ($1, $2, $3, 'SH-2X4-12', 'Sắt hộp 20x40', 'cây', $4, $4, $5, false, $6, $7, 118748) RETURNING id`
+	expectFail(t, tx, "số nhập 0", insL, pur, 1, s.product, "0", "1157.4", 23576000, 173610)
+	expectFail(t, tx, "số nhập lẻ quá 3 chữ số", insL, pur, 1, s.product, "1.0001", "1157.4", 23576000, 173610)
+	expectFail(t, tx, "kg âm", insL, pur, 1, s.product, "200", "-1", 23576000, 173610)
+	expectFail(t, tx, "thành tiền âm", insL, pur, 1, s.product, "200", "1157.4", -1, 173610)
+	expectFail(t, tx, "tiền xe dòng âm", insL, pur, 1, s.product, "200", "1157.4", 23576000, -1)
+	pl := mustID(t, tx, insL, pur, 1, s.product, "200", "1157.4", 23576000, 173610)
+	expectFail(t, tx, "hai dòng cùng vị trí", insL, pur, 1, s.product, "1", nil, 0, 0)
+	mustExec(t, tx, insL, pur, 2, s.product, "1", nil, 0, 0) // tiền xe 0: không cần kg
+
+	// stock_moves: loại, số khác 0, đúng một chứng từ khớp loại; không sửa, không xóa.
+	insM := `INSERT INTO stock_moves (product_id, kind, qty, qty_after, unit_cost, purchase_line_id, sale_line_id, actor_id)
+		VALUES ($1, $2, $3, $3, 118748, $4, $5, $6) RETURNING id`
+	expectFail(t, tx, "loại lạ", insM, s.product, "adjust", "200", pl, nil, s.user)
+	expectFail(t, tx, "số 0", insM, s.product, "purchase", "0", pl, nil, s.user)
+	expectFail(t, tx, "hai chứng từ", insM, s.product, "purchase", "200", pl, s.line, s.user)
+	expectFail(t, tx, "không chứng từ", insM, s.product, "purchase", "200", nil, nil, s.user)
+	expectFail(t, tx, "nhập mà trỏ dòng hóa đơn", insM, s.product, "purchase", "200", nil, s.line, s.user)
+	expectFail(t, tx, "bán mà trỏ dòng nhập", insM, s.product, "sale", "-3", pl, nil, s.user)
+	mv := mustID(t, tx, insM, s.product, "purchase", "200", pl, nil, s.user)
+	mustExec(t, tx, insM, s.product, "sale", "-3", nil, s.line, s.user)
+	expectFail(t, tx, "sửa sổ kho", `UPDATE stock_moves SET qty = 1 WHERE id = $1`, mv)
+	expectFail(t, tx, "xóa sổ kho", `DELETE FROM stock_moves WHERE id = $1`, mv)
+
+	// payouts: mã PC, loại, NCC hoặc phiếu nhập theo loại, số dương, cách trả.
+	insO := `INSERT INTO payouts (code, kind, supplier_id, purchase_id, amount, method, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`
+	expectFail(t, tx, "mã phiếu chi sai", insO, "PT000001", "supplier", sup, nil, 1000, "cash", s.user)
+	expectFail(t, tx, "loại lạ", insO, "PC000001", "salary", sup, nil, 1000, "cash", s.user)
+	expectFail(t, tx, "trả NCC thiếu NCC", insO, "PC000001", "supplier", nil, nil, 1000, "cash", s.user)
+	expectFail(t, tx, "tiền xe thiếu phiếu nhập", insO, "PC000001", "freight", nil, nil, 1000, "cash", s.user)
+	expectFail(t, tx, "số 0", insO, "PC000001", "supplier", sup, nil, 0, "cash", s.user)
+	expectFail(t, tx, "cách trả lạ", insO, "PC000001", "supplier", sup, nil, 1000, "card", s.user)
+	po := mustID(t, tx, insO, "PC000001", "supplier", sup, nil, 1000, "cash", s.user)
+	mustExec(t, tx, insO, "PC000002", "freight", nil, pur, 173610, "transfer", s.user)
+	expectFail(t, tx, "chia 0", `INSERT INTO payout_allocations (payout_id, purchase_id, amount) VALUES ($1, $2, 0)`, po, pur)
+	mustExec(t, tx, `INSERT INTO payout_allocations (payout_id, purchase_id, amount) VALUES ($1, $2, 1000)`, po, pur)
+
+	// stock_counts: mã KK, trạng thái; một hàng một dòng trong phiếu; lệch phải có lý do.
+	insC := `INSERT INTO stock_counts (code, scope, created_by) VALUES ($1, 'Nhóm Sắt', $2) RETURNING id`
+	expectFail(t, tx, "mã kiểm sai", insC, "KH000001", s.user)
+	sc := mustID(t, tx, insC, "KK000001", s.user)
+	expectFail(t, tx, "trạng thái lạ", `UPDATE stock_counts SET status = 'x' WHERE id = $1`, sc)
+	expectFail(t, tx, "gửi duyệt thiếu lúc gửi", `UPDATE stock_counts SET status = 'waiting' WHERE id = $1`, sc)
+	insCL := `INSERT INTO stock_count_lines (count_id, product_id, qty, base_qty, system_qty, reason) VALUES ($1, $2, $3, $3, $4, $5)`
+	expectFail(t, tx, "lệch thiếu lý do", insCL, sc, s.product, "195", "197", "")
+	expectFail(t, tx, "số đếm âm", insCL, sc, s.product, "-1", "197", "mất")
+	mustExec(t, tx, insCL, sc, s.product, "195", "197", "Hao hụt khi cắt")
+	expectFail(t, tx, "một hàng hai dòng", insCL, sc, s.product, "197", "197", "")
+
+	// sale_lines.cost: giá vốn cả dòng, trống được.
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM sale_lines WHERE id = $1 AND cost IS NULL`, s.line).Scan(&n); err != nil || n != 1 {
+		t.Errorf("sale_lines.cost: %d %v", n, err)
+	}
+
+	// Nhật ký nhận loại mới.
+	for _, e := range []string{"supplier", "purchase", "payout", "stock_count"} {
+		mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'create', $2, 1)`, s.user, e)
+	}
+	mustExec(t, tx, `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'approve', 'stock_count', 1)`, s.user)
+}
+
+// Migration 00029 xuống về 00028 rồi lên lại không lỗi.
+func TestMigrations_NhapHangXuongLen(t *testing.T) {
+	ctx := context.Background()
+	pool := testkit.IsolatedPool(t)
+	sqlDB := stdlib.OpenDBFromPool(pool)
+	defer sqlDB.Close()
+	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, os.DirFS("migrations"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DownTo(ctx, 28); err != nil {
+		t.Fatalf("xuống về 00028: %v", err)
+	}
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM information_schema.tables WHERE table_name = 'stock_moves' AND table_schema = current_schema()`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("stock_moves phải bỏ khi xuống: %d %v", n, err)
+	}
+	if _, err := p.Up(ctx); err != nil {
+		t.Fatalf("lên lại: %v", err)
+	}
+}

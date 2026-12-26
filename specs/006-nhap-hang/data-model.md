@@ -2,7 +2,8 @@
 
 Số gõ (`qty`) `NUMERIC` bội 0,001; số quy về đơn vị cơ bản (tồn, sổ, `base_qty`) `NUMERIC` không làm tròn (quy đổi
 `unit_big_side`/`unit_factor` như `sale_lines` từ 00017: 1 cây = 6 m thì 1 m = 1/6 cây, để 6 lần 1 m = đúng 1 cây),
-hiện 3 chữ số; tiền `BIGINT` đồng; giá vốn đơn vị `NUMERIC(18,4)`.
+hiện 3 chữ số; tiền `BIGINT` đồng; giá vốn đơn vị `NUMERIC(18,4)`. Phiếu nhập là `purchases` (tên `receipts` đã là
+phiếu thu từ đặc tả 002).
 
 ## suppliers
 
@@ -31,17 +32,17 @@ Hàng chế biến không có dòng ở đây (FR-405: trừ nguyên liệu).
 |---|---|---|
 | id | BIGSERIAL | PK |
 | product_id | BIGINT | FK |
-| kind | TEXT | `receipt`, `receipt_cancel`, `sale`, `sale_cancel`, `return`, `count` |
+| kind | TEXT | `purchase`, `purchase_cancel`, `sale`, `sale_cancel`, `return`, `count` |
 | qty | NUMERIC | ≠ 0 (dương nhập, âm xuất) |
 | qty_after | NUMERIC | tồn sau dòng này |
 | unit_cost | NUMERIC(18,4) | giá vốn đơn vị của dòng (nhập: vốn lần nhập; xuất: avg lúc xuất); NULL = chưa có |
-| avg_before, qty_before | | chỉ dòng `receipt` (để hủy, đề xuất 17) |
-| receipt_line_id / sale_line_id / return_line_id / count_line_id | BIGINT | đúng một cột khác NULL theo kind |
+| avg_before, qty_before | | chỉ dòng `purchase` (để hủy, đề xuất 17) |
+| purchase_line_id / sale_line_id / return_line_id / count_line_id | BIGINT | đúng một cột khác NULL theo kind |
 | at, actor_id | | NOT NULL |
 
 Kiểm tự động (FR-407): `product_stock.qty = Σ stock_moves.qty` theo hàng.
 
-## receipts
+## purchases
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
@@ -56,11 +57,11 @@ Kiểm tự động (FR-407): `product_stock.qty = Σ stock_moves.qty` theo hàn
 | cancel_reason, cancelled_at, cancelled_by | | khi hủy |
 | created_at, created_by | | |
 
-## receipt_lines
+## purchase_lines
 
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
-| id, receipt_id, position | | UNIQUE (receipt_id, position) |
+| id, purchase_id, position | | UNIQUE (purchase_id, position) |
 | product_id | BIGINT | không phải hàng chế biến (kiểm ở code) |
 | product_unit_id | BIGINT | NULL = đơn vị cơ bản |
 | unit_name, unit_big_side, unit_factor | | chép lúc lưu như `sale_lines` (00017) |
@@ -69,7 +70,7 @@ Kiểm tự động (FR-407): `product_stock.qty = Σ stock_moves.qty` theo hàn
 | kg | NUMERIC | ≥ 0; NULL khi không có kg và tiền xe 0 |
 | kg_edited | BOOLEAN | true = người gõ, false = theo barem |
 | amount | BIGINT | ≥ 0 |
-| freight_share | BIGINT | ≥ 0; Σ = receipts.freight_total (FR-403) |
+| freight_share | BIGINT | ≥ 0; Σ = purchases.freight_total (FR-403) |
 | unit_cost | NUMERIC(18,4) | (amount + freight_share) / base_qty |
 
 ## payouts (phiếu chi)
@@ -79,7 +80,7 @@ Kiểm tự động (FR-407): `product_stock.qty = Σ stock_moves.qty` theo hàn
 | id, code | | `PC` + 6 số |
 | kind | TEXT | `supplier` \| `freight` |
 | supplier_id | BIGINT | NOT NULL khi `supplier` |
-| receipt_id | BIGINT | NOT NULL khi `freight` (phiếu nhập có tiền xe) |
+| purchase_id | BIGINT | NOT NULL khi `freight` (phiếu nhập có tiền xe) |
 | payee | TEXT | người nhận (tiền xe), DEFAULT '' |
 | amount | BIGINT | > 0 |
 | method | TEXT | `cash` \| `transfer` |
@@ -88,7 +89,7 @@ Kiểm tự động (FR-407): `product_stock.qty = Σ stock_moves.qty` theo hàn
 
 ## payout_allocations
 
-`payout_id`, `receipt_id`, `amount > 0`; Σ theo payout = payouts.amount (kind supplier). Nợ phiếu nhập =
+`payout_id`, `purchase_id`, `amount > 0`; Σ theo payout = payouts.amount (kind supplier). Nợ phiếu nhập =
 goods_total − Σ allocations (FR-408). Phiếu nhập đã hủy không nhận phiếu chi.
 
 ## stock_counts, stock_count_lines

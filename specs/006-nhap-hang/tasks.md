@@ -11,11 +11,11 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 
 ## Phase 1: Nền
 
-- [ ] T001 Migration `internal/db/migrations/00029_inventory.sql` theo data-model.md: `suppliers`, `product_stock`,
-  `stock_moves` (trigger chỉ thêm; đúng một cột chứng từ theo `kind`), `receipts`, `receipt_lines`, `payouts`,
+- [x] T001 Migration `internal/db/migrations/00029_inventory.sql` theo data-model.md: `suppliers`, `product_stock`,
+  `stock_moves` (trigger chỉ thêm; đúng một cột chứng từ theo `kind`), `purchases`, `purchase_lines`, `payouts`,
   `payout_allocations`, `stock_counts`, `stock_count_lines`, `sale_lines.cost`; audit entity mới. Test `internal/db`:
   từng CHECK bị chặn khi sai (qty 0, amount âm, `kind` lạ, hai cột chứng từ, payout supplier thiếu supplier_id,
-  freight thiếu receipt_id); sửa, xóa `stock_moves` bị chặn; Down chạy được.
+  freight thiếu purchase_id); sửa, xóa `stock_moves` bị chặn; Down chạy được.
 - [ ] T002 Gói `internal/inventory`: `Move`/`MoveMany` (khóa theo product_id tăng dần, tạo `product_stock` nếu chưa
   có), bình quân khi nhập (research R3), `CostOf` (hàng chế biến: nguyên liệu × hệ số), `Stock(ids)`,
   `History(id)`. Test: nhập 200 cây vốn 118.748 vào tồn 0 → avg 118.748; nhập tiếp 100 cây vốn 121.000 → avg
@@ -43,16 +43,16 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 - [ ] T006 [US1] Gói `internal/purchasing` phần NCC: `CreateSupplier`, `UpdateSupplier`, `ListSuppliers` (kèm số
   phiếu, số phiếu chưa trả hết, đang nợ), `GetSupplier`; mã NCC từ `sales.NextCode`. Test: tên trống bị chặn; sửa
   ghi nhật ký, mã không đổi (3.7).
-- [ ] T007 [US1] `purchasing.CreateReceipt`: dựng dòng (quy đổi như sales, kg theo barem hoặc gõ), chia tiền xe
+- [ ] T007 [US1] `purchasing.CreatePurchase`: dựng dòng (quy đổi như sales, kg theo barem hoặc gõ), chia tiền xe
   (research R5), giá vốn dòng, gọi `inventory.MoveMany`, trả ngay → phiếu chi, đã trả tiền xe → phiếu chi tiền xe.
   Test `TestNH1_*`: 1.1 kg 1.157,4; 1.2 tiền xe 173.610, vốn 118.748; 1.3 thùng gạch quy m²; 1.4 kg gõ 1.100 →
   lệch −5,0%; 1.5 Tổng tiền 300.000 chia 200.000/100.000; phần lẻ: 100.000 chia ba dòng 1 kg → tổng đúng 100.000;
   1.6 có tiền xe mà dòng kg 0 → lỗi, không lưu gì (tồn không đổi); 1.7 tiền xe 0, thiếu kg → lưu được; 1.8 tồn và
   avg đổi, nhật ký; 1.9 trả ngay > tiền hàng bị chặn, trả ngay tạo phiếu chi trừ vào phiếu; 1.10 tiền xe không
   vào nợ; 1.12 không NCC, không dòng, qty ≤ 0, amount < 0, hàng chế biến → lỗi đúng dòng.
-- [ ] T008 [US1] Ghi trọng lượng vào danh mục (FR-418, đề xuất 21): `purchasing.ReceiptWeightHints` (hàng chưa có
+- [ ] T008 [US1] Ghi trọng lượng vào danh mục (FR-418, đề xuất 21): `purchasing.PurchaseWeightHints` (hàng chưa có
   trọng lượng mà dòng có kg gõ) và `catalog.SetWeight` có nhật ký. Test: hàng đã có trọng lượng thì không gợi ý.
-- [ ] T009 [US1] Web: `GET /receipts/new`, `POST /receipts` (htmx tính lại từng dòng ở máy chủ: kg, tiền xe, vốn;
+- [ ] T009 [US1] Web: `GET /purchases/new`, `POST /purchases` (htmx tính lại từng dòng ở máy chủ: kg, tiền xe, vốn;
   "vốn mới" và tồn × vốn chỉ khi `view_cost`), khung thêm NCC từ dòng cuối ô chọn. Test `internal/web`
   `TestNH1_Web_*`: các nhãn dưới ô (theo barem, nặng/nhẹ hơn barem, chưa có trọng lượng chỉ khi có tiền xe), dòng
   Tổng tách khỏi ô thêm hàng; nhân viên không nhận số avg trong HTML; trình duyệt `TestTrinhDuyet_PhieuNhap_*`:
@@ -68,10 +68,10 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
 
 ## Phase 5: Câu chuyện 4 - Danh sách phiếu nhập, xem, hủy (P2)
 
-- [ ] T012 [US4] `purchasing.ListReceipts` (lọc NCC, trạng thái, tìm mã, số hóa đơn NCC, tên hàng), `GetReceipt`,
-  `CancelReceipt` (research R4). Test `TestNH4_*`: 4.3 hủy trả tồn, avg về trước nếu chưa nhập sau, giữ avg nếu đã
+- [ ] T012 [US4] `purchasing.ListPurchases` (lọc NCC, trạng thái, tìm mã, số hóa đơn NCC, tên hàng), `GetPurchase`,
+  `CancelPurchase` (research R4). Test `TestNH4_*`: 4.3 hủy trả tồn, avg về trước nếu chưa nhập sau, giữ avg nếu đã
   nhập sau (nhật ký ghi); 4.4 có phiếu chi thì chặn; hủy hai lần bị chặn.
-- [ ] T013 [US4] Web: `/receipts`, `/receipts/{id}` (giá vốn dòng chỉ khi `view_cost`), nút Hủy có lý do, Hủy mờ khi
+- [ ] T013 [US4] Web: `/purchases`, `/purchases/{id}` (giá vốn dòng chỉ khi `view_cost`), nút Hủy có lý do, Hủy mờ khi
   đã trả. Menu thêm Nhập hàng, Nhà cung cấp, Kiểm kho. Test web + trình duyệt lọc, hủy.
 
 ## Phase 6: Câu chuyện 5 - Kiểm kho (P2)
