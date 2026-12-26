@@ -22,7 +22,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
   (200·118.748 + 100·121.000)/300; tồn −5 rồi nhập 10 vốn 120.000 → avg 120.000, tồn 5 (bắt cách làm sai: tính gộp
   tồn âm); avg trống rồi nhập → vốn lần nhập; xuất không đổi avg; 6 lần xuất 1/6 cây → tồn giảm đúng 1; hai giao
   dịch song song cùng hàng không mất số; hàng chế biến không có `product_stock`.
-- [ ] T003 Quyền `auth.PermViewCost`, `auth.PermApproveCount` (chủ có, nhân viên không). Test `auth`: bảng quyền.
+- [x] T003 Quyền `auth.PermViewCost`, `auth.PermApproveCount` (chủ có, nhân viên không). Test `auth`: bảng quyền.
 
 ## Phase 2: Câu chuyện 2 - Tồn kho chạy theo bán hàng (P1)
 
