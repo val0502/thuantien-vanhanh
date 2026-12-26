@@ -308,6 +308,34 @@ Bản vẽ: [giao-dien/ban-ve-12-don-dat-chia-chuyen.html](giao-dien/ban-ve-12-d
    giao tới nay / Còn lại, dòng "Trả trước đã trừ"; bảng kê chuyến in thẻ trên xe và ô ký nhận. Không chữ
    "phí giao", "phí vận chuyển", "cước".
 
+## Nhập hàng, nhà cung cấp, kiểm kho (bản vẽ 13, anh Dũng chốt 26/12/2026, bản 0.7.0)
+
+Bản vẽ: [giao-dien/ban-ve-13-nhap-hang-kiem-kho.html](giao-dien/ban-ve-13-nhap-hang-kiem-kho.html). Tiêu chí:
+đặc tả 006.
+
+1. **Menu**: thêm Nhập hàng, Nhà cung cấp, Kiểm kho. Nhập hàng mở trang Phiếu nhập (danh sách); nút "+ Phiếu
+   nhập mới".
+2. **Phiếu nhập mới**: hai cột như màn bán hàng. Trái: khối đầu (Nhà cung cấp là ô chọn, dòng cuối "+ Thêm nhà
+   cung cấp mới…", không để link cạnh ô; Số hóa đơn NCC; Ngày nhập là ô chọn ngày) và bảng dòng (Hàng · Số
+   lượng + ô chọn đơn vị · Tổng kg · Thành tiền · Tiền xe · Giá vốn / đơn vị · ×). Dưới tên hàng ghi nhỏ tồn và
+   vốn hiện tại; dưới số lượng khác đơn vị cơ bản ghi "= n [đơn vị cơ bản]"; dưới ô kg ghi "theo barem",
+   "nặng/nhẹ hơn barem x%" (ô đã sửa nền vàng nhạt) hoặc "chưa có trọng lượng: gõ kg" (đỏ, chỉ khi có tiền xe).
+   Ô "+ Thêm hàng" một hàng riêng dưới các dòng; **dòng Tổng** (tổng kg, tổng tiền, tiền xe) tách riêng ở cuối
+   bảng, nền nhạt. Phải: khối **Tiền xe** (nút Theo kg / Tổng tiền; Giá một kg hoặc Tổng tiền xe; Tổng kg hoặc
+   Một kg; Tiền xe; ô "Đã trả tiền xe") và khối **Trả nhà cung cấp** (Tiền hàng; Trả ngay, link "Trả đủ" dưới
+   ô; Cách trả; Còn nợ phiếu này dưới đường kẻ; nút Lưu phiếu nhập). Hai khối cùng kiểu nhãn trái, số phải.
+3. **Phiếu nhập (danh sách)**: lọc NCC, trạng thái, ô tìm; cột Mã · Ngày · Nhà cung cấp (bấm sang trang NCC) ·
+   Tiền hàng · Tiền xe · Đã trả · Còn nợ · nhãn (đã trả hết xanh, trả một phần vàng, chưa trả đỏ).
+4. **Nhà cung cấp**: danh sách với số phiếu, số phiếu chưa trả hết, đang nợ, dòng tổng. Trang chi tiết: trái
+   bảng Phiếu nhập và Phiếu chi; phải khối **Công nợ** (chỉ xem) và khối riêng **Trả tiền nhà cung cấp** (nền
+   xanh nhạt, có tiêu đề: Số tiền trả, link Trả hết, Cách trả, Trừ vào, Ghi chú, Lập phiếu chi).
+5. **Kiểm kho**: danh sách phiếu kiểm (nhãn đang kiểm, chờ chủ duyệt, đã duyệt), bảng nhóm hàng · kiểm lần
+   cuối, khối Phiếu kiểm mới (chọn nhóm, Bắt đầu kiểm). Phiếu kiểm: Hàng · Tồn máy (ghi "lấy lúc nhập số đếm"
+   hoặc "đang chạy theo bán") · Số đếm + đơn vị + ô "số ước tính" · Lệch · Lệch thành tiền · Lý do. Đáy: Bỏ
+   phiếu, Gửi chủ duyệt (mờ khi dòng lệch chưa có lý do); chủ: Trả lại người kiểm, Duyệt.
+6. **Trang hàng hóa**: cột chọn thêm Tồn (âm đỏ), Giá vốn, Kiểm lần cuối. Sửa hàng chế biến: khối Nguyên liệu
+   có ô Hệ số và dòng "làm 1 [đơn vị] hàng này cần [hệ số] [đơn vị] [nguyên liệu]".
+
 ## Chưa chốt
 
 - Độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng: giữ như hiện nay, anh Dũng chưa yêu cầu
