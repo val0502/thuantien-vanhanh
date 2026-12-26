@@ -80,7 +80,7 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
 
 ## Phase 4: Câu chuyện 3 - Chuyến, lên xe một phần, Xe đi (P1)
 
-- [ ] T010 [US3] Test `TestDD3_*` (`internal/booking/runs_test.go`): 3.1 (xếp hai thẻ hai đơn lên chuyến mới,
+- [x] T010 [US3] Test `TestDD3_*` (`internal/booking/runs_test.go`): 3.1 (xếp hai thẻ hai đơn lên chuyến mới,
   thêm vào chuyến có sẵn), 3.3 (màu chuyến kế: 1,2,…,5,1 theo `runs.color`), 3.5 (lên xe một phần: phần chọn lên
   chuyến, phần còn lại ở prep giữ ready), 3.6 (rút khỏi xe gom lại), 3.7 (người đi giao như 004 FR-206: phụ trùng
   tài xế bị chặn), 3.8 (Xe đi thiếu người → lỗi, không đổi gì), 3.4/3.9 (Xe đi khi còn thẻ chưa ready bị chặn; đủ
@@ -93,8 +93,13 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
   Tiền mỗi dòng chia theo số lũy kế nên các phần cộng đúng bằng dòng đơn đặt. Người bán của hóa đơn phần là người
   lập đơn đặt. Mã, số phần ghi ngay lúc lập (hóa đơn đã lưu không sửa được). Test ở
   `internal/booking/part_invoice_test.go`; đã thử làm hỏng ba chỗ (chênh phần cuối, phụ thu, giá lúc đặt): test bắt cả ba
-- [ ] T012 [US3] `booking.NewRun`, `AddToRun`, `SplitToRun`, `Unrun`, `BreakRun`, `SetCrew`, `Go`
+- [x] T012 [US3] `booking.NewRun`, `AddToRun`, `SplitToRun`, `Unrun`, `BreakRun`, `SetCrew`, `Go`
   (`internal/booking/runs.go`, `deliver.go`)
+  *Khi làm*: `Go` để chung `runs.go` (không tách `deliver.go`; giao xong ở T014). Khóa: chuyến trước, rồi các đơn
+  đặt theo id tăng dần (cả `withPart` khi thẻ đang trên chuyến). Gom (R6) mở rộng: phần cùng đơn cùng chuyến cũng
+  gom. Cách giao của chuyến mới lấy theo đơn của thẻ đầu, đổi được ở khung người đi giao. Chuyến rỗng (rút cuối,
+  bỏ xếp, thẻ về Đơn đặt) bị xóa. Thử làm hỏng bốn chỗ (soạn xong, chuyến rỗng, version, gom trên chuyến): test
+  bắt cả bốn
 
 ## Phase 5: Câu chuyện 4 - Giao xong, giao thiếu, liên ký, hẹn lấy (P1)
 

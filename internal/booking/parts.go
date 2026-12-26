@@ -29,14 +29,27 @@ func withPart(ctx context.Context, c db.Conn, actor *auth.User, id int64, versio
 	if err := auth.Require(actor, auth.PermSell, action); err != nil {
 		return err
 	}
-	var bookingID int64
-	err := c.QueryRow(ctx, `SELECT booking_id FROM parts WHERE id = $1`, id).Scan(&bookingID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNotFound
-	}
-	if err != nil {
-		return err
-	}
+	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		var bookingID int64
+		var runID *int64
+		err := tx.QueryRow(ctx, `SELECT booking_id, run_id FROM parts WHERE id = $1`, id).Scan(&bookingID, &runID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		// Thẻ trên chuyến: khóa chuyến trước đơn đặt, cùng thứ tự với việc trên chuyến (runs.go).
+		if runID != nil {
+			if _, err := lockRun(ctx, tx, *runID, -1, false); err != nil {
+				return err
+			}
+		}
+		return withLockedBooking(ctx, tx, bookingID, id, version, fn)
+	})
+}
+
+func withLockedBooking(ctx context.Context, c db.Conn, bookingID, id int64, version int, fn func(tx pgx.Tx, b *Booking, p *Part) error) error {
 	return WithBooking(ctx, c, bookingID, func(tx pgx.Tx, b *Booking) error {
 		if err := CheckPart(ctx, tx, id, version); err != nil {
 			return err
@@ -86,8 +99,17 @@ func Move(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id in
 		if err := partAudit(ctx, tx, actor.ID, dest, "col", p.Col, to); err != nil {
 			return err
 		}
-		dest, err = merge(ctx, tx, actor.ID, dest)
-		return err
+		if dest, err = merge(ctx, tx, actor.ID, dest); err != nil {
+			return err
+		}
+		// Thẻ trên chuyến về Đơn đặt: chuyến đổi, rỗng thì xóa.
+		if p.RunID != nil {
+			if err := touchRun(ctx, tx, *p.RunID); err != nil {
+				return err
+			}
+			return dropIfEmpty(ctx, tx, actor.ID, *p.RunID)
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -181,13 +203,13 @@ func splitPart(ctx context.Context, tx pgx.Tx, now time.Time, p *Part, to string
 	return id, err
 }
 
-// merge gom phần id vào phần cùng đơn cùng cột, cả hai chưa lên xe, ở Đơn đặt hoặc Soạn hàng (R6): cộng số, giữ dấu
+// merge gom phần id vào phần cùng đơn cùng cột, cùng chuyến (hoặc cùng chưa lên xe), ở Đơn đặt hoặc Soạn hàng (R6): cộng số, giữ dấu
 // soạn xong chỉ khi cả hai đã soạn; phần id thành gone. Trả id phần còn lại.
 func merge(ctx context.Context, tx pgx.Tx, actor, id int64) (int64, error) {
 	var into int64
 	err := tx.QueryRow(ctx, `SELECT y.id FROM parts x JOIN parts y ON y.booking_id = x.booking_id AND y.col = x.col
-			AND y.id <> x.id AND y.run_id IS NULL
-		WHERE x.id = $1 AND x.run_id IS NULL AND x.col IN ('order', 'prep') ORDER BY y.created_at, y.id LIMIT 1`, id).Scan(&into)
+			AND y.id <> x.id AND y.run_id IS NOT DISTINCT FROM x.run_id
+		WHERE x.id = $1 AND x.col IN ('order', 'prep') ORDER BY y.created_at, y.id LIMIT 1`, id).Scan(&into)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return id, nil
 	}
@@ -208,7 +230,7 @@ func merge(ctx context.Context, tx pgx.Tx, actor, id int64) (int64, error) {
 		FROM parts x WHERE y.id = $2 AND x.id = $1`, id, into); err != nil {
 		return 0, err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE parts SET col = 'gone', ready_at = NULL, ready_by = NULL, version = version + 1
+	if _, err := tx.Exec(ctx, `UPDATE parts SET col = 'gone', run_id = NULL, ready_at = NULL, ready_by = NULL, version = version + 1
 		WHERE id = $1`, id); err != nil {
 		return 0, err
 	}
