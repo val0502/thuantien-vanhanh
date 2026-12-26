@@ -275,6 +275,39 @@ câu chuyện 7, 8. Thay mục "Giao hàng" 1, 2, 4 ở các chỗ khác nhau d�
    Lấy ngay / Hẹn lấy, Hẹn lấy kèm ô ngày. Thẻ hẹn lấy có nhãn "khách lấy" (nền `--c-tag`); cột cuối trang Chờ
    giao tên "Xong hôm nay". Khung Sửa trên thẻ có hàng nút Xe nhà / Xe ngoài / Khách tự lấy ở đầu khung.
 
+## Đơn đặt, chia chuyến (bản vẽ 12, anh Dũng chốt 25/12/2026, bản 0.6.0)
+
+Bản vẽ: [giao-dien/ban-ve-12-don-dat-chia-chuyen.html](giao-dien/ban-ve-12-don-dat-chia-chuyen.html). Tiêu chí:
+đặc tả 005. Thay mục "Giao hàng" 4 và "Giao hàng phần thêm 2" 3, 4 ở trang Chờ giao.
+
+1. **Trang Chờ giao**: 4 cột Đơn đặt · Soạn hàng · Đang giao · Xong hôm nay; mỗi thẻ là một phần giao của
+   đơn đặt (nhãn "phần n" khi đơn có nhiều phần). Bảng cao vừa màn hình, mỗi cột thanh cuộn riêng, tên cột
+   dính trên; làm mới 5 giây giữ chỗ cuộn và thẻ đang chọn. Đơn cũ 0.5.0 hiện như thẻ thường với bước cũ,
+   không kéo, không gom chuyến được.
+2. **Khung chuyến** trong cột Soạn hàng, Đang giao: viền và dải màu theo chuyến (năm màu `--trip-1..5`, lặp
+   lại), tên "Chuyến n" và xe, tài xế; thẻ trong khung có chấm màu chuyến. Bấm cả khung mở khung chi tiết
+   chuyến. Nút "Xe đi" trên khung mờ khi còn thẻ chưa soạn xong ("còn n thẻ chưa soạn xong").
+3. **Thẻ**: một nút bước tiếp theo cột (Soạn cả đơn, Soạn xong, Giao xong, Khách đã lấy, Đã nhận liên ký), ô
+   chọn ở góc thẻ. Chọn một hay nhiều thẻ hiện **thanh chọn** dưới bảng: Xếp lên xe mới · Thêm vào chuyến n
+   · Bỏ chọn. Không có nút "chọn hàng", "lên xe một phần" trên thẻ: việc theo món làm trong khung thẻ.
+4. **Khung thẻ** (trượt từ phải như khung chuyến): bảng món có ô số từng món (mặc định cả số), nút theo cột:
+   Đưa món đã chọn sang Soạn hàng, Món bỏ chọn về Đơn đặt, Lên xe mới / Lên chuyến n, Khách đã lấy số đã
+   chọn, Chỉ giao số đã nhập (phần thiếu về Đơn đặt). Các khối: Các phần khác của đơn, Chuyến, **Tiền** (đã
+   trả trước, còn nợ tính tới hết phần này, Lập phiếu thu ngay trong khung), **Đổi trả** (Bớt hàng chưa giao
+   kèm lý do và trả lại tiền; Trả hàng đã giao mở trang trả hàng của từng hóa đơn phần), Khách không lấy,
+   Nhật ký. Đáy khung: nút ⋯ (In hóa đơn phần này, In phiếu đơn đặt, Rút khỏi xe) và nút **Xong** đóng khung
+   như dấu ✕.
+5. **Khung chuyến**: khối Người đi giao (lưu khi đổi, "✓ Đã lưu"; chỉ sửa khi chuyến còn ở Soạn hàng), danh
+   sách "Trên xe · n thẻ". Đáy: Xe đi, ↶ Lùi chuyến, ⋯ (In bảng kê chuyến, Bỏ xếp), Xong.
+6. **Kéo thả**: Đơn đặt ↔ Soạn hàng; thả thẻ vào khung chuyến là lên xe; kéo thẻ ra khỏi khung về cột Soạn
+   hàng là rút khỏi xe; thẻ hẹn lấy thả vào khung chuyến báo "Khách hẹn lấy: thẻ không lên xe được".
+7. **Phím**: Enter mở thẻ đang chọn; trong khung, Enter bấm nút chính ở đáy; Esc đóng menu ⋯ rồi đóng khung.
+8. **Trang hàng hóa**: cột chọn thêm **Đang đặt** (nhóm Bán hàng trong "Cột ▾"): số chưa giao theo đơn vị cơ
+   bản, 0 thì trống; bấm số mở danh sách đơn đặt có món đó.
+9. **In** (mẫu in chưa có, dùng trang in hóa đơn): hóa đơn phần thêm dòng "Đơn đặt … · phần n", bảng Đặt / Đã
+   giao tới nay / Còn lại, dòng "Trả trước đã trừ"; bảng kê chuyến in thẻ trên xe và ô ký nhận. Không chữ
+   "phí giao", "phí vận chuyển", "cước".
+
 ## Chưa chốt
 
 - Độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng: giữ như hiện nay, anh Dũng chưa yêu cầu
