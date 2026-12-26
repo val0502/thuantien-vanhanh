@@ -12,9 +12,9 @@ import (
 // Câu chuyện 6 (specs/004-giao-hang quyết định 19, 20): nút Sửa thông tin giao, Khách không lấy trên thẻ Chờ giao.
 
 func (s *Server) deliveryEditRoutes() {
-	s.route("GET /deliveries/{trip}/edit", auth.PermSell, s.tripEditForm)
+	s.route("GET /deliveries/trip/{trip}/edit", auth.PermSell, s.tripEditForm)
 	s.route("POST /deliveries/{trip}/edit", auth.PermSell, s.tripEdit)
-	s.route("GET /deliveries/{trip}/notake", auth.PermSell, s.tripNoTakeForm)
+	s.route("GET /deliveries/trip/{trip}/notake", auth.PermSell, s.tripNoTakeForm)
 	s.route("POST /deliveries/{trip}/notake", auth.PermSell, s.tripNoTake)
 }
 

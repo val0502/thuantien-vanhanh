@@ -20,7 +20,7 @@ import (
 
 const delivJS = `
 window.D = {
-  col: function (trip) { var c = document.querySelector('[data-trip="' + trip + '"]'); return c ? c.closest('[data-col]').dataset.col : ''; },
+  col: function (trip) { var c = document.querySelector('[data-trip="' + trip + '"]'); return c ? c.dataset.step : ''; }, // 005: cột mới gộp Chờ soạn, Đã soạn; bước chuyến cũ ở thẻ
   card: function (trip) { return document.querySelector('[data-trip="' + trip + '"]'); },
   text: function (trip) { var c = D.card(trip); return c ? c.textContent.replace(/\s+/g, ' ').trim() : ''; },
   detail: function () { return document.querySelector('[data-trip-detail]'); },

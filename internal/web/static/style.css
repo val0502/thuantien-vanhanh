@@ -57,6 +57,12 @@
   --shadow-toast: 0 6px 20px rgba(0, 0, 0, .25);
   --shadow-sheet: 0 10px 40px rgba(15, 23, 42, .25);
   --c-backdrop: rgba(20, 25, 35, .55);
+  /* Chuyến xe trên bảng Chờ giao (specs/005-don-dat, bản vẽ 12): viền, nền của chuyến 1..5 */
+  --trip-1: #2f7d6d; --trip-1-bg: #eaf6f2;
+  --trip-2: #c0782b; --trip-2-bg: #fdf2e6;
+  --trip-3: #5b5fc7; --trip-3-bg: #eeeffc;
+  --trip-4: #b0407a; --trip-4-bg: #fbeaf3;
+  --trip-5: #4f7f2a; --trip-5-bg: #eef6e6;
 }
 * { box-sizing: border-box; }
 body { font-family: var(--font); margin: 0; font-size: var(--fs-base); color: var(--c-text); background: var(--c-bg); }
@@ -876,3 +882,59 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .ship .chips label:has(input:checked) { background: var(--c-tint); border-color: var(--c-tint-line); color: var(--c-primary); font-weight: 600; }
 .ship .chips label:has(input:focus-visible) { outline: 2px solid var(--c-primary); }
 .ship .chips input { position: absolute; opacity: 0; width: 0; height: 0; }
+/* Bảng Chờ giao của đơn đặt (specs/005-don-dat câu chuyện 6, bản vẽ 12): mỗi cột một thanh cuộn, khung chuyến màu. */
+.deliv .board { height: calc(100vh - 150px); min-height: 360px; }
+.deliv .bcol { overflow-y: auto; scrollbar-width: thin; padding-top: 0; }
+.deliv .bcol h2 { position: sticky; top: 0; z-index: 2; background: var(--c-bg-subtle); margin: 0; padding: 8px 4px 6px; }
+.trip-1 { --tc: var(--trip-1); --tb: var(--trip-1-bg); }
+.trip-2 { --tc: var(--trip-2); --tb: var(--trip-2-bg); }
+.trip-3 { --tc: var(--trip-3); --tb: var(--trip-3-bg); }
+.trip-4 { --tc: var(--trip-4); --tb: var(--trip-4-bg); }
+.trip-5 { --tc: var(--trip-5); --tb: var(--trip-5-bg); }
+.trip { border: 2px solid var(--tc); background: var(--tb); border-radius: 11px; padding: 6px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+.trip:hover { box-shadow: 0 0 0 1px var(--tc); }
+.trip.drop-on { box-shadow: 0 0 0 3px var(--tc); }
+.trip .th { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; font-size: var(--fs-md); margin: 0 2px; }
+.trip .th small { font-weight: 400; color: var(--c-muted); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--tc); margin-right: 5px; }
+.deliv .sh-head .dot { width: 14px; height: 14px; margin: 0; }
+.trip .ta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 0 2px; }
+.trip .ta .btn { padding: 3px 9px; font-size: var(--fs-sm); }
+.trip .ta .hint { margin: 0; color: var(--c-warn-fg); }
+.tk.on-run { border-left: 4px solid var(--tc); }
+.tk.sel { outline: 2px solid var(--c-primary); }
+.tk.flash { animation: tk-flash 1.2s; }
+@keyframes tk-flash { from { background: var(--c-mark); } to { background: var(--c-bg); } }
+.tk .pick { margin-left: auto; font-size: var(--fs-sm); color: var(--c-muted); display: flex; gap: 3px; align-items: center; }
+.tag.part { background: var(--c-tint); color: var(--c-primary); }
+.tag.ok { background: var(--c-tag-proc); color: var(--c-ok); }
+.deliv .selbar { position: sticky; top: 0; z-index: 4; margin: 0 0 8px; background: var(--c-bg); border: 1px solid var(--c-tint-line); border-radius: 9px; padding: 8px 12px;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap; box-shadow: var(--shadow-menu); }
+.deliv .selbar[hidden] { display: none; }
+.btn.tinted { border-color: var(--tc); background: var(--tb); }
+.deliv .sheet .s.tripsec { border: 2px solid var(--tc); background: var(--tb); }
+.deliv table.ln { width: 100%; border-collapse: collapse; }
+.deliv table.ln td, .deliv table.ln th { padding: 5px 4px; border-bottom: 1px solid var(--c-line-soft); text-align: left; }
+.deliv table.ln th { font-size: var(--fs-sm); color: var(--c-muted); font-weight: 600; }
+.deliv table.ln .r { text-align: right; }
+.deliv table.ln input[type=number] { width: 76px; text-align: right; }
+.deliv .secacts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--c-line); }
+.deliv .subform { margin-top: 8px; }
+.deliv .subform[hidden] { display: none; }
+.deliv .rows { font-size: var(--fs-md); margin-top: 6px; }
+.deliv .rows div { display: flex; gap: 8px; padding: 3px 0; border-top: 1px solid var(--c-line-soft); }
+.deliv .rows time { color: var(--c-muted); }
+.deliv .rows .r { margin-left: auto; font-variant-numeric: tabular-nums; }
+.deliv .ok { color: var(--c-ok); font-weight: 600; }
+.deliv .warn-fg { color: var(--c-warn-fg); }
+.deliv .runcard { padding: 4px 0; border-bottom: 1px solid var(--c-line-soft); }
+.deliv fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.deliv .more { position: relative; }
+.deliv .more > summary { list-style: none; cursor: pointer; }
+.deliv .more > summary::-webkit-details-marker { display: none; }
+.deliv .more .menu { position: absolute; right: 0; bottom: calc(100% + 6px); background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 9px; box-shadow: var(--shadow-menu);
+  padding: 4px; min-width: 220px; z-index: 3; }
+.deliv .more .menu a, .deliv .more .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; color: var(--c-text); padding: 7px 10px;
+  border-radius: 6px; cursor: pointer; text-decoration: none; }
+.deliv .more .menu a:hover, .deliv .more .menu button:hover { background: var(--c-tint-soft); }
+.deliv .more .menu .danger { color: var(--c-danger); }

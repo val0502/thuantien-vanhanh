@@ -139,13 +139,18 @@ thao tác trong test gói `booking` gọi `checkBalance` (FR-305, SC-304). Mỗi
   *Khi làm*: hàm là `booking.GetBoard`; đơn cũ đọc qua `delivery.GetBoard` (Card.Legacy). Khung chuyến chưa đi ở
   Soạn hàng, đang giao ở Đang giao; thẻ xong hôm nay ở Xong hôm nay ngoài khung, giữ màu chuyến. Thử làm hỏng ba
   chỗ: test bắt cả ba
-- [ ] T018 [US6] Web route theo contracts/man-hinh.md (`internal/web/deliveries.go`, `booking_*.go`), mẫu
+- [x] T018 [US6] Web route theo contracts/man-hinh.md (`internal/web/deliveries.go`, `booking_*.go`), mẫu
   `templates/deliveries.html` (thẻ, khung chuyến màu, khung thẻ, khung chuyến, khối Tiền, Đổi trả, nút ⋯, Xong),
   `static/deliveries.js` (chọn thẻ, thanh xếp xe, kéo vào/ra chuyến, cuộn từng cột), biến `--trip-1..5` ở
   `style.css`. Test web từng route (409 khi version cũ, 422 trả khung có lỗi); `TestStyle_ChiDungBien` xanh
-- [ ] T019 [US6] Trình duyệt: `TestTrinhDuyet_DonDat_TachXepXeDi` (câu chuyện 2–3 trọn vẹn), `_GiaoThieu`,
+- [x] T019 [US6] Trình duyệt: `TestTrinhDuyet_DonDat_TachXepXeDi` (câu chuyện 2–3 trọn vẹn), `_GiaoThieu`,
   `_TienDoiTra`, `_KeoThaChuyen`, `_CotCuonRieng`, `_BanPhim` (Enter, Esc, nút Xong). Đổi test cũ 004 về bảng (tên
   cột, nút trên thẻ) — liệt kê trong commit
+  *Khi làm* (T018–T019): route ở `internal/web/booking_board.go`; thành công trả bảng kèm `X-Part`, `X-Run`. Bớt hàng
+  theo thẻ (`/deliveries/part/{id}/reduce`, lõi `booking.Reduce` theo phần); trả hàng đã giao mở `/sales/{id}/return`
+  của hóa đơn phần; khung Sửa, Khách không lấy của chuyến cũ dời sang `/deliveries/trip/{trip}/…` (trùng mẫu đường
+  dẫn). Thẻ chuyến cũ không kéo thả nữa (cột cũ gộp), nút cũ giữ nguyên. Khung thẻ chưa có Sửa thông tin giao (lõi
+  chưa có), In bảng kê chuyến chờ T021
 
 ## Phase 8: Câu chuyện 7 và in (P3)
 

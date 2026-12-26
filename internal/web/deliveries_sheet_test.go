@@ -158,7 +158,7 @@ func TestGH9_Web_SuaDoiCachGiao(t *testing.T) {
 	car, tai, _ := setupFleet(t, s)
 	_, trip := shipSale(t, s, staff, pid, 0, "own", "120.000")
 	path := fmt.Sprintf("/deliveries/%d/edit", trip)
-	_, dlg := get(staff, path, nil, hxSell...)
+	_, dlg := get(staff, legacyForm(path), nil, hxSell...)
 	for _, want := range []string{`name="method" value="own" checked`, `name="method" value="outside"`, `name="method" value="pickup"`, "Khách tự lấy"} {
 		if !strings.Contains(dlg, want) {
 			t.Errorf("khung Sửa thiếu %q", want)
@@ -181,7 +181,7 @@ func TestGH9_Web_SuaDoiCachGiao(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	_, dlg = get(staff, path, nil, hxSell...)
+	_, dlg = get(staff, legacyForm(path), nil, hxSell...)
 	if !strings.Contains(dlg, `name="method" value="pickup" disabled`) || !strings.Contains(dlg, "Xe đã đi: Lùi về Đã soạn rồi đổi") {
 		t.Error("Đang giao: Khách tự lấy mờ, có lời dặn")
 	}
