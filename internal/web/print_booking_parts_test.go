@@ -120,3 +120,19 @@ func TestDD8_Web_InHoaDonPhan(t *testing.T) {
 		t.Errorf("chuyến không có: %d", code)
 	}
 }
+
+// Review T022: hóa đơn phần không hủy ở trang đơn hàng, tab hóa đơn: không có nút Hủy đơn, có dòng chỉ cách hủy
+// (Lùi chuyến, Lùi, Giao thiếu ở trang Chờ giao) [BH-06].
+func TestDD8_Web_HoaDonPhanKhongNutHuy(t *testing.T) {
+	s, owner, staff, pid := draftWithPrice(t)
+	car, tai, _ := setupFleet(t, s)
+	id := webBooking(t, s, staff, pid, "10", "0")
+	_, o := sendOut(t, s, id, lineOf(t, s, id), 4, car, tai)
+	for _, path := range []string{fmt.Sprintf("/sales/%d", o), fmt.Sprintf("/sell/sale/%d", o)} {
+		_, body := get(owner, path, nil, hxReq, "true")
+		if strings.Contains(body, `-act="cancel"`) {
+			t.Errorf("%s: hóa đơn phần có nút Hủy đơn bấm được", path)
+		}
+		mustHave(t, path, body, "Hóa đơn phần của đơn đặt: hủy bằng Lùi chuyến, Lùi hoặc Giao thiếu ở trang Chờ giao")
+	}
+}

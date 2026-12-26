@@ -331,7 +331,7 @@
     <a class="btn" href="/sales/{{$o.ID}}/print" target="_blank" data-print-sale>In hóa đơn</a>
     {{if and $open $o.Debt}}<button type="button" class="btn" data-sale-act="debt">Thu nợ</button>{{end}}
     {{if $open}}<button type="button" class="btn" data-return="{{$o.ID}}">Đổi trả</button>{{end}}
-    {{if and $open ($.Can "cancel_sale")}}{{if $o.Returns}}<span title="Đơn đã có phiếu đổi trả: không hủy được"><button type="button" class="btn btn-danger-line" disabled>Hủy đơn</button></span>{{else}}<button type="button" class="btn btn-danger-line" data-sale-act="cancel">Hủy đơn</button>{{end}}{{end}}
+    {{if and $open ($.Can "cancel_sale")}}{{if $o.Part}}<span class="note">Hóa đơn phần của đơn đặt: hủy bằng Lùi chuyến, Lùi hoặc Giao thiếu ở trang Chờ giao</span>{{else if $o.Returns}}<span title="Đơn đã có phiếu đổi trả: không hủy được"><button type="button" class="btn btn-danger-line" disabled>Hủy đơn</button></span>{{else}}<button type="button" class="btn btn-danger-line" data-sale-act="cancel">Hủy đơn</button>{{end}}{{end}}
   </div>
   {{if and $open $o.Debt}}<form class="sale-act" method="post" action="/sales/{{$o.ID}}/receipts" data-sale-form="debt" hidden>
     <input type="hidden" name="back" value="sell">

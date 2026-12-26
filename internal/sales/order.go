@@ -111,6 +111,8 @@ type Order struct {
 	Log                []audit.Row    // nhật ký đơn, phiếu thu, phiếu đổi trả; cũ trước
 	Delivery           *delivery.Info // thông tin giao (specs/004-giao-hang); nil = Khách lấy
 
+	Part bool // hóa đơn phần của đơn đặt (005): không hủy ở đây (Cancel chặn), hủy qua trang Chờ giao
+
 	// Hóa đơn phần (CreatePart): đơn đặt, số phần, bảng giá lúc đặt; 0 = hóa đơn thường.
 	bookingID, partNo, priceListID int64
 }
@@ -568,7 +570,8 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 			o.rounding_adj, o.amount_due, o.paid_cash, o.paid_transfer, o.cash_given, o.change_given, b.debt, o.status,
 			o.cancelled_at, COALESCE(cu.username, ''), COALESCE(o.cancel_reason, ''), COALESCE(o.cancel_refund, 0),
 			COALESCE(o.cancel_refund_method, ''), (SELECT d.id FROM sale_drafts d WHERE d.order_id = o.id),
-			o.customer_code, o.customer_name, o.customer_phone, o.customer_address, o.contractor_id, t.code, t.name, o.entered_at
+			o.customer_code, o.customer_name, o.customer_phone, o.customer_address, o.contractor_id, t.code, t.name, o.entered_at,
+			o.booking_id IS NOT NULL
 		FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN price_lists l ON l.id = o.price_list_id
 			JOIN sale_order_balances b ON b.order_id = o.id LEFT JOIN users cu ON cu.id = o.cancelled_by
 			LEFT JOIN customers t ON t.id = o.contractor_id
@@ -576,7 +579,7 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 		&o.GoodsTotal, &disc, &o.DiscountAmount, &o.ChargesTotal, &o.RoundingStep, &mode, &o.RoundingAdj, &o.AmountDue,
 		&o.PaidCash, &o.PaidTransfer, &o.CashGiven, &o.ChangeGiven, &o.Debt, &o.Status,
 		&o.CancelledAt, &o.CancelledByName, &o.CancelReason, &o.CancelRefund, &o.CancelRefundMethod, &o.DraftID,
-		&cc, &cn, &cp, &ca, &thau, &tc, &tn, &o.EnteredAt)
+		&cc, &cn, &cp, &ca, &thau, &tc, &tn, &o.EnteredAt, &o.Part)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
