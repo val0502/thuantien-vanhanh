@@ -71,6 +71,10 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Nhà cung cấp", Pages: []menuPage{
 				{Label: "Nhà cung cấp", Path: "/suppliers", Prefix: "/suppliers/", Perm: auth.PermPurchase},
 			}},
+			// Sổ quỹ (specs/009-so-quy câu chuyện 2): thu ngân xem két hôm nay, quản lý xem đủ.
+			{Label: "Sổ quỹ", Pages: []menuPage{
+				{Label: "Sổ quỹ", Path: "/cash", Prefix: "/cash/", Perm: auth.PermCashSlip, Or: auth.PermManageCash},
+			}},
 			{Label: "Kiểm kho", Pages: []menuPage{
 				{Label: "Kiểm kho", Path: "/counts", Prefix: "/counts/", Perm: auth.PermCount, Or: auth.PermApproveCount},
 			}},
@@ -83,7 +87,7 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
 			// Các tab Cửa hàng, Bán hàng (đặc tả 007 câu chuyện 7), Tài khoản ngân hàng (009) đánh dấu cùng mục.
 			{Label: "Thiết lập cửa hàng", Path: "/settings/store", Prefix: "/settings/sales", Perm: auth.PermAdmin,
-				Also: []string{"/settings/banks"}},
+				Also: []string{"/settings/banks", "/settings/cash"}},
 			{Label: "Xe giao hàng", Path: "/settings/delivery", Perm: auth.PermManageStaff},
 			{Label: "Tài khoản", Path: "/accounts", Prefix: "/accounts/", Perm: auth.PermManageAccess},
 			{Label: "Vai trò và quyền", Path: "/roles", Prefix: "/roles/", Perm: auth.PermManageAccess},
@@ -195,7 +199,7 @@ func withDemo(m menuDef) menuDef {
 	}
 	// Không có nhóm ảo "Khách hàng", "Kho": các trang đó đã có thật (003, 006), nhóm ảo trùng tên làm thanh menu tràn.
 	groups = append(groups,
-		menuGroup{Label: "Sổ quỹ, công nợ", Pages: []menuPage{demoPage("Sổ quỹ", "so-quy"), demoPage("Công nợ khách", "cong-no-khach"), demoPage("Công nợ nhà cung cấp", "cong-no-ncc")}},
+		menuGroup{Label: "Công nợ", Pages: []menuPage{demoPage("Công nợ khách", "cong-no-khach"), demoPage("Công nợ nhà cung cấp", "cong-no-ncc")}},
 		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
 	)
 	m.Groups = groups

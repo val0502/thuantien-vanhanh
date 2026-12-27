@@ -108,8 +108,8 @@ func TestQT3_GiaoDien_MoiQuyen(t *testing.T) {
 		auth.PermManageAccess:     {page: "/account/password", marker: `href="/accounts"`},
 		auth.PermViewStaffPrivate: {page: fmt.Sprintf("/staff/%d", emp), marker: `name="id_no"`},
 		auth.PermViewAudit:        {page: "/account/password", marker: `href="/audit"`},
-		auth.PermCashSlip:         {pending: "T009"},
-		auth.PermManageCash:       {pending: "T009"},
+		auth.PermCashSlip:         {pending: "T010"}, // có Quản lý quỹ vẫn xem sổ; phần riêng là nút Lập phiếu (T010)
+		auth.PermManageCash:       {page: "/cash", marker: `name="from"`}, // chọn ngày, quỹ khác (009 câu chuyện 2.6)
 		auth.PermViewDebts:        {pending: "T013"},
 		// Bán dưới giá sàn: nháp của chính người đó có dòng 90.000 < sàn 100.000, thanh toán.
 		auth.PermSellBelowFloor: {call: func(t *testing.T, c *client) int {

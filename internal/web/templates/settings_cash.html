@@ -1,0 +1,26 @@
+{{define "content"}}
+{{/* ⚙ Thiết lập cửa hàng, tab Sổ quỹ (specs/009-so-quy câu chuyện 2.7, T4) [TC-01]. */}}
+{{with .Data}}<div class="pn-page acc-page">
+<div class="pn-head"><h1>Thiết lập cửa hàng</h1></div>
+{{template "settings_tabs" "cash"}}
+{{if .Saved}}<p class="note ok" role="status">Đã lưu.</p>{{end}}
+<div class="pn-card"><h3>Số dư đầu</h3>
+<p class="note">Số tiền mỗi quỹ có lúc bắt đầu dùng sổ quỹ. Sổ chỉ tính các khoản từ ngày đó; sửa lại được, mỗi lần ghi nhật ký.</p>
+<table class="pn-lines">
+  <thead><tr><th>Quỹ</th><th>Số dư đầu</th><th>Tính từ ngày</th><th></th></tr></thead>
+  <tbody>
+  {{range .Openings}}<tr data-opening="{{.Fund.Key}}">
+    <td><b>{{.Name}}</b>{{if not .Set}}<br><small class="muted">chưa nhập</small>{{end}}</td>
+    <td colspan="3"><form class="cash-open" method="post" action="/settings/cash/opening">
+      <input type="hidden" name="fund" value="{{.Fund.Key}}">
+      <input name="amount" value="{{.AmountTxt}}" inputmode="numeric" aria-label="Số dư đầu {{.Name}}" placeholder="0">
+      <input type="date" name="as_of" value="{{.AsOf}}" aria-label="Tính từ ngày">
+      <button class="btn" type="submit">Lưu</button>
+      {{with .Error}}<span class="field-error" role="alert">{{.}}</span>{{end}}
+    </form></td>
+  </tr>{{end}}
+  </tbody>
+</table>
+</div>
+</div>{{end}}
+{{end}}

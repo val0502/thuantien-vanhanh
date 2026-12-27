@@ -1118,3 +1118,20 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .acct-pick select { max-width: 260px; }
 .pay-qr .qr { display: flex; gap: 10px; align-items: center; margin: 6px 0; font-size: var(--fs-md); }
 .pay-qr .qr svg { width: 132px; height: 132px; flex: none; }
+
+/* Sổ quỹ (specs/009-so-quy câu chuyện 2, bản vẽ 16 tab 3) */
+.cash-filter { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-left: 12px; }
+.cash-funds { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.cash-fund { display: flex; flex-direction: column; min-width: 170px; padding: 8px 12px; border: 1px solid var(--c-line); border-radius: 8px;
+  background: var(--c-bg); color: var(--c-text); text-decoration: none; }
+.cash-fund b { font-size: var(--fs-lg); }
+.cash-fund small { color: var(--c-muted); font-size: var(--fs-xs); }
+.cash-fund.on { border-color: var(--c-primary); background: var(--c-tint); }
+.cash-fund.off { opacity: .6; }
+.cash-fund.total { background: var(--c-bg-soft); }
+.cash-book .num { text-align: right; white-space: nowrap; }
+.cash-book .in { color: var(--c-ok); }
+.cash-book .out { color: var(--c-danger); }
+.cash-book tr.void td { text-decoration: line-through; color: var(--c-muted); }
+.cash-book tr.cash-sum td { background: var(--c-bg-soft); }
+.cash-open { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

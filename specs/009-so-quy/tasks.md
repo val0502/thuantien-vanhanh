@@ -29,7 +29,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 - [x] T008 [US2] Gói `cashbook`: Book, Balances, số dư đầu (SetOpening). Test kịch bản độc lập Câu chuyện 2, mọi
   nguồn tiền (2.3), hủy (2.4), lọc (2.5), số dư đầu (2.7), SC-902.
-- [ ] T009 [US2] Trang `/cash` (thẻ quỹ, bảng, lọc), quyền 2.6; Thiết lập tab Sổ quỹ (số dư đầu). Test web.
+- [x] T009 [US2] Trang `/cash` (thẻ quỹ, bảng, lọc), quyền 2.6; Thiết lập tab Sổ quỹ (số dư đầu). Test web.
 - [ ] T010 [US3] Phiếu chi, phiếu thu khác, hủy phiếu, loại thu chi, hạn mức (cashbook + web + in). Test 3.1–3.9.
 
 ## Giai đoạn 4: Câu chuyện 4, 5, 6 (P2)

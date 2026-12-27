@@ -91,6 +91,7 @@ type Entry struct {
 	DocType    string
 	DocID      int64
 	Code       string
+	Ref        int64 // chứng từ cha: đơn của phiếu thu, đơn đặt của phiếu đơn đặt, NCC hoặc phiếu nhập của phiếu chi
 	CategoryID *int64
 	Category   string
 	Detail     string
@@ -222,8 +223,12 @@ func Load(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, f Fil
 		b.Opening += b.Start.Amount
 	}
 	rows, err := c.Query(ctx, `SELECT e.at, e.amount, e.kind, e.doc_type, e.doc_id, e.code, e.category_id, coalesce(k.name, ''),
-			e.detail, coalesce(u.username, ''), e.voided, coalesce(v.reason, '')
+			e.detail, coalesce(u.username, ''), e.voided, coalesce(v.reason, ''),
+			coalesce(rc.order_id, bp.booking_id, po.supplier_id, po.purchase_id, 0)
 		FROM cash_entries e
+		LEFT JOIN receipts rc ON e.doc_type = 'receipt' AND rc.id = e.doc_id
+		LEFT JOIN booking_payments bp ON e.doc_type = 'booking_payment' AND bp.id = e.doc_id
+		LEFT JOIN payouts po ON e.doc_type = 'payout' AND po.id = e.doc_id
 		LEFT JOIN users u ON u.id = e.actor_id
 		LEFT JOIN cash_categories k ON k.id = e.category_id
 		LEFT JOIN cash_voids v ON v.doc_type = e.doc_type AND v.doc_id = e.doc_id
@@ -235,7 +240,7 @@ func Load(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, f Fil
 	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Entry, error) {
 		var e Entry
 		err := r.Scan(&e.At, &e.Amount, &e.Kind, &e.DocType, &e.DocID, &e.Code, &e.CategoryID, &e.Category,
-			&e.Detail, &e.Actor, &e.Voided, &e.VoidReason)
+			&e.Detail, &e.Actor, &e.Voided, &e.VoidReason, &e.Ref)
 		return e, err
 	})
 	if err != nil {
