@@ -82,7 +82,7 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
 			// Hai tab Cửa hàng, Bán hàng (đặc tả 007 câu chuyện 7); tab Bán hàng đánh dấu cùng mục.
 			{Label: "Thiết lập cửa hàng", Path: "/settings/store", Prefix: "/settings/sales", Perm: auth.PermAdmin},
-			{Label: "Xe, người đi giao", Path: "/settings/delivery", Perm: auth.PermManageStaff},
+			{Label: "Xe giao hàng", Path: "/settings/delivery", Perm: auth.PermManageStaff},
 			{Label: "Tài khoản", Path: "/accounts", Prefix: "/accounts/", Perm: auth.PermManageAccess},
 			{Label: "Vai trò và quyền", Path: "/roles", Prefix: "/roles/", Perm: auth.PermManageAccess},
 			{Label: "Nhật ký", Path: "/audit", Perm: auth.PermViewAudit},

@@ -342,7 +342,7 @@ Bản vẽ: [giao-dien/ban-ve-14-tai-khoan-phan-quyen.html](giao-dien/ban-ve-14-
 đặc tả 007.
 
 1. **Menu**: nhóm **Nhân sự** (trang Nhân viên; Chấm công, Bảng lương ở GĐ2). ⚙ có Tài khoản, Vai trò và quyền,
-   Nhật ký, Thiết lập cửa hàng, Xe và người đi giao, Đổi mật khẩu của tôi (mọi tài khoản); mỗi mục chỉ hiện khi có
+   Nhật ký, Thiết lập cửa hàng, Xe giao hàng (người đi giao quản lý ở Nhân viên), Đổi mật khẩu của tôi (mọi tài khoản); mỗi mục chỉ hiện khi có
    quyền.
 2. **Tài khoản**: bảng Tên đăng nhập · Nhân viên · Vai trò · Quyền riêng (nhãn vàng "n quyền riêng") · Đăng nhập
    lần cuối · Trạng thái; khung "+ Tài khoản" (chọn nhân viên thì gợi ý vai trò theo chức vụ; mật khẩu tạm gợi ý

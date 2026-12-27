@@ -17,15 +17,11 @@ func (s *Server) deliverySetupRoutes() {
 	s.route("POST /settings/vehicles", p, s.vehicleSave)
 	s.route("POST /settings/vehicles/{id}", p, s.vehicleSave)
 	s.route("POST /settings/vehicles/{id}/delete", p, s.vehicleDelete)
-	s.route("POST /settings/couriers", p, s.courierSave)
-	s.route("POST /settings/couriers/{id}", p, s.courierSave)
-	s.route("POST /settings/couriers/{id}/delete", p, s.courierDelete)
 }
 
 type deliverySetupData struct {
 	Vehicles []delivery.Vehicle
-	Couriers []delivery.Courier
-	// Lỗi của form vừa gửi: Kind "vehicle"/"courier", ID 0 là dòng thêm mới; Form giữ chữ đã gõ.
+	// Lỗi của form vừa gửi: Kind "vehicle", ID 0 là dòng thêm mới; Form giữ chữ đã gõ.
 	ErrKind string
 	ErrID   int64
 	Err     string
@@ -38,11 +34,7 @@ func (s *Server) renderDeliverySetup(w http.ResponseWriter, r *http.Request, sta
 		s.serverError(w, "đọc xe", err)
 		return
 	}
-	if d.Couriers, err = delivery.Couriers(r.Context(), s.DB, false); err != nil {
-		s.serverError(w, "đọc người đi giao", err)
-		return
-	}
-	s.render(w, r, status, "delivery_setup", "Xe, người đi giao", d)
+	s.render(w, r, status, "delivery_setup", "Xe giao hàng", d)
 }
 
 func (s *Server) deliverySetupPage(w http.ResponseWriter, r *http.Request) {
@@ -96,25 +88,4 @@ func (s *Server) vehicleSave(w http.ResponseWriter, r *http.Request) {
 func (s *Server) vehicleDelete(w http.ResponseWriter, r *http.Request) {
 	r.ParseForm()
 	s.setupResult(w, r, "vehicle", idParam(r), delivery.DeleteVehicle(r.Context(), s.DB, currentUser(r), idParam(r)), "Đã xóa xe")
-}
-
-func (s *Server) courierSave(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "biểu mẫu sai", http.StatusBadRequest)
-		return
-	}
-	in := delivery.CourierInput{Name: r.PostForm.Get("name"), Phone: r.PostForm.Get("phone"), Active: r.PostForm.Get("active") != ""}
-	id := idParam(r)
-	var err error
-	if r.PathValue("id") == "" {
-		_, err = delivery.CreateCourier(r.Context(), s.DB, currentUser(r), in)
-	} else {
-		_, err = delivery.UpdateCourier(r.Context(), s.DB, currentUser(r), id, in)
-	}
-	s.setupResult(w, r, "courier", id, err, "Đã lưu người đi giao")
-}
-
-func (s *Server) courierDelete(w http.ResponseWriter, r *http.Request) {
-	r.ParseForm()
-	s.setupResult(w, r, "courier", idParam(r), delivery.DeleteCourier(r.Context(), s.DB, currentUser(r), idParam(r)), "Đã xóa người đi giao")
 }
