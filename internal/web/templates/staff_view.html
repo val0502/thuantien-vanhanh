@@ -5,6 +5,7 @@
   <div class="pn-head"><a href="/staff">← Nhân viên</a><h1>{{$e.Code}} · {{$e.Name}}</h1>
     {{if $e.Active}}<span class="tag ok">đang làm</span>{{else}}<span class="tag tag-off">nghỉ{{if $e.LeftOn}} từ {{vndate (derefT $e.LeftOn)}}{{end}}</span>{{end}}
     {{template "expiry" (expiryTag "Hợp đồng" .Contract $e.ContractTo)}}{{template "expiry" (expiryTag "Bằng lái" .License $e.LicenseUntil)}}
+    <span class="grow"></span>{{if $e.Active}}<a class="btn danger" href="/staff/{{$e.ID}}/stop">Ngưng làm việc</a>{{else}}<form method="post" action="/staff/{{$e.ID}}/rejoin" class="inline" data-confirm="Đánh dấu {{$e.Name}} làm lại? Tài khoản (nếu có) vẫn khóa, mở riêng ở trang tài khoản."><button class="btn">Làm lại</button></form>{{end}}
   </div>
   {{if .Saved}}<p class="pn-saved">Đã lưu; nhật ký ghi từng ô đổi.</p>{{end}}
   <div class="staff-grid"><div>

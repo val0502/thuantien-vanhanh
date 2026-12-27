@@ -1052,3 +1052,5 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .staff-private { border-color: var(--c-warn-line); }
 .staff-acc .btn { margin-top: .6rem; }
 @media (max-width: 900px) { .staff-grid { grid-template-columns: 1fr; } }
+.acc-page .btn.danger { color: var(--c-danger); border-color: var(--c-danger-line); }
+.staff-stop ul { margin: .3rem 0 .8rem 1.2rem; }

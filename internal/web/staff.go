@@ -20,6 +20,9 @@ func (s *Server) staffRoutes() {
 	s.route("GET /staff/{id}", p, s.staffView)
 	s.route("POST /staff/{id}", p, s.staffSave)
 	s.route("POST /staff/{id}/private", auth.PermViewStaffPrivate, s.staffPrivate)
+	s.route("GET /staff/{id}/stop", p, s.staffStopPage)
+	s.route("POST /staff/{id}/stop", p, s.staffStop)
+	s.route("POST /staff/{id}/rejoin", p, s.staffRejoin)
 	s.route("POST /jobs", p, s.jobCreate)
 	s.route("POST /jobs/{id}/delete", p, s.jobDelete)
 }
@@ -303,4 +306,101 @@ func expiryTag(label string, e staff.Expiry, until *time.Time) expiryView {
 		return expiryView{}
 	}
 	return expiryView{Show: true, Expired: e == staff.Expired, Label: label, Date: until.Format("02/01/2006")}
+}
+
+type stopData struct {
+	E          *staff.Employee
+	Self       bool
+	Work       []staff.Work
+	Version    string
+	Emps, Accs []staff.Option
+	Picked     map[string]int64
+	LeftOn     string
+	Err        string
+	LeftErr    string
+}
+
+// staffStopPage là khung Ngưng làm việc (câu chuyện 5.1, 5.2).
+func (s *Server) staffStopPage(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	s.renderStop(w, r, id, http.StatusOK, stopData{LeftOn: s.Now().In(vnZone).Format("2006-01-02")})
+}
+
+func (s *Server) renderStop(w http.ResponseWriter, r *http.Request, id int64, status int, d stopData) {
+	ctx := r.Context()
+	e, err := staff.Get(ctx, s.DB, id)
+	if errors.Is(err, staff.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		s.serverError(w, "đọc nhân viên", err)
+		return
+	}
+	if !e.Active {
+		http.Redirect(w, r, "/staff/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+		return
+	}
+	d.E, d.Self = e, e.AccountID != nil && *e.AccountID == currentUser(r).ID
+	if d.Work, d.Version, err = staff.PendingWork(ctx, s.DB, id); err == nil {
+		d.Emps, d.Accs, err = staff.Replacements(ctx, s.DB, id)
+	}
+	if err != nil {
+		s.serverError(w, "đọc việc dở", err)
+		return
+	}
+	s.render(w, r, status, "staff_stop", "Ngưng làm việc · "+e.Name, d)
+}
+
+func (s *Server) staffStop(w http.ResponseWriter, r *http.Request) {
+	id, ok := formFor(w, r)
+	if !ok {
+		return
+	}
+	errs := staff.FieldErrors{}
+	left := formDate(r, "left_on", errs)
+	picked := map[string]int64{}
+	for k, v := range r.PostForm {
+		if key, ok := strings.CutPrefix(k, "w-"); ok && len(v) > 0 {
+			n, _ := strconv.ParseInt(v[0], 10, 64)
+			picked[key] = n
+		}
+	}
+	d := stopData{Picked: picked, LeftOn: r.PostFormValue("left_on")}
+	if len(errs) > 0 || left == nil {
+		d.LeftErr = "Ngày không đúng (ngày/tháng/năm)"
+		s.renderStop(w, r, id, http.StatusUnprocessableEntity, d)
+		return
+	}
+	err := staff.StopWork(r.Context(), s.DB, currentUser(r), s.Now(), id, staff.StopInput{Version: r.PostFormValue("version"), LeftOn: *left, Reassign: picked})
+	var ie *staff.InputError
+	switch {
+	case err == nil:
+		http.Redirect(w, r, "/staff/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+	case errors.As(err, &ie):
+		d.Err = ie.Msg
+		s.renderStop(w, r, id, http.StatusUnprocessableEntity, d)
+	case s.staffFail(w, r, err):
+	default:
+		s.serverError(w, "ngưng làm việc", err)
+	}
+}
+
+func (s *Server) staffRejoin(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	err := staff.Rejoin(r.Context(), s.DB, currentUser(r), id)
+	var ie *staff.InputError
+	switch {
+	case err == nil || errors.As(err, &ie): // đã đang làm: về hồ sơ
+		http.Redirect(w, r, "/staff/"+strconv.FormatInt(id, 10), http.StatusSeeOther)
+	case s.staffFail(w, r, err):
+	default:
+		s.serverError(w, "làm lại", err)
+	}
 }

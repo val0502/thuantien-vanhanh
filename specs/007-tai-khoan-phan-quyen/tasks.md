@@ -164,9 +164,11 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
     thì đơn nháp lúc thanh toán sẽ gán người đã nghỉ. Việc của tài khoản (nháp, phiếu kiểm) chọn "bỏ gán" = để nguyên
     (nháp, phiếu kiểm phải có người lập). Chỉ Giám đốc ngưng làm việc của Giám đốc (cùng luật T006). Phiếu kiểm đã gửi
     chờ duyệt không phải việc dở.
-- [ ] T017 [US5] Web: `GET /staff/{id}/stop` (khung), `POST /staff/{id}/stop`, `POST /staff/{id}/rejoin`; ô chọn
+- [x] T017 [US5] Web: `GET /staff/{id}/stop` (khung), `POST /staff/{id}/stop`, `POST /staff/{id}/rejoin`; ô chọn
   người thay đúng loại. Test web và trình duyệt `TestTrinhDuyet_NhanVien_NgungLam`: tài xế có chuyến chờ soạn và
   tài khoản đang mở, ngưng làm việc, máy kia bị đăng xuất, ô chọn tài xế không còn tên.
+  - Quyết định: Ngưng làm việc là trang riêng /staff/{id}/stop (không phải khung nổi như bản vẽ): bảng việc dở có thể
+    dài, trang riêng tải lại được khi "vừa đổi ở máy khác". Làm lại hỏi xác nhận rồi về hồ sơ.
 
 ## Phase 7: Câu chuyện 6 - Nhật ký (P3)
 

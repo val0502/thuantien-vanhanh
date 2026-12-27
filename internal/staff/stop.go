@@ -317,3 +317,29 @@ func Rejoin(ctx context.Context, c db.Conn, actor *auth.User, id int64) error {
 			Field: "active", Old: audit.Text("đã nghỉ"), New: audit.Text("đang làm")})
 	})
 }
+
+// Option là một người thay trong khung Ngưng làm việc.
+type Option struct {
+	ID   int64
+	Name string
+}
+
+// Replacements là người thay cho nhân viên id: nhân viên đang làm khác (việc tài xế, phụ) và tài khoản đang dùng
+// khác (nháp, phiếu kiểm), câu chuyện 5.2.
+func Replacements(ctx context.Context, c db.Conn, id int64) (emps, accs []Option, err error) {
+	rows, err := c.Query(ctx, `SELECT id, name || ' · ' || (SELECT name FROM jobs WHERE jobs.id = e.job_id) FROM employees e
+		WHERE active AND id <> $1 ORDER BY name, id`, id)
+	if err != nil {
+		return nil, nil, err
+	}
+	if emps, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Option]); err != nil {
+		return nil, nil, err
+	}
+	rows, err = c.Query(ctx, `SELECT u.id, u.username || ' · ' || r.name FROM users u JOIN roles r ON r.id = u.role_id
+		WHERE u.active AND u.employee_id IS DISTINCT FROM $1 AND lower(u.username) <> $2 ORDER BY u.username`, id, auth.SystemUsername)
+	if err != nil {
+		return nil, nil, err
+	}
+	accs, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Option])
+	return emps, accs, err
+}
