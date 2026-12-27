@@ -79,12 +79,12 @@ func siteMenu(demo bool) menuDef {
 			}},
 		},
 		Settings: []menuPage{
-			{Label: "Nhật ký", Path: "/audit", Perm: auth.PermViewAudit},
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
 			{Label: "Thiết lập bán hàng", Path: "/settings/sales", Perm: auth.PermAdmin},
 			{Label: "Xe, người đi giao", Path: "/settings/delivery", Perm: auth.PermManageStaff},
 			{Label: "Tài khoản", Path: "/accounts", Prefix: "/accounts/", Perm: auth.PermManageAccess},
 			{Label: "Vai trò và quyền", Path: "/roles", Prefix: "/roles/", Perm: auth.PermManageAccess},
+			{Label: "Nhật ký", Path: "/audit", Perm: auth.PermViewAudit},
 			{Label: "Đổi mật khẩu của tôi", Path: "/account/password"}, // mọi tài khoản
 		},
 	}
