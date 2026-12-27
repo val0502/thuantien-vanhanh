@@ -39,7 +39,8 @@ func CreateUser(ctx context.Context, c db.Conn, username, password string, role 
 		return nil, err
 	}
 	u := &User{Username: username, Role: role, Active: true}
-	err = c.QueryRow(ctx, `INSERT INTO users (username, password_hash, role) VALUES ($1, $2, $3) RETURNING id`,
+	err = c.QueryRow(ctx, `INSERT INTO users (username, password_hash, role_id) VALUES ($1, $2,
+		(SELECT id FROM roles WHERE CASE WHEN $3 = 'owner' THEN is_director ELSE name = 'Thu ngân' END)) RETURNING id`,
 		username, string(hash), string(role)).Scan(&u.ID)
 	if err != nil {
 		return nil, fmt.Errorf("tạo tài khoản %q: %w", username, err)
@@ -51,7 +52,7 @@ func CreateUser(ctx context.Context, c db.Conn, username, password string, role 
 func UserByID(ctx context.Context, c db.Conn, id int64) (*User, error) {
 	u := &User{ID: id}
 	var role string
-	err := c.QueryRow(ctx, `SELECT username, role, active FROM users WHERE id = $1`, id).Scan(&u.Username, &role, &u.Active)
+	err := c.QueryRow(ctx, `SELECT username, (SELECT CASE WHEN r.is_director THEN 'owner' ELSE 'staff' END FROM roles r WHERE r.id = u.role_id), active FROM users u WHERE id = $1`, id).Scan(&u.Username, &role, &u.Active)
 	if err != nil {
 		return nil, fmt.Errorf("tài khoản %d: %w", id, err)
 	}
@@ -63,7 +64,8 @@ func UserByID(ctx context.Context, c db.Conn, id int64) (*User, error) {
 func Authenticate(ctx context.Context, c db.Conn, username, password string) (*User, error) {
 	var u User
 	var role, hash string
-	err := c.QueryRow(ctx, `SELECT id, username, role, active, password_hash FROM users WHERE lower(username) = lower($1)`,
+	err := c.QueryRow(ctx, `SELECT id, username, (SELECT CASE WHEN r.is_director THEN 'owner' ELSE 'staff' END FROM roles r WHERE r.id = u.role_id), active, password_hash
+		FROM users u WHERE lower(username) = lower($1)`,
 		strings.TrimSpace(username)).Scan(&u.ID, &u.Username, &role, &u.Active, &hash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// So một băm giả để thời gian trả lời giống nhau.

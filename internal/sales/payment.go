@@ -158,7 +158,7 @@ func receipts(ctx context.Context, c db.Conn, orderID int64) ([]Receipt, error) 
 	rows, err := c.Query(ctx, `SELECT r.id, r.code, r.order_id, r.method, r.amount, r.created_at, r.created_by, u.username,
 			COALESCE(d.name, t.carrier, '')
 		FROM receipts r JOIN users u ON u.id = r.created_by
-		LEFT JOIN delivery_trips t ON t.id = r.trip_id LEFT JOIN couriers d ON d.id = t.driver_id
+		LEFT JOIN delivery_trips t ON t.id = r.trip_id LEFT JOIN employees d ON d.id = t.driver_id
 		WHERE r.order_id = $1 ORDER BY r.id`, orderID)
 	if err != nil {
 		return nil, err

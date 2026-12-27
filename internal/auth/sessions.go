@@ -60,7 +60,7 @@ func UserBySession(ctx context.Context, c db.Conn, token string, now time.Time) 
 	var role string
 	var lastSeen time.Time
 	h := hashToken(token)
-	err := c.QueryRow(ctx, `SELECT u.id, u.username, u.role, u.active, s.last_seen_at
+	err := c.QueryRow(ctx, `SELECT u.id, u.username, (SELECT CASE WHEN r.is_director THEN 'owner' ELSE 'staff' END FROM roles r WHERE r.id = u.role_id), u.active, s.last_seen_at
 		FROM sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.token_hash = $1 AND s.expires_at > $2 AND s.last_seen_at > $3 AND u.active`,
 		h, now, now.Add(-SessionIdle)).Scan(&u.ID, &u.Username, &role, &u.Active, &lastSeen)

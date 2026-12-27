@@ -43,7 +43,8 @@ type VehicleInput struct {
 	Active bool
 }
 
-// Courier là một người đi giao (data-model.md couriers). DriverTrips, HelperTrips: số chuyến làm tài xế, làm phụ.
+// Courier là một người đi giao (data-model.md couriers; 007 đổi tên thành employees). Thêm ở đây thì chức vụ
+// Phụ xe, sửa ở hồ sơ nhân viên (specs/007-tai-khoan-phan-quyen). DriverTrips, HelperTrips: số chuyến làm tài xế, làm phụ.
 type Courier struct {
 	ID          int64
 	Name        string
@@ -252,7 +253,8 @@ func CreateCourier(ctx context.Context, c db.Conn, actor *auth.User, in CourierI
 	}
 	var id int64
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `INSERT INTO couriers (name, phone, active) VALUES ($1, $2, $3) RETURNING id`,
+		if err := tx.QueryRow(ctx, `INSERT INTO employees (name, phone, active, job_id)
+			VALUES ($1, $2, $3, (SELECT id FROM jobs WHERE name = 'Phụ xe')) RETURNING id`,
 			in.Name, in.Phone, in.Active).Scan(&id); err != nil {
 			return err
 		}
@@ -275,7 +277,7 @@ func UpdateCourier(ctx context.Context, c db.Conn, actor *auth.User, id int64, i
 	}
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		var old CourierInput
-		err := tx.QueryRow(ctx, `SELECT name, phone, active FROM couriers WHERE id = $1 FOR UPDATE`, id).Scan(&old.Name, &old.Phone, &old.Active)
+		err := tx.QueryRow(ctx, `SELECT name, phone, active FROM employees WHERE id = $1 FOR UPDATE`, id).Scan(&old.Name, &old.Phone, &old.Active)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -287,7 +289,7 @@ func UpdateCourier(ctx context.Context, c db.Conn, actor *auth.User, id int64, i
 		if err != nil || !changed {
 			return err
 		}
-		_, err = tx.Exec(ctx, `UPDATE couriers SET name = $2, phone = $3, active = $4 WHERE id = $1`, id, in.Name, in.Phone, in.Active)
+		_, err = tx.Exec(ctx, `UPDATE employees SET name = $2, phone = $3, active = $4 WHERE id = $1`, id, in.Name, in.Phone, in.Active)
 		return err
 	})
 	if err != nil {
@@ -303,7 +305,7 @@ func DeleteCourier(ctx context.Context, c db.Conn, actor *auth.User, id int64) e
 	}
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		var name string
-		err := tx.QueryRow(ctx, `DELETE FROM couriers WHERE id = $1 RETURNING name`, id).Scan(&name)
+		err := tx.QueryRow(ctx, `DELETE FROM employees WHERE id = $1 RETURNING name`, id).Scan(&name)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -320,7 +322,7 @@ func DeleteCourier(ctx context.Context, c db.Conn, actor *auth.User, id int64) e
 
 const courierCols = `SELECT p.id, p.name, p.phone, p.active,
 	(SELECT count(*) FROM delivery_trips t WHERE t.driver_id = p.id),
-	(SELECT count(*) FROM trip_helpers h WHERE h.courier_id = p.id) FROM couriers p`
+	(SELECT count(*) FROM trip_helpers h WHERE h.courier_id = p.id) FROM employees p`
 
 func scanCouriers(rows pgx.Rows) ([]Courier, error) {
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Courier, error) {

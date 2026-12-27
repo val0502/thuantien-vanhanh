@@ -240,7 +240,7 @@ func TestGH3_1_GanNguoi(t *testing.T) {
 		t.Errorf("phụ: %+v", g.Helpers)
 	}
 	// Người ngưng dùng không gán mới được; đã gán thì giữ khi gán lại.
-	f.exec(`UPDATE couriers SET active = false WHERE id = $1`, loc)
+	f.exec(`UPDATE employees SET active = false WHERE id = $1`, loc)
 	if err := f.assign(tr, delivery.AssignInput{VehicleID: &car, DriverID: &tai, Helpers: []int64{hau, loc}}); err != nil {
 		t.Errorf("giữ phụ đã ngưng dùng: %v", err)
 	}

@@ -134,7 +134,7 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 			if err != nil {
 				return nil, err
 			}
-			hs, err := names(ctx, c, `SELECT c.id, c.name FROM run_helpers h JOIN couriers c ON c.id = h.courier_id WHERE h.run_id = $1`, r.ID)
+			hs, err := names(ctx, c, `SELECT c.id, c.name FROM run_helpers h JOIN employees c ON c.id = h.courier_id WHERE h.run_id = $1`, r.ID)
 			if err != nil {
 				return nil, err
 			}

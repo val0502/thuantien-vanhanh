@@ -11,7 +11,7 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
 
 ## Phase 1: Nền
 
-- [ ] T001 Migration `internal/db/migrations/00030_accounts.sql` theo data-model.md: `roles` (data-model.md
+- [x] T001 Migration `internal/db/migrations/00030_accounts.sql` theo data-model.md: `roles` (data-model.md
   roles.name, roles.is_director), `role_perms`, `user_perms` (user_perms.allow), `jobs` (jobs.name,
   jobs.suggest_role_id), `users` (users.role_id, users.employee_id, users.note, users.must_change_password,
   users.last_login_at; bỏ `role`), đổi tên `couriers` → `employees` + cột (data-model.md employees.code,
@@ -22,6 +22,10 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
   005) → Tài xế, chỉ là phụ → Phụ xe, ngưng → đã nghỉ; mã NV theo id, `doc_counters.NV` đúng; chuyến cũ vẫn trỏ
   đúng người; hai vai trò `is_director` bị chặn; một nhân viên hai tài khoản bị chặn; `contract_to < contract_from`
   bị chặn; xóa vai trò còn tài khoản bị chặn; Down trả lại `role`, `couriers`.
+  - Quyết định: mã NV đặt bằng trigger từ bộ đếm (mọi chỗ thêm nhân viên đều có mã). Để cả bộ test xanh ngay, T001
+    đổi luôn tên bảng trong SQL (`couriers` → `employees`, phần đổi tên của T004) và nối tạm `auth` qua `role_id`
+    (Giám đốc = owner, vai trò khác = staff; T002 thay). Thêm người ở Thiết lập giao hàng tạm lấy chức vụ Phụ xe
+    (T014 chuyển sang trang Nhân viên). Test cũ chỉ đổi câu SQL theo bảng mới.
 - [ ] T002 `internal/auth`: danh sách quyền `Perms` (FR-503: mã, tên, nhóm, thứ tự), `User{RoleID, RoleName,
   Director, Perms, MustChange}`, `Can` đọc `Perms`, `UserBySession` nạp quyền vai trò + quyền riêng (research R2),
   `EndSessions(userID, exceptToken)`, ghi `last_login_at`. Test: quyền mặc định từng vai trò đúng bảng FR-504; bật

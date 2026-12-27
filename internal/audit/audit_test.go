@@ -17,7 +17,7 @@ func user(t *testing.T, tx pgx.Tx) int64 {
 	t.Helper()
 	var id int64
 	err := tx.QueryRow(context.Background(),
-		`INSERT INTO users (username, password_hash, role) VALUES ('audit_test', 'x', 'owner') RETURNING id`).Scan(&id)
+		`INSERT INTO users (username, password_hash, role_id) VALUES ('audit_test', 'x', (SELECT id FROM roles WHERE is_director)) RETURNING id`).Scan(&id)
 	if err != nil {
 		t.Fatal(err)
 	}

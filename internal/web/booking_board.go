@@ -291,7 +291,7 @@ func (s *Server) runInfo(r *http.Request, id int64) (*runInfo, error) {
 	}
 	ri := &runInfo{R: run}
 	var hs []string
-	rows, err := s.DB.Query(ctx, `SELECT c.name FROM run_helpers h JOIN couriers c ON c.id = h.courier_id WHERE h.run_id = $1 ORDER BY c.name`, id)
+	rows, err := s.DB.Query(ctx, `SELECT c.name FROM run_helpers h JOIN employees c ON c.id = h.courier_id WHERE h.run_id = $1 ORDER BY c.name`, id)
 	if err != nil {
 		return nil, err
 	}
