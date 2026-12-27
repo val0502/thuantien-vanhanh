@@ -14,7 +14,7 @@ xong: chạy cả gói đụng tới, thử phá code thấy test đỏ, commit,
   Test `internal/db`: UNIQUE (khách, addr_key) chặn " Ấp 3 " và "ấp  3"; xóa khách xóa sổ; chuyển dữ liệu: khách có
   3 đơn giao (2 cùng địa chỉ khác hoa thường, 1 đơn hủy) + 1 đơn đặt + 1 đơn đặt Khách không lấy → sổ 2 dòng, dòng
   trùng giữ SĐT, mã đơn của đơn mới hơn; địa chỉ trống không vào; Down chạy được.
-- [ ] T002 Gói `delivery` `book.go`: `Book`, `AddAddress`, `UpdateAddress`, `DeleteAddress`, `Remember`, `LastUsed`;
+- [x] T002 Gói `delivery` `book.go`: `Book`, `AddAddress`, `UpdateAddress`, `DeleteAddress`, `Remember`, `LastUsed`;
   `PastAddresses` gọi `Book`. Test: thứ tự mới trước theo dùng/thêm; lọc q không phân biệt hoa thường, dấu cách;
   cả sổ (100 dòng); dòng địa chỉ khách chỉ khi chưa trùng; thêm trùng trả bool đã có, không thêm dòng; thiếu ô, quá 300/30
   ký tự, dòng thứ 101 → `*InputError`; sửa trùng dòng khác bị chặn, sửa chính nó (đổi hoa thường) được; không có
@@ -23,7 +23,7 @@ xong: chạy cả gói đụng tới, thử phá code thấy test đỏ, commit,
 
 ## Phase 2: Câu chuyện 1, 4 - Dùng sổ lúc bán (P1)
 
-- [ ] T003 `Remember` ở `CreateForOrder`, lập đơn đặt, khung Sửa Chờ giao; `sales.suggestShipping` dùng `LastUsed`.
+- [x] T003 `Remember` ở `CreateForOrder`, lập đơn đặt, khung Sửa Chờ giao; `sales.suggestShipping` dùng `LastUsed`.
   Test: đơn giao Hoàn thành với địa chỉ không có trong sổ → vào sổ (1.9); đơn thứ hai cùng địa chỉ → `used_code` đổi, không
   thêm dòng (1.10); thêm địa chỉ mới rồi mở nháp mới → điền sẵn vẫn là đơn gần nhất (FR-805); khách lẻ không ghi
   sổ (1.11); test điền sẵn cũ của 004, 005 còn xanh.

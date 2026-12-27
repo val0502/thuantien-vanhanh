@@ -133,17 +133,15 @@ func prefillShipping(ctx context.Context, tx pgx.Tx, draftID int64) error {
 	return err
 }
 
-// suggestShipping là địa chỉ, số tự điền cho khách cust: lần giao gần nhất, không có thì danh bạ.
+// suggestShipping là địa chỉ, số tự điền cho khách cust: dòng sổ dùng gần nhất (lần giao gần nhất), không có thì
+// thông tin khách (FR-804; dòng mới thêm chưa dùng không đổi điền sẵn, FR-805).
 func suggestShipping(ctx context.Context, tx pgx.Tx, cust int64) (addr, phone string, err error) {
-	list, err := delivery.PastAddresses(ctx, tx, cust)
-	if err != nil {
-		return "", "", err
+	a, ok, err := delivery.LastUsed(ctx, tx, cust)
+	if err != nil || ok {
+		return a.Address, a.Phone, err
 	}
-	if len(list) > 0 {
-		return list[0].Address, list[0].Phone, nil
-	}
-	err = tx.QueryRow(ctx, `SELECT phone FROM customers WHERE id = $1`, cust).Scan(&phone)
-	return "", phone, err
+	err = tx.QueryRow(ctx, `SELECT address, phone FROM customers WHERE id = $1`, cust).Scan(&addr, &phone)
+	return addr, phone, err
 }
 
 // unfillShipping xóa địa chỉ, số của nháp khi còn đúng chữ tự điền theo khách old (đổi khách sau khi chọn nhầm);

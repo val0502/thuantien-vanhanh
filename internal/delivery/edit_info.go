@@ -97,6 +97,17 @@ func EditInfo(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, i
 				updated_at = $6 WHERE order_id = $1`, t.OrderID, in.Address, in.Phone, in.Date.Format("2006-01-02"), in.Note, now); err != nil {
 				return err
 			}
+			if in.Method != "pickup" { // sổ địa chỉ giao (specs/008-so-dia-chi-giao câu chuyện 3 tiêu chí 2)
+				var cust *int64
+				if err := tx.QueryRow(ctx, `SELECT customer_id FROM sale_orders WHERE id = $1`, t.OrderID).Scan(&cust); err != nil {
+					return err
+				}
+				if cust != nil {
+					if err := Remember(ctx, tx, actor.ID, *cust, in.Address, in.Phone, now, t.OrderCode); err != nil {
+						return err
+					}
+				}
+			}
 		}
 		if in.Method == old.Method {
 			return nil
