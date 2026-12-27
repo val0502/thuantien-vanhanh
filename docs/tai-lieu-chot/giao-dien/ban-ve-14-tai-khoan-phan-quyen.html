@@ -183,6 +183,7 @@ const PERMS = [
   ]],
   ['Nhân sự, hệ thống', [
     ['manage_staff', 'Hồ sơ nhân viên, xe; ngưng làm việc'],
+    ['view_staff_private', 'Xem, sửa hồ sơ riêng: CCCD, BHXH, mã số thuế, tài khoản ngân hàng'],
     ['manage_access', 'Sửa phân quyền: tài khoản, vai trò, quyền riêng'],
     ['admin', 'Sửa thiết lập cửa hàng, xem hàng đã xóa'],
     ['view_audit', 'Xem nhật ký'],
@@ -272,7 +273,7 @@ function vStaff() {
   <div class="tabs"><a class="${staffTab === 'on' ? 'on' : ''}" onclick="staffTab='on';render()">Đang làm (${STAFF.filter(s => s.active).length})</a>
     <a class="${staffTab === 'off' ? 'on' : ''}" onclick="staffTab='off';render()">Đã nghỉ (${STAFF.filter(s => !s.active).length})</a></div>
   <table class="t"><thead><tr><th>Mã</th><th>Họ tên</th><th>Chức vụ</th><th>Điện thoại</th><th>Vào làm</th><th>Tài khoản</th>${staffTab === 'off' ? '<th>Nghỉ từ</th>' : ''}</tr></thead><tbody>
-  ${rows.map(s => { const a = accOfStaff(s.id); return `<tr class="click" onclick="go('nvd',${s.id})"><td>${s.code}</td><td>${s.name}</td><td>${s.job}</td><td>${s.phone}</td><td>${s.since}</td>
+  ${rows.map(s => { const a = accOfStaff(s.id); return `<tr class="click" onclick="go('nvd',${s.id})"><td>${s.code}</td><td>${s.name}${s.id === 4 ? ' <span class="tag y">bằng lái hết hạn 12/01/2027</span>' : ''}</td><td>${s.job}</td><td>${s.phone}</td><td>${s.since}</td>
     <td>${a ? `${a.user} · ${roleOf(a).name}${a.active ? '' : ' <span class="tag r">đã khóa</span>'}` : '<span class="muted">chưa có</span>'}</td>${staffTab === 'off' ? `<td>${s.left}</td>` : ''}</tr>`; }).join('')}
   </tbody></table>
   <div class="note">Tài xế, phụ xe là nhân viên có chức vụ tương ứng: ô chọn Tài xế, Phụ ở Chờ giao lấy từ đây (danh sách người đi giao cũ chuyển sang, giữ lịch sử chuyến). Người đã nghỉ không còn trong ô chọn.</div>`;
@@ -281,14 +282,37 @@ function vStaffOne() {
   const s = staffOf(arg), a = accOfStaff(s.id);
   body.innerHTML = `<div class="head"><a onclick="go('nv')">← Nhân viên</a><h2>${s.code} · ${s.name}</h2>${s.active ? '<span class="tag g">đang làm</span>' : `<span class="tag r">nghỉ từ ${s.left}</span>`}<span class="grow"></span>
     ${s.active ? `<button class="btn danger" onclick="stopWork(${s.id})">Ngưng làm việc</button>` : `<button class="btn" onclick="toast('Đánh dấu làm lại: mở lại hồ sơ; tài khoản vẫn khóa, mở riêng nếu cần')">Làm lại</button>`}</div>
-  <div class="grid2"><div class="card"><h3>Hồ sơ</h3><div class="form">
-    <label>Họ tên</label><input class="in" value="${s.name}">
-    <label>Chức vụ</label><select class="in">${JOBS.map(j => `<option ${j === s.job ? 'selected' : ''}>${j}</option>`).join('')}</select>
+  <div class="grid2"><div>
+  <div class="card"><h3>Thông tin chung</h3><div class="form">
+    <label>Họ tên *</label><input class="in" value="${s.name}">
+    <label>Giới tính</label><div><span class="seg sm"><label><input type="radio" name="gt" checked>Nữ</label><label><input type="radio" name="gt">Nam</label></span></div>
+    <label>Ngày sinh</label><input class="in" value="14/03/1998" style="width:130px">
     <label>Điện thoại</label><input class="in" value="${s.phone}">
-    <label>Ngày vào làm</label><input class="in" value="${s.since}">
-    <label>Ghi chú</label><input class="in" placeholder="">
-    <span></span><div><button class="btn pri" onclick="toast('Đã lưu, nhật ký ghi từng ô đổi')">Lưu</button></div></div>
-    <p class="muted small">Lương, phụ cấp, giấy tờ: GĐ2 (chỉ người có quyền xem lương).</p></div>
+    <label>Zalo</label><input class="in" placeholder="để trống nếu cùng số điện thoại">
+    <label>Chỗ ở hiện nay</label><input class="in" value="Mỹ Đức, Châu Phú">
+    <label>Người liên hệ khi cần</label><div class="row" style="margin:0"><input class="in" placeholder="họ tên" style="width:38%"><input class="in" placeholder="quan hệ (mẹ, chồng…)" style="width:28%"><input class="in" placeholder="điện thoại" style="width:30%"></div>
+  </div></div>
+  <div class="card" style="margin-top:12px"><h3>Công việc</h3><div class="form">
+    <label>Chức vụ *</label><select class="in">${JOBS.map(j => `<option ${j === s.job ? 'selected' : ''}>${j}</option>`).join('')}</select>
+    <label>Ngày vào làm</label><input class="in" value="${s.since}" style="width:130px">
+    <label>Hợp đồng</label><div class="row" style="margin:0"><select class="in" style="width:150px"><option>Thử việc</option><option selected>Chính thức</option><option>Thời vụ</option><option>Chưa ký</option></select>
+      <span class="muted">từ</span><input class="in" value="02/03/2024" style="width:110px"><span class="muted">đến</span><input class="in" placeholder="không thời hạn" style="width:120px"></div>
+    <label>Bằng lái</label><div class="row" style="margin:0"><select class="in" style="width:90px"><option>—</option><option>B2</option><option>C</option><option>D</option></select><input class="in" placeholder="số bằng" style="width:150px"><span class="muted">hết hạn</span><input class="in" style="width:110px"></div>
+    <label>Ghi chú</label><input class="in">
+  </div><p class="muted small">Bằng lái: cho tài xế; gần hết hạn (30 ngày) thì trang Nhân viên báo. Hợp đồng gần hết hạn cũng báo.</p></div>
+  ${iCan('view_staff_private') ? `<div class="card" style="margin-top:12px;border-color:#e0c36a"><h3>Giấy tờ, ngân hàng <span class="tag y">chỉ người có quyền Xem hồ sơ riêng</span></h3><div class="form">
+    <label>Số CCCD</label><div class="row" style="margin:0"><input class="in" value="0891xxxxxxxx" style="width:150px"><span class="muted">cấp ngày</span><input class="in" style="width:110px"><span class="muted">nơi cấp</span><input class="in" value="Cục CS QLHC về TTXH" style="width:170px"></div>
+    <label>Địa chỉ thường trú</label><input class="in" placeholder="theo CCCD">
+    <label>Mã số thuế cá nhân</label><input class="in" style="width:170px">
+    <label>Số sổ BHXH</label><input class="in" style="width:170px">
+    <label>Ngân hàng</label><select class="in" style="width:220px"><option>Vietcombank</option><option>Agribank</option><option>BIDV</option><option>Vietinbank</option><option>MB</option><option>Techcombank</option><option>…</option></select>
+    <label>Số tài khoản</label><input class="in" value="10xxxxxxxx" style="width:170px">
+    <label>Chủ tài khoản</label><input class="in" value="LE THI LAN" style="width:220px">
+  </div><p class="muted small">Không lưu ảnh chụp CCCD, hợp đồng (bản giấy giữ ở cửa hàng). Ai mở xem khối này cũng ghi nhật ký.</p></div>`
+  : `<div class="note">Khối "Giấy tờ, ngân hàng" (CCCD, BHXH, mã số thuế, tài khoản ngân hàng) ẩn với tài khoản này: cần quyền Xem hồ sơ riêng.</div>`}
+  <div style="margin-top:12px"><button class="btn pri" onclick="toast('Đã lưu, nhật ký ghi từng ô đổi (ô nhạy cảm chỉ ghi \'đã đổi\', không ghi số)')">Lưu</button>
+    <span class="muted small" style="margin-left:8px">Lương, phụ cấp: GĐ2 (quyền Xem lương).</span></div>
+  </div>
   <div class="acc"><h3 style="margin:0 0 8px;font-size:12.8px;text-transform:uppercase;color:#445">Tài khoản đăng nhập</h3>
     ${a ? `<div class="kv"><span>Tên đăng nhập</span><b>${a.user}</b><span>Vai trò</span><span>${roleOf(a).name}</span>
       <span>Quyền riêng</span><span>${Object.keys(a.ovr).length || 'không'}</span><span>Đăng nhập lần cuối</span><span>${a.last}</span>
