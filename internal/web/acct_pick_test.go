@@ -226,3 +226,27 @@ func TestTC9_Web_QRTheoTaiKhoan(t *testing.T) {
 		t.Errorf("hóa đơn in đơn tiền mặt còn nợ: QR theo tài khoản mặc định")
 	}
 }
+
+// specs/009-so-quy, trường hợp biên "hủy đơn hoàn chuyển khoản" [TC-01]: khung hủy đơn (màn bán hàng, Danh sách đơn)
+// chọn sẵn tài khoản đơn đã thu, không phải tài khoản mặc định.
+func TestTC9_Web_HuyDonChonTaiKhoanDaThu(t *testing.T) {
+	s, owner, staff, pid := draftWithPrice(t)
+	a := addBank(t, s, "VCB", "000011112222", "")
+	b := addBank(t, s, "VBA", "000033334444", "Agribank chợ")
+	path, _ := draftWithLine(t, s, staff, pid)
+	if rec := staff.do("POST", path+"/pay", url.Values{"transfer": {"120.000"}, "bank_account": {fmt.Sprint(b.ID)}}); rec.Code != http.StatusSeeOther {
+		t.Fatalf("thanh toán: %d %s", rec.Code, rec.Body.String())
+	}
+	sold := *draftOf(t, s, path).OrderID
+	cancelForm := regexp.MustCompile(`(?s)<form[^>]*action="/sales/\d+/cancel".*?</form>`)
+	for _, p := range []string{fmt.Sprintf("/sell/sale/%d", sold), fmt.Sprintf("/sales/%d", sold)} {
+		_, body := get(owner, p, nil, hxReq, "true")
+		f := cancelForm.FindString(body)
+		if f == "" {
+			t.Fatalf("%s: không có khung hủy", p)
+		}
+		if !strings.Contains(f, fmt.Sprintf(`<option value="%d" selected>`, b.ID)) || strings.Contains(f, fmt.Sprintf(`<option value="%d" selected>`, a.ID)) {
+			t.Errorf("%s: khung hủy phải chọn sẵn tài khoản đơn đã thu (Agribank):\n%s", p, acctBlock.FindString(f))
+		}
+	}
+}

@@ -354,7 +354,7 @@
     <input type="hidden" name="back" value="sell">
     <div class="row"><span>Lý do hủy</span><input name="reason" aria-label="Lý do hủy" required></div>
     {{if $paid}}<div class="row"><span>Đã thu {{vnd $paid}}, hoàn bằng</span><select name="refund_method" aria-label="Hoàn tiền bằng" required><option value="">— chọn —</option><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select></div>
-    <div class="row">{{template "acct_pick" (acctPick "bank_account" "Hoàn từ tài khoản" "refund_method" 0 nil)}}</div>{{end}}
+    <div class="row">{{template "acct_pick" (acctPick "bank_account" "Hoàn từ tài khoản" "refund_method" $o.BankAccountID nil)}}</div>{{end}}
     <div class="row"><span></span><span><button type="button" class="btn" data-sale-act="">Thôi</button> <button type="submit" class="btn btn-danger-line">Hủy đơn</button></span></div>
   </form>{{end}}
 </aside>
