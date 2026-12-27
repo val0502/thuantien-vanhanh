@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-27
 
-**Trạng thái**: Bản nháp, chờ anh Dũng duyệt
+**Trạng thái**: Đã duyệt (anh Dũng 27/12/2026, gồm các đề xuất 16–24)
 
 **Mã yêu cầu**: QT-01 (mỗi người một tài khoản, vai trò, quyền riêng), QT-02 (xem nhật ký), QT-07 (màn hình
 thiết lập, đổi thiết lập có nhật ký), QT-08 (quyền chi tiết, kiểm quyền ở máy chủ), NS-01 phần GĐ1 (hồ sơ nhân
@@ -51,7 +51,7 @@ thử 27/12/2026, thêm các ô hồ sơ nhân viên. Tên, số trong bản v�
 14. **Nhật ký**: Giám đốc và Quản trị hệ thống xem.
 15. **Tài khoản cũ**: chủ → Giám đốc, nhân viên → Thu ngân.
 
-## Đề xuất của Claude (chờ anh Dũng duyệt)
+## Đề xuất của Claude (anh Dũng duyệt 27/12/2026)
 
 16. **Mật khẩu ít nhất 10 ký tự** (không phải 8 như câu hỏi 27/12): luật này có từ bản 0.1.0 (đặc tả 001), giữ
     nguyên cho chặt hơn. Luật khóa khi sai cũng giữ như 0.1.0: sai 5 lần liền trên một máy thì khóa 15 phút; sai
