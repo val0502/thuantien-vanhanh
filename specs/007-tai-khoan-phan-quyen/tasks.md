@@ -73,12 +73,17 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
     đăng nhập thay). Gán vai trò khi tạo theo đề xuất 17 (vai trò có quyền người tạo không có thì chặn). Còn hở: người
     có Sửa phân quyền đặt lại mật khẩu của người có quyền cao hơn (vd Quản lý có Xem giá vốn) rồi đăng nhập thay —
     hỏi anh Dũng. "Giám đốc cuối cùng" chỉ xảy ra khi hai Giám đốc khóa nhau cùng lúc (test hai giao dịch).
-- [ ] T007 [US1] Web: `GET/POST /accounts`, `GET /accounts/{id}`, `POST /accounts/{id}/password|lock|unlock`
+- [x] T007 [US1] Web: `GET/POST /accounts`, `GET /accounts/{id}`, `POST /accounts/{id}/password|lock|unlock`
   (quyền `manage_access`), `GET/POST /account/password` (mọi tài khoản), lớp phải-đổi-mật-khẩu đưa mọi trang về
   `/account/password`; trang login không có đăng ký. Mẫu `account_list.html`, `account_view.html`,
   `account_password.html`. Test `TestQT1_Web_*`: 422 giữ chữ đã gõ; đăng nhập mật khẩu tạm chỉ vào được trang đổi;
   tự đổi mật khẩu đăng xuất máy khác, giữ máy này.
-- [ ] T008 [US1] Test trình duyệt `TestTrinhDuyet_TaiKhoan_TaoVaDoiMatKhau`: Giám đốc tạo `lan` Thu ngân, đăng nhập
+  - Đã làm: lớp mật khẩu tạm nằm trong `s.route` (đường dẫn public không bị chặn); htmx nhận `HX-Redirect`. Mục ⚙ có
+    Tài khoản (manage_access) và Đổi mật khẩu của tôi (mọi tài khoản, spec 1.7) — thay 5 test menu cũ ghi "nhân viên
+    không có ⚙" (TestThanhMenu_NhanVien, TestMenu_NhanVien, TestMenu_Chu, TestMenu_BanHangDonHang, TestMenu_CheDoThu);
+    bỏ trang ảo "Đổi mật khẩu", "Tài khoản nhân viên, phân quyền". Khung tạo gợi ý mật khẩu tạm 12 ký tự dễ đọc.
+    Đổi mật khẩu của tôi ghi nhật ký `update` ô `password`, không ghi giá trị. Trang lỗi không ghi lại mật khẩu đã gõ.
+- [x] T008 [US1] Test trình duyệt `TestTrinhDuyet_TaiKhoan_TaoVaDoiMatKhau`: Giám đốc tạo `lan` Thu ngân, đăng nhập
   `lan`, bị bắt đổi mật khẩu, vào Bán hàng được, menu không có Nhập hàng.
 
 ## Phase 3: Câu chuyện 2 - Vai trò và quyền riêng (P1)

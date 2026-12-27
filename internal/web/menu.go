@@ -16,7 +16,7 @@ type menuPage struct {
 	Label  string
 	Path   string
 	Prefix string
-	Perm   auth.Perm
+	Perm   auth.Perm // "" = mọi tài khoản đã đăng nhập
 	Or     auth.Perm // quyền thứ hai cũng mở được trang (vd Duyệt phiếu kiểm mở Kiểm kho)
 }
 
@@ -78,6 +78,8 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
 			{Label: "Thiết lập bán hàng", Path: "/settings/sales", Perm: auth.PermAdmin},
 			{Label: "Xe, người đi giao", Path: "/settings/delivery", Perm: auth.PermManageStaff},
+			{Label: "Tài khoản", Path: "/accounts", Prefix: "/accounts/", Perm: auth.PermManageAccess},
+			{Label: "Đổi mật khẩu của tôi", Path: "/account/password"}, // mọi tài khoản
 		},
 	}
 	if demo {
@@ -137,7 +139,7 @@ func buildNav(m menuDef, u *auth.User, current string) nav {
 func visiblePages(ps []menuPage, u *auth.User, current string) []navPage {
 	var out []navPage
 	for _, p := range ps {
-		if !auth.Can(u, p.Perm) && (p.Or == "" || !auth.Can(u, p.Or)) {
+		if u == nil || p.Perm != "" && !auth.Can(u, p.Perm) && (p.Or == "" || !auth.Can(u, p.Or)) {
 			continue
 		}
 		on := current == p.Path || (p.Prefix != "" && strings.HasPrefix(current, p.Prefix))
@@ -185,8 +187,8 @@ func withDemo(m menuDef) menuDef {
 		menuGroup{Label: "Nhân sự", Pages: []menuPage{demoPage("Chấm công", "cham-cong"), demoPage("Bảng lương", "bang-luong")}},
 	)
 	m.Groups = groups
-	m.Settings = append([]menuPage{demoPage("Thông tin cửa hàng", "thong-tin-cua-hang"), demoPage("Tài khoản nhân viên, phân quyền", "phan-quyen"), demoPage("Mẫu in, làm tròn giá", "mau-in")}, m.Settings...)
-	m.Account = append(m.Account, demoPage("Thông tin của tôi, ảnh đại diện", "thong-tin-cua-toi"), demoPage("Đổi mật khẩu", "doi-mat-khau"))
+	m.Settings = append([]menuPage{demoPage("Thông tin cửa hàng", "thong-tin-cua-hang"), demoPage("Mẫu in, làm tròn giá", "mau-in")}, m.Settings...)
+	m.Account = append(m.Account, demoPage("Thông tin của tôi, ảnh đại diện", "thong-tin-cua-toi"))
 	return m
 }
 

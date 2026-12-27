@@ -52,7 +52,7 @@ func TestMenu_Chu(t *testing.T) {
 	if g.Path != "" {
 		t.Fatalf("nhóm nhiều trang không phải link thẳng: %q", g.Path)
 	}
-	if want := []string{"/admin/login-log", "/settings/sales", "/settings/delivery"}; !sameList(paths(n.Settings), want) {
+	if want := []string{"/admin/login-log", "/settings/sales", "/settings/delivery", "/accounts", "/account/password"}; !sameList(paths(n.Settings), want) {
 		t.Fatalf("Thiết lập: %v", paths(n.Settings))
 	}
 	if n.Role != "Giám đốc" {
@@ -67,8 +67,9 @@ func TestMenu_NhanVien(t *testing.T) {
 	if want := []string{"/products", "/lists/categories"}; !sameList(paths(g.Pages), want) {
 		t.Fatalf("Hàng hóa: %v, muốn %v", paths(g.Pages), want)
 	}
-	if len(n.Settings) != 0 {
-		t.Fatalf("nhân viên không có trang thiết lập nào: %v", paths(n.Settings))
+	// Đặc tả 007 câu chuyện 1.7: mọi tài khoản có Đổi mật khẩu của tôi trong ⚙.
+	if want := []string{"/account/password"}; !sameList(paths(n.Settings), want) {
+		t.Fatalf("nhân viên chỉ có Đổi mật khẩu trong ⚙: %v", paths(n.Settings))
 	}
 	if n.Role != "Thu ngân" {
 		t.Fatalf("chức vụ: %q", n.Role)
@@ -163,10 +164,10 @@ func TestMenu_BanHangDonHang(t *testing.T) {
 		t.Error("/sell không được đánh dấu Đơn hàng")
 	}
 	n := buildNav(siteMenu(false), ownerUser, "/settings/sales")
-	if len(n.Settings) != 3 || n.Settings[1].Label != "Thiết lập bán hàng" || !n.Settings[1].On || n.Settings[0].On || !n.SettingsOn {
+	if len(n.Settings) != 5 || n.Settings[1].Label != "Thiết lập bán hàng" || !n.Settings[1].On || n.Settings[0].On || !n.SettingsOn {
 		t.Errorf("⚙ phải có Thiết lập bán hàng, đánh dấu khi đang mở: %+v", n.Settings)
 	}
-	if n := buildNav(siteMenu(false), staffUser, "/settings/sales"); len(n.Settings) != 0 {
+	if n := buildNav(siteMenu(false), staffUser, "/settings/sales"); !sameList(paths(n.Settings), []string{"/account/password"}) || n.SettingsOn {
 		t.Errorf("nhân viên không thấy Thiết lập bán hàng trên menu: %v", paths(n.Settings))
 	}
 	// Chế độ thử menu: trang ảo đơn hàng gộp vào nhóm Đơn hàng thật, không thành hai nhóm trùng tên.

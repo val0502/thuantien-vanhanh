@@ -1,0 +1,42 @@
+{{define "content"}}
+{{/* Tài khoản (specs/007-tai-khoan-phan-quyen câu chuyện 1 tiêu chí 2, 3; bản vẽ 14). Không có trang tự đăng ký. */}}
+{{with .Data}}{{$d := .}}<div class="pn-page acc-page">
+  <div class="pn-head"><h1>Tài khoản</h1><span class="muted">Không có trang tự đăng ký: người có quyền Sửa phân quyền tạo tài khoản</span>
+    <span class="grow"></span><button type="button" class="btn primary" data-acc-new>+ Tài khoản</button></div>
+  <div class="pn-card">
+  <table class="pn-lines acc-list">
+    <thead><tr><th>Tên đăng nhập</th><th>Nhân viên</th><th>Vai trò</th><th>Quyền riêng</th><th>Đăng nhập lần cuối</th><th>Trạng thái</th></tr></thead>
+    <tbody>{{range .Accounts}}<tr data-href="/accounts/{{.ID}}">
+      <td><a href="/accounts/{{.ID}}"><b>{{.Username}}</b></a></td>
+      <td>{{if .EmployeeID}}{{.EmployeeCode}} · {{.EmployeeName}}{{else}}<span class="muted">{{if .Note}}{{.Note}}{{else}}—{{end}}</span>{{end}}</td>
+      <td>{{.Role}}</td>
+      <td>{{if .Overrides}}<span class="tag warn">{{.Overrides}} quyền riêng</span>{{else}}<span class="muted">không</span>{{end}}</td>
+      <td>{{if .LastLogin}}{{vntime (derefT .LastLogin)}}{{else}}<span class="muted">chưa đăng nhập</span>{{end}}</td>
+      <td>{{if .Active}}<span class="tag ok">đang dùng</span>{{else}}<span class="tag tag-off">đã khóa</span>{{end}}</td></tr>{{end}}</tbody>
+  </table>
+  </div>
+</div>
+<dialog id="acc-new" class="pn-sup acc-dlg" aria-labelledby="acc-new-h"{{if .Open}} data-acc-open{{end}}><form class="dlg-form" method="post" action="/accounts">
+  <div class="dlg-head" id="acc-new-h">Tạo tài khoản</div>
+  <div class="dlg-body pn-sup-body">
+    <label>Nhân viên <select name="employee" data-acc-emp>
+      <option value="0">— không nối nhân viên (vd tài khoản công ty) —</option>
+      {{range .Employees}}<option value="{{.ID}}" data-role="{{.SuggestRoleID}}"{{if eq .ID $d.Form.EmployeeID}} selected{{end}}>{{.Code}} · {{.Name}} ({{.Job}})</option>{{end}}
+    </select></label>{{with index .Errors "employee"}}<p class="field-error">{{.}}</p>{{end}}
+    <label>Tên đăng nhập * <input name="username" maxlength="60" value="{{.Form.Username}}" placeholder="vd mai, không dấu, viết liền" autocomplete="off"></label>
+    {{with index .Errors "username"}}<p class="field-error">{{.}}</p>{{end}}
+    <label>Vai trò * <select name="role" data-acc-role>
+      <option value="0">— chọn vai trò —</option>
+      {{range .Roles}}<option value="{{.ID}}"{{if eq .ID $d.Form.RoleID}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select></label>{{with index .Errors "role"}}<p class="field-error">{{.}}</p>{{end}}
+    <p class="hint" data-acc-hint hidden>Gợi ý theo chức vụ; đổi được.</p>
+    <label>Mật khẩu tạm * <input name="password" value="{{.Form.Password}}" autocomplete="off"></label>
+    <p class="hint">Ít nhất 10 ký tự; lần đầu đăng nhập phải đổi.</p>{{with index .Errors "password"}}<p class="field-error">{{.}}</p>{{end}}
+    <label>Ghi chú <input name="note" maxlength="200" value="{{.Form.Note}}" placeholder="khi không nối nhân viên"></label>
+    {{with index .Errors "note"}}<p class="field-error">{{.}}</p>{{end}}
+    <p class="hint">Quyền lấy theo vai trò. Muốn khác thì sau khi tạo, mở tài khoản và sửa quyền riêng.</p>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn" data-acc-close>Hủy</button><button class="btn primary">Tạo</button></div>
+</form></dialog>{{end}}
+<script src="/static/access.js" defer></script>
+{{end}}

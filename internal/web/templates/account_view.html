@@ -1,0 +1,27 @@
+{{define "content"}}
+{{/* Một tài khoản (specs/007-tai-khoan-phan-quyen câu chuyện 1 tiêu chí 5, 6; bản vẽ 14). Vai trò, bảng quyền: T010. */}}
+{{with .Data}}{{$a := .A}}<div class="pn-page acc-page">
+  <div class="pn-head"><a href="/accounts">← Tài khoản</a><h1>{{$a.Username}}</h1>
+    {{if $a.Active}}<span class="tag ok">đang dùng</span>{{else}}<span class="tag tag-off">đã khóa</span>{{end}}
+    <span class="muted">{{if $a.EmployeeID}}{{$a.EmployeeCode}} · {{$a.EmployeeName}}{{else if $a.Note}}{{$a.Note}}{{else}}không nối nhân viên{{end}}</span>
+    <span class="grow"></span>
+    <button type="button" class="btn" data-acc-reset>Đặt lại mật khẩu</button>
+    {{if .Self}}<button type="button" class="btn" disabled title="Không tự khóa tài khoản của mình">Khóa</button>
+    {{else if $a.Active}}<form method="post" action="/accounts/{{$a.ID}}/lock" data-confirm="Khóa {{$a.Username}}? Tài khoản bị đăng xuất mọi máy ngay."><button class="btn btn-danger-line">Khóa</button></form>
+    {{else}}<form method="post" action="/accounts/{{$a.ID}}/unlock"><button class="btn">Mở khóa</button></form>{{end}}
+  </div>
+  {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}
+  <div class="pn-card"><div class="pn-row"><span>Vai trò</span><b>{{$a.Role}}</b></div>
+    {{if $a.MustChange}}<p class="hint">Đang dùng mật khẩu tạm: lần đăng nhập tới phải đổi.</p>{{end}}</div>
+</div>
+<dialog id="acc-reset" class="pn-sup acc-dlg" aria-labelledby="acc-reset-h"{{if .Reset}} data-acc-open{{end}}><form class="dlg-form" method="post" action="/accounts/{{$a.ID}}/password">
+  <div class="dlg-head" id="acc-reset-h">Đặt lại mật khẩu: {{$a.Username}}</div>
+  <div class="dlg-body pn-sup-body">
+    <label>Mật khẩu tạm <input name="password" value="{{.Temp}}" autocomplete="off"></label>
+    {{with index .Reset "password"}}<p class="field-error">{{.}}</p>{{end}}
+    <p class="hint">Ít nhất 10 ký tự. {{$a.Username}} bị đăng xuất khỏi mọi máy; lần đầu đăng nhập lại phải đổi mật khẩu.</p>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn" data-acc-close>Hủy</button><button class="btn primary">Đặt lại</button></div>
+</form></dialog>{{end}}
+<script src="/static/access.js" defer></script>
+{{end}}

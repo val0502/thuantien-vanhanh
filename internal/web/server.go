@@ -97,6 +97,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.deliveryEditRoutes()
 	s.purchaseRoutes()
 	s.supplierRoutes()
+	s.accountRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
@@ -208,6 +209,15 @@ func (s *Server) routeAny(pattern string, perms []auth.Perm, h http.HandlerFunc)
 				return
 			}
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
+			return
+		}
+		if u.MustChange { // mật khẩu tạm: chỉ vào được trang đổi mật khẩu (câu chuyện 1.4)
+			if r.Header.Get("HX-Request") != "" {
+				w.Header().Set("HX-Redirect", "/account/password")
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			http.Redirect(w, r, "/account/password", http.StatusSeeOther)
 			return
 		}
 		for _, p := range perms {

@@ -111,10 +111,14 @@ func TestThanhMenu_NhanVien(t *testing.T) {
 	_, _, staff := newTestServer(t)
 	_, body := get(staff, "/products", nil)
 	h := header(t, body)
-	for _, no := range []string{"/products/deleted", "data-nav-settings", "/admin/login-log", "/settings/sales"} {
+	for _, no := range []string{"/products/deleted", "/admin/login-log", "/settings/sales", `href="/accounts"`} {
 		if strings.Contains(h, no) {
 			t.Errorf("nhân viên thấy %s", no)
 		}
+	}
+	// Đặc tả 007 câu chuyện 1.7: ⚙ có cho mọi tài khoản; Thu ngân chỉ có Đổi mật khẩu của tôi.
+	if !strings.Contains(h, "data-nav-settings") || !strings.Contains(h, `href="/account/password"`) {
+		t.Error("nhân viên phải có ⚙ với Đổi mật khẩu của tôi")
 	}
 	for _, want := range []string{`<a href="/lists/categories">`, `<a href="/sales">Đơn hàng</a>`, `Thu ngân`, `action="/logout"`} {
 		if !strings.Contains(h, want) {
@@ -154,7 +158,7 @@ func TestMenu_CheDoThu(t *testing.T) {
 	s.EnableDemoMenu()
 	_, body = get(owner, "/products", nil)
 	h := header(t, body)
-	for _, want := range []string{`href="/demo/ban-hang"`, `>Sổ quỹ, công nợ <span class="caret">▾</span>`, `href="/demo/so-quy"`, `href="/demo/doi-mat-khau"`} {
+	for _, want := range []string{`href="/demo/ban-hang"`, `>Sổ quỹ, công nợ <span class="caret">▾</span>`, `href="/demo/so-quy"`, `href="/account/password"`} {
 		if !strings.Contains(h, want) {
 			t.Errorf("bật thử menu: thiếu %s", want)
 		}

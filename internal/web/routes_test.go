@@ -50,7 +50,7 @@ func TestQT3_1_DuongDanKhongCanQuyen(t *testing.T) {
 	s, _, _ := newTestServer(t)
 	got := slices.Clone(s.publicPaths)
 	sort.Strings(got)
-	want := []string{"GET /login", "GET /products/{id}", "GET /static/", "POST /login", "POST /logout"}
+	want := []string{"GET /account/password", "GET /login", "GET /products/{id}", "GET /static/", "POST /account/password", "POST /login", "POST /logout"}
 	if !slices.Equal(got, want) {
 		t.Errorf("đường dẫn không cần quyền %v; muốn %v", got, want)
 	}
