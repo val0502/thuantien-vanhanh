@@ -3,6 +3,34 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.10.0] - chưa phát hành
+
+Sổ quỹ, tài khoản ngân hàng, công nợ (đặc tả specs/009-so-quy).
+
+### Thêm
+
+- Thiết lập, tab Tài khoản ngân hàng: nhiều tài khoản, một tài khoản mặc định, thôi dùng; ô chọn ngân hàng có tìm
+  theo danh sách đầy đủ của NAPAS/VietQR [TC-01]
+- Mọi chứng từ chuyển khoản (bán, phiếu thu, đơn đặt, đổi trả, hủy đơn, phiếu chi nhập hàng, tiền xe) ghi tài khoản
+  nhận hay chi; chọn chuyển khoản ở ô trả tiền là hiện ngay mã QR theo tài khoản đã chọn [TC-01]
+- Trang Sổ quỹ: quỹ Tiền mặt và mỗi tài khoản một quỹ; tồn đầu, thu, chi, tồn cuối theo khoảng ngày; số dư đầu nhập
+  một lần ở Thiết lập, tab Sổ quỹ [TC-01]
+- Phiếu chi, phiếu thu khác theo loại thu chi (thêm, đổi tên, thôi dùng), in khổ hóa đơn có chỗ ký, hủy kèm lý do;
+  hạn mức phiếu chi của thu ngân (mặc định không giới hạn); quỹ tiền mặt sắp âm thì hỏi trước [TC-01]
+- Chuyển quỹ giữa tiền mặt và tài khoản [TC-01]
+- Chốt quỹ tiền mặt mỗi ngày một lần, lệch ghi lý do; lịch sử chốt [TC-01]
+- Trang Công nợ: khách nợ mình (bao nhiêu, nợ từ bao lâu), mình nợ nhà cung cấp [TC-01]
+- Nhà cung cấp có ngân hàng, số, chủ tài khoản [TC-01]
+- Quyền mới: Lập phiếu thu chi; Quản lý quỹ; Xem công nợ [TC-01]
+
+### Thay đổi
+
+- Thông tin ngân hàng cũ ở Thiết lập tự chuyển thành tài khoản mặc định khi chạy bản mới (nếu tên ngân hàng khớp
+  danh sách); chứng từ chuyển khoản cũ tính vào tài khoản mặc định [TC-01]
+- Hồ sơ nhân viên: ô ngân hàng thành ô chọn; tên cũ gõ tay không khớp danh sách thì giữ, kèm nhãn "chọn lại ngân
+  hàng" [TC-01]
+- Menu: Sổ quỹ, Công nợ thành trang thật (bỏ trang ảo) [TC-01]
+
 ## [0.9.0] - 2026-12-27
 
 Sổ địa chỉ giao của khách (đặc tả specs/008-so-dia-chi-giao).

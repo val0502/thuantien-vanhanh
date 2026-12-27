@@ -46,4 +46,4 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 - [x] T015 Test trình duyệt: bán chuyển khoản chọn tài khoản thấy QR; phiếu chi; chốt quỹ; công nợ. Ảnh chụp so
   bản vẽ 16. giao-dien.md mục sổ quỹ.
-- [ ] T016 Review toàn nhánh (subagent), sửa; cả bộ CI; CHANGELOG 0.10.0 (chưa release khi anh chưa duyệt).
+- [x] T016 Review toàn nhánh (subagent), sửa; cả bộ CI; CHANGELOG 0.10.0 (chưa release khi anh chưa duyệt).
