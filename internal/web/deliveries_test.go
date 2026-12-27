@@ -412,7 +412,7 @@ func TestGH6_Web_Sua(t *testing.T) {
 		t.Errorf("thẻ thiếu nút Sửa: %s", c)
 	}
 	code, dlg := get(staff, fmt.Sprintf("/deliveries/trip/%d/edit", trip), nil, hxSell...)
-	for _, want := range []string{"data-edit-form", `name="address" value="Ấp 3, gần cầu sắt"`, `name="date" value="` + s.Now().Format("2006-01-02") + `"`, "data-a="} {
+	for _, want := range []string{"data-edit-form", `name="address" value="Ấp 3, gần cầu sắt"`, `name="date" value="` + s.Now().Format("2006-01-02") + `"`, "data-addr-box"} {
 		if code != http.StatusOK || !strings.Contains(dlg, want) {
 			t.Errorf("khung Sửa (%d) thiếu %q", code, want)
 		}

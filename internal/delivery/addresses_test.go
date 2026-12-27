@@ -80,10 +80,6 @@ func TestGH8_1_3_SoDiaChiThuTu(t *testing.T) {
 	if own := got[3]; !own.FromCustomer || own.ID != 0 || own.Phone != "0900 000 019" {
 		t.Errorf("dòng địa chỉ khách: %+v", own)
 	}
-	// PastAddresses (chỗ gọi cũ) là cả sổ.
-	if past, _ := delivery.PastAddresses(f.ctx, f.tx, a); len(past) != 4 {
-		t.Errorf("PastAddresses = %q", addrs(past))
-	}
 	// Lọc: không phân biệt hoa thường, khoảng trắng thừa; dòng địa chỉ khách cũng lọc.
 	if got, _ := delivery.Book(f.ctx, f.tx, a, "  VĨNH   lợi "); !sameList(got, "Tổ 5, ấp Vĩnh Lợi") {
 		t.Errorf("lọc vĩnh lợi = %q", addrs(got))

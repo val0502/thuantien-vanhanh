@@ -336,11 +336,18 @@
       }).catch(function () { toast('Mất mạng, chưa mở được'); });
       return;
     }
-    var pick = e.target.closest('[data-addr-picks] [data-a]');
-    if (pick) {
-      var ef = pick.closest('[data-edit-form]');
-      ef.elements.address.value = pick.dataset.a;
-      ef.elements.phone.value = pick.dataset.p;
+    // Ô địa chỉ trong khung Sửa: mở khung chọn địa chỉ (specs/008-so-dia-chi-giao câu chuyện 3); chọn, thêm xong
+    // thì điền địa chỉ, SĐT nhận; Lưu khung Sửa mới ghi vào chuyến.
+    var ab = e.target.closest('[data-edit-form] [data-addr-box]');
+    if (ab && window.AddrPick) {
+      var ef = ab.closest('[data-edit-form]');
+      window.AddrPick.open({ cust: ab.dataset.cust, code: ab.dataset.code, current: ef.elements.address.value, back: ab, byKey: e.detail === 0,
+        onPick: function (address, phone, message) {
+          ef.elements.address.value = address;
+          ef.elements.phone.value = phone;
+          ab.querySelector('[data-addr-text]').textContent = address;
+          if (message) toast(message);
+        } });
       return;
     }
     if (legacy && !b) { show('trip', tid); return; }

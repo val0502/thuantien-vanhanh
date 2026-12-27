@@ -45,7 +45,7 @@ xong: chạy cả gói đụng tới, thử phá code thấy test đỏ, commit,
 
 ## Phase 4: Câu chuyện 3 - Chờ giao (P2)
 
-- [ ] T007 Khung Sửa trên thẻ Chờ giao dùng cùng ô bấm và khung chọn (thay ô gõ, hàng nút "Địa chỉ cũ:"). Test web:
+- [x] T007 Khung Sửa trên thẻ Chờ giao dùng cùng ô bấm và khung chọn (thay ô gõ, hàng nút "Địa chỉ cũ:"). Test web:
   khung Sửa có ô bấm; lưu → địa chỉ vào sổ (3.2); test trình duyệt chọn địa chỉ trong khung Sửa. Thay test cũ có kiểm hàng nút "Địa chỉ cũ:" (ghi tên test trong
   commit).
 

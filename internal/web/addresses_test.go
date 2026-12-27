@@ -179,3 +179,28 @@ func TestGH8_Web_KhungKhach(t *testing.T) {
 		t.Errorf("thủ kho xóa: %d", rec.Code)
 	}
 }
+
+// specs/008-so-dia-chi-giao câu chuyện 3: khung Sửa trên thẻ Chờ giao dùng ô bấm, khung chọn; lưu thì địa chỉ vào sổ [GH-08].
+func TestGH8_Web_ChoGiaoSua(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019"})
+	_, trip := shipSale(t, s, staff, pid, a.ID, "own", "120.000")
+	_, dlg := get(staff, fmt.Sprintf("/deliveries/trip/%d/edit", trip), nil, hxSell...)
+	if !strings.Contains(dlg, `type="hidden" name="address" value="Ấp 3, gần cầu sắt"`) || !strings.Contains(dlg, fmt.Sprintf(`data-addr-box data-cust="%d" data-code="%s"`, a.ID, a.Code)) || strings.Contains(dlg, "data-addr-picks") {
+		t.Errorf("khung Sửa của khách có mã:\n%s", dlg)
+	}
+	// 3.2: lưu địa chỉ mới (gõ khác hoa thường địa chỉ có sẵn thì không thêm dòng).
+	rec := staff.do("POST", fmt.Sprintf("/deliveries/%d/edit", trip), url.Values{"method": {"own"}, "address": {"Nhà con gái, ấp Bình Hòa"}, "phone": {"0900 000 321"}, "date": {s.Now().Format("2006-01-02")}}, hxSell...)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("lưu: %d %s", rec.Code, rec.Body.String())
+	}
+	if l, _ := delivery.Book(context.Background(), s.DB, a.ID, "bình hòa"); len(l) != 1 || l[0].Phone != "0900 000 321" {
+		t.Errorf("sổ sau khi sửa ở Chờ giao: %+v", l)
+	}
+	// Khách lẻ: ô gõ nhiều dòng, không có ô bấm.
+	_, trip2 := shipSale(t, s, staff, pid, 0, "own", "120.000")
+	_, dlg = get(staff, fmt.Sprintf("/deliveries/trip/%d/edit", trip2), nil, hxSell...)
+	if !strings.Contains(dlg, `<textarea name="address"`) || strings.Contains(dlg, "data-addr-box") {
+		t.Errorf("khung Sửa khách lẻ:\n%s", dlg)
+	}
+}

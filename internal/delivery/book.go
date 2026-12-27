@@ -81,11 +81,6 @@ func Book(ctx context.Context, c db.Conn, custID int64, q string) ([]Address, er
 	return out, nil
 }
 
-// PastAddresses là cả sổ địa chỉ của khách (chỗ gọi từ 004: màn bán hàng, Chờ giao).
-func PastAddresses(ctx context.Context, c db.Conn, custID int64) ([]Address, error) {
-	return Book(ctx, c, custID, "")
-}
-
 // LastUsed là dòng sổ dùng gần nhất của khách (điền sẵn, FR-804); false nếu chưa giao lần nào.
 func LastUsed(ctx context.Context, c db.Conn, custID int64) (Address, bool, error) {
 	a, err := scanAddr(c.QueryRow(ctx, `SELECT `+bookCols+` FROM customer_addresses
