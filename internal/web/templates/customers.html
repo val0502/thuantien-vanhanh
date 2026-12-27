@@ -58,6 +58,25 @@
     <div data-plan-box>{{with $d.Plan}}{{.HTML}}{{else}}<p class="hint" data-plan>Không tick đơn nào: trừ vào đơn cũ nhất trước. Tick đơn: chỉ trừ các đơn đã tick.</p>{{end}}</div>
   </form>
   {{else}}<p class="hint">Không còn nợ.</p>{{end}}
+  {{/* Sổ địa chỉ giao (specs/008-so-dia-chi-giao câu chuyện 2; bản vẽ 15 tab Trang Khách hàng). Sửa: customers.js
+       hiện dòng sửa; Lưu, Xóa, Thêm gửi máy chủ, trả lại cả khung. */}}
+  {{$f := .AddrForm}}<div data-sec="addrs"><h3>Địa chỉ giao ({{len .Addrs}})</h3>
+  <table class="tbl addr-tbl"><thead><tr><th>Địa chỉ</th><th>SĐT nhận</th><th>Dùng gần nhất</th><th></th></tr></thead><tbody>
+  <tr class="addr-edit" data-addr-new{{if not (and $f (eq $f.ID 0))}} hidden{{end}}><td colspan="4"><form method="post" action="/customers/{{$c.ID}}/addresses" data-addr-form>
+    <input type="hidden" name="sec" value="1"><textarea name="address" rows="2" maxlength="300" placeholder="địa chỉ giao mới" aria-label="Địa chỉ giao mới">{{if and $f (eq $f.ID 0)}}{{$f.Address}}{{end}}</textarea>
+    <input name="phone" maxlength="30" inputmode="tel" placeholder="SĐT nhận" aria-label="SĐT nhận" value="{{if and $f (eq $f.ID 0)}}{{$f.Phone}}{{end}}">
+    <button type="submit" class="btn btn-primary">Lưu</button> <button type="button" class="btn" data-addr-cancel>Hủy</button></form></td></tr>
+  {{range .Addrs}}{{$editing := and $f (eq $f.ID .ID)}}
+  <tr data-addr-row="{{.ID}}"{{if $editing}} hidden{{end}}><td class="addr-text">{{.Address}}</td><td>{{.Phone}}</td><td>{{if .OrderCode}}{{vnday .At}} ({{.OrderCode}}){{else}}<span class="muted">chưa dùng</span>{{end}}</td>
+    <td class="acts-cell"><button type="button" class="link" data-addr-edit="{{.ID}}">Sửa</button>
+      <form method="post" action="/customers/{{$c.ID}}/addresses/{{.ID}}/delete" data-addr-del data-a="{{.Address}}"><button type="submit" class="link danger">Xóa</button></form></td></tr>
+  <tr class="addr-edit" data-addr-editrow="{{.ID}}"{{if not $editing}} hidden{{end}}><td colspan="4"><form method="post" action="/customers/{{$c.ID}}/addresses/{{.ID}}" data-addr-form>
+    <textarea name="address" rows="2" maxlength="300" aria-label="Sửa địa chỉ">{{if $editing}}{{$f.Address}}{{else}}{{.Address}}{{end}}</textarea>
+    <input name="phone" maxlength="30" inputmode="tel" aria-label="SĐT nhận" value="{{if $editing}}{{$f.Phone}}{{else}}{{.Phone}}{{end}}">
+    <button type="submit" class="btn btn-primary">Lưu</button> <button type="button" class="btn" data-addr-cancel>Hủy</button></form></td></tr>
+  {{else}}<tr data-addr-empty><td colspan="4" class="muted">Chưa có địa chỉ giao nào.</td></tr>{{end}}
+  </tbody></table>
+  <p><button type="button" class="link" data-addr-add>+ Thêm địa chỉ giao</button> <span class="hint">Đơn đã bán giữ địa chỉ lúc bán; sửa, xóa ở đây không đổi đơn cũ.</span></p></div>
   {{if .Bookings}}<div data-sec="bookings"><h3>Đơn đặt đang mở (chưa giao hết, chưa tính nợ)</h3>
   <table class="tbl"><thead><tr><th>Mã</th><th>Ngày đặt</th><th>Giao</th><th class="num">Tổng</th><th class="num">Trả trước</th><th class="num">Còn lại</th></tr></thead><tbody>
   {{range .Bookings}}<tr><td><a href="/deliveries">{{.Code}}</a></td><td>{{vndate .CreatedAt}}</td><td>{{methodLabel .Method}} {{vnday .ShipDate}}</td><td class="num">{{vnd .AmountDue}}</td><td class="num">{{vnd .Paid}}</td><td class="num">{{vnd .Left}}</td></tr>{{end}}

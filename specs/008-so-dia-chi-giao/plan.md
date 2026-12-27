@@ -58,9 +58,9 @@ Nhật ký: `audit.Customer`, trường `delivery_address` (nhãn "Địa chỉ 
 | Đường dẫn | Quyền | Việc |
 |---|---|---|
 | `GET /customers/{id}/addresses?q=` | sell | đã có; trả danh sách từ `Book` + dòng `+ Thêm địa chỉ mới` (`data-addr-add`). |
-| `POST /customers/{id}/addresses` | sell | thêm; htmx trả khối danh sách mới + header `HX-Trigger` mang địa chỉ, SĐT, lời báo; lỗi 422 lời báo chữ. |
-| `POST /customers/{id}/addresses/{aid}` | sell | sửa (khung chi tiết khách), trả lại mục Địa chỉ giao. |
-| `POST /customers/{id}/addresses/{aid}/delete` | sell | xóa, trả lại mục Địa chỉ giao. |
+| `POST /customers/{id}/addresses` | sell | thêm; trả JSON `address`, `phone` (dòng cũ nếu trùng), `dup`, `message`; lỗi 422 lời báo chữ. Có `sec=1` (khung chi tiết khách): trả lại khung, lỗi 422 giữ chữ đã gõ. |
+| `POST /customers/{id}/addresses/{aid}` | sell | sửa (khung chi tiết khách), trả lại khung chi tiết (mục Địa chỉ giao, nhật ký mới). |
+| `POST /customers/{id}/addresses/{aid}/delete` | sell | xóa, trả lại khung chi tiết. |
 
 - `sell.html` ô giao: khách có mã → nút `data-addr-box` hiện đủ địa chỉ (ô ẩn `address` giữ giá trị), F2 mở;
   khách lẻ → `textarea name=address`. Khung chọn là `<dialog id="addr-pick">` (như khung xem trước): ô tìm, danh sách

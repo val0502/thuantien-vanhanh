@@ -789,6 +789,12 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .addr-new label > span { padding-top: 6px; font-size: var(--fs-sm); color: var(--c-muted); }
 .addr-new textarea, .addr-new input { width: 100%; box-sizing: border-box; font: inherit; }
 .addr-acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
+.addr-tbl .addr-text { overflow-wrap: anywhere; max-width: 360px; }
+.addr-tbl .acts-cell { white-space: nowrap; text-align: right; }
+.addr-tbl .acts-cell form { display: inline; }
+.addr-tbl .addr-edit form { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto auto; gap: 6px; align-items: start; }
+.addr-tbl .addr-edit textarea, .addr-tbl .addr-edit input { width: 100%; box-sizing: border-box; font: inherit; }
+.link.danger { color: var(--c-danger); }
 .ship .internal { background: var(--c-warn); border: 1px dashed var(--c-warn-line); border-radius: 7px; padding: 6px 8px; margin-left: -9px; margin-right: -9px; }
 .ship .hint { color: var(--c-muted); font-size: var(--fs-sm); margin-top: 4px; }
 .ship .hint.warn { color: var(--c-danger); }

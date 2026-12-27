@@ -38,7 +38,7 @@ xong: chạy cả gói đụng tới, thử phá code thấy test đỏ, commit,
 
 ## Phase 3: Câu chuyện 2 - Trang Khách hàng (P1)
 
-- [ ] T006 Mục Địa chỉ giao trong khung chi tiết khách; sửa, xóa (`POST …/{aid}`, `…/{aid}/delete`), thêm. Test web:
+- [x] T006 Mục Địa chỉ giao trong khung chi tiết khách; sửa, xóa (`POST …/{aid}`, `…/{aid}/delete`), thêm. Test web:
   mục hiện đúng số dòng, "Chưa có địa chỉ giao nào."; sửa trùng → báo, không đổi; xóa → hóa đơn cũ vẫn in địa chỉ
   cũ (2.5); dòng của khách khác (aid không thuộc khách id) → 404; nhật ký khách có dòng "Địa chỉ giao". Test trình
   duyệt `TestTrinhDuyet_SoDiaChi_KhachHang`: sửa tại chỗ, Xóa có hỏi, Hủy không đổi.

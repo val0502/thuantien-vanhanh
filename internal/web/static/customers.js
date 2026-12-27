@@ -16,7 +16,7 @@
   function put(html) {
     box.innerHTML = html;
     sheet.hidden = false;
-    var f = box.querySelector('[data-cust-form] [name=name]') || box.querySelector('[name=amount]') || box.querySelector('[data-close]');
+    var f = box.querySelector('.addr-edit:not([hidden]) textarea') || box.querySelector('[data-cust-form] [name=name]') || box.querySelector('[name=amount]') || box.querySelector('[data-close]');
     if (f) f.focus();
   }
   function reloadRows() {
@@ -87,11 +87,33 @@
       close();
       return;
     }
+    // Mục Địa chỉ giao (008 câu chuyện 2): Sửa hiện dòng sửa tại chỗ, + Thêm hiện dòng thêm ở đầu bảng, Hủy về như cũ.
+    var ae = e.target.closest('[data-addr-edit]');
+    if (ae) { addrRow(box.querySelector('[data-addr-editrow="' + ae.dataset.addrEdit + '"]'), box.querySelector('[data-addr-row="' + ae.dataset.addrEdit + '"]')); return; }
+    if (e.target.closest('[data-addr-add]')) { addrRow(box.querySelector('[data-addr-new]'), null); return; }
+    if (e.target.closest('[data-addr-cancel]')) { addrCancel(); return; }
     var ed = e.target.closest('[data-cust-edit]');
     if (ed) { open(ed.dataset.custEdit); detailURL = ed.dataset.custEdit.replace(/\?.*$/, ''); }
   });
+  function addrCancel() {
+    [].forEach.call(box.querySelectorAll('.addr-edit'), function (r) { r.hidden = true; });
+    [].forEach.call(box.querySelectorAll('[data-addr-row]'), function (r) { r.hidden = false; });
+  }
+  function addrRow(edit, row) {
+    addrCancel();
+    if (!edit) return;
+    edit.hidden = false;
+    if (row) row.hidden = true;
+    var t = edit.querySelector('textarea');
+    t.focus();
+    t.setSelectionRange(t.value.length, t.value.length);
+  }
   document.addEventListener('keydown', function (e) {
     if (sheet.hidden) return;
+    // Esc trong dòng sửa địa chỉ: chỉ bỏ dòng sửa. Ctrl+Enter trong dòng sửa: Lưu.
+    var af = e.target.closest && e.target.closest('[data-addr-form]');
+    if (af && e.key === 'Escape') { e.preventDefault(); addrCancel(); return; }
+    if (af && e.key === 'Enter' && (e.ctrlKey || e.target.name === 'phone')) { e.preventDefault(); send(af); return; }
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     var row = e.target.closest && e.target.closest('[data-detail]');
     if (row && e.key === 'Enter') open(row.dataset.detail);
@@ -104,6 +126,7 @@
     e.preventDefault();
     var f = e.target;
     if (f.matches('[data-delete-form]') && !confirm('Xóa khách này?')) return;
+    if (f.matches('[data-addr-del]') && !confirm('Xóa "' + f.dataset.a + '" khỏi sổ địa chỉ? Đơn đã bán không đổi.')) return;
     send(f);
   });
   sheet.addEventListener('input', function (e) {

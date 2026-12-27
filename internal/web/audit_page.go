@@ -9,6 +9,7 @@ import (
 
 	"thuantien/internal/audit"
 	"thuantien/internal/auth"
+	"thuantien/internal/delivery"
 	"thuantien/internal/settings"
 	"thuantien/internal/staff"
 )
@@ -100,6 +101,8 @@ func auditFieldLabel(f string) string {
 		return l
 	}
 	switch f {
+	case delivery.AuditField:
+		return "Địa chỉ giao"
 	case "perms":
 		return "Quyền riêng"
 	case "role":

@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -129,4 +130,72 @@ func TestTrinhDuyet_SoDiaChi_BanHang(t *testing.T) {
 // jsq viết chuỗi Go thành chuỗi JS (nháy kép).
 func jsq(s string) string {
 	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
+}
+
+// specs/008-so-dia-chi-giao câu chuyện 2 tiêu chí 1–4: mục Địa chỉ giao trong khung chi tiết khách [GH-08].
+func TestTrinhDuyet_SoDiaChi_KhachHang(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	fx := newCustFx(t, b)
+	b.locked(func() {
+		ctx, u := context.Background(), chuUser(t, b.s)
+		for _, a := range [][2]string{{"Tổ 5, ấp Vĩnh Lợi", "0900 000 789"}, {"Công trình chợ mới", "0900 000 456"}} {
+			if _, _, err := delivery.AddAddress(ctx, b.s.DB, u, fx.a.ID, a[0], a[1]); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+	b.open(fmt.Sprintf("/customers?xem=%d", fx.a.ID))
+	b.exec(`window.Q = {
+  box: function () { return document.querySelector('[data-cust-detail] [data-sec=addrs]'); },
+  rows: function () { var x = Q.box(); return x ? [].map.call(x.querySelectorAll('[data-addr-row]:not([hidden]) .addr-text'), function (td) { return td.textContent; }) : []; },
+  head: function () { var x = Q.box(); return x ? x.querySelector('h3').textContent : ''; },
+  edits: function () { var x = Q.box(); return x ? x.querySelectorAll('.addr-edit:not([hidden])').length : -1; }
+}`)
+	b.waitJS("mục Địa chỉ giao", `Q.head() === 'Địa chỉ giao (2)' && Q.rows().join('|') === 'Công trình chợ mới|Tổ 5, ấp Vĩnh Lợi' && Q.edits() === 0`)
+
+	// Sửa tại chỗ: dòng thành ô sửa, Hủy về như cũ; Lưu thì đổi.
+	b.exec(`Q.box().querySelector('[data-addr-row] [data-addr-edit]').click()`)
+	b.waitJS("dòng sửa", `Q.edits() === 1 && Q.rows().join('|') === 'Tổ 5, ấp Vĩnh Lợi' && document.activeElement.tagName === 'TEXTAREA'`)
+	b.exec(`Q.box().querySelector('.addr-edit:not([hidden]) [data-addr-cancel]').click()`)
+	b.waitJS("Hủy sửa", `Q.edits() === 0 && Q.rows().length === 2 && !!document.querySelector('[data-cust-sheet]:not([hidden])')`)
+	b.exec(`Q.box().querySelector('[data-addr-row] [data-addr-edit]').click()`)
+	b.run(chromedp.SendKeys(`[data-sec=addrs] .addr-edit:not([hidden]) textarea`, ", đầu hẻm 3"))
+	b.key(kb.Enter, chromedp.ModifierCtrl)
+	b.waitJS("Lưu sửa", `Q.rows().join('|') === 'Công trình chợ mới, đầu hẻm 3|Tổ 5, ấp Vĩnh Lợi' && Q.edits() === 0`)
+
+	// Esc trong dòng sửa: chỉ bỏ dòng sửa, khung khách còn mở.
+	b.exec(`Q.box().querySelector('[data-addr-add]').click()`)
+	b.waitJS("dòng thêm", `Q.edits() === 1 && document.activeElement === Q.box().querySelector('[data-addr-new] textarea')`)
+	b.key(kb.Escape)
+	b.waitJS("Esc bỏ dòng thêm", `Q.edits() === 0 && !!document.querySelector('[data-cust-sheet]:not([hidden])')`)
+
+	// Thêm: thiếu SĐT báo, giữ chữ; đủ thì vào sổ, đầu bảng.
+	b.exec(`Q.box().querySelector('[data-addr-add]').click()`)
+	b.run(chromedp.SendKeys(`[data-sec=addrs] [data-addr-new] textarea`, "Nhà con gái, ấp Bình Hòa"))
+	b.run(chromedp.SendKeys(`[data-sec=addrs] [data-addr-new] [name=phone]`, kb.Enter))
+	b.waitJS("thiếu SĐT", `(document.querySelector('[data-cust-detail] .doc-msg.error') || {}).textContent === 'Ghi địa chỉ và số điện thoại người nhận' && Q.box().querySelector('[data-addr-new] textarea').value === 'Nhà con gái, ấp Bình Hòa' && !Q.box().querySelector('[data-addr-new]').hidden`)
+	b.run(chromedp.SendKeys(`[data-sec=addrs] [data-addr-new] [name=phone]`, "0900 000 321"+kb.Enter))
+	b.waitJS("thêm", `Q.head() === 'Địa chỉ giao (3)' && Q.rows()[0] === 'Nhà con gái, ấp Bình Hòa' && Q.edits() === 0`)
+
+	// Xóa hỏi trước: Hủy không đổi; đồng ý thì mất.
+	b.exec(`window.__asked = ''; window.confirm = function (m) { window.__asked = m; return false; }`)
+	b.exec(`[].filter.call(Q.box().querySelectorAll('[data-addr-del]'), function (f) { return f.dataset.a === 'Tổ 5, ấp Vĩnh Lợi'; })[0].querySelector('button').click()`)
+	time.Sleep(300 * time.Millisecond)
+	if got := evalJS[string](b, `window.__asked + '#' + Q.head()`); got != `Xóa "Tổ 5, ấp Vĩnh Lợi" khỏi sổ địa chỉ? Đơn đã bán không đổi.#Địa chỉ giao (3)` {
+		t.Errorf("hỏi xóa, Hủy: %q", got)
+	}
+	b.exec(`window.confirm = function () { return true; }`)
+	b.exec(`[].filter.call(Q.box().querySelectorAll('[data-addr-del]'), function (f) { return f.dataset.a === 'Tổ 5, ấp Vĩnh Lợi'; })[0].querySelector('button').click()`)
+	b.waitJS("xóa", `Q.head() === 'Địa chỉ giao (2)' && Q.rows().indexOf('Tổ 5, ấp Vĩnh Lợi') < 0`)
+	var n int
+	b.locked(func() {
+		l, err := delivery.Book(context.Background(), b.s.DB, fx.a.ID, "vĩnh lợi")
+		if err != nil {
+			t.Fatal(err)
+		}
+		n = len(l)
+	})
+	if n != 0 {
+		t.Error("đã xóa mà sổ còn dòng")
+	}
 }

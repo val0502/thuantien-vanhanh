@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -15,6 +16,78 @@ import (
 func (s *Server) addressRoutes() {
 	s.route("GET /customers/{id}/addresses", auth.PermSell, s.customerAddresses)
 	s.route("POST /customers/{id}/addresses", auth.PermSell, s.customerAddressAdd)
+	s.route("POST /customers/{id}/addresses/{aid}", auth.PermSell, s.customerAddressEdit)
+	s.route("POST /customers/{id}/addresses/{aid}/delete", auth.PermSell, s.customerAddressDelete)
+}
+
+// addrForm: chữ đã gõ ở dòng sửa (ID) hoặc dòng thêm (ID 0) của mục Địa chỉ giao, giữ lại khi báo lỗi.
+type addrForm struct {
+	ID             int64
+	Address, Phone string
+}
+
+// bookRows: các dòng sổ cho mục Địa chỉ giao (không gồm địa chỉ của khách, câu chuyện 2 tiêu chí 7).
+func bookRows(ctx context.Context, s *Server, custID int64) ([]delivery.Address, error) {
+	list, err := delivery.Book(ctx, s.DB, custID, "")
+	out := list[:0]
+	for _, a := range list {
+		if !a.FromCustomer {
+			out = append(out, a)
+		}
+	}
+	return out, err
+}
+
+// addrFail trả lỗi sửa, thêm, xóa ở khung chi tiết khách; true nếu đã trả.
+func (s *Server) addrFail(w http.ResponseWriter, r *http.Request, id int64, f *addrForm, err error) bool {
+	var ie *delivery.InputError
+	var fe *auth.ForbiddenError
+	switch {
+	case err == nil:
+		return false
+	case errors.Is(err, delivery.ErrNotFound):
+		http.NotFound(w, r)
+	case errors.As(err, &fe):
+		s.forbidden(w, r, fe.Perm)
+	case errors.As(err, &ie):
+		s.renderCustDetail(w, r, http.StatusUnprocessableEntity, id, custDetailData{Error: ie.Msg, AddrForm: f})
+	default:
+		s.serverError(w, "sổ địa chỉ giao", err)
+	}
+	return true
+}
+
+// customerAddressEdit: POST /customers/{id}/addresses/{aid} sửa một dòng sổ (câu chuyện 2 tiêu chí 2).
+func (s *Server) customerAddressEdit(w http.ResponseWriter, r *http.Request) {
+	id, ok := formFor(w, r)
+	if !ok {
+		return
+	}
+	aid, ok := pathID(w, r, "aid")
+	if !ok {
+		return
+	}
+	f := &addrForm{ID: aid, Address: r.PostFormValue("address"), Phone: r.PostFormValue("phone")}
+	if s.addrFail(w, r, id, f, delivery.UpdateAddress(r.Context(), s.DB, currentUser(r), id, aid, f.Address, f.Phone)) {
+		return
+	}
+	s.renderCustDetail(w, r, http.StatusOK, id, custDetailData{Notice: "Đã sửa địa chỉ giao"})
+}
+
+// customerAddressDelete: POST /customers/{id}/addresses/{aid}/delete xóa một dòng sổ (câu chuyện 2 tiêu chí 3).
+func (s *Server) customerAddressDelete(w http.ResponseWriter, r *http.Request) {
+	id, ok := custID(w, r)
+	if !ok {
+		return
+	}
+	aid, ok := pathID(w, r, "aid")
+	if !ok {
+		return
+	}
+	if s.addrFail(w, r, id, nil, delivery.DeleteAddress(r.Context(), s.DB, currentUser(r), id, aid)) {
+		return
+	}
+	s.renderCustDetail(w, r, http.StatusOK, id, custDetailData{Notice: "Đã xóa địa chỉ khỏi sổ"})
 }
 
 // customerExists: false thì đã trả 404.
@@ -57,6 +130,22 @@ func (s *Server) customerAddressAdd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a, dup, err := delivery.AddAddress(r.Context(), s.DB, currentUser(r), id, r.PostFormValue("address"), r.PostFormValue("phone"))
+	if r.PostFormValue("sec") == "1" { // từ mục Địa chỉ giao của khung chi tiết khách: trả lại khung (tiêu chí 2.4)
+		if s.addrFail(w, r, id, &addrForm{Address: r.PostFormValue("address"), Phone: r.PostFormValue("phone")}, err) {
+			return
+		}
+		msg := "Địa chỉ này đã có trong sổ"
+		if !dup {
+			code, err := customerCode(r.Context(), s, id)
+			if err != nil {
+				s.serverError(w, "đọc khách", err)
+				return
+			}
+			msg = "Đã thêm vào sổ địa chỉ của " + code
+		}
+		s.renderCustDetail(w, r, http.StatusOK, id, custDetailData{Notice: msg})
+		return
+	}
 	var ie *delivery.InputError
 	var fe *auth.ForbiddenError
 	switch {
@@ -75,8 +164,8 @@ func (s *Server) customerAddressAdd(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "thêm địa chỉ giao", err)
 		return
 	}
-	var code string
-	if err := s.DB.QueryRow(r.Context(), `SELECT code FROM customers WHERE id = $1`, id).Scan(&code); err != nil {
+	code, err := customerCode(r.Context(), s, id)
+	if err != nil {
 		s.serverError(w, "đọc khách", err)
 		return
 	}
@@ -89,4 +178,10 @@ func (s *Server) customerAddressAdd(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(map[string]any{"address": a.Address, "phone": a.Phone, "dup": dup, "message": msg}); err != nil {
 		s.serverError(w, "ghi địa chỉ", err)
 	}
+}
+
+func customerCode(ctx context.Context, s *Server, id int64) (string, error) {
+	var code string
+	err := s.DB.QueryRow(ctx, `SELECT code FROM customers WHERE id = $1`, id).Scan(&code)
+	return code, err
 }

@@ -374,3 +374,35 @@ func TestGH8_1_9_HoaDonGiaoVaoSo(t *testing.T) {
 		t.Errorf("sổ sau hóa đơn giao: %+v %v %v", got, ok, err)
 	}
 }
+
+// specs/008-so-dia-chi-giao câu chuyện 2 tiêu chí 5: sửa, xóa dòng sổ không đổi đơn đặt đã ghi [GH-08].
+func TestGH8_2_5_SuaXoaKhongDoiDon(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
+	b1, err := f.book(f.shipDraft(a.ID, giao).ID, 209000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := delivery.Book(f.ctx, f.tx, a.ID, "")
+	if err != nil || len(list) == 0 || list[0].OrderCode != b1.Code {
+		t.Fatalf("sổ: %+v %v", list, err)
+	}
+	ship := func() (addr, phone string) {
+		if err := f.tx.QueryRow(f.ctx, `SELECT ship_address, ship_phone FROM bookings WHERE code = $1`, b1.Code).Scan(&addr, &phone); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if err := delivery.UpdateAddress(f.ctx, f.tx, f.staff, a.ID, list[0].ID, "Ấp 3, sau cầu sắt", "0900 000 099"); err != nil {
+		t.Fatal(err)
+	}
+	if ad, ph := ship(); ad != giao.Address || ph != giao.Phone {
+		t.Errorf("sửa sổ mà đơn đặt đổi: %q %q", ad, ph)
+	}
+	if err := delivery.DeleteAddress(f.ctx, f.tx, f.staff, a.ID, list[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if ad, ph := ship(); ad != giao.Address || ph != giao.Phone {
+		t.Errorf("xóa sổ mà đơn đặt đổi: %q %q", ad, ph)
+	}
+}

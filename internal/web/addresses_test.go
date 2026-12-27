@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"testing"
@@ -75,5 +76,106 @@ func TestGH8_Web_DanhSachVaThem(t *testing.T) {
 	}
 	if code, _ := get(staff, "/customers/99999999/addresses", nil, hxSell...); code != http.StatusNotFound {
 		t.Errorf("xem khách không có: %d", code)
+	}
+}
+
+// specs/008-so-dia-chi-giao câu chuyện 2: mục Địa chỉ giao trong khung chi tiết khách; thêm, sửa, xóa; nhật ký [GH-08].
+func TestGH8_Web_KhungKhach(t *testing.T) {
+	s, _, staff, _ := draftWithPrice(t)
+	ctx := context.Background()
+	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", Address: "Ấp Hòa Bình"})
+	b := newCustomer(t, s, customers.Input{Name: "Chủ nhà B", Phone: "0900 000 029"})
+	detail := fmt.Sprintf("/customers/%d", a.ID)
+	base := detail + "/addresses"
+
+	// 2.1: sổ trống.
+	_, body := get(staff, detail, nil, hxSell...)
+	if !strings.Contains(body, "Địa chỉ giao (0)") || !strings.Contains(body, "Chưa có địa chỉ giao nào.") || !strings.Contains(body, "+ Thêm địa chỉ giao") {
+		t.Errorf("sổ trống:\n%s", body)
+	}
+	if strings.Index(body, "Địa chỉ giao (0)") < strings.Index(body, "Đơn còn nợ") {
+		t.Error("mục Địa chỉ giao phải sau Đơn còn nợ")
+	}
+
+	// 2.4: thêm từ khung khách → trả khung chi tiết có dòng mới; thiếu ô thì báo, giữ chữ đã gõ.
+	rec := staff.do("POST", base, url.Values{"address": {"Tổ 5, ấp Vĩnh Lợi"}, "phone": {"0900 000 789"}, "sec": {"1"}}, hxSell...)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Địa chỉ giao (1)") || !strings.Contains(rec.Body.String(), "Đã thêm vào sổ địa chỉ của "+a.Code) {
+		t.Errorf("thêm ở khung khách: %d\n%s", rec.Code, rec.Body.String())
+	}
+	rec = staff.do("POST", base, url.Values{"address": {"Nhà con gái"}, "phone": {""}, "sec": {"1"}}, hxSell...)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Ghi địa chỉ và số điện thoại người nhận") || !strings.Contains(rec.Body.String(), `>Nhà con gái</textarea>`) {
+		t.Errorf("thêm thiếu SĐT: %d\n%s", rec.Code, rec.Body.String())
+	}
+	if _, _, err := delivery.AddAddress(ctx, s.DB, chuUser(t, s), a.ID, "Công trình chợ mới", "0900 000 456"); err != nil {
+		t.Fatal(err)
+	}
+	list, _ := delivery.Book(ctx, s.DB, a.ID, "")
+	var v5, cho delivery.Address
+	for _, x := range list {
+		switch x.Address {
+		case "Tổ 5, ấp Vĩnh Lợi":
+			v5 = x
+		case "Công trình chợ mới":
+			cho = x
+		}
+	}
+	if v5.ID == 0 || cho.ID == 0 {
+		t.Fatalf("sổ: %+v", list)
+	}
+
+	// 2.1, 2.7: bảng có hai dòng, nút Sửa, Xóa; địa chỉ của khách không nằm trong bảng.
+	_, body = get(staff, detail, nil, hxSell...)
+	sec := body[strings.Index(body, "Địa chỉ giao (2)"):]
+	if !strings.Contains(sec, "Tổ 5, ấp Vĩnh Lợi") || !strings.Contains(sec, "0900 000 456") || !strings.Contains(sec, "chưa dùng") ||
+		strings.Count(sec, `data-addr-edit="`) != 2 || strings.Count(sec, "data-addr-del") != 2 || strings.Contains(sec, "địa chỉ của khách") {
+		t.Errorf("mục Địa chỉ giao:\n%s", sec)
+	}
+
+	// 2.2: sửa trùng dòng khác → báo, không đổi.
+	edit := func(id int64, addr, phone string) *httptest.ResponseRecorder {
+		return staff.do("POST", fmt.Sprintf("%s/%d", base, id), url.Values{"address": {addr}, "phone": {phone}}, hxSell...)
+	}
+	rec = edit(cho.ID, "tổ 5,  ẤP VĨNH LỢI", "0900 000 456")
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Địa chỉ này đã có trong sổ") {
+		t.Errorf("sửa trùng: %d\n%s", rec.Code, rec.Body.String())
+	}
+	if l, _ := delivery.Book(ctx, s.DB, a.ID, "chợ mới"); len(l) != 1 {
+		t.Error("sửa trùng mà dòng đã đổi")
+	}
+	rec = edit(cho.ID, "Công trình chợ mới, đầu hẻm 3", "0900 000 457")
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Công trình chợ mới, đầu hẻm 3") || !strings.Contains(rec.Body.String(), "Đã sửa địa chỉ giao") {
+		t.Errorf("sửa: %d\n%s", rec.Code, rec.Body.String())
+	}
+
+	// Dòng của khách khác: 404 (sửa, xóa).
+	if rec := staff.do("POST", fmt.Sprintf("/customers/%d/addresses/%d", b.ID, v5.ID), url.Values{"address": {"x"}, "phone": {"1"}}, hxSell...); rec.Code != http.StatusNotFound {
+		t.Errorf("sửa dòng khách khác: %d", rec.Code)
+	}
+	if rec := staff.do("POST", fmt.Sprintf("/customers/%d/addresses/%d/delete", b.ID, v5.ID), nil, hxSell...); rec.Code != http.StatusNotFound {
+		t.Errorf("xóa dòng khách khác: %d", rec.Code)
+	}
+
+	// 2.3: xóa → mất khỏi sổ.
+	rec = staff.do("POST", fmt.Sprintf("%s/%d/delete", base, v5.ID), nil, hxSell...)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Địa chỉ giao (1)") || strings.Contains(rec.Body.String(), "data-a=\"Tổ 5, ấp Vĩnh Lợi\"") {
+		t.Errorf("xóa: %d\n%s", rec.Code, rec.Body.String())
+	}
+
+	// 2.6: nhật ký khách có "Địa chỉ giao" (thêm, sửa từ → sang, xóa).
+	_, body = get(staff, detail, nil, hxSell...)
+	log := body[strings.Index(body, "Nhật ký"):]
+	for _, want := range []string{"Địa chỉ giao: Công trình chợ mới · 0900 000 456 → Công trình chợ mới, đầu hẻm 3 · 0900 000 457", "Tổ 5, ấp Vĩnh Lợi · 0900 000 789"} {
+		if !strings.Contains(log, want) {
+			t.Errorf("nhật ký thiếu %q:\n%s", want, log)
+		}
+	}
+	if auditFieldLabel(delivery.AuditField) != "Địa chỉ giao" {
+		t.Errorf("trang Nhật ký: nhãn %q", auditFieldLabel(delivery.AuditField))
+	}
+
+	// Thủ kho: không sửa, xóa được.
+	kho := loginRole(t, s, "kho8", auth.RoleStorekeeper)
+	if rec := kho.do("POST", fmt.Sprintf("%s/%d/delete", base, cho.ID), nil, hxSell...); rec.Code != http.StatusForbidden {
+		t.Errorf("thủ kho xóa: %d", rec.Code)
 	}
 }

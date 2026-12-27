@@ -14,6 +14,7 @@ import (
 	"thuantien/internal/auth"
 	"thuantien/internal/booking"
 	"thuantien/internal/customers"
+	"thuantien/internal/delivery"
 	"thuantien/internal/money"
 	"thuantien/internal/sales"
 )
@@ -127,7 +128,9 @@ type custDetailData struct {
 	Debts     []sales.DebtOrder
 	DebtTotal int64
 	Led       []customers.LedOrder
-	Bookings  []booking.Open // đơn đặt đang mở (005 tiêu chí 1.7)
+	Bookings  []booking.Open     // đơn đặt đang mở (005 tiêu chí 1.7)
+	Addrs     []delivery.Address // sổ địa chỉ giao (008 câu chuyện 2), không gồm địa chỉ của khách
+	AddrForm  *addrForm          // dòng đang sửa, thêm bị báo lỗi: giữ chữ đã gõ
 	Log       []audit.Row
 	CanDelete bool // tài khoản có quyền xóa khách
 	InUse     bool // khách đã có đơn, nháp: nút Xóa mờ
@@ -187,6 +190,9 @@ func (s *Server) renderCustDetail(w http.ResponseWriter, r *http.Request, status
 	}
 	if err == nil {
 		d.Bookings, err = booking.OpenFor(ctx, s.DB, id)
+	}
+	if err == nil {
+		d.Addrs, err = bookRows(ctx, s, id)
 	}
 	if err == nil {
 		d.Log, err = customers.History(ctx, s.DB, id)
@@ -382,6 +388,8 @@ func custFieldName(f string) string {
 		return "Địa chỉ"
 	case "is_contractor":
 		return "Là thầu"
+	case delivery.AuditField:
+		return "Địa chỉ giao"
 	}
 	return f
 }
