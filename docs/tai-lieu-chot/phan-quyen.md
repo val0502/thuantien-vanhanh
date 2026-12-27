@@ -41,6 +41,21 @@
 - [x] Có tài khoản quản trị đứng tên công ty (PN-07).
 - [x] Chưa cho tài khoản máy (AI agent): làm sau API và MCP.
 - [x] Nhật ký: chủ và admin xem. Admin là người quản lý hệ thống thuê sau này (khi anh đi xa), hiện chưa có.
+- [x] Lượt hai (đồng ý mọi đề xuất, 27/12/2026):
+  - Quyền riêng tính theo **từng quyền**: mỗi quyền của tài khoản là theo vai trò / bật riêng / tắt riêng; quyền
+    không sửa riêng vẫn đổi theo vai trò. Thay cách "chép cả bộ quyền" chốt 12/12/2026.
+  - Tách **vai trò** (của tài khoản, quyết định quyền) và **chức vụ** (của hồ sơ nhân viên, việc làm ở cửa hàng).
+    Tạo tài khoản cho nhân viên thì gợi ý vai trò theo chức vụ. Tài khoản quản trị công ty không nối nhân viên.
+  - Vai trò mặc định: Giám đốc (mọi quyền), Quản lý, Thu ngân, Thủ kho, Quản trị hệ thống (sửa thiết lập, sửa
+    phân quyền, xem nhật ký; không giá vốn, lãi; chưa gán ai). Tài xế, công nhân thường không có tài khoản.
+  - Danh sách người đi giao (004) gộp vào hồ sơ nhân viên; chuyển tự động, giữ lịch sử chuyến.
+  - Ngưng làm việc: khóa tài khoản, đăng xuất mọi máy, bỏ khỏi ô chọn, lịch sử giữ tên; việc đang dở (nháp,
+    chuyến chưa giao, phiếu kiểm mở) liệt kê để quản lý chọn người thay hoặc bỏ gán; không tự xóa.
+  - Không sót quyền: một danh sách quyền duy nhất; test quét mọi đường dẫn phải khai quyền; mỗi quyền có test
+    giao diện ẩn/mờ và test gọi thẳng đường dẫn bị máy chủ từ chối (chống người biết đường dẫn gọi thẳng).
+  - Bảo mật đăng nhập: đặt lại mật khẩu, khóa, đổi quyền thì đăng xuất mọi máy; sai 5 lần liền khóa 15 phút;
+    mật khẩu ít nhất 8 ký tự.
+  - Chuyển tài khoản cũ: chủ → Giám đốc, nhân viên → Thu ngân.
 
 ## Còn hỏi (chốt khi viết đặc tả phân quyền)
 
