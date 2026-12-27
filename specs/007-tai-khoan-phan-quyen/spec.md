@@ -101,7 +101,8 @@ khẩu, đổi xong vào bán hàng được, không vào được Nhập hàng.
    tạm (≥ 10 ký tự). Thiếu hay sai thì báo ngay ô đó, không lưu.
 4. Đăng nhập bằng mật khẩu tạm thì chỉ vào được trang đổi mật khẩu cho tới khi đổi xong.
 5. **Đặt lại mật khẩu**: mật khẩu tạm mới; tài khoản đó bị đăng xuất mọi máy, quên máy quen; lần đăng nhập sau phải
-   đổi.
+   đổi. Chỉ được đặt lại mật khẩu, mở khóa tài khoản mà mọi quyền của nó mình cũng có (không thì nút mờ, máy chủ
+   chặn): tránh lấy mật khẩu để đăng nhập thành tài khoản quyền cao hơn (anh Dũng chốt 27/12/2026, sau review).
 6. **Khóa / Mở khóa**: khóa thì đăng xuất mọi máy ngay và không đăng nhập được (lời báo chung, không nói lý do).
    Không tự khóa chính mình (nút mờ).
 7. **Đổi mật khẩu của tôi** (⚙, mọi tài khoản): mật khẩu đang dùng, mới, gõ lại; các máy khác của tài khoản này bị
@@ -182,7 +183,8 @@ xế; Quản lý mở hồ sơ không thấy khối Giấy tờ, ngân hàng; Gi
 6. Chức vụ là danh sách sửa được (thêm chức vụ mới); mặc định Giám đốc, Quản lý, Thu ngân, Thủ kho, Tài xế, Phụ
    xe, Công nhân.
 7. Ô chọn Tài xế, Phụ, Người chở (004, 005) lấy từ nhân viên đang làm; danh sách người đi giao cũ chuyển sang theo
-   đề xuất 22, chuyến cũ vẫn hiện đúng tên.
+   đề xuất 22, chuyến cũ vẫn hiện đúng tên. Người chỉ thêm, sửa ở Nhân sự → Nhân viên: trang Xe, người đi giao chỉ
+   còn phần xe (anh Dũng chốt 27/12/2026).
 8. Sửa hồ sơ ghi nhật ký từng ô (khối riêng theo đề xuất 24).
 
 ### Câu chuyện 5 - Ngưng làm việc (Ưu tiên: P2)
@@ -231,7 +233,8 @@ Người có quyền Sửa thiết lập ghi thông tin in trên hóa đơn và 
 
 1. ⚙ **Thiết lập cửa hàng**: tab Cửa hàng (tên, địa chỉ, điện thoại in trên hóa đơn; ngân hàng, số tài khoản,
    chủ tài khoản cho mã QR) và tab Bán hàng (trang thiết lập bán hàng có sẵn).
-2. Giá trị mặc định trống; không có số thật trong code (CLAUDE.md).
+2. Giá trị mặc định trống, kể cả tên cửa hàng (là thiết lập, cài khi lắp hệ thống; anh Dũng chốt 27/12/2026); không
+   có số thật trong code (CLAUDE.md).
 3. Lưu ghi nhật ký từng ô đổi.
 
 ### Trường hợp biên

@@ -57,6 +57,12 @@
     mật khẩu ít nhất 8 ký tự.
   - Chuyển tài khoản cũ: chủ → Giám đốc, nhân viên → Thu ngân.
 
+### Trả lời thêm 27/12/2026 (sau review bản 0.8.0)
+
+- [x] Người có quyền Sửa phân quyền chỉ đặt lại mật khẩu, mở khóa được tài khoản mà mọi quyền của nó mình cũng có.
+- [x] Người (tài xế, phụ xe…) chỉ quản lý ở một nơi: Nhân sự → Nhân viên. Trang Xe, người đi giao chỉ còn xe.
+- [x] Tên cửa hàng mặc định để trống; là một thiết lập, cài khi lắp hệ thống.
+
 ## Còn hỏi (chốt khi viết đặc tả phân quyền)
 
 - [x] (Đồng ý đề xuất 27/12/2026) Có cần nút "trả về quyền của chức vụ" (bỏ bộ quyền riêng, trỏ lại bộ của chức vụ) không?
