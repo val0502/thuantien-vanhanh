@@ -263,3 +263,17 @@ func TestTC9_Web_KhongTaoDuocQR(t *testing.T) {
 	}
 	mustHave(t, "chuyển tay", body, "Ngân hàng này không tạo được mã QR", "0000 7777 8888", "CUA HANG THUAN TIEN", "50.000")
 }
+
+// Ô trả tiền hỏi QR chậm, tới sau khi nháp đã thanh toán (hoặc thành đơn đặt): không lỗi 500, không vẽ QR.
+func TestTC9_Web_QRSauKhiThanhToan(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	addBank(t, s, "VCB", "000011112222", "")
+	path, id := draftWithLine(t, s, staff, pid)
+	if rec := staff.do("POST", path+"/pay", url.Values{"transfer": {"120.000"}}); rec.Code != http.StatusSeeOther {
+		t.Fatalf("thanh toán: %d %s", rec.Code, rec.Body.String())
+	}
+	code, body := get(staff, fmt.Sprintf("/drafts/%d/qr", id), url.Values{"amount": {"50.000"}}, hxSell...)
+	if code != http.StatusOK || strings.Contains(body, "<svg") {
+		t.Errorf("QR sau khi thanh toán: %d\n%s", code, body)
+	}
+}

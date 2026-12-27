@@ -27,6 +27,7 @@ func TestTrinhDuyet_SoQuy_ChonNganHang(t *testing.T) {
 		document.querySelector('.bank-new [data-bank-q]').value === 'Agribank · 970405' && document.querySelector('.bank-new .bank-drop').hidden`)
 	// Đổi sang HSBC bằng mã: ô báo không tạo được QR.
 	b.run(chromedp.Click(chromedp.CSS(q)))
+	b.exec(`document.querySelector('.bank-new [data-bank-q]').select()`) // chọn hết chữ cũ: không phụ thuộc lúc bấm (CI chậm)
 	b.key("hsbc") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
 	b.waitJS("có HSBC", `(function () { var o = document.querySelector('.bank-new .bank-drop .o'); return o && o.dataset.code === 'HSBC'; })()`)
 	b.key(kb.ArrowDown)
@@ -35,11 +36,13 @@ func TestTrinhDuyet_SoQuy_ChonNganHang(t *testing.T) {
 		document.querySelector('.bank-new .bank-note').textContent === 'Ngân hàng này không tạo được mã QR'`)
 	// Esc trả về ngân hàng đã chọn.
 	b.run(chromedp.Click(chromedp.CSS(q)))
+	b.exec(`document.querySelector('.bank-new [data-bank-q]').select()`) // chọn hết chữ cũ: không phụ thuộc lúc bấm (CI chậm)
 	b.key("vcb") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
 	b.key(kb.Escape)
 	b.waitJS("Esc giữ HSBC", `document.querySelector('.bank-new input[name=bank]').value === 'HSBC' && document.querySelector('.bank-new [data-bank-q]').value === 'HSBC · 458761'`)
 	// Gõ đúng mã rồi rời ô: tự lấy.
 	b.run(chromedp.Click(chromedp.CSS(q)))
+	b.exec(`document.querySelector('.bank-new [data-bank-q]').select()`) // chọn hết chữ cũ: không phụ thuộc lúc bấm (CI chậm)
 	b.key("vcb") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
 	b.run(chromedp.Click(chromedp.CSS(`.bank-new input[name=account_no]`)))
 	b.waitJS("rời ô tự lấy VCB", `document.querySelector('.bank-new input[name=bank]').value === 'VCB'`)
@@ -95,3 +98,4 @@ func TestTrinhDuyet_SoQuy_NganHangNhanVien(t *testing.T) {
 		}
 	})
 }
+

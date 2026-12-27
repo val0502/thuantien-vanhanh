@@ -104,6 +104,10 @@ func (s *Server) draftQR(w http.ResponseWriter, r *http.Request) {
 		s.draftFail(w, r, id, err)
 		return
 	}
+	if pv.Order == nil { // nháp vừa thanh toán hoặc thành đơn đặt (ô trả tiền hỏi chậm): không còn QR để vẽ
+		s.renderBlock(w, r, http.StatusOK, "sell", "pay_qr", "", data)
+		return
+	}
 	data.Code = pv.Order.Code
 	if data.QR, _, err = s.saleQR(r.Context(), acct, data.Amount, data.Code); err != nil {
 		s.serverError(w, "dựng mã QR", err)
