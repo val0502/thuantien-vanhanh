@@ -1,0 +1,58 @@
+{{define "content"}}
+{{/* ⚙ Thiết lập cửa hàng, tab Tài khoản ngân hàng (specs/009-so-quy câu chuyện 1, bản vẽ 16 tab 1) [TC-01]. */}}
+{{with .Data}}{{$d := .}}<div class="pn-page acc-page">
+<div class="pn-head"><h1>Thiết lập cửa hàng</h1></div>
+{{template "settings_tabs" "banks"}}
+<p class="note">Mỗi tài khoản là một quỹ trong sổ quỹ. Lúc thu, chi chuyển khoản thì chọn tài khoản; tài khoản mặc định chọn sẵn. Mỗi thay đổi đều ghi nhật ký.</p>
+{{with .Warn}}<p class="warn-box" data-bank-warn>{{.}}: lúc bán hiện số tài khoản để khách chuyển tay.</p>{{end}}
+{{with .Error}}<p class="field-error" data-bank-err>{{.}}</p>{{end}}
+<div class="pn-card">
+<table class="pn-lines bank-list">
+  <thead><tr><th>Ngân hàng</th><th>Số tài khoản</th><th>Chủ tài khoản</th><th>Tên gọi</th><th>Mã QR</th>{{if .CanEdit}}<th></th>{{end}}</tr></thead>
+  <tbody>
+  {{range .Accounts}}{{$editing := and $d.Form (eq $d.Form.ID .ID)}}
+  <tr data-acct="{{.ID}}"{{if not .Active}} class="off"{{end}}>
+    <td><b>{{if .Bank.Short}}{{.Bank.Short}}{{else}}{{.BankCode}}{{end}}</b><br><small class="muted">{{.Bank.Name}}</small></td>
+    <td class="nowrap">{{.Grouped}}</td>
+    <td>{{.Holder}}</td>
+    <td>{{.Label}}{{if .Default}} <span class="tag ok">mặc định</span>{{end}}{{if not .Active}} <span class="tag tag-off">đã thôi dùng</span>{{end}}</td>
+    <td>{{if .QR}}có{{else}}<span class="muted">không</span>{{end}}</td>
+    {{if $d.CanEdit}}<td class="nowrap acts">
+      {{if .Active}}<button type="button" class="link" data-bank-edit="{{.ID}}">Sửa</button>
+        {{if not .Default}}<form method="post" action="/settings/banks/{{.ID}}/default" class="inline"><button class="link">Đặt mặc định</button></form>{{end}}
+        <form method="post" action="/settings/banks/{{.ID}}/deactivate" class="inline"><button class="link danger">Thôi dùng</button></form>
+      {{else}}<form method="post" action="/settings/banks/{{.ID}}/reactivate" class="inline"><button class="link">Dùng lại</button></form>{{end}}
+    </td>{{end}}
+  </tr>
+  {{if $d.CanEdit}}<tr data-bank-editrow="{{.ID}}"{{if not $editing}} hidden{{end}}><td colspan="6">
+    {{if $editing}}{{template "bank_form" $d.Form}}{{else}}{{template "bank_form" (bankFormFor .)}}{{end}}
+  </td></tr>{{end}}
+  {{else}}<tr><td colspan="6" class="muted">Chưa có tài khoản ngân hàng. Thêm tài khoản để nhận chuyển khoản và hiện mã QR lúc bán.</td></tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{if .CanEdit}}<div class="pn-card bank-new">
+  <h3>+ Thêm tài khoản</h3>
+  {{if and .Form (eq .Form.ID 0)}}{{template "bank_form" .Form}}{{else}}{{template "bank_form" (bankFormFor nil)}}{{end}}
+</div>{{end}}
+<script type="application/json" id="bank-list">{{.Banks}}</script>
+</div>{{end}}
+<script src="/static/bank_pick.js"></script>
+{{end}}
+
+{{/* Biểu mẫu thêm (ID 0), sửa một tài khoản. */}}
+{{define "bank_form"}}<form method="post" action="/settings/banks{{if .ID}}/{{.ID}}{{end}}" class="bank-form" data-bank-form>
+  <label>Ngân hàng *
+    <span class="bank-pick" data-bank-pick><input type="hidden" name="bank" value="{{.BankCode}}">
+      <input type="text" data-bank-q placeholder="gõ tên, tên viết tắt hoặc mã: vcb, agri, mb…" autocomplete="off" aria-label="Ngân hàng"></span>
+  </label>{{with index .Errors "bank"}}<p class="field-error">{{.}}</p>{{end}}
+  <label>Số tài khoản * <input name="account_no" value="{{.AccountNo}}" inputmode="numeric" maxlength="30"></label>
+  {{with index .Errors "account_no"}}<p class="field-error">{{.}}</p>{{end}}
+  <label>Chủ tài khoản * <input name="holder" value="{{.Holder}}" maxlength="80" placeholder="viết hoa không dấu như trên thẻ"></label>
+  {{with index .Errors "holder"}}<p class="field-error">{{.}}</p>{{end}}
+  <label>Tên gọi <input name="label" value="{{.Label}}" maxlength="60" placeholder="vd VCB công ty (hiện ở ô chọn lúc bán)"></label>
+  {{with index .Errors "label"}}<p class="field-error">{{.}}</p>{{end}}
+  {{if not .ID}}<label class="check"><input type="checkbox" name="default" value="1"{{if .Default}} checked{{end}}> Mặc định khi thu chuyển khoản</label>{{end}}
+  <p class="acts">{{if .ID}}<button type="button" class="btn" data-bank-cancel>Hủy</button>{{end}}<button type="submit" class="btn primary">Lưu</button></p>
+</form>{{end}}

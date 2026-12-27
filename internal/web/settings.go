@@ -63,8 +63,8 @@ func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request) {
 func buildSettingsFields(items []settings.Item, form map[string][]string, errs map[string]string, store bool) []settingsField {
 	var fields []settingsField
 	for _, it := range items {
-		if storeTab(it.Key) != store {
-			continue
+		if storeTab(it.Key) != store || strings.HasPrefix(it.Key, "bank.") {
+			continue // bank.*: thay bằng tab Tài khoản ngân hàng (009 plan mục 9), chỉ còn để chuyển một lần
 		}
 		if v, ok := form[it.Key]; ok && len(v) > 0 {
 			it.Value = v[0]

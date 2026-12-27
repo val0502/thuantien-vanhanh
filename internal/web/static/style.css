@@ -1090,3 +1090,24 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .acc-page .settings-form table { width: 100%; }
 .acc-page .settings-form th { width: 280px; text-align: left; font-weight: normal; color: var(--c-muted); text-transform: none; }
 .acc-page .settings-form input, .acc-page .settings-form select { width: 100%; max-width: 420px; }
+
+/* Tài khoản ngân hàng, ô chọn ngân hàng (specs/009-so-quy, bản vẽ 16 tab 1). */
+.bank-list td { vertical-align: top; }
+.bank-list tr.off td { color: #9aa3b2; }
+.bank-list .acts form.inline { display: inline; }
+.bank-form { display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 6px 14px; max-width: 760px; }
+.bank-form label { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-md, 13.6px); }
+.bank-form label.check { flex-direction: row; align-items: center; gap: 6px; }
+.bank-form .acts, .bank-form .field-error { grid-column: 1 / -1; }
+.bank-form .acts { display: flex; gap: 6px; justify-content: flex-end; margin: 4px 0 0; }
+.bank-pick { position: relative; display: block; }
+.bank-pick input[data-bank-q] { width: 100%; }
+.bank-drop { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: #fff; border: 1px solid #e3e6ec; border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(20, 30, 50, .18); max-height: 260px; overflow: auto; }
+.bank-drop .o { padding: 6px 10px; border-bottom: 1px solid #f0f1f4; cursor: pointer; }
+.bank-drop .o:hover, .bank-drop .o.cur { background: #e6f2f1; }
+.bank-drop .o.on b { color: #22605e; }
+.bank-drop small, .bank-note { color: #667; }
+.bank-drop .empty { padding: 8px 10px; color: #667; }
+.bank-note.legacy { color: #8a5a00; background: #fff1d6; border-radius: 6px; padding: 0 6px; }
+.warn-box { background: #fff1d6; color: #8a5a00; border: 1px solid #e0a040; border-radius: 6px; padding: 6px 10px; }

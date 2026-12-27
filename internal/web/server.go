@@ -93,6 +93,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.deliverySetupRoutes()
 	s.shippingRoutes()
 	s.addressRoutes()
+	s.bankRoutes()
 	s.productBookedRoutes()
 	s.deliveryRoutes()
 	s.deliveryEditRoutes()
@@ -265,6 +266,8 @@ func (p page) Can(perm string) bool { return auth.Can(p.User, auth.Perm(perm)) }
 
 var funcs = template.FuncMap{
 	"join": strings.Join,
+	// bankFormFor: biểu mẫu sửa tài khoản a (nil: biểu mẫu thêm trống), settings_banks.html.
+	"bankFormFor": bankFormForAccount,
 	// addmenu: dữ liệu menu "+ Thêm hàng ▾" chọn loại hàng (template "addmenu" ở layout.html).
 	"addmenu": addMenu,
 	// lower: chữ thường, cho "Chọn độ dày" từ tên thuộc tính "ĐỘ DÀY".

@@ -77,3 +77,6 @@
 {{define "addmenu"}}<details class="addmenu"><summary class="btn primary">{{.Label}} ▾</summary>
 <div class="addmenu-items">{{$b := .Base}}{{range .Kinds}}<a href="{{$b}}kind={{.Value}}" hx-get="{{$b}}kind={{.Value}}" hx-target="#popup-body" hx-push-url="false" hx-replace-url="false">{{.Label}}</a>{{end}}</div>
 </details>{{end}}
+
+{{/* Các tab của ⚙ Thiết lập cửa hàng (007 câu chuyện 7; 009 thêm Tài khoản ngân hàng, Sổ quỹ). Tham số: tab đang mở. */}}
+{{define "settings_tabs"}}<nav class="acc-tabs"><a href="/settings/store"{{if eq . "store"}} class="on"{{end}}>Cửa hàng</a><a href="/settings/sales"{{if eq . "sales"}} class="on"{{end}}>Bán hàng</a><a href="/settings/banks"{{if eq . "banks"}} class="on"{{end}}>Tài khoản ngân hàng</a></nav>{{end}}

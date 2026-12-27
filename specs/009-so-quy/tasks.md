@@ -12,12 +12,12 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   định; tài khoản thôi dùng → lỗi; hủy đơn đặt cancel_refund_account_id được.
 - [x] T003 Gói `bankacct`: Add, Update, SetDefault, Deactivate, Reactivate, List, Active, Resolve, ImportLegacy.
   Test theo Câu chuyện 1.1–1.5, 1.9; T11.
-- [ ] T004 Quyền `cash_slip`, `manage_cash`, `view_debts` trong `auth.Perms`, nhóm "Quỹ, công nợ"; menu Sổ quỹ,
+- [x] T004 Quyền `cash_slip`, `manage_cash`, `view_debts` trong `auth.Perms`, nhóm "Quỹ, công nợ"; menu Sổ quỹ,
   Công nợ. Test: vai trò Thu ngân có cash_slip; Quản lý có cả ba.
 
 ## Giai đoạn 2: Câu chuyện 1 (P1)
 
-- [ ] T005 [US1] Thiết lập tab Tài khoản ngân hàng (`/settings/banks`), `bank_pick.js`; bỏ ba ô bank.* ở tab Cửa hàng.
+- [x] T005 [US1] Thiết lập tab Tài khoản ngân hàng (`/settings/banks`), `bank_pick.js`; bỏ ba ô bank.* ở tab Cửa hàng.
   Test web 1.1–1.5; test trình duyệt ô chọn ngân hàng.
 - [ ] T006 [US1] Gắn tài khoản vào sales.Payment, ReceiptInput, CancelInput, ReturnInput, booking BookInput và tiền
   đơn đặt, purchasing PayInput, tiền xe (`BankAccountID *int64`, gọi Resolve). Test mỗi đường: chọn tài khoản B thì
