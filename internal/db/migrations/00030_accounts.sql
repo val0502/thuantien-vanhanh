@@ -81,7 +81,7 @@ ALTER TABLE employees
     ADD COLUMN updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     ADD CONSTRAINT employees_contract_check CHECK (contract_to IS NULL OR contract_from IS NULL OR contract_to >= contract_from);
 
-UPDATE employees e SET code = 'NV' || lpad(n.rn::text, 6, '0'),
+UPDATE employees e SET code = 'NV' || lpad(n.rn::text, greatest(3, length(n.rn::text)), '0'),
     job_id = (SELECT id FROM jobs WHERE name = CASE WHEN EXISTS (SELECT 1 FROM delivery_trips t WHERE t.driver_id = e.id)
         OR EXISTS (SELECT 1 FROM runs r WHERE r.driver_id = e.id) THEN 'Tài xế' ELSE 'Phụ xe' END)
 FROM (SELECT id, row_number() OVER (ORDER BY id) AS rn FROM employees) n WHERE n.id = e.id;
@@ -89,18 +89,19 @@ FROM (SELECT id, row_number() OVER (ORDER BY id) AS rn FROM employees) n WHERE n
 ALTER TABLE employees
     ALTER COLUMN code SET NOT NULL,
     ALTER COLUMN job_id SET NOT NULL,
-    ADD CONSTRAINT employees_code_check CHECK (code ~ '^NV[0-9]{6,}$'),
+    ADD CONSTRAINT employees_code_check CHECK (code ~ '^NV[0-9]{3,}$'),
     ADD CONSTRAINT employees_code_key UNIQUE (code);
 CREATE INDEX employees_job_idx ON employees (job_id);
 
 INSERT INTO doc_counters (prefix, last) VALUES ('NV', (SELECT count(*) FROM employees));
 
--- Mã NV máy tự đặt khi thêm (research R6): lấy số kế tiếp của bộ đếm trong cùng giao dịch.
+-- Mã NV máy tự đặt khi thêm (đề xuất 21: NV001, NV002…, quá 999 thì thêm chữ số): số kế tiếp của bộ đếm trong
+-- cùng giao dịch.
 -- +goose StatementBegin
 CREATE FUNCTION employees_code() RETURNS trigger AS $$
 BEGIN
     IF NEW.code IS NULL THEN
-        UPDATE doc_counters SET last = last + 1 WHERE prefix = 'NV' RETURNING 'NV' || lpad(last::text, 6, '0') INTO NEW.code;
+        UPDATE doc_counters SET last = last + 1 WHERE prefix = 'NV' RETURNING 'NV' || lpad(last::text, greatest(3, length(last::text)), '0') INTO NEW.code;
     END IF;
     RETURN NEW;
 END $$ LANGUAGE plpgsql;

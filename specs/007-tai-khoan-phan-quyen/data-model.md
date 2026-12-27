@@ -63,7 +63,7 @@ Xóa chỉ khi không nhân viên nào dùng.
 | Cột | Kiểu | Ràng buộc |
 |---|---|---|
 | id, name, phone, active | có sẵn | name ≤ 80; phone ≤ 30; active false = đã nghỉ |
-| code | TEXT | NV + số, duy nhất, máy đặt (doc_counters 'NV'), không đổi |
+| code | TEXT | NV + số ít nhất 3 chữ số (NV001; đề xuất 21), duy nhất, máy đặt (doc_counters 'NV'), không đổi |
 | job_id | BIGINT NOT NULL FK jobs RESTRICT | |
 | gender | TEXT | '', 'female', 'male' |
 | birth_date | DATE NULL | |

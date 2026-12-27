@@ -159,8 +159,11 @@ func TestMigrations_NhanVien(t *testing.T) {
 }
 
 func nvCode(n int64) string {
-	s := "000000" + itoa64(n)
-	return "NV" + s[len(s)-6:]
+	s := itoa64(n)
+	for len(s) < 3 {
+		s = "0" + s
+	}
+	return "NV" + s
 }
 
 func itoa64(n int64) string {
@@ -242,10 +245,10 @@ func TestMigrations_TaiKhoanLenBan(t *testing.T) {
 		id   int64
 		want string
 	}{
-		{c1, "NV000001|Tài xế|true|0900"},
-		{c2, "NV000002|Tài xế|true|"},
-		{c3, "NV000003|Phụ xe|true|"},
-		{c4, "NV000004|Phụ xe|false|"},
+		{c1, "NV001|Tài xế|true|0900"},
+		{c2, "NV002|Tài xế|true|"},
+		{c3, "NV003|Phụ xe|true|"},
+		{c4, "NV004|Phụ xe|false|"},
 	} {
 		if got := str(emp, c.id); got != c.want {
 			t.Errorf("người đi giao %d thành %q; muốn %q", c.id, got, c.want)
@@ -262,8 +265,15 @@ func TestMigrations_TaiKhoanLenBan(t *testing.T) {
 		t.Errorf("xe đi cũ hiện %q; muốn Tư", got)
 	}
 	// Nhân viên mới sau khi lên bản nối tiếp mã.
-	if got := str(`INSERT INTO employees (name, job_id) VALUES ('Mới', (SELECT id FROM jobs WHERE name = 'Công nhân')) RETURNING code`); got != "NV000005" {
-		t.Errorf("mã nhân viên mới %q; muốn NV000005", got)
+	if got := str(`INSERT INTO employees (name, job_id) VALUES ('Mới', (SELECT id FROM jobs WHERE name = 'Công nhân')) RETURNING code`); got != "NV005" {
+		t.Errorf("mã nhân viên mới %q; muốn NV005", got)
+	}
+	// Quá 999 thì thêm chữ số, không cắt.
+	if _, err := pool.Exec(ctx, `UPDATE doc_counters SET last = 999 WHERE prefix = 'NV'`); err != nil {
+		t.Fatal(err)
+	}
+	if got := str(`INSERT INTO employees (name, job_id) VALUES ('Nghìn', (SELECT id FROM jobs WHERE name = 'Công nhân')) RETURNING code`); got != "NV1000" {
+		t.Errorf("mã thứ 1000 %q; muốn NV1000", got)
 	}
 
 	// Xuống lại: role, couriers trở về; Giám đốc → owner.
