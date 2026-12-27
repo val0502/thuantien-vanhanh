@@ -363,6 +363,22 @@ Bản vẽ: [giao-dien/ban-ve-14-tai-khoan-phan-quyen.html](giao-dien/ban-ve-14-
 6. **Thiết lập cửa hàng**: hai tab Cửa hàng (tên, địa chỉ, điện thoại, ngân hàng, số tài khoản, chủ tài khoản) và
    Bán hàng (trang thiết lập bán hàng có sẵn).
 
+## Sổ địa chỉ giao (bản vẽ 15, anh Dũng chốt 27/12/2026, bản 0.9.0)
+
+Bản vẽ: [giao-dien/ban-ve-15-so-dia-chi-giao.html](giao-dien/ban-ve-15-so-dia-chi-giao.html). Tiêu chí: đặc tả 008.
+
+1. **Ô địa chỉ giao** (màn bán hàng, khung Sửa ở Chờ giao), khách có mã: ô bấm hiện đủ địa chỉ đang chọn (dài thì
+   xuống dòng), dòng nhỏ "Đổi, thêm địa chỉ"; không gõ thẳng vào được. Khách lẻ: ô gõ nhiều dòng, không có sổ.
+   Ô SĐT nhận vẫn sửa được.
+2. **Khung chọn địa chỉ** (bấm ô, hoặc Enter khi ô đang chọn): tiêu đề "Địa chỉ giao · KH…", ô tìm ở trên (con trỏ
+   ở đây, gõ là lọc), danh sách đủ chữ: địa chỉ, dòng nhỏ SĐT · ngày (mã đơn) hoặc "chưa dùng"; dòng đang chọn nền
+   xanh nhạt "✓ đang chọn"; địa chỉ của khách ghi "(địa chỉ của khách)". ↑↓ Enter chọn, Esc đóng. Cuối khung
+   "+ Thêm địa chỉ mới": ô địa chỉ nhiều dòng, SĐT nhận, Hủy, **Lưu và chọn** (Ctrl+Enter, hoặc Enter ở ô SĐT).
+   Tìm không khớp thì Enter mở phần thêm, chữ đã gõ điền sẵn.
+3. **Trang Khách hàng**, khung chi tiết: mục **Địa chỉ giao (n)** sau Đơn còn nợ: bảng Địa chỉ · SĐT nhận · Dùng
+   gần nhất · Sửa, Xóa (đỏ); Sửa đổi dòng thành ô sửa tại chỗ (Lưu, Hủy, Esc); Xóa hỏi trước; "+ Thêm địa chỉ
+   giao" thêm dòng ở đầu bảng.
+
 ## Chưa chốt
 
 - Độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng: giữ như hiện nay, anh Dũng chưa yêu cầu
