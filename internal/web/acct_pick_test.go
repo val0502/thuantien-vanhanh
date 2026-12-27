@@ -250,3 +250,16 @@ func TestTC9_Web_HuyDonChonTaiKhoanDaThu(t *testing.T) {
 		}
 	}
 }
+
+// specs/009-so-quy T10 [TC-01]: tài khoản ở ngân hàng không tạo được QR: ô trả tiền báo "Ngân hàng này không tạo
+// được mã QR" và hiện ngân hàng, số tài khoản, chủ để khách chuyển tay; không vẽ QR.
+func TestTC9_Web_KhongTaoDuocQR(t *testing.T) {
+	s, _, staff, pid := draftWithPrice(t)
+	c := addBank(t, s, "CUBHCM", "000077778888", "")
+	_, id := draftWithLine(t, s, staff, pid)
+	code, body := get(staff, fmt.Sprintf("/drafts/%d/qr", id), url.Values{"account": {fmt.Sprint(c.ID)}, "amount": {"50.000"}}, hxSell...)
+	if code != http.StatusOK || strings.Contains(body, "<svg") {
+		t.Fatalf("qr: %d, không được vẽ QR:\n%s", code, body)
+	}
+	mustHave(t, "chuyển tay", body, "Ngân hàng này không tạo được mã QR", "0000 7777 8888", "CUA HANG THUAN TIEN", "50.000")
+}

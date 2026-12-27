@@ -19,7 +19,6 @@ Lỗi nhỏ của từng đặc tả cũ còn ghi ở mục ghi chú cuối `spe
   trang Thiết lập, tab Tài khoản ngân hàng mở được với quyền Bán hàng (chỉ xem; sửa cần quyền chủ);
   thu ngân mở được phiếu chi, thu khác của mọi ngày qua đường dẫn mã phiếu;
   ô chọn tài khoản nuốt lỗi cơ sở dữ liệu (hiện "Chưa có tài khoản");
-  ngân hàng không tạo được QR: chỉ báo "Chưa có thông tin…", T10 muốn hiện số tài khoản để chuyển tay;
   bấm Lưu hai lần ở phiếu chi, chuyển quỹ tạo hai phiếu (như các biểu mẫu cũ);
   hoàn tiền đơn đặt (bớt hàng, khách không lấy) chọn sẵn tài khoản mặc định, không phải tài khoản đã thu;
   "Thu nợ" ở trang Công nợ cần quyền xem khách.

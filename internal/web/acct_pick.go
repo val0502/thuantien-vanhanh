@@ -88,7 +88,8 @@ func (s *Server) draftQR(w http.ResponseWriter, r *http.Request) {
 	}
 	data.Amount = *amount
 	acct := formAcct(q, "account")
-	if _, err := bankacct.Resolve(r.Context(), s.DB, acct, data.Amount); err != nil {
+	resolved, err := bankacct.Resolve(r.Context(), s.DB, acct, data.Amount)
+	if err != nil {
 		var ie *bankacct.InputError
 		if !errors.As(err, &ie) {
 			s.serverError(w, "đọc tài khoản", err)
@@ -110,6 +111,13 @@ func (s *Server) draftQR(w http.ResponseWriter, r *http.Request) {
 	}
 	if data.QR == nil {
 		data.Msg = "Chưa có thông tin tài khoản để tạo mã QR"
+		// T10: ngân hàng không tạo được QR: hiện tài khoản để khách chuyển tay.
+		if resolved != nil {
+			if a, err := bankacct.Get(r.Context(), s.DB, *resolved); err == nil && !a.QR() {
+				data.Msg = "Ngân hàng này không tạo được mã QR. Chuyển tay: " + a.Display() + " · " + a.Holder +
+					" · số tiền " + formatMoney(data.Amount) + " · nội dung " + data.Code
+			}
+		}
 	}
 	s.renderBlock(w, r, http.StatusOK, "sell", "pay_qr", "", data)
 }
