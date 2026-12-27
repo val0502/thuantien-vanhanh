@@ -236,7 +236,7 @@ func Remember(ctx context.Context, tx db.Conn, actor, custID int64, addr, phone 
 		SELECT $1, $2, $3, $4, $5, $4, $6
 		WHERE (SELECT count(*) FROM customer_addresses WHERE customer_id = $1) < $7
 			OR EXISTS (SELECT 1 FROM customer_addresses WHERE customer_id = $1 AND addr_key = addr_key($2))
-		ON CONFLICT (customer_id, addr_key) DO UPDATE SET phone = EXCLUDED.phone, used_at = EXCLUDED.used_at, used_code = EXCLUDED.used_code
+		ON CONFLICT (customer_id, addr_key) DO UPDATE SET phone = coalesce(nullif(EXCLUDED.phone, ''), customer_addresses.phone), used_at = EXCLUDED.used_at, used_code = EXCLUDED.used_code
 		WHERE customer_addresses.used_at IS NULL OR customer_addresses.used_at < EXCLUDED.used_at`,
 		custID, addr, phone, at, actor, code, MaxBook)
 	return err

@@ -199,3 +199,59 @@ func TestTrinhDuyet_SoDiaChi_KhachHang(t *testing.T) {
 		t.Error("đã xóa mà sổ còn dòng")
 	}
 }
+
+// Review 008: khung chọn địa chỉ đang mở thì phím tắt của trang không chạy (F2, F9), Esc luôn đóng khung chọn trước;
+// Enter gõ nhanh không chọn theo danh sách cũ; bấm Lưu hai lần không lỗi [GH-08].
+func TestTrinhDuyet_SoDiaChi_KhungChonPhim(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	fx := newCustFx(t, b)
+	b.locked(func() {
+		if err := delivery.Remember(context.Background(), b.s.DB, chuUser(t, b.s).ID, fx.a.ID, "Tổ 5, ấp Vĩnh Lợi", "0900 000 789", time.Now().Add(-time.Hour), "BH000901"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	sellDraftWithLine(t, b)
+	b.exec(custJS + shipJS + addrJS + `; window.__errs = []; window.addEventListener('error', function (e) { window.__errs.push(e.message); });
+window.__posts = 0; (function () { var f = window.fetch; window.fetch = function (u, o) { if (o && o.method === 'POST' && /\/addresses$/.test(u)) window.__posts++; return f.apply(this, arguments); }; })();`)
+	b.key(kb.F4)
+	b.run(chromedp.SendKeys(`#work .doc:not([hidden]) [data-cpick=customer] [data-cpick-q]`, fx.a.Code))
+	b.waitJS("danh sách khách", `K.hits('customer').length > 0 && K.hits('customer')[0].indexOf('>`+fx.a.Code+`') === 0`)
+	b.key(kb.Enter)
+	b.waitJS("thẻ khách", `K.card('cust').indexOf('`+fx.a.Code+`') >= 0`)
+	b.key(kb.F10)
+	b.key(kb.ArrowRight)
+	b.waitJS("điền sẵn", `G.v('address') === 'Tổ 5, ấp Vĩnh Lợi'`)
+	tabs := evalJS[int](b, `document.querySelectorAll('[data-tab-list] [data-tab]').length`)
+
+	// F2, F9 khi khung chọn mở: không nháp mới, không xem trước thanh toán; khung chọn còn mở.
+	b.run(chromedp.Click(`#work .doc:not([hidden]) [data-addr-box]`))
+	b.waitJS("khung mở", `P.rows().length === 2 && P.cur() === 'Tổ 5, ấp Vĩnh Lợi'`)
+	b.key(kb.F2)
+	b.key(kb.F9)
+	time.Sleep(500 * time.Millisecond)
+	if got := evalJS[string](b, `document.querySelectorAll('[data-tab-list] [data-tab]').length + '|' + P.open() + '|' + !!K.pv()`); got != fmt.Sprintf("%d|true|false", tabs) {
+		t.Errorf("phím tắt khi khung chọn mở (tab|mở|xem trước): %q", got)
+	}
+	// Bấm vào tiêu đề (con trỏ rời ô tìm) rồi Esc: đóng khung chọn.
+	b.run(chromedp.Click(`[data-addr-pick] [data-addr-title]`))
+	b.key(kb.Escape)
+	b.waitJS("Esc sau khi bấm tiêu đề", `!P.open() && G.v('address') === 'Tổ 5, ấp Vĩnh Lợi'`)
+
+	// Gõ địa chỉ mới rồi Enter ngay (trước khi danh sách kịp lọc): mở phần thêm, không chọn dòng đang chọn.
+	b.run(chromedp.Click(`#work .doc:not([hidden]) [data-addr-box]`))
+	b.waitJS("khung mở lại", `P.rows().length === 2 && P.kb() === 'Tổ 5, ấp Vĩnh Lợi'`)
+	b.run(chromedp.SendKeys(`[data-addr-pick] [data-addr-q]`, "Nhà ông Bảy"+kb.Enter))
+	b.waitJS("phần thêm", `P.open() && !P.box().querySelector('[data-addr-new]').hidden && P.box().querySelector('[data-addr-new] textarea').value.trim() === 'Nhà ông Bảy'`)
+	if got := evalJS[string](b, `G.v('address')`); got != "Tổ 5, ấp Vĩnh Lợi" {
+		t.Errorf("Enter gõ nhanh đã chọn %q", got)
+	}
+
+	// Bấm Lưu hai lần liền: một lần gửi, không lỗi, địa chỉ được chọn.
+	b.run(chromedp.SendKeys(`[data-addr-pick] [data-addr-new] [name=phone]`, "0900 000 777"))
+	b.exec(`var s = P.box().querySelector('[data-addr-save]'); s.click(); s.click();`)
+	b.waitJS("thêm và chọn", `!P.open() && G.v('address') === 'Nhà ông Bảy'`)
+	time.Sleep(500 * time.Millisecond)
+	if got := evalJS[string](b, `window.__posts + '|' + window.__errs.join(';')`); got != "1|" {
+		t.Errorf("bấm Lưu hai lần (số lần gửi|lỗi): %q", got)
+	}
+}

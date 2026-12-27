@@ -3,7 +3,7 @@
 // Danh sách: GET /customers/{id}/addresses?q= (mảnh HTML); thêm: POST cùng đường dẫn (JSON, 422 là lời báo chữ).
 (function () {
   'use strict';
-  var box, opts, seq = 0, timer = 0, kb = -1, enterAt = 0;
+  var box, opts, seq = 0, timer = 0, kb = -1, enterAt = 0, shownQ = null, enterWait = false, saving = false;
 
   function key(s) { return (s || '').toLowerCase().split(/\s+/).filter(Boolean).join(' '); }
   function q(sel) { return box.querySelector(sel); }
@@ -41,11 +41,6 @@
     });
     box.addEventListener('keydown', function (e) {
       var isNew = !q('[data-addr-new]').hidden;
-      if (e.key === 'Escape') {
-        e.preventDefault(); e.stopPropagation();
-        if (isNew) closeNew(); else close();
-        return;
-      }
       if (isNew) {
         if (e.key === 'Enter' && (e.ctrlKey || e.target.name === 'phone')) { e.preventDefault(); e.stopPropagation(); enterAt = Date.now(); save(); }
         return;
@@ -59,14 +54,32 @@
         mark(rows);
       } else if (e.key === 'Enter') {
         e.preventDefault(); e.stopPropagation();
-        if (rows.length && kb >= 0) { enterAt = Date.now(); pick(rows[kb].dataset.a, rows[kb].dataset.p, ''); }
-        else if (!rows.length) openNew();
+        // Danh sách chưa lọc theo chữ vừa gõ: tải lại rồi mới xử lý Enter (không chọn theo danh sách cũ).
+        if (q('[data-addr-q]').value !== shownQ) { clearTimeout(timer); enterWait = true; load(); return; }
+        enter();
       }
     });
+    // Khung chọn đang mở: Esc đóng khung chọn (hoặc phần thêm) trước mọi khung khác; phím tắt của trang (F…, Alt+số)
+    // không chạy, để không đổi nháp, mở thanh toán sau lưng khung.
+    window.addEventListener('keydown', function (e) {
+      if (box.hidden) return;
+      if (e.key === 'Escape') {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (!q('[data-addr-new]').hidden) closeNew(); else close();
+      } else if ((/^F\d+$/.test(e.key) && e.key !== "F5") || (e.altKey && /^\d$/.test(e.key))) {
+        e.preventDefault(); e.stopImmediatePropagation();
+      }
+    }, true);
     // Tab không ra ngoài khung đang mở.
     box.addEventListener('focusout', function (e) {
       if (!box.hidden && e.relatedTarget && !box.contains(e.relatedTarget)) q('[data-addr-q]').focus();
     });
+  }
+
+  function enter() {
+    var rows = [].slice.call(box.querySelectorAll('[data-addr-res] .o'));
+    if (rows.length && kb >= 0) { enterAt = Date.now(); pick(rows[kb].dataset.a, rows[kb].dataset.p, ''); }
+    else if (!rows.length) openNew();
   }
 
   function mark(rows) {
@@ -81,8 +94,9 @@
       .then(function (r) {
         if (my !== seq || box.hidden) return;
         var res = q('[data-addr-res]');
-        if (!r.ok) { res.innerHTML = '<div class="addr-empty error">Không đọc được sổ địa chỉ.</div>'; return; }
+        if (!r.ok) { enterWait = false; res.innerHTML = '<div class="addr-empty error">Không đọc được sổ địa chỉ.</div>'; return; }
         res.innerHTML = r.t;
+        shownQ = text;
         var cur = key(opts.current), rows = [].slice.call(res.querySelectorAll('.o'));
         kb = text ? (rows.length ? 0 : -1) : -1;
         rows.forEach(function (o, i) {
@@ -93,6 +107,7 @@
           if (!text) kb = i;
         });
         mark(rows);
+        if (enterWait && q('[data-addr-q]').value === text) { enterWait = false; enter(); }
       });
   }
 
@@ -117,17 +132,22 @@
     q('[data-addr-q]').focus();
   }
 
+  // save: một lần gửi một lúc; kết quả về sau khi khung đã đóng (Esc) thì vẫn báo, không chọn.
   function save() {
-    var n = q('[data-addr-new]'), err = q('[data-addr-err]');
+    if (saving) return;
+    saving = true;
+    var o = opts, n = q('[data-addr-new]'), err = q('[data-addr-err]');
     var body = new URLSearchParams({ address: n.querySelector('textarea').value, phone: n.querySelector('[name=phone]').value });
-    fetch('/customers/' + opts.cust + '/addresses', { method: 'POST', body: body, headers: { 'HX-Request': 'true' }, credentials: 'same-origin' })
+    fetch('/customers/' + o.cust + '/addresses', { method: 'POST', body: body, headers: { 'HX-Request': 'true' }, credentials: 'same-origin' })
       .then(function (r) {
-        if (r.ok) return r.json().then(function (j) { pick(j.address, j.phone, j.message); });
+        saving = false;
+        if (r.ok) return r.json().then(function (j) { if (opts === o) pick(j.address, j.phone, j.message); });
         return r.text().then(function (t) {
+          if (opts !== o) return;
           err.textContent = /^text\/plain/.test(r.headers.get('Content-Type') || '') ? t : 'Không lưu được (lỗi ' + r.status + ')';
           err.hidden = false;
         });
-      }, function () { err.textContent = 'Mất kết nối, thử lại'; err.hidden = false; });
+      }, function () { saving = false; if (opts === o) { err.textContent = 'Mất kết nối, thử lại'; err.hidden = false; } });
   }
 
   function close() {
@@ -146,6 +166,7 @@
       opts = o;
       q('[data-addr-title]').textContent = 'Địa chỉ giao · ' + (o.code || '');
       q('[data-addr-q]').value = '';
+      shownQ = null; enterWait = false;
       q('[data-addr-res]').innerHTML = '';
       q('[data-addr-new]').hidden = true;
       q('[data-addr-add]').hidden = false;
