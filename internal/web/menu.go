@@ -80,7 +80,8 @@ func siteMenu(demo bool) menuDef {
 		},
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
-			{Label: "Thiết lập bán hàng", Path: "/settings/sales", Perm: auth.PermAdmin},
+			// Hai tab Cửa hàng, Bán hàng (đặc tả 007 câu chuyện 7); tab Bán hàng đánh dấu cùng mục.
+			{Label: "Thiết lập cửa hàng", Path: "/settings/store", Prefix: "/settings/sales", Perm: auth.PermAdmin},
 			{Label: "Xe, người đi giao", Path: "/settings/delivery", Perm: auth.PermManageStaff},
 			{Label: "Tài khoản", Path: "/accounts", Prefix: "/accounts/", Perm: auth.PermManageAccess},
 			{Label: "Vai trò và quyền", Path: "/roles", Prefix: "/roles/", Perm: auth.PermManageAccess},
@@ -195,7 +196,7 @@ func withDemo(m menuDef) menuDef {
 		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
 	)
 	m.Groups = groups
-	m.Settings = append([]menuPage{demoPage("Thông tin cửa hàng", "thong-tin-cua-hang"), demoPage("Mẫu in, làm tròn giá", "mau-in")}, m.Settings...)
+	m.Settings = append([]menuPage{demoPage("Mẫu in, làm tròn giá", "mau-in")}, m.Settings...)
 	m.Account = append(m.Account, demoPage("Thông tin của tôi, ảnh đại diện", "thong-tin-cua-toi"))
 	return m
 }

@@ -91,7 +91,7 @@ func TestThanhMenu_Chu(t *testing.T) {
 		`<a href="/products" class="on" aria-current="page">Danh mục hàng hóa</a>`,
 		`<a href="/lists/categories">Nhóm, thương hiệu, đơn vị</a>`,
 		`<a href="/products/deleted">Hàng đã xóa</a>`,
-		`data-nav-settings`, `<a href="/admin/login-log">Nhật ký đăng nhập</a>`, `<a href="/settings/sales">Thiết lập bán hàng</a>`,
+		`data-nav-settings`, `<a href="/admin/login-log">Nhật ký đăng nhập</a>`, `<a href="/settings/store">Thiết lập cửa hàng</a>`,
 		`<a href="/sales">Đơn hàng</a>`,
 		`data-nav-account`, `class="avatar"`, `<b>chu</b>`, `Giám đốc`,
 		`action="/logout"`, `Đăng xuất`,

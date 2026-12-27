@@ -94,7 +94,7 @@ func TestQT3_GiaoDien_MoiQuyen(t *testing.T) {
 	rows := map[auth.Perm]uiRow{
 		auth.PermView:             {page: "/account/password", marker: `href="/products"`},
 		auth.PermEditCatalog:      {page: "/products", marker: `href="/products/new?kind=`},
-		auth.PermAdmin:            {page: "/account/password", marker: `href="/settings/sales"`},
+		auth.PermAdmin:            {page: "/account/password", marker: `href="/settings/store"`},
 		auth.PermSell:             {page: "/account/password", marker: `href="/sell"`},
 		auth.PermEditPrice:        {page: fmt.Sprintf("/products/%d/row", pid), marker: `name="floor_price"`},
 		auth.PermCancelSale:       {hx: true, page: fmt.Sprintf("/sales/%d", o.ID), marker: fmt.Sprintf(`action="/sales/%d/cancel"`, o.ID)},

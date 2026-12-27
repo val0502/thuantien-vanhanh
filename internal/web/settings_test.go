@@ -35,7 +35,8 @@ func TestUS8_AC1_TrangThietLap(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET /settings/sales: %d", rec.Code)
 		}
-		body := rec.Body.String()
+		// Hai tab Bán hàng, Cửa hàng (đặc tả 007 câu chuyện 7.1): đủ thiết lập trên cả hai tab.
+		body := rec.Body.String() + c.do("GET", "/settings/store", nil).Body.String()
 		for _, want := range []string{"Làm tròn khách cần trả tới", "Khổ giấy in", "A4", "Tên tài khoản", "Số tài khoản",
 			"Cửa hàng VLXD Thuận Tiến"} {
 			if !strings.Contains(body, want) {
@@ -44,7 +45,7 @@ func TestUS8_AC1_TrangThietLap(t *testing.T) {
 		}
 	}
 	// Chủ có ô sửa cho mọi thiết lập.
-	body := owner.do("GET", "/settings/sales", nil).Body.String()
+	body := owner.do("GET", "/settings/sales", nil).Body.String() + owner.do("GET", "/settings/store", nil).Body.String()
 	for _, k := range settings.Keys() {
 		if !strings.Contains(body, `name="`+k+`"`) {
 			t.Errorf("trang của chủ thiếu ô %s", k)
