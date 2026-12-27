@@ -92,6 +92,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.customerPageRoutes()
 	s.deliverySetupRoutes()
 	s.shippingRoutes()
+	s.addressRoutes()
 	s.productBookedRoutes()
 	s.deliveryRoutes()
 	s.deliveryEditRoutes()
