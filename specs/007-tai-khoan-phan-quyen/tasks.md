@@ -2,7 +2,7 @@
 
 **Đầu vào**: spec.md, plan.md, research.md, data-model.md
 
-**Trạng thái**: Chờ anh Dũng duyệt
+**Trạng thái**: Đã duyệt 27/12/2026 (anh Dũng cho thay test cũ khi đổi hành vi theo đặc tả, ghi trong commit)
 
 Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (constitution II). Tên test ghi mã câu chuyện, tiêu chí
 (`TestQT<câu chuyện>_<tiêu chí>_…`). Test phải bắt được cách làm sai hợp lý (biên ghi trong từng việc). Test không
