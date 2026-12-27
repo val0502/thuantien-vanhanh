@@ -1,6 +1,6 @@
 # Phân quyền: quyền, chức vụ, quyền riêng
 
-**Trạng thái:** ĐANG CHỐT (mô hình đã chốt 12/12/2026; còn quyền mặc định và 3 câu hỏi nhỏ)
+**Trạng thái:** ĐANG CHỐT (mô hình đã chốt 12/12/2026; trả lời thêm 27/12/2026, xem dưới)
 **Yêu cầu liên quan:** QT-01, QT-07, QT-08, PN-07
 
 ## Đã chốt (12/12/2026)
@@ -22,13 +22,33 @@
 - Quyền là thiết lập; mọi thay đổi chức vụ, bộ quyền, quyền riêng có nhật ký (constitution,
   nguyên tắc IV, X, XIII).
 
+## Trả lời 27/12/2026 (anh Dũng, trước khi viết đặc tả tài khoản, phân quyền)
+
+- [x] Không có trang tự đăng ký. Chỉ người quản lý (chủ) hoặc admin tạo tài khoản cho người khác.
+- [x] Hệ thống có sẵn các vai trò mặc định kèm quyền mặc định. Tạo tài khoản phải chọn một vai trò có sẵn hoặc
+  tạo vai trò mới; chọn vai trò thì tài khoản nhận quyền của vai trò. Quản lý sửa quyền riêng cho một tài khoản
+  được, quyền riêng ưu tiên hơn quyền của vai trò.
+- [x] Mục A (3 câu dưới): đồng ý cả ba đề xuất.
+- [x] Tên vai trò cao nhất: "Chủ" nghe không chuyên nghiệp; cân nhắc "Giám đốc" hoặc "Quản lý". Thêm Thủ kho.
+  Bảng quyền mặc định đề xuất (ghi dưới) tạm ổn.
+- [x] Áp dụng phân quyền phải đủ: không sót mục nào, thiết lập được, giao diện ẩn/hiện/đổi theo quyền của
+  tài khoản.
+- [x] Nhân viên nghỉ: đánh dấu ngưng làm việc, hệ thống tự tắt quyền, ẩn, gỡ những chỗ đang gắn với người đó
+  để cửa hàng chạy bình thường.
+- [x] Nhân viên là hồ sơ riêng, có thể không có tài khoản. Có tài khoản thì nối với hồ sơ nhân viên; xem chi
+  tiết nhân viên thấy tài khoản của người đó. Mỗi nhân viên tối đa một tài khoản; tài khoản không bắt buộc nối
+  với nhân viên.
+- [x] Có tài khoản quản trị đứng tên công ty (PN-07).
+- [x] Chưa cho tài khoản máy (AI agent): làm sau API và MCP.
+- [x] Nhật ký: chủ và admin xem. Admin là người quản lý hệ thống thuê sau này (khi anh đi xa), hiện chưa có.
+
 ## Còn hỏi (chốt khi viết đặc tả phân quyền)
 
-- Có cần nút "trả về quyền của chức vụ" (bỏ bộ quyền riêng, trỏ lại bộ của chức vụ) không?
+- [x] (Đồng ý đề xuất 27/12/2026) Có cần nút "trả về quyền của chức vụ" (bỏ bộ quyền riêng, trỏ lại bộ của chức vụ) không?
   Đề xuất: có.
-- Đổi chức vụ của tài khoản đang có quyền riêng: giữ bộ riêng hay trả về bộ của chức vụ mới?
+- [x] (Đồng ý đề xuất 27/12/2026) Đổi chức vụ của tài khoản đang có quyền riêng: giữ bộ riêng hay trả về bộ của chức vụ mới?
   Đề xuất: trả về bộ của chức vụ mới, có cảnh báo trước khi đổi.
-- Khi sửa bộ quyền chức vụ, có cần báo danh sách tài khoản đang dùng quyền riêng (không nhận thay
+- [x] (Đồng ý đề xuất 27/12/2026) Khi sửa bộ quyền chức vụ, có cần báo danh sách tài khoản đang dùng quyền riêng (không nhận thay
   đổi) không? Đề xuất: có.
 - Đơn đặt (005, anh Dũng 26/12/2026): bản 0.6.0 cho mọi tài khoản xem danh sách đơn đặt theo món, mọi tài
   khoản bán hàng bớt hàng, Khách không lấy, hoàn trả trước. Chia quyền chi tiết (ví dụ hoàn tiền chỉ người có
