@@ -3,6 +3,61 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.6.0] - 2026-12-27
+
+Đơn đặt, giao nhiều đợt, trả trước (đặc tả specs/005-don-dat).
+
+### Thêm
+
+- Lưu đơn đặt ở màn bán hàng: ghi hàng, tiền trả trước, cách giao; chưa ra hóa đơn; đơn đặt đang mở hiện ở
+  trang khách và trang Đơn hàng [BH-05, BH-06]
+- Tách phần, gom phần, soạn hàng một phần trước [BH-06]
+- Xếp chuyến: một chuyến chở nhiều đơn hoặc một phần của đơn; lên xe một phần; xe đi [GH-02, BH-06]
+- Giao xong, giao thiếu (phần còn lại về cột Đơn đặt), liên ký, lùi, khách lấy; mỗi lần giao ra một hóa
+  đơn phần (BH000012-1, -2…), tiền trả trước trừ dần vào hóa đơn phần [BH-06, HD-01]
+- Trong khung thẻ: lập phiếu thu, bớt hàng, khách không lấy, hoàn tiền trả trước [BH-06]
+- In hóa đơn phần (Đặt / Đã giao tới nay / Còn lại, "Trả trước đã trừ") và bảng kê chuyến [BH-06]
+- Cột Đang đặt ở trang hàng hóa [BH-06]
+
+### Thay đổi
+
+- Trang Chờ giao thành bốn cột Đơn đặt, Soạn hàng, Đang giao, Xong hôm nay; thẻ theo phần, khung thẻ, khung
+  chuyến (bản vẽ 12); đơn giao một lần cũ vẫn hiện [GH-02]
+
+### Sửa
+
+- Đơn đặt giao hết tự đóng; không hủy được đơn đã có hóa đơn phần (hủy qua Lùi, Giao thiếu) [BH-06]
+- Phiếu thu đơn đặt trừ cả tiền khách đã trả hóa đơn phần cách khác [BH-06]
+
+## [0.5.0] - 2026-12-27
+
+Giao hàng, phần thêm 2 (đặc tả specs/004-giao-hang, câu chuyện 7–9).
+
+### Thêm
+
+- Chọn xe, tài xế, phụ (Xe ngoài: người chở, Xe thu) ngay lúc bán, điền sau được; Hoàn thành thì chuyến mang
+  luôn người đã chọn [GH-02, GH-03]
+- Khung chi tiết chuyến trượt ra khi bấm thẻ: thanh bước, giao tới, hàng còn phải giao, người đi giao (đổi là
+  lưu), tiền, nhật ký; đáy khung có nút bước kế, Lùi, Sửa, Khách không lấy, In [GH-02]
+- Kéo thả thẻ sang cột khác trên trang Chờ giao (tới nhiều bước, lùi một cột); thiếu người thì thẻ về chỗ cũ
+  và mở khung [GH-02]
+- Khách hẹn lấy: ô Giao hàng có Lấy ngay / Hẹn lấy kèm ngày; thẻ "khách lấy" với nút Khách đã lấy; hóa đơn
+  ghi "Khách hẹn lấy ngày …"; trang Đơn hàng lọc Hẹn lấy, bước Khách đã lấy [GH-02, BH-04]
+- Đổi cách giao trên thẻ: Xe nhà ↔ Xe ngoài, sang Khách tự lấy (trước khi xe đi), từ hẹn lấy sang giao [GH-02]
+
+### Thay đổi
+
+- Cột phải màn bán hàng chia khối; ô Giao hàng thu gọn thành hai dòng khi đủ địa chỉ, số (Sửa hoặc F10 để
+  mở) [BH-02, GH-01]
+- Bỏ ô Người nhận; số điện thoại nhận tự điền số lần giao trước hoặc số của khách [GH-01]
+- Cột cuối trang Chờ giao đổi tên "Xong hôm nay" (gồm cả thẻ khách đã lấy); không còn khung Gán người riêng
+  [GH-02]
+
+### Sửa
+
+- Khung Khách không lấy và chi tiết chuyến kê hàng đổi mới đã trừ số trả lại [GH-02]
+- Ô ghi chú đơn ở màn bán hàng canh trái [BH-02]
+
 ## [0.4.1] - 2026-12-25
 
 ### Sửa

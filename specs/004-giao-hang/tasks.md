@@ -100,8 +100,8 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
     băm nội dung bảng; Đang giao không bỏ trống xe, tài xế (người chở); cột Xe thu trên trang Đơn hàng (3.5),
     bật bằng ô tick "Hiện cột Xe thu" trong mục lọc Giao hàng (bản vẽ chưa vẽ, chờ anh Dũng xem). Hỏi anh
     Dũng: đơn trả hết hàng trước khi giao; sửa thông tin giao sau Hoàn thành; đếm chuyến theo người.
-- [ ] T022 Cả bộ test trên GitHub; đưa lên staging (không nạp khách thật); ghi giao-dien.md mục giao hàng (đã ghi)
-- [ ] T023 Anh Dũng thử trên staging; release 0.4.0 khi anh nói "release" (sau 0.2.0, 0.3.0)
+- [x] T022 Cả bộ test trên GitHub; đưa lên staging (không nạp khách thật); ghi giao-dien.md mục giao hàng (đã ghi)
+- [x] T023 Anh Dũng thử trên staging; release 0.4.0 khi anh nói "release" (sau 0.2.0, 0.3.0)
 
 ## Phase 7: Câu chuyện 6, phần thêm 25/12/2026 (anh Dũng duyệt cùng đặc tả)
 
@@ -122,7 +122,7 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
   trên thẻ theo cột, quyền. Rồi code routes, mẫu trang, deliveries.js
 - [x] T029 Test trình duyệt `TestTrinhDuyet_GiaoHang_SuaKhongLay`: bấm Sửa dời ngày, Khách không lấy gõ lý do,
   thẻ rời bảng. Rồi code
-- [ ] T030 Review lần hai (phần thêm), cả bộ test trên GitHub, staging
+- [x] T030 Review lần hai (phần thêm), cả bộ test trên GitHub, staging
   - Review 25/12/2026: không lỗi nặng. Đã sửa: khung Khách không lấy và chi tiết chuyến kê hàng đổi mới chưa trừ
     số trả lại (TestGH6_Web_KhachKhongLay_HangDoiTraBot). Để sau: báo lỗi khi mở Khách không lấy thì khung không
     đóng, bảng chờ lượt hỏi sau; sửa thông tin giao ở hai máy cùng lúc thì lần lưu sau thắng (nhật ký ghi cả hai);
@@ -152,7 +152,7 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
   giao, Hẹn lấy, in "Khách hẹn lấy". Rồi code mẫu sell.html, CSS, sell.js
   - Khi làm (25/12/2026): đã bấm Sửa, F10 hay đổi một ô trong ô Giao hàng thì ô giữ mở ở phiếu đó tới khi
     đổi phiếu (không thì lưu xong máy chủ vẽ lại, ô tự thu gọn giữa lúc đang điền).
-- [ ] T037 Test web `TestGH8_Web_*`, `TestGH9_Web_*`: khung chi tiết mới (thanh bước, khối, đáy nút theo bước),
+- [x] T037 Test web `TestGH8_Web_*`, `TestGH9_Web_*`: khung chi tiết mới (thanh bước, khối, đáy nút theo bước),
   gán người trong khung (lưu từng lần, lỗi trong khối), khung Sửa có đổi cách giao, thẻ hẹn lấy, cột "Xong
   hôm nay", lọc Hẹn lấy ở Đơn hàng. Rồi code
   - Khi làm (25/12/2026): bộ lọc "Có giao" chỉ còn Xe nhà, Xe ngoài; thêm "Hẹn lấy" và bước "Khách đã lấy";
@@ -166,8 +166,9 @@ trường hợp biên. Đổi test cũ theo đặc tả: commit riêng, trước
   (kéo sang cột kế, kéo thiếu người thì về chỗ cũ và mở khung). Rồi code JS
   - Khi làm (25/12/2026): test thêm có tên `TestTrinhDuyet_BanHang_CotPhaiNguoiDiGiao` (tên `CotPhai` đã có từ
     003). Phím Enter, Esc của trang Chờ giao bắt ở cả trang (con trỏ ngoài khung vẫn dùng được).
-- [ ] T039 Chụp màn hình so với bản vẽ 10, 11; review cả phần thêm 2; cả bộ test trên GitHub xanh rồi mới merge;
+- [x] T039 Chụp màn hình so với bản vẽ 10, 11; review cả phần thêm 2; cả bộ test trên GitHub xanh rồi mới merge;
   staging; anh Dũng thử
+  - Release 0.5.0 ngày 27/12/2026 theo lời anh Dũng ("release đi"); phần anh thử trên staging còn nhớ làm sau.
 
 ## Phụ thuộc
 
