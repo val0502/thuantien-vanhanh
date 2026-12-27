@@ -57,6 +57,9 @@ type Input struct {
 	FreightPaid     bool // Đã trả tiền xe: phiếu chi tiền xe
 	FreightPayee    string
 	FreightMethod   string
+	// PayAccountID, FreightAccountID: tài khoản chi khi chuyển khoản (specs/009-so-quy FR-903); nil = mặc định.
+	PayAccountID     *int64
+	FreightAccountID *int64
 }
 
 // Line là một dòng phiếu nhập đã tính: số quy đổi, kg, tiền xe, giá vốn một đơn vị cơ bản. Problem là lỗi của dòng
@@ -351,7 +354,7 @@ func CreatePurchase(ctx context.Context, c db.Conn, actor *auth.User, now time.T
 		}
 		if in.PayNow > 0 {
 			pid, _, err := insertPayout(ctx, tx, actor.ID, now, payout{kind: "supplier", supplierID: in.SupplierID,
-				amount: in.PayNow, method: in.PayMethod, note: "Trả ngay " + code})
+				amount: in.PayNow, method: in.PayMethod, note: "Trả ngay " + code, acct: in.PayAccountID})
 			if err != nil {
 				return err
 			}
@@ -362,7 +365,7 @@ func CreatePurchase(ctx context.Context, c db.Conn, actor *auth.User, now time.T
 		}
 		if in.FreightPaid {
 			if _, _, err := insertPayout(ctx, tx, actor.ID, now, payout{kind: "freight", purchaseID: id, payee: in.FreightPayee,
-				amount: pu.FreightTotal, method: in.FreightMethod, note: "Tiền xe " + code}); err != nil {
+				amount: pu.FreightTotal, method: in.FreightMethod, note: "Tiền xe " + code, acct: in.FreightAccountID}); err != nil {
 				return err
 			}
 		}

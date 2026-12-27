@@ -41,6 +41,8 @@ type ReturnInput struct {
 	RefundCash     int64
 	RefundTransfer int64
 	Reason         string // bắt buộc khi có dòng trả quá số ngày được trả
+	// BankAccountID: tài khoản nhận trả thêm, chi hoàn chuyển khoản (009 FR-903); nil = mặc định.
+	BankAccountID *int64
 }
 
 // Return là một phiếu đổi trả.
@@ -290,6 +292,10 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 			}
 		}
 
+		acct, err := resolveAcct(ctx, tx, in.BankAccountID, r.PaidTransfer+r.RefundTransfer)
+		if err != nil {
+			return err
+		}
 		rcode, err := nextCode(ctx, tx, "TR")
 		if err != nil {
 			return err
@@ -297,12 +303,12 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 		if err := tx.QueryRow(ctx, `INSERT INTO sale_returns (code, order_id, created_at, created_by, goods_amount,
 				rounding_adj, fee_pct, fee_amount, refund_total, new_goods_total, extra_due, extra_rounding_step,
 				extra_rounding_mode, extra_rounding_adj, paid_cash, paid_transfer, cash_given, change_given,
-				applied_to_debt, refund_cash, refund_transfer, late, reason)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+				applied_to_debt, refund_cash, refund_transfer, late, reason, bank_account_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)
 			RETURNING id`,
 			rcode, orderID, now, actor.ID, goods, capAdj, db.Dec(feePct), fee, total, newTotal, r.ExtraDue, step,
 			string(mode), r.ExtraRoundingAdj, r.PaidCash, r.PaidTransfer, r.CashGiven, r.ChangeGiven, r.AppliedToDebt,
-			r.RefundCash, r.RefundTransfer, late, reason).Scan(&id); err != nil {
+			r.RefundCash, r.RefundTransfer, late, reason, acct).Scan(&id); err != nil {
 			return err
 		}
 		// Khóa tồn mọi hàng của phiếu (trả và lấy mới) một lần, theo mã tăng dần (006 plan "Thứ tự khóa").

@@ -114,7 +114,7 @@ func InsertPieces(ctx context.Context, tx pgx.Tx, col string, lineID int64, ps [
 // draftOrderInput dựng OrderInput từ nháp với tiền khách trả p (giá lẻ đã điền trên nháp, khách, thầu, mã đã giữ).
 func draftOrderInput(d *Draft, p Payment) OrderInput {
 	in := OrderInput{OrderDisc: d.OrderDisc, OrderDiscPct: d.OrderDiscPct, Note: d.Note, Cash: p.Cash, Transfer: p.Transfer,
-		code: d.ReservedCode}
+		BankAccountID: p.BankAccountID, code: d.ReservedCode}
 	if d.Customer != nil {
 		in.CustomerID = d.Customer.ID
 	}

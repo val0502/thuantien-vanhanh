@@ -56,6 +56,8 @@ type OrderInput struct {
 	Note         string
 	Cash         int64 // tiền mặt khách đưa (dư thì thối, FR-025)
 	Transfer     int64 // chuyển khoản, ≤ khách cần trả
+	// BankAccountID: tài khoản nhận chuyển khoản (specs/009-so-quy FR-903); nil = tài khoản mặc định.
+	BankAccountID *int64
 	CustomerID   int64 // 0 = khách lẻ; hóa đơn chép tên, số, địa chỉ lúc lưu (specs/003-khach-hang FR-103)
 	ContractorID int64 // thầu dẫn khách; 0 = không
 
@@ -92,6 +94,7 @@ type Order struct {
 	AmountDue      int64
 	PaidCash       int64 // tiền mặt tính vào đơn (đã trừ tiền thối)
 	PaidTransfer   int64
+	BankAccountID  *int64 // tài khoản nhận phần chuyển khoản; nil = tiền mặt hoặc chưa rõ tài khoản (009 T5)
 	CashGiven      int64 // tiền mặt khách đưa
 	ChangeGiven    int64 // tiền thối
 	Debt           int64 // còn nợ hiện tại (view sale_order_balances, FR-026)
@@ -205,6 +208,9 @@ func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in 
 			return err
 		}
 		if err := applyPayment(o, in.Cash, in.Transfer); err != nil {
+			return err
+		}
+		if o.BankAccountID, err = resolveAcct(ctx, tx, in.BankAccountID, o.PaidTransfer); err != nil {
 			return err
 		}
 		if err := attachCustomer(ctx, tx, o, in); err != nil {
@@ -492,14 +498,14 @@ func insert(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, o *
 	err = tx.QueryRow(ctx, `INSERT INTO sale_orders (code, created_at, seller_id, price_list_id, note, goods_total,
 			discount_pct, discount_amount, charges_total, rounding_step, rounding_mode, rounding_adj, amount_due,
 			paid_cash, paid_transfer, cash_given, change_given, customer_id, customer_code, customer_name, customer_phone,
-			customer_address, contractor_id, entered_at, booking_id, part_no)
+			customer_address, contractor_id, entered_at, booking_id, part_no, bank_account_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24,
-			$25, $26)
+			$25, $26, $27)
 		RETURNING id`,
 		o.Code, now, seller, listID, o.Note, o.GoodsTotal, db.Dec(o.DiscountPct), o.DiscountAmount, o.ChargesTotal,
 		o.RoundingStep, string(o.RoundingMode), o.RoundingAdj, o.AmountDue,
 		o.PaidCash, o.PaidTransfer, o.CashGiven, o.ChangeGiven, o.CustomerID, snap(o.Customer, "code"), snap(o.Customer, "name"),
-		snap(o.Customer, "phone"), snap(o.Customer, "address"), refPtr(o.Contractor), o.EnteredAt, nilIf0(o.bookingID), nilIf0(o.partNo)).Scan(&id)
+		snap(o.Customer, "phone"), snap(o.Customer, "address"), refPtr(o.Contractor), o.EnteredAt, nilIf0(o.bookingID), nilIf0(o.partNo), o.BankAccountID).Scan(&id)
 	if err != nil {
 		return 0, err
 	}
@@ -579,7 +585,7 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 			o.cancelled_at, COALESCE(cu.username, ''), COALESCE(o.cancel_reason, ''), COALESCE(o.cancel_refund, 0),
 			COALESCE(o.cancel_refund_method, ''), (SELECT d.id FROM sale_drafts d WHERE d.order_id = o.id),
 			o.customer_code, o.customer_name, o.customer_phone, o.customer_address, o.contractor_id, t.code, t.name, o.entered_at,
-			o.booking_id IS NOT NULL
+			o.booking_id IS NOT NULL, o.bank_account_id
 		FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN price_lists l ON l.id = o.price_list_id
 			JOIN sale_order_balances b ON b.order_id = o.id LEFT JOIN users cu ON cu.id = o.cancelled_by
 			LEFT JOIN customers t ON t.id = o.contractor_id
@@ -587,7 +593,7 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 		&o.GoodsTotal, &disc, &o.DiscountAmount, &o.ChargesTotal, &o.RoundingStep, &mode, &o.RoundingAdj, &o.AmountDue,
 		&o.PaidCash, &o.PaidTransfer, &o.CashGiven, &o.ChangeGiven, &o.Debt, &o.Status,
 		&o.CancelledAt, &o.CancelledByName, &o.CancelReason, &o.CancelRefund, &o.CancelRefundMethod, &o.DraftID,
-		&cc, &cn, &cp, &ca, &thau, &tc, &tn, &o.EnteredAt, &o.Part)
+		&cc, &cn, &cp, &ca, &thau, &tc, &tn, &o.EnteredAt, &o.Part, &o.BankAccountID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
