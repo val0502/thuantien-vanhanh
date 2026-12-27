@@ -1,9 +1,9 @@
 # Mô hình dữ liệu 009 (migration 00032_cashbook.sql)
 
 ## bank_accounts
-id · bank_bin TEXT (6 số, có trong danh sách) · account_no TEXT (6–19 chữ số) · holder TEXT (1–80) ·
+id · bank_code TEXT (mã trong danh sách: VCB, VBA…; BIN có thể trùng giữa hai ví) · account_no TEXT (6–19 chữ số) · holder TEXT (1–80) ·
 label TEXT (≤ 60, trống thì hiện tên ngân hàng + 4 số cuối) · is_default BOOL · active BOOL · created_at, created_by.
-Duy nhất: (bank_bin, account_no) khi active. Đúng một is_default trong các active (chỉ mục duy nhất một phần).
+Duy nhất: (bank_code, account_no) khi active. Đúng một is_default trong các active (chỉ mục duy nhất một phần).
 
 ## Cột mới trên chứng từ cũ (NULL = không chuyển khoản hoặc chưa rõ tài khoản)
 sale_orders.bank_account_id, sale_orders.cancel_refund_account_id, receipts.bank_account_id,
