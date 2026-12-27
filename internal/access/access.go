@@ -95,6 +95,22 @@ func actOn(ctx context.Context, c db.Conn, actor *auth.User, targetID int64, act
 	return target, nil
 }
 
+// TakeoverError: lời báo khi actor không được đặt lại mật khẩu, mở khóa tài khoản target vì target có quyền actor
+// không có (đặc tả 1.5, anh Dũng chốt 27/12/2026: không lấy tài khoản để đăng nhập thành người quyền cao hơn); "" là
+// được.
+func TakeoverError(actor, target *auth.User) string {
+	var missing []string
+	for _, p := range auth.Perms {
+		if (target.Director || target.Perms[p.Code]) && !auth.Can(actor, p.Code) { // tài khoản đang khóa vẫn tính quyền
+			missing = append(missing, p.Name)
+		}
+	}
+	if len(missing) > 0 {
+		return "Tài khoản này có quyền anh/chị không có: " + strings.Join(missing, ", ")
+	}
+	return ""
+}
+
 // keepDirector khóa các dòng tài khoản Giám đốc đang dùng (theo id, thứ tự khóa của plan) rồi báo lỗi nếu bỏ
 // targetID ra thì không còn ai (đề xuất 18).
 func keepDirector(ctx context.Context, tx pgx.Tx, targetID int64) error {

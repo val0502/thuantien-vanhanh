@@ -134,6 +134,8 @@ type accViewData struct {
 	Roles  []roleChoice
 	Groups []permGroup
 	Locked bool // ô vai trò, bảng quyền mờ hết (chính mình, Giám đốc khi người xem không phải Giám đốc)
+	// Takeover: lý do nút Đặt lại mật khẩu, Mở khóa mờ (tài khoản có quyền người xem không có, đặc tả 1.5); "" là được.
+	Takeover string
 }
 
 // roleChoice là một vai trò trong ô Vai trò của trang tài khoản; Lock: người xem không gán được (đề xuất 17).
@@ -170,6 +172,7 @@ func (s *Server) accountGrid(r *http.Request, u *auth.User, d *accViewData) erro
 	if err != nil {
 		return err
 	}
+	d.Takeover = access.TakeoverError(u, target)
 	role, err := access.Role(ctx, s.DB, d.A.RoleID)
 	if err != nil {
 		return err

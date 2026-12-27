@@ -198,7 +198,9 @@ func TestQT1_5_DatLaiMatKhau(t *testing.T) {
 	}
 	// Quản trị hệ thống không đặt lại được mật khẩu Giám đốc (sẽ đăng nhập thay được Giám đốc).
 	wantForbidden(t, "Quản trị đặt lại mật khẩu Giám đốc", access.ResetPassword(f.ctx, f.tx, f.admin, f.boss.ID, "tam-moi-12345"))
-	if err := access.ResetPassword(f.ctx, f.tx, f.admin, lan.ID, "tam-moi-67890"); err != nil {
+	// Quản trị hệ thống không có quyền Bán hàng của Thu ngân: không đặt lại được (đặc tả 1.5, anh Dũng chốt 27/12/2026).
+	var ie *access.InputError
+	if err := access.ResetPassword(f.ctx, f.tx, f.admin, lan.ID, "tam-moi-67890"); !errors.As(err, &ie) {
 		t.Errorf("Quản trị đặt lại mật khẩu Thu ngân: %v", err)
 	}
 	wantForbidden(t, "Thu ngân đặt lại mật khẩu", access.ResetPassword(f.ctx, f.tx, lan, f.admin.ID, "tam-moi-12345"))
@@ -321,5 +323,32 @@ func TestQT1_2_DanhSach(t *testing.T) {
 	}
 	if one, err := access.User(f.ctx, f.tx, a.ID); err != nil || one.Username != "lan" || one.Overrides != 2 {
 		t.Errorf("User(lan): %v %+v", err, one)
+	}
+}
+
+// 1.5 (anh Dũng chốt 27/12/2026): chỉ đặt lại mật khẩu, mở khóa tài khoản mà mọi quyền của nó mình cũng có; khóa vẫn
+// được (không lấy được tài khoản).
+func TestQT1_5_KhongLayTaiKhoanQuyenCaoHon(t *testing.T) {
+	f := newFx(t)
+	lan := f.user("lan", auth.RoleCashier) // sell, view
+	xem := f.user("xem", auth.RoleCashier)
+	if _, err := f.tx.Exec(f.ctx, `INSERT INTO user_perms (user_id, perm, allow) VALUES ($1, 'sell', false)`, xem.ID); err != nil {
+		t.Fatal(err)
+	}
+	var ie *access.InputError
+	if err := access.ResetPassword(f.ctx, f.tx, f.admin, lan.ID, "tam-moi-12345"); !errors.As(err, &ie) || !strings.Contains(ie.Msg, "Bán hàng") {
+		t.Errorf("đặt lại mật khẩu tài khoản có quyền mình không có: %v", err)
+	}
+	if err := access.ResetPassword(f.ctx, f.tx, f.admin, xem.ID, "tam-moi-12345"); err != nil {
+		t.Errorf("tài khoản chỉ có quyền mình cũng có: %v", err)
+	}
+	if err := access.Lock(f.ctx, f.tx, f.admin, lan.ID); err != nil {
+		t.Fatalf("khóa vẫn được: %v", err)
+	}
+	if err := access.Unlock(f.ctx, f.tx, f.admin, lan.ID); !errors.As(err, &ie) {
+		t.Errorf("mở khóa tài khoản có quyền mình không có: %v", err)
+	}
+	if err := access.Unlock(f.ctx, f.tx, f.boss, lan.ID); err != nil {
+		t.Errorf("Giám đốc mở khóa: %v", err)
 	}
 }

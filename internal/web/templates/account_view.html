@@ -5,9 +5,10 @@
     {{if $a.Active}}<span class="tag ok">đang dùng</span>{{else}}<span class="tag tag-off">đã khóa</span>{{end}}
     <span class="muted">{{if $a.EmployeeID}}{{$a.EmployeeCode}} · {{$a.EmployeeName}}{{else if $a.Note}}{{$a.Note}}{{else}}không nối nhân viên{{end}}</span>
     <span class="grow"></span>
-    <button type="button" class="btn" data-acc-reset>Đặt lại mật khẩu</button>
+    {{if .Takeover}}<button type="button" class="btn" disabled title="{{.Takeover}}">Đặt lại mật khẩu</button>{{else}}<button type="button" class="btn" data-acc-reset>Đặt lại mật khẩu</button>{{end}}
     {{if .Self}}<button type="button" class="btn" disabled title="Không tự khóa tài khoản của mình">Khóa</button>
     {{else if $a.Active}}<form method="post" action="/accounts/{{$a.ID}}/lock" data-confirm="Khóa {{$a.Username}}? Tài khoản bị đăng xuất mọi máy ngay."><button class="btn btn-danger-line">Khóa</button></form>
+    {{else if .Takeover}}<button type="button" class="btn" disabled title="{{.Takeover}}">Mở khóa</button>
     {{else}}<form method="post" action="/accounts/{{$a.ID}}/unlock"><button class="btn">Mở khóa</button></form>{{end}}
   </div>
   {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}

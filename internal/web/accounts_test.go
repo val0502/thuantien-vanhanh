@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"thuantien/internal/auth"
 )
 
 // specs/007-tai-khoan-phan-quyen câu chuyện 1 [QT-01]: trang Tài khoản, + Tài khoản, đặt lại mật khẩu, khóa, đổi mật
@@ -184,5 +186,27 @@ func TestQT1_Web_DatLaiVaKhoa(t *testing.T) {
 	}
 	if code, _ := get(owner, "/accounts/999999", nil); code != http.StatusNotFound {
 		t.Errorf("tài khoản không có: %d", code)
+	}
+}
+
+// 1.5 (anh Dũng chốt 27/12/2026): người xem thiếu quyền của tài khoản thì nút Đặt lại mật khẩu, Mở khóa mờ, ghi lý do;
+// gửi thẳng thì bị chặn.
+func TestQT1_Web_KhongLayTaiKhoanQuyenCaoHon(t *testing.T) {
+	s, _, _ := newTestServer(t)
+	admin := loginRole(t, s, "quantri", auth.RoleSysAdmin)
+	id := accountID(t, s, "thungan")
+	_, body := get(admin, "/accounts/"+id, nil)
+	if !strings.Contains(body, `disabled title="Tài khoản này có quyền anh/chị không có: Bán hàng">Đặt lại mật khẩu`) {
+		t.Error("nút Đặt lại mật khẩu phải mờ, ghi lý do")
+	}
+	if rec := admin.do("POST", "/accounts/"+id+"/password", url.Values{"password": {"tam-moi-12345"}}); rec.Code != http.StatusUnprocessableEntity ||
+		!strings.Contains(rec.Body.String(), "Bán hàng") {
+		t.Errorf("gửi thẳng đặt lại mật khẩu: %d", rec.Code)
+	}
+	if rec := admin.do("POST", "/accounts/"+id+"/lock", nil); rec.Code != http.StatusSeeOther {
+		t.Fatalf("khóa vẫn được: %d", rec.Code)
+	}
+	if _, b := get(admin, "/accounts/"+id, nil); !strings.Contains(b, `disabled title="Tài khoản này có quyền anh/chị không có: Bán hàng">Mở khóa`) {
+		t.Error("nút Mở khóa phải mờ, ghi lý do")
 	}
 }

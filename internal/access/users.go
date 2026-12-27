@@ -170,6 +170,9 @@ func ResetPassword(ctx context.Context, c db.Conn, actor *auth.User, id int64, p
 		if err != nil {
 			return err
 		}
+		if msg := TakeoverError(actor, target); msg != "" {
+			return &InputError{msg}
+		}
 		hash, err := auth.HashPassword(target.Username, password)
 		if err != nil {
 			return FieldErrors{"password": "Mật khẩu tạm: " + err.Error()}
@@ -211,6 +214,11 @@ func setActive(ctx context.Context, c db.Conn, actor *auth.User, id int64, activ
 		target, err := actOn(ctx, tx, actor, id, what)
 		if err != nil {
 			return err
+		}
+		if active {
+			if msg := TakeoverError(actor, target); msg != "" {
+				return &InputError{msg}
+			}
 		}
 		if !active {
 			if id == actor.ID {
