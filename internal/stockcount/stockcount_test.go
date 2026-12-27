@@ -39,7 +39,7 @@ func newFx(t *testing.T) *fx {
 	if f.owner, err = auth.CreateUser(f.ctx, f.tx, "chu_kiem", "mat-khau-dai-1", auth.RoleDirector); err != nil {
 		t.Fatal(err)
 	}
-	if f.staff, err = auth.CreateUser(f.ctx, f.tx, "nv_kiem", "mat-khau-dai-2", auth.RoleCashier); err != nil {
+	if f.staff, err = auth.CreateUser(f.ctx, f.tx, "nv_kiem", "mat-khau-dai-2", auth.RoleStorekeeper); err != nil {
 		t.Fatal(err)
 	}
 	s, err := purchasing.CreateSupplier(f.ctx, f.tx, f.owner, f.now, purchasing.SupplierInput{Name: "Thép"})

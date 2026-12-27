@@ -111,6 +111,9 @@ type LineInput struct {
 
 // Start mở phiếu kiểm mới. Bỏ hàng chế biến, hàng đã xóa (hàng ngừng kinh doanh vẫn kiểm); hàng đang ở phiếu chưa duyệt khác thì báo (FR-412).
 func Start(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in StartInput) (*Count, error) {
+	if err := auth.Require(actor, auth.PermCount, "lập phiếu kiểm"); err != nil {
+		return nil, err
+	}
 	var id int64
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		ids, scope, err := pick(ctx, tx, in)
@@ -232,6 +235,9 @@ func mustOpen(code, status string) error {
 
 // AddLines thêm vài hàng lẻ vào phiếu đang kiểm. Hàng chế biến, hàng đã có trong phiếu thì bỏ qua.
 func AddLines(ctx context.Context, c db.Conn, actor *auth.User, countID int64, productIDs []int64) error {
+	if err := auth.Require(actor, auth.PermCount, "thêm hàng vào phiếu kiểm"); err != nil {
+		return err
+	}
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		code, status, err := lockCount(ctx, tx, countID)
 		if err != nil {
@@ -257,6 +263,9 @@ func AddLines(ctx context.Context, c db.Conn, actor *auth.User, countID int64, p
 // SetLine ghi số đếm của một dòng. Tồn máy lấy lúc gõ số đếm đầu tiên và giữ tới khi xóa số đếm (đặc tả 5.2);
 // lệch thì phải có một trong các lý do (5.4).
 func SetLine(ctx context.Context, c db.Conn, actor *auth.User, countID, lineID int64, in LineInput) error {
+	if err := auth.Require(actor, auth.PermCount, "nhập số đếm"); err != nil {
+		return err
+	}
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		code, status, err := lockCount(ctx, tx, countID)
 		if err != nil {
@@ -376,6 +385,9 @@ func validReason(r string) bool {
 
 // Send gửi chủ duyệt: phải có ít nhất một dòng đã đếm; dòng lệch đều có lý do (SetLine đã bắt).
 func Send(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64) error {
+	if err := auth.Require(actor, auth.PermCount, "gửi phiếu kiểm"); err != nil {
+		return err
+	}
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		code, status, err := lockCount(ctx, tx, id)
 		if err != nil {
@@ -488,6 +500,9 @@ func Approve(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id
 
 // Drop bỏ phiếu đang kiểm: xóa phiếu, tồn không đổi (đặc tả 5.8).
 func Drop(ctx context.Context, c db.Conn, actor *auth.User, id int64) error {
+	if err := auth.Require(actor, auth.PermCount, "bỏ phiếu kiểm"); err != nil {
+		return err
+	}
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		code, status, err := lockCount(ctx, tx, id)
 		if err != nil {

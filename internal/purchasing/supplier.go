@@ -66,7 +66,7 @@ func (in *SupplierInput) clean() error {
 
 // CreateSupplier thêm NCC (tiêu chí 1.11): mọi tài khoản bán hàng; mã NCC tiếp theo; nhật ký cùng giao dịch.
 func CreateSupplier(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in SupplierInput) (*Supplier, error) {
-	if err := auth.Require(actor, auth.PermSell, "thêm nhà cung cấp"); err != nil {
+	if err := auth.Require(actor, auth.PermPurchase, "thêm nhà cung cấp"); err != nil {
 		return nil, err
 	}
 	if err := in.clean(); err != nil {
@@ -94,7 +94,7 @@ func CreateSupplier(ctx context.Context, c db.Conn, actor *auth.User, now time.T
 
 // UpdateSupplier sửa tên, điện thoại, địa chỉ, ghi chú (tiêu chí 3.7): mã không đổi; mỗi ô đổi một dòng nhật ký.
 func UpdateSupplier(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, in SupplierInput) (*Supplier, error) {
-	if err := auth.Require(actor, auth.PermSell, "sửa nhà cung cấp"); err != nil {
+	if err := auth.Require(actor, auth.PermPurchase, "sửa nhà cung cấp"); err != nil {
 		return nil, err
 	}
 	if err := in.clean(); err != nil {

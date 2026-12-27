@@ -72,7 +72,7 @@ func EditInfo(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, i
 			return &InputError{"Xe đã đi: Lùi về Đã soạn rồi đổi"}
 		}
 		if t.Step == "delivered" {
-			if err := auth.Require(actor, auth.PermManageDeliverySetup, "sửa thông tin giao của chuyến đã giao"); err != nil {
+			if err := auth.Require(actor, auth.PermCancelSale, "sửa thông tin giao của chuyến đã giao"); err != nil {
 				return err
 			}
 			if in.Address != old.Address || in.Phone != old.Phone || !in.Date.Equal(old.Date) {

@@ -127,7 +127,7 @@ func recordChanges(ctx context.Context, tx pgx.Tx, actor int64, et audit.EntityT
 
 // CreateVehicle thêm xe (tiêu chí 4.1): chỉ chủ; biển số trùng (bỏ khoảng trắng, hoa thường) thì *InputError.
 func CreateVehicle(ctx context.Context, c db.Conn, actor *auth.User, in VehicleInput) (*Vehicle, error) {
-	if err := auth.Require(actor, auth.PermManageDeliverySetup, "thêm xe"); err != nil {
+	if err := auth.Require(actor, auth.PermManageStaff, "thêm xe"); err != nil {
 		return nil, err
 	}
 	if err := in.clean(); err != nil {
@@ -153,7 +153,7 @@ func CreateVehicle(ctx context.Context, c db.Conn, actor *auth.User, in VehicleI
 
 // UpdateVehicle sửa biển số, tên gọi, còn dùng (4.1, 4.3); mỗi trường đổi một dòng nhật ký.
 func UpdateVehicle(ctx context.Context, c db.Conn, actor *auth.User, id int64, in VehicleInput) (*Vehicle, error) {
-	if err := auth.Require(actor, auth.PermManageDeliverySetup, "sửa xe"); err != nil {
+	if err := auth.Require(actor, auth.PermManageStaff, "sửa xe"); err != nil {
 		return nil, err
 	}
 	if err := in.clean(); err != nil {
@@ -189,7 +189,7 @@ func UpdateVehicle(ctx context.Context, c db.Conn, actor *auth.User, id int64, i
 
 // DeleteVehicle xóa xe chưa đi chuyến nào (4.4); đã đi thì *InputError.
 func DeleteVehicle(ctx context.Context, c db.Conn, actor *auth.User, id int64) error {
-	if err := auth.Require(actor, auth.PermManageDeliverySetup, "xóa xe"); err != nil {
+	if err := auth.Require(actor, auth.PermManageStaff, "xóa xe"); err != nil {
 		return err
 	}
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
@@ -245,7 +245,7 @@ func Vehicles(ctx context.Context, c db.Conn, activeOnly bool) ([]Vehicle, error
 
 // CreateCourier thêm người đi giao (4.2): chỉ chủ; không cần tài khoản.
 func CreateCourier(ctx context.Context, c db.Conn, actor *auth.User, in CourierInput) (*Courier, error) {
-	if err := auth.Require(actor, auth.PermManageDeliverySetup, "thêm người đi giao"); err != nil {
+	if err := auth.Require(actor, auth.PermManageStaff, "thêm người đi giao"); err != nil {
 		return nil, err
 	}
 	if err := in.clean(); err != nil {
@@ -269,7 +269,7 @@ func CreateCourier(ctx context.Context, c db.Conn, actor *auth.User, in CourierI
 
 // UpdateCourier sửa tên, số điện thoại, còn làm (4.2, 4.3).
 func UpdateCourier(ctx context.Context, c db.Conn, actor *auth.User, id int64, in CourierInput) (*Courier, error) {
-	if err := auth.Require(actor, auth.PermManageDeliverySetup, "sửa người đi giao"); err != nil {
+	if err := auth.Require(actor, auth.PermManageStaff, "sửa người đi giao"); err != nil {
 		return nil, err
 	}
 	if err := in.clean(); err != nil {
@@ -300,7 +300,7 @@ func UpdateCourier(ctx context.Context, c db.Conn, actor *auth.User, id int64, i
 
 // DeleteCourier xóa người chưa đi chuyến nào, kể cả làm phụ (4.4).
 func DeleteCourier(ctx context.Context, c db.Conn, actor *auth.User, id int64) error {
-	if err := auth.Require(actor, auth.PermManageDeliverySetup, "xóa người đi giao"); err != nil {
+	if err := auth.Require(actor, auth.PermManageStaff, "xóa người đi giao"); err != nil {
 		return err
 	}
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {

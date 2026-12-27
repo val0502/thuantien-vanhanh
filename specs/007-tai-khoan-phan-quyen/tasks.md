@@ -35,11 +35,16 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
   - Quyết định: `Role` thành tên vai trò; hằng `RoleOwner`/`RoleStaff` đổi tên luôn ở T002 thành `RoleDirector`
     (Giám đốc), `RoleCashier` (Thu ngân) + 3 vai trò còn lại; `-role` của lệnh tạo tài khoản nhận tên vai trò (phần
     này của T003 đã xong).
-- [ ] T003 Bỏ `RoleOwner`/`RoleStaff`: helper test tạo tài khoản theo tên vai trò (`newTestServer`, `testkit`,
+- [x] T003 Bỏ `RoleOwner`/`RoleStaff`: helper test tạo tài khoản theo tên vai trò (`newTestServer`, `testkit`,
   `chuUser`), `cmd/thuantien -role` nhận tên vai trò (mặc định Giám đốc). Đổi quyền theo bảng "Quyền cũ → mới"
   của plan ở `s.route` và `auth.Require` trong `purchasing`, `stockcount`, `delivery` (`manage_delivery_setup` →
   `manage_staff`; nhập hàng → `purchase`; hủy phiếu nhập → `cancel_purchase`; phiếu kiểm → `count`). Test: Thu ngân
   không lập được phiếu nhập, phiếu kiểm (403 web, ForbiddenError gói); Thủ kho lập được; cả bộ test xanh.
+  - Quyết định: hai việc trước "chỉ chủ" mượn quyền xe (lùi thẻ đã giao từ ngày trước ở đơn đặt; sửa thông tin giao
+    của chuyến đã giao) đổi sang quyền **Hủy đơn** (cùng loại "sửa chứng từ đã xong"; Quản lý vẫn có) — hỏi lại anh
+    Dũng. Xem danh sách, xem phiếu nhập: Lập phiếu nhập **hoặc** Hủy phiếu nhập; xem kiểm kho: Lập phiếu kiểm hoặc
+    Duyệt phiếu kiểm (`s.routeAny`, menu `Or`). Nút "+ Phiếu nhập mới", khối Hủy phiếu ẩn theo quyền; các nút còn lại
+    theo quyền làm ở T012.
 - [ ] T004 Đổi `couriers` → `employees` trong `delivery`, `booking`, `sales/payment.go`, `web/delivery_setup.go`,
   `web/booking_board.go`; ô chọn tài xế, phụ, người chở chỉ nhân viên đang làm (`active`). Test: nhân viên đã nghỉ
   không có trong ô chọn nhưng chuyến cũ vẫn hiện tên; cả bộ test `delivery`, `booking`, `sales`, `web` giao hàng

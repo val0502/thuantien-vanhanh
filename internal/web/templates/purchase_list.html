@@ -2,7 +2,7 @@
 {{/* Phiếu nhập (danh sách) (specs/006-nhap-hang câu chuyện 4 tiêu chí 1; giao-dien.md mục nhập hàng 3). Đổi lọc, ô tìm:
      htmx thay phần bảng. */}}
 {{with .Data}}{{$d := .}}<div class="pn-page sup-page">
-  <div class="pn-head"><h1>Phiếu nhập</h1><span class="grow"></span><a class="btn primary" href="/purchases/new">+ Phiếu nhập mới</a></div>
+  <div class="pn-head"><h1>Phiếu nhập</h1><span class="grow"></span>{{if $.Can "purchase"}}<a class="btn primary" href="/purchases/new">+ Phiếu nhập mới</a>{{end}}</div>
   <form class="pnl-filter" method="get" action="/purchases" autocomplete="off" hx-get="/purchases" hx-target="#pnl-rows" hx-swap="outerHTML"
     hx-trigger="change, input changed delay:300ms from:input[name=q]" hx-push-url="true">
     <select name="supplier" aria-label="Nhà cung cấp"><option value="">Mọi nhà cung cấp</option>{{range .Suppliers}}<option value="{{.ID}}"{{if eq .ID $d.SupplierID}} selected{{end}}>{{.Code}} · {{.Name}}</option>{{end}}</select>

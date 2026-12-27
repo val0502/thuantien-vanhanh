@@ -245,7 +245,7 @@ func BackDone(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, p
 			return err
 		}
 		if !localDate(at.In(vnZone)).Equal(localDate(now.In(vnZone))) {
-			if err := auth.Require(actor, auth.PermManageDeliverySetup, "lùi thẻ đã giao từ ngày trước"); err != nil {
+			if err := auth.Require(actor, auth.PermCancelSale, "lùi thẻ đã giao từ ngày trước"); err != nil {
 				return err
 			}
 		}

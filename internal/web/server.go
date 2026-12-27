@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
@@ -175,6 +176,11 @@ func currentUser(r *http.Request) *auth.User {
 // route đăng ký một địa chỉ cần đăng nhập và quyền perm. Kiểm quyền xong mới gọi h, nên h không
 // bao giờ chạy (không đọc form, không ghi gì) khi thiếu quyền.
 func (s *Server) route(pattern string, perm auth.Perm, h http.HandlerFunc) {
+	s.routeAny(pattern, []auth.Perm{perm}, h)
+}
+
+// routeAny như route nhưng có một trong các quyền perms là đủ (vd xem phiếu kiểm: người lập hoặc người duyệt).
+func (s *Server) routeAny(pattern string, perms []auth.Perm, h http.HandlerFunc) {
 	s.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 		u := currentUser(r)
 		if u == nil {
@@ -186,28 +192,26 @@ func (s *Server) route(pattern string, perm auth.Perm, h http.HandlerFunc) {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		if !auth.Can(u, perm) {
-			s.forbidden(w, r, perm)
-			return
+		for _, p := range perms {
+			if auth.Can(u, p) {
+				h(w, r)
+				return
+			}
 		}
-		h(w, r)
+		s.forbidden(w, r, perms[0])
 	})
 }
 
-var permNames = map[auth.Perm]string{
-	auth.PermView:                "xem danh mục",
-	auth.PermEditCatalog:         "sửa danh mục hàng hóa",
-	auth.PermAdmin:               "sửa thiết lập",
-	auth.PermSell:                "bán hàng",
-	auth.PermEditPrice:           "sửa giá",
-	auth.PermSellBelowFloor:      "bán dưới giá sàn",
-	auth.PermReturnAny:           "trả hàng",
-	auth.PermCancelSale:          "hủy đơn",
-	auth.PermManageDeliverySetup: "sửa xe, người đi giao",
+func (s *Server) forbidden(w http.ResponseWriter, r *http.Request, perm auth.Perm) {
+	s.render(w, r, http.StatusForbidden, "forbidden", "Không có quyền", map[string]string{"Perm": lowerFirst(auth.PermName(perm))})
 }
 
-func (s *Server) forbidden(w http.ResponseWriter, r *http.Request, perm auth.Perm) {
-	s.render(w, r, http.StatusForbidden, "forbidden", "Không có quyền", map[string]string{"Perm": permNames[perm]})
+// lowerFirst viết thường chữ đầu (tên quyền đứng giữa câu).
+func lowerFirst(s string) string {
+	for i, r := range s {
+		return strings.ToLower(string(r)) + s[i+utf8.RuneLen(r):]
+	}
+	return s
 }
 
 // page là dữ liệu chung cho mọi trang.

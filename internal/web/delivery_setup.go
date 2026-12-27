@@ -10,9 +10,9 @@ import (
 )
 
 // Bảng xe, người đi giao (specs/004-giao-hang câu chuyện 4, bản vẽ 9 tab C): một trang, mỗi dòng một form; chỉ
-// chủ (PermManageDeliverySetup, FR-209). Nhân viên thấy danh sách khi chọn ở khung Gán người.
+// người có quyền Quản lý nhân viên (PermManageStaff; 004 FR-209, 007 FR-503). Nhân viên thấy danh sách khi chọn ở khung Gán người.
 func (s *Server) deliverySetupRoutes() {
-	p := auth.PermManageDeliverySetup
+	p := auth.PermManageStaff
 	s.route("GET /settings/delivery", p, s.deliverySetupPage)
 	s.route("POST /settings/vehicles", p, s.vehicleSave)
 	s.route("POST /settings/vehicles/{id}", p, s.vehicleSave)

@@ -43,10 +43,6 @@ const (
 	// PermManageCustomers: xóa khách chưa có đơn, nhập file danh sách khách (specs/003-khach-hang research R9).
 	// Tạo, sửa khách chỉ cần PermSell.
 	PermManageCustomers Perm = "manage_customers"
-	// PermManageDeliverySetup: thêm, sửa, ngưng, xóa xe và người đi giao (specs/004-giao-hang FR-209). Bấm bước,
-	// gán người chỉ cần PermSell.
-	PermManageDeliverySetup Perm = "manage_delivery_setup"
-
 	// Nhập hàng, kiểm kho (specs/006-nhap-hang research R7). Lập phiếu nhập, NCC, phiếu chi, phiếu kiểm chỉ cần
 	// PermSell.
 

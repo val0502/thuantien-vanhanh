@@ -16,15 +16,15 @@ import (
 // dòng: counts.js gửi dòng tới POST /counts/{id}/lines/{lid}, thay dòng bằng mảnh máy chủ vẽ.
 
 func (s *Server) countRoutes() {
-	s.route("GET /counts", auth.PermSell, s.countList)
-	s.route("POST /counts", auth.PermSell, s.countStart)
-	s.route("GET /counts/{id}", auth.PermSell, s.countView)
-	s.route("POST /counts/{id}/lines", auth.PermSell, s.countAdd)
-	s.route("POST /counts/{id}/lines/{lid}", auth.PermSell, s.countLine)
-	s.route("POST /counts/{id}/send", auth.PermSell, s.countStep)
-	s.route("POST /counts/{id}/back", auth.PermSell, s.countStep)
-	s.route("POST /counts/{id}/approve", auth.PermSell, s.countStep)
-	s.route("POST /counts/{id}/drop", auth.PermSell, s.countStep)
+	s.routeAny("GET /counts", []auth.Perm{auth.PermCount, auth.PermApproveCount}, s.countList)
+	s.route("POST /counts", auth.PermCount, s.countStart)
+	s.routeAny("GET /counts/{id}", []auth.Perm{auth.PermCount, auth.PermApproveCount}, s.countView)
+	s.route("POST /counts/{id}/lines", auth.PermCount, s.countAdd)
+	s.route("POST /counts/{id}/lines/{lid}", auth.PermCount, s.countLine)
+	s.route("POST /counts/{id}/send", auth.PermCount, s.countStep)
+	s.route("POST /counts/{id}/back", auth.PermApproveCount, s.countStep)
+	s.route("POST /counts/{id}/approve", auth.PermApproveCount, s.countStep)
+	s.route("POST /counts/{id}/drop", auth.PermCount, s.countStep)
 }
 
 type kkListData struct {

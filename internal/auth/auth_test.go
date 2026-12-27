@@ -43,7 +43,7 @@ func TestCan_BanHang(t *testing.T) {
 	off := &auth.User{ID: 3, Username: "nghi", Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true}, Active: false}
 	ownerOnly := []auth.Perm{auth.PermEditPrice, auth.PermSellBelowFloor, auth.PermReturnAny, auth.PermCancelSale, auth.PermAdmin,
 		auth.PermManageCustomers,                 // 003 research R9: xóa khách, nhập file khách
-		auth.PermManageDeliverySetup,             // 004 FR-209: bảng xe, người đi giao
+		auth.PermManageStaff,                     // 004 FR-209, 007 FR-503: bảng xe, người đi giao
 		auth.PermViewCost, auth.PermApproveCount} // 006 đề xuất 20: xem giá vốn, duyệt phiếu kiểm
 	for _, p := range append([]auth.Perm{auth.PermSell}, ownerOnly...) {
 		if !auth.Can(owner, p) {

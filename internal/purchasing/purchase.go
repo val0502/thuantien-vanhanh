@@ -274,7 +274,7 @@ func roundCost(r *big.Rat) *big.Rat {
 // CreatePurchase lưu phiếu nhập (câu chuyện 1): mọi tài khoản bán hàng; mã PN; cộng tồn, tính lại giá vốn bình quân;
 // Trả ngay, Đã trả tiền xe lưu kèm phiếu chi; cả phiếu trong một giao dịch (FR-404).
 func CreatePurchase(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in Input) (*Purchase, error) {
-	if err := auth.Require(actor, auth.PermSell, "lập phiếu nhập"); err != nil {
+	if err := auth.Require(actor, auth.PermPurchase, "lập phiếu nhập"); err != nil {
 		return nil, err
 	}
 	if err := checkHeader(in); err != nil {

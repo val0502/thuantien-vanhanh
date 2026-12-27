@@ -14,10 +14,10 @@ import (
 // (phiếu nhập, phiếu chi, khối Công nợ, khối Trả tiền), sửa NCC, lập phiếu chi.
 
 func (s *Server) supplierRoutes() {
-	s.route("GET /suppliers", auth.PermSell, s.supplierList)
-	s.route("GET /suppliers/{id}", auth.PermSell, s.supplierView)
-	s.route("POST /suppliers/{id}", auth.PermSell, s.supplierUpdate)
-	s.route("POST /suppliers/{id}/payouts", auth.PermSell, s.supplierPay)
+	s.route("GET /suppliers", auth.PermPurchase, s.supplierList)
+	s.route("GET /suppliers/{id}", auth.PermPurchase, s.supplierView)
+	s.route("POST /suppliers/{id}", auth.PermPurchase, s.supplierUpdate)
+	s.route("POST /suppliers/{id}/payouts", auth.PermPurchase, s.supplierPay)
 }
 
 func (s *Server) supplierList(w http.ResponseWriter, r *http.Request) {
