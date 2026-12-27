@@ -23,7 +23,8 @@ window.G = {
   v: function (n) { return G.f().elements[n].value; },
   m: function () { var c = G.f().querySelector('input[name=method]:checked'); return c ? c.value : ''; },
   shown: function (sel) { var e = G.f().querySelector(sel); return !!e && e.offsetParent !== null; },
-  drop: function () { var d = G.f().querySelector('[data-addr-drop]'); return d && !d.hidden ? [].map.call(d.querySelectorAll('.o'), function (o) { return o.dataset.a; }) : []; }
+  // Khung chọn địa chỉ (specs/008-so-dia-chi-giao): các dòng đang hiện, khi khung mở.
+  drop: function () { var d = document.querySelector('[data-addr-pick]'); return d && !d.hidden ? [].map.call(d.querySelectorAll('[data-addr-res] .o'), function (o) { return o.dataset.a; }) : []; }
 };`
 
 // shipDraft đọc ô giao của nháp trên máy chủ.
@@ -82,8 +83,9 @@ func TestTrinhDuyet_GiaoHang_OGiao(t *testing.T) {
 	if got := evalJS[string](b, `!G.f().elements.receiver + '|' + G.v('phone') + '|' + G.shown('[data-ship-out]') + '|' + G.f().querySelector('[data-ship-time]').disabled`); got != "true|0900 000 077|false|true" {
 		t.Errorf("Xe nhà: %q", got)
 	}
-	// Bấm ô địa chỉ: danh sách địa chỉ cũ, chọn địa chỉ danh bạ "Ấp 1".
-	b.run(chromedp.Click(`#work .doc:not([hidden]) [data-ship-addr]`))
+	// Bấm ô địa chỉ: khung chọn có địa chỉ cũ và địa chỉ của khách, chọn "Ấp 1" (thay danh sách thả xuống,
+	// specs/008-so-dia-chi-giao câu chuyện 1).
+	b.run(chromedp.Click(`#work .doc:not([hidden]) [data-addr-box]`))
 	b.waitJS("danh sách địa chỉ cũ", `G.drop().length === 2`)
 	b.key(kb.ArrowDown)
 	b.key(kb.ArrowDown)

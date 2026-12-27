@@ -762,11 +762,33 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .ship .fld > span:first-child { font-size: var(--fs-sm); color: var(--c-muted); }
 .ship .fld input { width: 100%; min-width: 0; box-sizing: border-box; }
 .ship .two { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 6px; min-width: 0; }
-.ship .sug { position: relative; min-width: 0; }
-.ship .drop { position: absolute; top: 100%; left: 0; right: 0; z-index: 25; background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-menu); max-height: 50vh; overflow: auto; }
-.ship .drop .o { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--c-line-soft); padding: 6px 10px; cursor: pointer; font: inherit; color: inherit; }
-.ship .drop .o small { display: block; color: var(--c-muted); }
-.ship .drop .o:hover, .ship .drop .o.on { background: var(--c-tint); }
+/* Ô địa chỉ giao, khung chọn địa chỉ (specs/008-so-dia-chi-giao, bản vẽ 15). */
+.ship .fld.fld-top { align-items: start; }
+.ship .fld.fld-top > span:first-child { padding-top: 7px; }
+.ship .fld textarea { width: 100%; min-width: 0; box-sizing: border-box; resize: vertical; font: inherit; }
+.addr-cell { min-width: 0; }
+.addr-box { display: block; width: 100%; text-align: left; border: 1px solid var(--c-input); border-radius: 6px; padding: 6px 8px; background: var(--c-bg); color: inherit; font: inherit; line-height: 1.35; cursor: pointer; overflow-wrap: anywhere; }
+.addr-box:hover:not(:disabled), .addr-box:focus-visible { border-color: var(--c-primary); }
+.addr-box small { display: block; color: var(--c-link); margin-top: 2px; }
+.addr-box:disabled { cursor: default; background: var(--c-bg-soft); }
+[data-addr-pick].modal-bg { position: fixed; inset: 0; z-index: 70; background: var(--c-backdrop); display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; }
+[data-addr-pick][hidden] { display: none; }
+[data-addr-pick] .modal { background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 14px 16px; width: min(640px, 94vw); max-height: 84vh; display: flex; flex-direction: column; gap: 8px; }
+[data-addr-pick] [data-addr-q] { width: 100%; box-sizing: border-box; }
+.addr-res { overflow: auto; min-height: 60px; }
+.addr-res .o { display: block; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 7px 9px; cursor: pointer; font: inherit; color: inherit; line-height: 1.4; overflow-wrap: anywhere; }
+.addr-res .o small { display: block; color: var(--c-muted); }
+.addr-res .o:hover, .addr-res .o.on { background: var(--c-tint); }
+.addr-res .o.cur { border-color: var(--c-tint-line); }
+.addr-res .o .mark { color: var(--c-primary); font-weight: 600; font-size: var(--fs-sm); }
+.addr-res .o .own { color: var(--c-primary); font-size: var(--fs-sm); }
+.addr-empty { padding: 8px; color: var(--c-muted); }
+.addr-foot { border-top: 1px solid var(--c-line); padding-top: 8px; }
+.addr-add { font-weight: 600; }
+.addr-new label { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px; align-items: start; margin-top: 6px; }
+.addr-new label > span { padding-top: 6px; font-size: var(--fs-sm); color: var(--c-muted); }
+.addr-new textarea, .addr-new input { width: 100%; box-sizing: border-box; font: inherit; }
+.addr-acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: 6px; }
 .ship .internal { background: var(--c-warn); border: 1px dashed var(--c-warn-line); border-radius: 7px; padding: 6px 8px; margin-left: -9px; margin-right: -9px; }
 .ship .hint { color: var(--c-muted); font-size: var(--fs-sm); margin-top: 4px; }
 .ship .hint.warn { color: var(--c-danger); }

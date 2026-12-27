@@ -27,10 +27,10 @@ xong: chạy cả gói đụng tới, thử phá code thấy test đỏ, commit,
   Test: đơn giao Hoàn thành với địa chỉ không có trong sổ → vào sổ (1.9); đơn thứ hai cùng địa chỉ → `used_code` đổi, không
   thêm dòng (1.10); thêm địa chỉ mới rồi mở nháp mới → điền sẵn vẫn là đơn gần nhất (FR-805); khách lẻ không ghi
   sổ (1.11); test điền sẵn cũ của 004, 005 còn xanh.
-- [ ] T004 Web: `GET /customers/{id}/addresses?q=` từ sổ, dòng `+ Thêm địa chỉ mới`; `POST /customers/{id}/addresses`.
+- [x] T004 Web: `GET /customers/{id}/addresses?q=` từ sổ, dòng `+ Thêm địa chỉ mới`; `POST /customers/{id}/addresses`.
   Test: danh sách có dòng Thêm; lọc q; thêm → 200, sổ có dòng, nháp không đổi gì khác; trùng → lời báo "đã có trong
   sổ, đã chọn"; thiếu ô → 422 lời báo; tài khoản không có sell → 403; khách không có → 404.
-- [ ] T005 Màn bán hàng: ô địa chỉ thành ô bấm hiện đủ chữ (1.2), khung chọn `addr_pick.js` (1.3–1.8), khách lẻ là ô
+- [x] T005 Màn bán hàng: ô địa chỉ thành ô bấm hiện đủ chữ (1.2), khung chọn `addr_pick.js` (1.3–1.8), khách lẻ là ô
   nhiều dòng (1.11); đơn đặt dùng chung. Test trình duyệt `TestTrinhDuyet_SoDiaChi_BanHang`: địa chỉ 150 ký tự hiện
   đủ trong ô (không cắt); bấm ô và F2 mở khung, con trỏ ở ô tìm; gõ lọc, ↓ Enter chọn → ô và SĐT đổi, khung đóng;
   Esc không đổi; thêm địa chỉ → được chọn, bỏ nháp, nháp mới cho khách đó có dòng vừa thêm (1.7); tìm không khớp +

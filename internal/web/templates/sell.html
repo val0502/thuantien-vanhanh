@@ -52,6 +52,7 @@
     </div>
   </div>
 </div>
+<script src="/static/addr_pick.js" defer></script>
 <script src="/static/sell.js" defer></script>
 {{end}}
 
@@ -174,8 +175,11 @@
   </div>
   <div class="ship-fields" data-ship-fields{{if or $b.Sum (eq $sh.Method "pickup")}} hidden{{end}}>
     <div data-ship-where{{if eq $sh.Method "later"}} hidden{{end}}>
-    <label class="fld"><span>Địa chỉ giao <b class="req">*</b></span><span class="sug"><input name="address" value="{{$sh.Address}}" maxlength="300" data-ship-addr aria-label="Địa chỉ giao"{{if $dis}} disabled{{end}}>
-      {{if $b.Addrs}}<span class="drop" data-addr-drop hidden>{{template "addr_list" $b.Addrs}}</span>{{end}}</span></label>
+    {{/* Khách có mã: ô bấm hiện đủ địa chỉ, mở khung chọn (addr_pick.js); khách lẻ: gõ thẳng nhiều dòng
+         (specs/008-so-dia-chi-giao câu chuyện 1 tiêu chí 2, 11). */}}
+    {{if $d.Customer}}<div class="fld fld-top"><span>Địa chỉ giao <b class="req">*</b></span><span class="addr-cell"><input type="hidden" name="address" value="{{$sh.Address}}"{{if $dis}} disabled{{end}}>
+      <button type="button" class="addr-box" data-addr-box data-cust="{{$d.Customer.ID}}" data-code="{{$d.Customer.Code}}" aria-label="Địa chỉ giao (bấm để đổi, thêm)"{{if $dis}} disabled{{end}}><span data-addr-text>{{if $sh.Address}}{{$sh.Address}}{{else}}<span class="muted">Chưa có địa chỉ: bấm để chọn, thêm</span>{{end}}</span>{{if not $dis}}<small>Đổi, thêm địa chỉ</small>{{end}}</button></span></div>
+    {{else}}<label class="fld fld-top"><span>Địa chỉ giao <b class="req">*</b></span><textarea name="address" rows="2" maxlength="300" data-ship-addr aria-label="Địa chỉ giao" placeholder="khách lẻ: gõ thẳng địa chỉ"{{if $dis}} disabled{{end}}>{{$sh.Address}}</textarea></label>{{end}}
     <label class="fld"><span>SĐT nhận <b class="req">*</b></span><input name="phone" value="{{$sh.Phone}}" maxlength="30" inputmode="tel" aria-label="SĐT nhận"{{if $dis}} disabled{{end}}></label>
     </div>
     <div class="fld"><span data-ship-datelbl>{{if eq $sh.Method "later"}}Ngày hẹn{{else}}Ngày giao{{end}} <b class="req">*</b></span><span class="two"><input type="date" name="date" value="{{$b.Date}}" min="{{$b.Min}}" aria-label="Ngày giao" title="Mặc định ngày bán"{{if $dis}} disabled{{end}}><input placeholder="giờ: chưa có" title="Hẹn giờ chưa có ở bản này" aria-label="Giờ giao" data-ship-time disabled></span></div>
@@ -198,8 +202,9 @@
 </form>
 {{end}}
 
-{{define "addr_list"}}{{range .}}<button type="button" class="o" data-a="{{.Address}}" data-r="{{.Receiver}}" data-p="{{.Phone}}">{{.Address}}{{if .FromCustomer}} (địa chỉ của khách){{end}}<small>{{if .Phone}}{{.Phone}}{{end}}{{if .OrderCode}} · {{vnday .At}} ({{.OrderCode}}){{end}}</small></button>{{end}}{{end}}
-{{define "addr_picks"}}<div data-addr-list>{{template "addr_list" .Data}}</div>{{end}}
+{{/* Dòng sổ địa chỉ giao (specs/008-so-dia-chi-giao FR-805): đủ chữ, SĐT nhận, lần dùng gần nhất hoặc "chưa dùng". */}}
+{{define "addr_list"}}{{range .}}<button type="button" class="o" data-a="{{.Address}}" data-r="{{.Receiver}}" data-p="{{.Phone}}"{{if .ID}} data-id="{{.ID}}"{{end}}>{{.Address}}{{if .FromCustomer}} <span class="own">(địa chỉ của khách)</span>{{end}}<small>{{if .Phone}}{{.Phone}}{{end}}{{if .OrderCode}} · {{vnday .At}} ({{.OrderCode}}){{else if not .FromCustomer}} · chưa dùng{{end}}</small></button>{{end}}{{end}}
+{{define "addr_picks"}}<div data-addr-list>{{with .Data}}{{if .List}}{{template "addr_list" .List}}{{else if .Q}}<div class="addr-empty">Không có địa chỉ khớp "{{.Q}}". Bấm + Thêm địa chỉ mới (chữ vừa gõ được điền sẵn).</div>{{else}}<div class="addr-empty">Chưa có địa chỉ giao nào.</div>{{end}}{{end}}</div>{{end}}
 
 {{define "cust_picks"}}{{with .Data}}{{if .Q}}
 {{range .Hits}}<button type="button" class="o" data-cpick-id="{{.ID}}"><b>{{.Code}}</b> · {{.Name}}{{if .IsContractor}} <span class="role">thầu</span>{{end}}

@@ -110,12 +110,19 @@ func TestGH1_Web_DiaChiCu(t *testing.T) {
 	if i < 0 || j < i || !strings.Contains(body, `data-p="0900 000 077"`) || !strings.Contains(body, "địa chỉ của khách") {
 		t.Errorf("danh sách địa chỉ cũ sai:\n%s", body)
 	}
-	// Nháp mới của khách này, chọn Xe nhà: ô địa chỉ có danh sách chọn ngay trong mảnh nháp.
+	// Nháp mới của khách này, chọn Xe nhà: điền sẵn; ô địa chỉ là ô bấm mở khung chọn (thay danh sách thả xuống
+	// trong mảnh nháp, specs/008-so-dia-chi-giao câu chuyện 1 tiêu chí 2).
 	p2, _ := draftWithLine(t, s, staff, pid)
 	staff.do("POST", p2+"/customer", url.Values{"customer": {fmt.Sprint(a.ID)}}, hxSell...)
 	b := staff.do("POST", p2+"/shipping", url.Values{"method": {"own"}}, hxSell...).Body.String()
-	if !strings.Contains(b, `value="Ấp 5, sau trường"`) || !strings.Contains(b, "data-addr-drop") {
-		t.Error("nháp mới của khách: không điền sẵn hoặc không có danh sách địa chỉ cũ")
+	if !strings.Contains(b, `type="hidden" name="address" value="Ấp 5, sau trường"`) || !strings.Contains(b, fmt.Sprintf(`data-addr-box data-cust="%d" data-code="%s"`, a.ID, a.Code)) {
+		t.Error("nháp mới của khách: không điền sẵn hoặc không có ô bấm khung chọn")
+	}
+	// Khách lẻ: ô gõ thẳng nhiều dòng, không có ô bấm.
+	p3, _ := draftWithLine(t, s, staff, pid)
+	b3 := staff.do("POST", p3+"/shipping", url.Values{"method": {"own"}}, hxSell...).Body.String()
+	if !strings.Contains(b3, `<textarea name="address"`) || strings.Contains(b3, "data-addr-box") {
+		t.Error("khách lẻ: muốn ô gõ thẳng nhiều dòng")
 	}
 	if code, _ := get(staff, "/customers/999999/addresses", nil, hxSell...); code != http.StatusOK && code != http.StatusNotFound {
 		t.Errorf("khách không có: %d", code)
