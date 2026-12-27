@@ -174,9 +174,13 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
 
 **Kiểm độc lập**: spec câu chuyện 6.
 
-- [ ] T018 [US6] `GET /audit` (quyền `view_audit`): `audit_log` hợp `login_events`, lọc người, loại việc, khoảng
+- [x] T018 [US6] `GET /audit` (quyền `view_audit`): `audit_log` hợp `login_events`, lọc người, loại việc, khoảng
   ngày, ô tìm, 100 dòng một trang, mới nhất trước; mẫu `audit_log.html`. Test `TestQT6_*`: sửa giá rồi lọc ra đúng
   dòng; ô hồ sơ riêng hiện "đã đổi"; đăng nhập sai ở loại Đăng nhập; trang 2 đúng.
+  - Quyết định: loại việc gom theo loại đối tượng (Hàng hóa, Bán hàng và khách, Giao hàng, Nhập hàng và kho…);
+    "Quyền" là các dòng perm:* và đổi vai trò của tài khoản. Ô tìm tìm trong mã, tên đối tượng và tên ô; dòng đăng
+    nhập tìm theo tên đăng nhập, IP. Trang cũ "Nhật ký đăng nhập" (quyền Hệ thống) giữ nguyên. Trang trước / trang
+    sau thay số trang. Dòng view_audit của bảng T012 đã điền.
 
 ## Phase 8: Câu chuyện 7 - Thiết lập cửa hàng (P3)
 

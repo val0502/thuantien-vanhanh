@@ -1054,3 +1054,6 @@ main:has(> .sell) { padding: 0; max-width: none; }
 @media (max-width: 900px) { .staff-grid { grid-template-columns: 1fr; } }
 .acc-page .btn.danger { color: var(--c-danger); border-color: var(--c-danger-line); }
 .staff-stop ul { margin: .3rem 0 .8rem 1.2rem; }
+.audit-filter { flex-wrap: wrap; gap: .5rem; }
+.audit-list td { vertical-align: top; }
+.audit-list tr.audit-bad td { color: var(--c-danger); }

@@ -1,0 +1,25 @@
+{{define "content"}}
+{{/* ⚙ Nhật ký (specs/007-tai-khoan-phan-quyen câu chuyện 6; bản vẽ 14). Chỉ đọc: nhật ký không sửa, không xóa được. */}}
+{{with .Data}}{{$d := .}}<div class="pn-page acc-page">
+  <div class="pn-head"><h1>Nhật ký</h1><span class="muted">Ai sửa gì, lúc nào; đăng nhập đúng, sai. Mới nhất trước, {{len .Lines}} dòng trang {{.Page}}.</span></div>
+  <form method="get" action="/audit" class="pn-card pn-row audit-filter">
+    <select name="user" aria-label="Người"><option value="">Mọi người</option>{{range .Actors}}<option value="{{.ID}}"{{if eq .ID $d.UserID}} selected{{end}}>{{.Username}}</option>{{end}}</select>
+    <select name="kind" aria-label="Loại việc"><option value="">Mọi loại việc</option>{{range .Kinds}}<option value="{{.Code}}"{{if eq .Code $d.Kind}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <span class="muted">từ</span><input type="date" name="from" value="{{.From}}" aria-label="Từ ngày">
+    <span class="muted">đến</span><input type="date" name="to" value="{{.To}}" aria-label="Đến ngày">
+    <input type="search" name="q" value="{{.Q}}" placeholder="Tìm mã, tên" aria-label="Tìm mã, tên">
+    <button class="btn">Lọc</button>{{if or .UserID .Kind .From .To .Q}}<a href="/audit">Bỏ lọc</a>{{end}}
+  </form>
+  {{if .BadDate}}<p class="field-error">Ngày không đúng (ngày/tháng/năm): bỏ qua ô ngày đó.</p>{{end}}
+  <div class="pn-card">
+  <table class="pn-lines audit-list">
+    <thead><tr><th>Lúc</th><th>Người</th><th>Loại việc</th><th>Việc</th><th>Đối tượng</th><th>Chi tiết</th></tr></thead>
+    <tbody>{{range .Lines}}<tr{{if and .Login (ne .LoginResult "Đăng nhập")}} class="audit-bad"{{end}}>
+      <td>{{vntime .At}}</td><td>{{.Actor}}</td><td>{{.Kind}}</td><td>{{.Action}}</td><td>{{if .Login}}<span class="muted">máy {{.Subject}}</span>{{else}}{{.Subject}}{{end}}</td>
+      <td>{{if .Field}}<b>{{.Field}}</b>{{end}}{{if or .Old .New}} {{if .Old}}{{.Old}}{{else}}<span class="muted">(trống)</span>{{end}} → {{if .New}}{{.New}}{{else}}<span class="muted">(trống)</span>{{end}}{{end}}</td>
+    </tr>{{else}}<tr><td colspan="6" class="muted">Không có dòng nào.</td></tr>{{end}}</tbody>
+  </table>
+  {{if or .PrevURL .NextURL}}<p class="pn-row">{{with .PrevURL}}<a class="btn" href="{{.}}">← Trang trước</a>{{end}}{{with .NextURL}}<a class="btn" href="{{.}}">Trang sau →</a>{{end}}</p>{{end}}
+  </div>
+</div>{{end}}
+{{end}}
