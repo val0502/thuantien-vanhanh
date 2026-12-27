@@ -156,10 +156,14 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
 
 **Kiểm độc lập**: spec câu chuyện 5.
 
-- [ ] T016 [US5] `staff.PendingWork`, `StopWork`, `Rejoin` (research R7). Test `TestQT5_*`: chuyến 004 chưa giao,
+- [x] T016 [US5] `staff.PendingWork`, `StopWork`, `Rejoin` (research R7). Test `TestQT5_*`: chuyến 004 chưa giao,
   xe đi 005 chưa xong, nháp chưa xóa, phiếu kiểm đang kiểm đều được liệt kê; chuyến đã giao, phiếu kiểm đã gửi
   không liệt kê; chuyển cho người khác và bỏ gán đúng; một việc vừa đổi ở máy khác → lỗi, không đổi gì; tài khoản
   khóa, phiên xóa; không ngưng chính mình; không mất Giám đốc cuối cùng; Làm lại giữ tài khoản khóa.
+  - Quyết định: việc dở thêm tài xế, phụ ghi sẵn ở đơn nháp giao sau (ô ship_driver_id, ship_helpers): không chuyển
+    thì đơn nháp lúc thanh toán sẽ gán người đã nghỉ. Việc của tài khoản (nháp, phiếu kiểm) chọn "bỏ gán" = để nguyên
+    (nháp, phiếu kiểm phải có người lập). Chỉ Giám đốc ngưng làm việc của Giám đốc (cùng luật T006). Phiếu kiểm đã gửi
+    chờ duyệt không phải việc dở.
 - [ ] T017 [US5] Web: `GET /staff/{id}/stop` (khung), `POST /staff/{id}/stop`, `POST /staff/{id}/rejoin`; ô chọn
   người thay đúng loại. Test web và trình duyệt `TestTrinhDuyet_NhanVien_NgungLam`: tài xế có chuyến chờ soạn và
   tài khoản đang mở, ngưng làm việc, máy kia bị đăng xuất, ô chọn tài xế không còn tên.
