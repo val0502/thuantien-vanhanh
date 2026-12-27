@@ -49,7 +49,8 @@ func TestUS8_AC1_MacDinh(t *testing.T) {
 	if s.Paper != settings.PaperA4 {
 		t.Errorf("khổ giấy mặc định = %s, muốn A4", s.Paper)
 	}
-	if s.StoreName != "Cửa hàng VLXD Thuận Tiến" || s.StoreAddress != "" || s.StorePhone != "" {
+	// Tên cửa hàng mặc định trống, cài khi lắp hệ thống (đặc tả 007 câu chuyện 7.2, anh Dũng chốt 27/12/2026).
+	if s.StoreName != "" || s.StoreAddress != "" || s.StorePhone != "" {
 		t.Errorf("thông tin cửa hàng mặc định = %q %q %q", s.StoreName, s.StoreAddress, s.StorePhone)
 	}
 	// Sửa 23/12/2026: tài khoản mặc định trống, chủ nhập ở Thiết lập (số tài khoản không nằm trong code).
@@ -178,7 +179,7 @@ func TestSettings_GiaTriSai(t *testing.T) {
 		{settings.KeyReturnFeePct, "1.234"},
 		{settings.KeyReturnWho, "all"},
 		{settings.KeyPaper, "A3"},
-		{settings.KeyStoreName, "  "},
+		{settings.KeyStoreName, strings.Repeat("a", 201)},
 		{"sales.khong_co", "1"},
 	}
 	for _, b := range bad {

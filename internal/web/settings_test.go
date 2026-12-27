@@ -38,7 +38,7 @@ func TestUS8_AC1_TrangThietLap(t *testing.T) {
 		// Hai tab Bán hàng, Cửa hàng (đặc tả 007 câu chuyện 7.1): đủ thiết lập trên cả hai tab.
 		body := rec.Body.String() + c.do("GET", "/settings/store", nil).Body.String()
 		for _, want := range []string{"Làm tròn khách cần trả tới", "Khổ giấy in", "A4", "Tên tài khoản", "Số tài khoản",
-			"Cửa hàng VLXD Thuận Tiến"} {
+			"Tên cửa hàng"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("trang thiết lập thiếu %q", want)
 			}

@@ -54,8 +54,8 @@ func TestQT7_Web_ThietLapCuaHang(t *testing.T) {
 		}
 	}
 
-	// Ô sai: không đổi ô nào, giữ chữ đã gõ. Ô bán hàng gửi lên tab này bị bỏ qua.
-	rec := owner.do("POST", "/settings/store", url.Values{settings.KeyStorePhone: {"0291 000 0001"}, settings.KeyStoreName: {"  "}, settings.KeyReturnDays: {"99"}})
+	// Ô sai (tên quá 200 ký tự): không đổi ô nào, giữ chữ đã gõ. Ô bán hàng gửi lên tab này bị bỏ qua.
+	rec := owner.do("POST", "/settings/store", url.Values{settings.KeyStorePhone: {"0291 000 0001"}, settings.KeyStoreName: {strings.Repeat("a", 201)}, settings.KeyReturnDays: {"99"}})
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), `value="0291 000 0001"`) {
 		t.Errorf("tên trống: %d", rec.Code)
 	}

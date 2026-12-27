@@ -94,6 +94,7 @@ func TestUS6_TraHangQuaWeb(t *testing.T) {
 	}
 
 	// 6.9: phiếu in đủ trường.
+	setSetting(t, s, settings.KeyStoreName, "Cửa hàng VLXD Thuận Tiến") // mặc định trống từ 0.8.0 (đặc tả 007 7.2)
 	setSetting(t, s, settings.KeyStoreAddress, "Châu Phú, An Giang")
 	code, body = get(staff, rpath, nil)
 	if code != http.StatusOK {
