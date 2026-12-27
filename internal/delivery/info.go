@@ -53,6 +53,19 @@ func CreateForOrder(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, 
 		strings.TrimSpace(in.Phone), dateOnly(in.Date).Format(time.DateOnly), strings.TrimSpace(in.Note)); err != nil {
 		return err
 	}
+	if in.Method != "pickup" { // sổ địa chỉ giao (specs/008-so-dia-chi-giao FR-803)
+		var cust *int64
+		var code string
+		var sold time.Time
+		if err := tx.QueryRow(ctx, `SELECT customer_id, code, created_at FROM sale_orders WHERE id = $1`, orderID).Scan(&cust, &code, &sold); err != nil {
+			return err
+		}
+		if cust != nil {
+			if err := Remember(ctx, tx, actor, *cust, in.Address, in.Phone, sold, code); err != nil {
+				return err
+			}
+		}
+	}
 	var id int64
 	if err := tx.QueryRow(ctx, `INSERT INTO delivery_trips (order_id) VALUES ($1) RETURNING id`, orderID).Scan(&id); err != nil {
 		return err
@@ -84,61 +97,4 @@ func InfoFor(ctx context.Context, c db.Conn, orderID int64) (*Info, error) {
 	}
 	i.Date = time.Date(i.Date.Year(), i.Date.Month(), i.Date.Day(), 0, 0, 0, 0, vnZone)
 	return &i, nil
-}
-
-// Address là một địa chỉ giao cũ của khách (tiêu chí 1.3). FromCustomer: địa chỉ trong danh bạ, chưa giao lần nào.
-type Address struct {
-	Address      string
-	Receiver     string
-	Phone        string
-	OrderCode    string
-	At           time.Time
-	FromCustomer bool
-}
-
-// MaxAddresses là số địa chỉ gợi ý tối đa.
-const MaxAddresses = 8
-
-func addrKey(s string) string { return strings.ToLower(strings.Join(strings.Fields(s), " ")) }
-
-// PastAddresses là các địa chỉ giao trước của khách custID (đơn chưa hủy), mới trước, không trùng (bỏ khoảng
-// trắng thừa, không phân biệt hoa thường), rồi địa chỉ danh bạ nếu chưa có; tối đa MaxAddresses (FR-204, R5).
-func PastAddresses(ctx context.Context, c db.Conn, custID int64) ([]Address, error) {
-	// Từ 0.6.0 đơn giao là đơn đặt (specs/005-don-dat): lấy cả địa chỉ của đơn đặt (trừ Khách không lấy, hẹn lấy).
-	rows, err := c.Query(ctx, `SELECT address, receiver, phone, code, at FROM (
-			SELECT g.address, g.receiver, g.phone, o.code, o.created_at AS at, o.id
-			FROM deliveries g JOIN sale_orders o ON o.id = g.order_id
-			WHERE o.customer_id = $1 AND o.status = 'completed' AND btrim(g.address) <> ''
-			UNION ALL
-			SELECT b.ship_address, '', b.ship_phone, b.code, b.created_at, b.id FROM bookings b
-			WHERE b.customer_id = $1 AND b.status <> 'no_take' AND btrim(b.ship_address) <> '') x
-		ORDER BY at DESC, id DESC LIMIT 200`, custID)
-	if err != nil {
-		return nil, err
-	}
-	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Address, error) {
-		var a Address
-		return a, r.Scan(&a.Address, &a.Receiver, &a.Phone, &a.OrderCode, &a.At)
-	})
-	if err != nil {
-		return nil, err
-	}
-	seen := map[string]bool{}
-	var out []Address
-	for _, a := range list {
-		if k := addrKey(a.Address); !seen[k] && len(out) < MaxAddresses {
-			seen[k] = true
-			out = append(out, a)
-		}
-	}
-	var own Address
-	err = c.QueryRow(ctx, `SELECT address, name, phone FROM customers WHERE id = $1`, custID).Scan(&own.Address, &own.Receiver, &own.Phone)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return nil, err
-	}
-	if k := addrKey(own.Address); k != "" && !seen[k] && len(out) < MaxAddresses {
-		own.FromCustomer = true
-		out = append(out, own)
-	}
-	return out, nil
 }
