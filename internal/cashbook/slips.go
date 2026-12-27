@@ -134,19 +134,8 @@ func CreateSlip(ctx context.Context, c db.Conn, actor *auth.User, now time.Time,
 	if err := checkNeeds(ctx, c, cat, in); err != nil {
 		return nil, err
 	}
-	if !in.Fund.Cash && in.Fund.AccountID == 0 {
-		return nil, inputErr("Chọn quỹ: tiền mặt hoặc một tài khoản ngân hàng")
-	}
-	if !in.Fund.Cash {
-		a, err := bankacct.Get(ctx, c, in.Fund.AccountID)
-		if errors.Is(err, bankacct.ErrNotFound) {
-			return nil, inputErr("Quỹ tài khoản ngân hàng này không có")
-		} else if err != nil {
-			return nil, err
-		}
-		if !a.Active {
-			return nil, inputErr("Tài khoản %s đã thôi dùng, chọn quỹ khác", a.Display())
-		}
+	if err := fundUsable(ctx, c, in.Fund); err != nil {
+		return nil, err
 	}
 	if in.Kind == KindOut && !auth.Can(actor, auth.PermManageCash) {
 		cfg, err := settings.Sales(ctx, c)
@@ -169,9 +158,9 @@ func CreateSlip(ctx context.Context, c db.Conn, actor *auth.User, now time.Time,
 				return &NegativeError{After: bal - in.Amount}
 			}
 		}
-		method, acct := "cash", (*int64)(nil)
+		method, acct := "cash", fundAcct(in.Fund)
 		if !in.Fund.Cash {
-			method, acct = "transfer", &in.Fund.AccountID
+			method = "transfer"
 		}
 		var err error
 		prefix, ent := "PC", audit.Payout
@@ -291,8 +280,8 @@ func GetSlip(ctx context.Context, c db.Conn, code string) (*Slip, error) {
 	return s, nil
 }
 
-// Void hủy phiếu chi chung, phiếu thu khác code kèm lý do (3.7, T2): quyền Quản lý quỹ; sổ gạch, không tính; nhật ký
-// ghi. Phiếu chi trả NCC, tiền xe không hủy ở đây (3.8).
+// Void hủy phiếu chi chung, phiếu thu khác, chuyển quỹ code kèm lý do (3.7, 4.3, T2): quyền Quản lý quỹ; sổ gạch, không
+// tính; nhật ký ghi. Phiếu chi trả NCC, tiền xe không hủy ở đây (3.8).
 func Void(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, code, reason string) error {
 	if err := auth.Require(actor, auth.PermManageCash, "hủy phiếu thu chi"); err != nil {
 		return err
@@ -311,28 +300,42 @@ func Void(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, code,
 	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	s, err := GetSlip(ctx, c, code)
-	if err != nil {
-		return err
-	}
-	if s.Voided {
-		return inputErr("Phiếu %s đã hủy", s.Code)
-	}
-	docType, ent := "payout", audit.Payout
-	if s.Kind == KindIn {
-		docType, ent = "other_receipt", audit.OtherReceipt
+	var docType, title string
+	var ent audit.EntityType
+	var id int64
+	if strings.HasPrefix(code, "CQ") {
+		t, err := GetTransfer(ctx, c, code)
+		if err != nil {
+			return err
+		}
+		if t.Voided {
+			return inputErr("Phiếu %s đã hủy", t.Code)
+		}
+		docType, ent, id, title = "fund_transfer", audit.FundTransfer, t.ID, "chuyển quỹ"
+	} else {
+		s, err := GetSlip(ctx, c, code)
+		if err != nil {
+			return err
+		}
+		if s.Voided {
+			return inputErr("Phiếu %s đã hủy", s.Code)
+		}
+		docType, ent, id, title = "payout", audit.Payout, s.ID, "phiếu chi"
+		if s.Kind == KindIn {
+			docType, ent, title = "other_receipt", audit.OtherReceipt, "phiếu thu"
+		}
 	}
 	return db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `INSERT INTO cash_voids (doc_type, doc_id, reason, voided_at, voided_by) VALUES ($1, $2, $3, $4, $5)
-			ON CONFLICT DO NOTHING`, docType, s.ID, reason, now, actor.ID)
+			ON CONFLICT DO NOTHING`, docType, id, reason, now, actor.ID)
 		if err != nil {
 			return err
 		}
 		if tag.RowsAffected() == 0 {
-			return inputErr("Phiếu %s đã hủy", s.Code)
+			return inputErr("Phiếu %s đã hủy", code)
 		}
-		return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Cancel, EntityType: ent, EntityID: s.ID,
-			New: audit.Text(fmt.Sprintf("Hủy %s %s: %s", strings.ToLower(s.Title()), s.Code, reason))})
+		return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Cancel, EntityType: ent, EntityID: id,
+			New: audit.Text(fmt.Sprintf("Hủy %s %s: %s", title, code, reason))})
 	})
 }
 

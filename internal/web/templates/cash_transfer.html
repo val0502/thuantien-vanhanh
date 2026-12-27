@@ -1,0 +1,20 @@
+{{define "content"}}
+{{/* Xem chuyển quỹ; chủ, quản lý hủy kèm lý do (specs/009-so-quy câu chuyện 4.3) [TC-01]. */}}
+{{with .Data}}{{$t := .T}}<div class="pn-page cash-page">
+<div class="pn-head"><h1>Chuyển quỹ {{$t.Code}}</h1><a href="/cash">← Sổ quỹ</a></div>
+{{if $t.Voided}}<p class="note warn" data-voided>Đã hủy lúc {{vntime $t.VoidedAt}} ({{$t.VoidedBy}}): {{$t.VoidReason}}. Sổ hai quỹ không tính phiếu này.</p>{{end}}
+<div class="pn-card"><table class="kv">
+  <tr><th>Từ quỹ</th><td>{{$t.FromName}}</td></tr>
+  <tr><th>Sang quỹ</th><td>{{$t.ToName}}</td></tr>
+  <tr><th>Số tiền</th><td><b>{{vnd $t.Amount}}</b></td></tr>
+  {{with $t.Note}}<tr><th>Ghi chú</th><td>{{.}}</td></tr>{{end}}
+  <tr><th>Lập lúc</th><td>{{vntime $t.CreatedAt}} · {{$t.CreatedBy}}</td></tr>
+</table></div>
+{{if .CanVoid}}<form class="pn-card slip-void" method="post" action="/cash/transfers/{{$t.Code}}/void">
+  <h3>Hủy chuyển quỹ</h3>
+  {{with .VoidError}}<p class="field-error" role="alert">{{.}}</p>{{end}}
+  <label>Lý do * <input name="reason" value="{{.Reason}}" maxlength="300" required></label>
+  <button class="btn danger" type="submit">Hủy chuyển quỹ</button>
+</form>{{end}}
+</div>{{end}}
+{{end}}

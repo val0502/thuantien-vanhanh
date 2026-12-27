@@ -176,3 +176,53 @@ func TestTC9_Web_LoaiThuChiHanMuc(t *testing.T) {
 		t.Errorf("loại cuối: %+v", cats[len(cats)-1])
 	}
 }
+
+// Câu chuyện 4: chủ, quản lý "Chuyển quỹ" ở Sổ quỹ (thu ngân không có nút, gửi tay 403): quỹ đi, quỹ đến, số tiền;
+// trùng quỹ báo, giữ chữ đã gõ; lưu thì có mã CQ, sổ hai quỹ có dòng bấm được; hủy kèm lý do.
+func TestTC9_Web_ChuyenQuy(t *testing.T) {
+	f := newCashFx(t)
+	_, body := get(f.cashier, "/cash", nil)
+	if strings.Contains(body, `href="/cash/transfers/new"`) {
+		t.Error("thu ngân có nút chuyển quỹ")
+	}
+	if code, _ := get(f.cashier, "/cash/transfers/new", nil); code != http.StatusForbidden {
+		t.Errorf("thu ngân mở chuyển quỹ: %d", code)
+	}
+	_, body = get(f.owner, "/cash", nil)
+	mustHave(t, "nút chuyển quỹ", body, `href="/cash/transfers/new"`)
+	code, body := get(f.owner, "/cash/transfers/new", nil)
+	if code != http.StatusOK {
+		t.Fatalf("khung chuyển quỹ: %d", code)
+	}
+	mustHave(t, "khung chuyển quỹ", body, `name="from"`, `name="to"`, `name="amount"`, `name="note"`, "Tiền mặt", "VCB cửa hàng")
+	acct := fmt.Sprint(f.acct)
+	form := url.Values{"from": {"cash"}, "to": {"cash"}, "amount": {"1.000.000"}, "note": {"nộp tiền"}}
+	rec := f.owner.do("POST", "/cash/transfers", form)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "khác nhau") || !strings.Contains(rec.Body.String(), "1.000.000") {
+		t.Fatalf("trùng quỹ: %d", rec.Code)
+	}
+	form.Set("to", acct)
+	rec = f.owner.do("POST", "/cash/transfers", form)
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("chuyển quỹ: %d\n%s", rec.Code, rec.Body.String())
+	}
+	loc := rec.Header().Get("Location")
+	cq := strings.TrimPrefix(loc, "/cash/transfers/")
+	if !regexp.MustCompile(`^CQ\d{6}$`).MatchString(cq) {
+		t.Fatalf("chuyển tới %q", loc)
+	}
+	_, body = get(f.owner, loc, nil)
+	mustHave(t, "trang chuyển quỹ", body, cq, "Tiền mặt", "VCB cửa hàng", "1.000.000", "nộp tiền", `action="/cash/transfers/`+cq+`/void"`)
+	_, body = get(f.owner, "/cash", nil)
+	mustHave(t, "sổ tiền mặt", body, `href="/cash/transfers/`+cq+`"`, "Chuyển quỹ đi", "450.000")
+	_, body = get(f.owner, "/cash", url.Values{"fund": {acct}})
+	mustHave(t, "sổ VCB", body, `href="/cash/transfers/`+cq+`"`, "Chuyển quỹ đến", "1.700.000")
+	if rec := f.owner.do("POST", "/cash/transfers/"+cq+"/void", url.Values{"reason": {"nhầm quỹ"}}); rec.Code != http.StatusSeeOther {
+		t.Fatalf("hủy chuyển quỹ: %d", rec.Code)
+	}
+	_, body = get(f.owner, loc, nil)
+	mustHave(t, "đã hủy", body, "Đã hủy", "nhầm quỹ")
+	if code, _ := get(f.owner, "/cash/transfers/CQ999999", nil); code != http.StatusNotFound {
+		t.Errorf("chuyển quỹ không có: %d", code)
+	}
+}

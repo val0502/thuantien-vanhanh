@@ -57,6 +57,8 @@ func cashEntryHref(e cashbook.Entry) string {
 		return fmt.Sprintf("/returns/%d", e.DocID)
 	case "other_receipt":
 		return "/cash/slips/" + e.Code
+	case "fund_transfer":
+		return "/cash/transfers/" + e.Code
 	case "payout":
 		switch e.Kind {
 		case "expense":

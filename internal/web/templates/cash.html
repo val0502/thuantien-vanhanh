@@ -8,7 +8,7 @@
     <select name="kind" aria-label="Loại"><option value="">Mọi loại</option>{{range .Kinds}}<option value="{{.Kind}}"{{if eq .Kind $d.Kind}} selected{{end}}>{{.Label}}</option>{{end}}</select>
     <button class="btn" type="submit">Xem</button>
   </form>{{else}}<span class="muted">Quỹ tiền mặt hôm nay ({{vndate .FromT}})</span>{{end}}
-  {{if .CanSlip}}<span class="cash-acts"><a class="btn" href="/cash/slips/new?kind=in">+ Phiếu thu khác</a><a class="btn" href="/cash/slips/new?kind=out">+ Phiếu chi</a></span>{{end}}
+  <span class="cash-acts">{{if .CanSlip}}<a class="btn" href="/cash/slips/new?kind=in">+ Phiếu thu khác</a><a class="btn" href="/cash/slips/new?kind=out">+ Phiếu chi</a>{{end}}{{if .Manage}}<a class="btn" href="/cash/transfers/new">Chuyển quỹ</a>{{end}}</span>
 </div>
 {{with .Error}}<p class="field-error" role="alert">{{.}}</p>{{end}}
 {{with .Sum}}<div class="cash-funds">

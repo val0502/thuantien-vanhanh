@@ -1,0 +1,15 @@
+{{define "content"}}
+{{/* Chuyển quỹ (specs/009-so-quy câu chuyện 4, bản vẽ 16 tab 4) [TC-01]. */}}
+{{with .Data}}{{$d := .}}<div class="pn-page cash-page">
+<div class="pn-head"><h1>Chuyển quỹ</h1><a href="/cash">← Sổ quỹ</a></div>
+<form class="pn-card slip-form" method="post" action="/cash/transfers">
+  {{with .Error}}<p class="field-error" role="alert">{{.}}</p>{{end}}
+  <label>Từ quỹ * <select name="from">{{range .Funds}}<option value="{{.Key}}"{{if eq .Key ($d.Val "from")}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+  <label>Sang quỹ * <select name="to">{{range .Funds}}<option value="{{.Key}}"{{if eq .Key ($d.Val "to")}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+  <label>Số tiền * <input name="amount" value="{{.Val "amount"}}" inputmode="numeric" required autocomplete="off"></label>
+  <label>Ghi chú <input name="note" value="{{.Val "note"}}" maxlength="300" placeholder="vd nộp tiền bán hàng"></label>
+  <p class="hint">Nộp tiền mặt vào ngân hàng, rút về két: không tính thu chi, tổng các quỹ không đổi.</p>
+  <p class="acts"><a class="btn" href="/cash">Hủy</a><button class="btn primary" type="submit">Lưu</button></p>
+</form>
+</div>{{end}}
+{{end}}
