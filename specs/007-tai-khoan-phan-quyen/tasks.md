@@ -186,9 +186,15 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
 
 **Kiểm độc lập**: spec câu chuyện 7.
 
-- [ ] T019 [US7] `GET/POST /settings/store` (tab Cửa hàng: các khóa `store.*`, `bank.*` có sẵn) và tab Bán hàng
+- [x] T019 [US7] `GET/POST /settings/store` (tab Cửa hàng: các khóa `store.*`, `bank.*` có sẵn) và tab Bán hàng
   (trang có sẵn); mục ⚙ thật; bỏ trang ảo "Thông tin cửa hàng", "Tài khoản nhân viên, phân quyền"; nhóm ảo Nhân
   sự gộp với nhóm thật. Test: sửa số điện thoại, hóa đơn in số mới, nhật ký cũ → mới; menu thử không trùng mục.
+  - Quyết định: một trang hai tab (/settings/store, /settings/sales), một mục ⚙ "Thiết lập cửa hàng" đánh dấu ở
+    cả hai. Tab Cửa hàng xem được bằng quyền bán hàng như tab Bán hàng (giữ đặc tả 002 câu chuyện 8.1), lưu cần Sửa
+    thiết lập; ô của tab kia gửi lên bị bỏ qua. Tên cửa hàng giữ mặc định "Cửa hàng VLXD Thuận Tiến" (có từ 0.2, là
+    tên, không phải số liệu; các ô khác mặc định trống) — hỏi anh Dũng có muốn để trống không. Thay test cũ
+    TestMenu_Chu, TestMenu_BanHangDonHang, TestThanhMenu_Chu, TestUS8_AC1_TrangThietLap (đọc cả hai tab), dòng
+    PermAdmin của TestQT3_GiaoDien_MoiQuyen.
 
 ## Phase 9: Xong
 
