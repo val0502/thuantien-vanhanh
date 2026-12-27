@@ -379,6 +379,28 @@ Bản vẽ: [giao-dien/ban-ve-15-so-dia-chi-giao.html](giao-dien/ban-ve-15-so-di
    gần nhất · Sửa, Xóa (đỏ); Sửa đổi dòng thành ô sửa tại chỗ (Lưu, Hủy, Esc); Xóa hỏi trước; "+ Thêm địa chỉ
    giao" thêm dòng ở đầu bảng.
 
+## Sổ quỹ, công nợ (bản vẽ 16, anh Dũng chốt 27/12/2026, bản 0.10.0)
+
+Bản vẽ: [giao-dien/ban-ve-16-so-quy.html](giao-dien/ban-ve-16-so-quy.html) (tab Quy tắc là luật). Tiêu chí: đặc tả 009.
+
+1. **Thiết lập, tab Tài khoản ngân hàng**: bảng tài khoản (ngân hàng, số, chủ, tên gọi, mặc định, đang dùng); khung
+   thêm: ô chọn ngân hàng có tìm (gõ không dấu theo tên, tên viết tắt, mã; ↑↓ Enter chọn; ngân hàng không tạo được QR
+   thì ô báo). Ô chọn này dùng chung ở hồ sơ nhân viên (khối Giấy tờ, ngân hàng) và trang nhà cung cấp (khung Sửa
+   thông tin); tên cũ gõ tay không khớp danh sách thì giữ chữ cũ kèm nhãn "chọn lại ngân hàng".
+2. **Thiết lập, tab Sổ quỹ**: số dư đầu mỗi quỹ (nhập một lần), hạn mức phiếu chi của thu ngân (trống = không giới
+   hạn), loại thu chi theo nhóm (thêm, đổi tên, thôi dùng).
+3. **Trả tiền ở màn bán hàng**: chọn chuyển khoản là hiện ngay QR theo tài khoản trong ô chọn tài khoản (chỉ một tài
+   khoản thì tự lấy, không có ô chọn); xem trước F9 và hóa đơn in dùng cùng tài khoản.
+4. **Trang Sổ quỹ** (menu Sổ quỹ): khoảng ngày, ô chọn quỹ; thẻ mỗi quỹ: tồn đầu, thu, chi, tồn cuối (thẻ Tiền mặt
+   ghi "đã chốt lúc…" hoặc "chưa chốt hôm nay"); bảng thu chi theo giờ, bấm mã mở chứng từ. Nút: Phiếu chi, Phiếu thu
+   khác (thu ngân); Chuyển quỹ, Lịch sử chốt (chủ, quản lý); Chốt quỹ hôm nay.
+5. **Phiếu chi, phiếu thu khác**: loại thu chi, số tiền, quỹ; loại cần xe, nhân viên, thầu thì hiện ô đó; quỹ tiền
+   mặt sắp âm thì hỏi "Vẫn lưu?". Trang phiếu: In (khổ hóa đơn, có chỗ ký), Hủy kèm lý do (chủ, quản lý).
+6. **Chốt quỹ**: sổ tính, ô tiền đếm được, lệch hiện ngay khi gõ; lệch thì bắt ghi lý do. Chốt lại chỉ chủ, quản lý.
+7. **Trang Công nợ** (menu Công nợ): tab Khách nợ mình (mỗi khách: số đơn nợ, tổng, đơn cũ nhất và số ngày; tìm mã,
+   tên, SĐT; sắp theo nợ lâu nhất hoặc tổng nợ; "Thu nợ" mở khung khách), tab Mình nợ nhà cung cấp ("Trả nợ" mở trang
+   nhà cung cấp).
+
 ## Chưa chốt
 
 - Độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng: giữ như hiện nay, anh Dũng chưa yêu cầu

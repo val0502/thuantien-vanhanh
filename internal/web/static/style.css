@@ -1137,7 +1137,10 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .cash-open { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
 /* Phiếu chi, phiếu thu khác (specs/009-so-quy câu chuyện 3). */
-.cash-acts { display: flex; gap: 6px; margin-left: auto; }
+.cash-acts { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.cash-page .pn-head { flex-wrap: wrap; }
+.cash-page .pn-head h1, .cash-acts .btn { white-space: nowrap; }
+.cash-filter { flex-wrap: nowrap; }
 .slip-form { display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 6px 14px; max-width: 760px; }
 .slip-form label { display: flex; flex-direction: column; gap: 3px; }
 .slip-form label[hidden] { display: none; }
