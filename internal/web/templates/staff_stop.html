@@ -1,0 +1,29 @@
+{{define "content"}}
+{{/* Ngưng làm việc (specs/007-tai-khoan-phan-quyen câu chuyện 5; bản vẽ 14). Một lần xác nhận làm hết (cả hoặc không gì). */}}
+{{with .Data}}{{$d := .}}{{$e := .E}}<div class="pn-page acc-page">
+  <div class="pn-head"><a href="/staff/{{$e.ID}}">← {{$e.Code}} · {{$e.Name}}</a><h1>Ngưng làm việc</h1></div>
+  <div class="pn-card staff-stop">
+  {{if .Self}}<p class="field-error">Không ngưng làm việc chính mình: nhờ người khác có quyền Quản lý nhân viên.</p>{{else}}
+  <form method="post" action="/staff/{{$e.ID}}/stop">
+    <input type="hidden" name="version" value="{{.Version}}">
+    <p>Xác nhận thì máy làm hết một lần:</p>
+    <ul>
+      {{if $e.AccountID}}<li>khóa tài khoản <b>{{$e.Username}}</b>, đăng xuất mọi máy đang dùng;</li>{{end}}
+      <li>bỏ khỏi ô chọn (tài xế, phụ, người bán…); chuyển hoặc bỏ gán các việc đang dở bên dưới;</li>
+      <li>đơn, hóa đơn, phiếu, chuyến cũ vẫn giữ tên {{$e.Name}}.</li>
+    </ul>
+    <label class="pn-row"><span>Nghỉ từ ngày</span><input type="date" name="left_on" value="{{.LeftOn}}"></label>
+    {{with .LeftErr}}<p class="field-error">{{.}}</p>{{end}}
+    {{if .Work}}<h3>Việc đang dở ({{len .Work}})</h3>
+    <table class="pn-lines"><thead><tr><th>Việc</th><th>{{$e.Name}} là</th><th>Giao cho</th></tr></thead><tbody>
+    {{range .Work}}{{$k := .Key}}{{$p := index $d.Picked $k}}<tr><td>{{.Label}}</td><td>{{.As}}</td><td><select name="w-{{$k}}" aria-label="Giao {{.Label}} cho">
+      <option value="0">{{if .Account}}— để nguyên —{{else}}— bỏ gán —{{end}}</option>
+      {{if .Account}}{{range $d.Accs}}<option value="{{.ID}}"{{if eq .ID $p}} selected{{end}}>{{.Name}}</option>{{end}}{{else}}{{range $d.Emps}}<option value="{{.ID}}"{{if eq .ID $p}} selected{{end}}>{{.Name}}</option>{{end}}{{end}}
+    </select></td></tr>{{end}}</tbody></table>
+    <p class="hint">Tài xế, phụ chọn trong nhân viên đang làm; đơn nháp, phiếu kiểm chọn tài khoản đang dùng.</p>{{end}}
+    {{with .Err}}<p class="field-error">{{.}}</p>{{end}}
+    <div class="pn-row"><a class="btn" href="/staff/{{$e.ID}}">Hủy</a><button class="btn danger">Ngưng làm việc</button></div>
+  </form>{{end}}
+  </div>
+</div>{{end}}
+{{end}}

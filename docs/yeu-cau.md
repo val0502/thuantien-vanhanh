@@ -164,7 +164,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | SX-05 | Giá vốn phân bổ theo chiều dài, diện tích; hao hụt ghi riêng để biết tỷ lệ hao thật | 2 |
 | SX-06 | Ghi người cắt, máy (máy cán tôn) trên phiếu cắt, làm dữ liệu công cán tôn | 2 |
 | SX-07 | Thanh lý phần dư quá nhỏ hoặc tồn quá lâu (phế liệu, bán ký) | 3 |
-| SX-08 | Dập tôn hình (ý tưởng 15/12/2026, anh Dũng): nhân viên vẽ, nhập hình chấn/dập tôn (máng xối, hộp chụp đầu, diềm…) trên máy, có kích thước từng cạnh, in kèm phiếu; khỏi vẽ tay. Chi tiết tính sau | 2 |
+| SX-08 | Dập tôn hình (ý tưởng 15/12/2026, anh Dũng): nhân viên vẽ, nhập hình chấn/dập tôn (máng xối, hộp chụp đầu, diềm…) trên máy, có kích thước từng cạnh, in kèm phiếu; khỏi vẽ tay. Bổ sung 27/12/2026: hình hiện lên màn hình cho thợ thấy cần làm gì, cách nhập phải dễ để nhân viên tự nhập được; làm sau. Câu hỏi: mục "Câu hỏi mở", SX-08 | 2 |
 
 ### D. Bán hàng
 
@@ -199,10 +199,10 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 
 | Mã | Yêu cầu | GĐ |
 | --- | --- | --- |
-| SP-01 | Đơn sơn pha: hãng, dòng, base, quy cách, mã màu, số thùng, cọc | 1 |
-| SP-02 | Nhập sơn pha: mỗi thùng = base + tiền màu (mức nhạt / trung / đậm); giá vốn theo thùng; gắn với đơn khách | 1 |
-| SP-03 | Giá bán tiền màu cố định theo hãng, mức, cỡ (quy tắc 08/11/2026) | 1 |
-| SP-04 | Nhãn dán thùng có tên khách và mã màu; lịch sử màu theo khách và công trình để pha lại đúng màu | 2 |
+| SP-01 | (Cả nhóm F dời sang GĐ3, anh Dũng 27/12/2026: quá phức tạp cho GĐ1.) Đơn sơn pha: hãng, dòng, base, quy cách, mã màu, số thùng, cọc | 3 |
+| SP-02 | Nhập sơn pha: mỗi thùng = base + tiền màu (mức nhạt / trung / đậm); giá vốn theo thùng; gắn với đơn khách | 3 |
+| SP-03 | Giá bán tiền màu cố định theo hãng, mức, cỡ (quy tắc 08/11/2026) | 3 |
+| SP-04 | Nhãn dán thùng có tên khách và mã màu; lịch sử màu theo khách và công trình để pha lại đúng màu | 3 |
 
 ### G. Nhập hàng và nhà cung cấp
 
@@ -210,7 +210,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | --- | --- | --- |
 | NH-01 | Phiếu nhập tạo lô; chi phí nhập (vận chuyển, bốc dỡ) phân bổ vào giá vốn | 1 (không lô, giá vốn bình quân) · 2 (tạo lô) |
 | NH-02 | Nhập theo kg thực, bán theo cây / m theo barem; ghi kg thực so với barem để biết NCC giao thiếu | 1 |
-| NH-03 | Nhập sơn pha, hàng đặt gắn với đơn khách (xem E, F) | 1 |
+| NH-03 | Hàng đặt gắn với đơn khách (xem E); phần nhập sơn pha dời sang GĐ3 cùng nhóm F (27/12/2026) | 1 |
 | NH-04 | Công nợ NCC, phiếu trả NCC | 1 |
 | NH-05 | Đơn mua NCC; nhận đủ hay thiếu; số đo thực tế kèm ảnh (cát, đá đo trên thùng xe) | 2 |
 | NH-06 | Lịch sử giá nhập theo NCC; giá nhập đổi thì đề xuất sửa giá bán | 2 |
@@ -534,6 +534,14 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   máy khi mất mạng rồi đồng bộ (kiểu Odoo POS); (c) máy chủ đặt tại cửa hàng, mạng nội bộ vẫn chạy khi
   rớt Internet, đồng bộ lên mây. Cần chốt kèm: bán khi mất mạng có kiểm tồn không, số phiếu đặt thế nào,
   giá đổi trong lúc mất mạng, hạn mức nợ của khách.
+
+- [ ] SX-08 dập tôn hình (ghi 27/12/2026, hỏi khi viết đặc tả phần này):
+  - Hình nào hay làm nhất (máng xối, diềm, chụp đầu hồi, ốp nóc…)? Anh gửi vài phiếu vẽ tay chụp lại làm mẫu.
+  - Nhập cách nào: chọn hình mẫu có sẵn rồi điền số đo từng cạnh (đề xuất, nhân viên dễ làm), hay vẽ tự do?
+  - Có góc chấn khác 90° không, có cần ghi góc, chiều chấn (lên/xuống) không?
+  - Ai nhập (thu ngân lúc bán?), ai làm (thợ chấn ở xưởng?); thợ xem trên giấy in, hay màn hình ở xưởng?
+  - Tính tiền thế nào: theo mét dài × khổ triển khai (tổng các cạnh), theo cái, hay giá tay?
+  - Lấy tôn từ đâu: tôn phẳng cuộn hay tấm; có trừ tồn theo khổ triển khai không (gắn với SX-01, phiếu cắt)?
 
 ## Tài liệu và dữ liệu cần bổ sung
 

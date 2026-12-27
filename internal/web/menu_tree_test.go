@@ -7,8 +7,8 @@ import (
 )
 
 var (
-	ownerUser = &auth.User{ID: 1, Username: "chu", Role: auth.RoleOwner, Active: true}
-	staffUser = &auth.User{ID: 2, Username: "thungan", Role: auth.RoleStaff, Active: true}
+	ownerUser = &auth.User{ID: 1, Username: "chu", Role: auth.RoleDirector, Director: true, Active: true}
+	staffUser = &auth.User{ID: 2, Username: "thungan", Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true}, Active: true}
 )
 
 func groupByLabel(t *testing.T, n nav, label string) navItem {
@@ -52,10 +52,10 @@ func TestMenu_Chu(t *testing.T) {
 	if g.Path != "" {
 		t.Fatalf("nhóm nhiều trang không phải link thẳng: %q", g.Path)
 	}
-	if want := []string{"/admin/login-log", "/settings/sales", "/settings/delivery"}; !sameList(paths(n.Settings), want) {
+	if want := []string{"/admin/login-log", "/settings/store", "/settings/delivery", "/accounts", "/roles", "/audit", "/account/password"}; !sameList(paths(n.Settings), want) {
 		t.Fatalf("Thiết lập: %v", paths(n.Settings))
 	}
-	if n.Role != "Chủ cửa hàng" {
+	if n.Role != "Giám đốc" {
 		t.Fatalf("chức vụ: %q", n.Role)
 	}
 }
@@ -67,10 +67,11 @@ func TestMenu_NhanVien(t *testing.T) {
 	if want := []string{"/products", "/lists/categories"}; !sameList(paths(g.Pages), want) {
 		t.Fatalf("Hàng hóa: %v, muốn %v", paths(g.Pages), want)
 	}
-	if len(n.Settings) != 0 {
-		t.Fatalf("nhân viên không có trang thiết lập nào: %v", paths(n.Settings))
+	// Đặc tả 007 câu chuyện 1.7: mọi tài khoản có Đổi mật khẩu của tôi trong ⚙.
+	if want := []string{"/account/password"}; !sameList(paths(n.Settings), want) {
+		t.Fatalf("nhân viên chỉ có Đổi mật khẩu trong ⚙: %v", paths(n.Settings))
 	}
-	if n.Role != "Nhân viên" {
+	if n.Role != "Thu ngân" {
 		t.Fatalf("chức vụ: %q", n.Role)
 	}
 }
@@ -134,7 +135,11 @@ func TestMenu_BanHangDonHang(t *testing.T) {
 		for _, it := range n.Items {
 			labels = append(labels, it.Label)
 		}
-		if want := []string{"Bán hàng", "Đơn hàng", "Chờ giao", "Khách hàng", "Thầu", "Hàng hóa", "Nhập hàng", "Nhà cung cấp", "Kiểm kho"}; !sameList(labels, want) {
+		want := []string{"Bán hàng", "Đơn hàng", "Chờ giao", "Khách hàng", "Thầu", "Hàng hóa", "Nhập hàng", "Nhà cung cấp", "Kiểm kho", "Nhân sự"}
+		if u == staffUser { // Thu ngân không có Lập phiếu nhập, Lập phiếu kiểm, Quản lý nhân viên (007 FR-504)
+			want = want[:6]
+		}
+		if !sameList(labels, want) {
 			t.Fatalf("%s: thứ tự nhóm %v, muốn %v", u.Username, labels, want)
 		}
 		g := groupByLabel(t, n, "Đơn hàng")
@@ -159,10 +164,10 @@ func TestMenu_BanHangDonHang(t *testing.T) {
 		t.Error("/sell không được đánh dấu Đơn hàng")
 	}
 	n := buildNav(siteMenu(false), ownerUser, "/settings/sales")
-	if len(n.Settings) != 3 || n.Settings[1].Label != "Thiết lập bán hàng" || !n.Settings[1].On || n.Settings[0].On || !n.SettingsOn {
+	if len(n.Settings) != 7 || n.Settings[1].Label != "Thiết lập cửa hàng" || !n.Settings[1].On || n.Settings[0].On || !n.SettingsOn {
 		t.Errorf("⚙ phải có Thiết lập bán hàng, đánh dấu khi đang mở: %+v", n.Settings)
 	}
-	if n := buildNav(siteMenu(false), staffUser, "/settings/sales"); len(n.Settings) != 0 {
+	if n := buildNav(siteMenu(false), staffUser, "/settings/sales"); !sameList(paths(n.Settings), []string{"/account/password"}) || n.SettingsOn {
 		t.Errorf("nhân viên không thấy Thiết lập bán hàng trên menu: %v", paths(n.Settings))
 	}
 	// Chế độ thử menu: trang ảo đơn hàng gộp vào nhóm Đơn hàng thật, không thành hai nhóm trùng tên.

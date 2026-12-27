@@ -248,7 +248,7 @@ func TestGia_XemTruocVaGhi(t *testing.T) {
 func TestGia_KhongQuyenSuaGiaTuChoiCaFile(t *testing.T) {
 	e := newEnv(t)
 	e.load(priced())
-	staff, err := auth.CreateUser(e.ctx, e.tx, "nv_nhap", "mat-khau-dai-du-2", auth.RoleStaff)
+	staff, err := auth.CreateUser(e.ctx, e.tx, "nv_nhap", "mat-khau-dai-du-2", auth.RoleCashier)
 	if err != nil {
 		t.Fatal(err)
 	}

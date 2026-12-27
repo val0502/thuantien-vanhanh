@@ -16,7 +16,7 @@ import (
 
 func newOp(t *testing.T, tx pgx.Tx) catalog.Op {
 	t.Helper()
-	u, err := auth.CreateUser(context.Background(), tx, "chu_catalog", "mat-khau-dai-du", auth.RoleOwner)
+	u, err := auth.CreateUser(context.Background(), tx, "chu_catalog", "mat-khau-dai-du", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}

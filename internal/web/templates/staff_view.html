@@ -1,0 +1,68 @@
+{{define "content"}}
+{{/* Hồ sơ nhân viên ba khối + khối tài khoản (specs/007-tai-khoan-phan-quyen câu chuyện 4 tiêu chí 3, 4, 5; bản vẽ 14).
+     Khối Giấy tờ, ngân hàng chỉ có trong trang khi người xem có quyền Xem hồ sơ riêng (.Private khác nil). */}}
+{{with .Data}}{{$d := .}}{{$e := .E}}{{$f := .Form}}<div class="pn-page acc-page">
+  <div class="pn-head"><a href="/staff">← Nhân viên</a><h1>{{$e.Code}} · {{$e.Name}}</h1>
+    {{if $e.Active}}<span class="tag ok">đang làm</span>{{else}}<span class="tag tag-off">nghỉ{{if $e.LeftOn}} từ {{vndate (derefT $e.LeftOn)}}{{end}}</span>{{end}}
+    {{template "expiry" (expiryTag "Hợp đồng" .Contract $e.ContractTo)}}{{template "expiry" (expiryTag "Bằng lái" .License $e.LicenseUntil)}}
+    <span class="grow"></span>{{if $e.Active}}<a class="btn danger" href="/staff/{{$e.ID}}/stop">Ngưng làm việc</a>{{else}}<form method="post" action="/staff/{{$e.ID}}/rejoin" class="inline" data-confirm="Đánh dấu {{$e.Name}} làm lại? Tài khoản (nếu có) vẫn khóa, mở riêng ở trang tài khoản."><button class="btn">Làm lại</button></form>{{end}}
+  </div>
+  {{if .Saved}}<p class="pn-saved">Đã lưu; nhật ký ghi từng ô đổi.</p>{{end}}
+  <div class="staff-grid"><div>
+  <form method="post" action="/staff/{{$e.ID}}">
+  <section class="pn-card staff-form"><h3>Thông tin chung</h3>
+    <label><span>Họ tên *</span><input name="name" maxlength="80" value="{{$f.Name}}"></label>{{with index .Errors "name"}}<p class="field-error">{{.}}</p>{{end}}
+    <label><span>Giới tính</span><select name="gender">{{range .Genders}}<option value="{{.Value}}"{{if eq .Value $f.Gender}} selected{{end}}>{{.Text}}</option>{{end}}</select></label>
+    <label><span>Ngày sinh</span><input type="date" name="birth_date" value="{{isodate $f.BirthDate}}"></label>{{with index .Errors "birth_date"}}<p class="field-error">{{.}}</p>{{end}}
+    <label><span>Điện thoại</span><input name="phone" maxlength="30" value="{{$f.Phone}}"></label>{{with index .Errors "phone"}}<p class="field-error">{{.}}</p>{{end}}
+    <label><span>Zalo</span><input name="zalo" maxlength="30" value="{{$f.Zalo}}" placeholder="để trống nếu cùng số điện thoại"></label>
+    <label><span>Chỗ ở hiện nay</span><input name="address_now" maxlength="200" value="{{$f.AddressNow}}"></label>
+    <div class="staff-row"><span>Người liên hệ khi cần</span><input name="contact_name" maxlength="80" value="{{$f.ContactName}}" placeholder="họ tên" aria-label="Người liên hệ">
+      <input name="contact_relation" maxlength="40" value="{{$f.ContactRelation}}" placeholder="quan hệ (mẹ, chồng…)" aria-label="Quan hệ">
+      <input name="contact_phone" maxlength="30" value="{{$f.ContactPhone}}" placeholder="điện thoại" aria-label="Điện thoại người liên hệ"></div>
+  </section>
+  <section class="pn-card staff-form"><h3>Công việc</h3>
+    <label><span>Chức vụ *</span><select name="job">{{range .Jobs}}<option value="{{.ID}}"{{if eq .ID $f.JobID}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+    {{with index .Errors "job"}}<p class="field-error">{{.}}</p>{{end}}
+    <label><span>Ngày vào làm</span><input type="date" name="joined_on" value="{{isodate $f.JoinedOn}}"></label>{{with index .Errors "joined_on"}}<p class="field-error">{{.}}</p>{{end}}
+    <div class="staff-row"><span>Hợp đồng</span><select name="contract_kind" aria-label="Loại hợp đồng">{{range .Kinds}}<option value="{{.Value}}"{{if eq .Value $f.ContractKind}} selected{{end}}>{{.Text}}</option>{{end}}</select>
+      <span class="muted">từ</span><input type="date" name="contract_from" value="{{isodate $f.ContractFrom}}" aria-label="Hợp đồng từ ngày">
+      <span class="muted">đến</span><input type="date" name="contract_to" value="{{isodate $f.ContractTo}}" aria-label="Hợp đồng đến ngày" title="để trống: không thời hạn"></div>
+    {{with index .Errors "contract_to"}}<p class="field-error">{{.}}</p>{{end}}{{with index .Errors "contract_from"}}<p class="field-error">{{.}}</p>{{end}}
+    <div class="staff-row"><span>Bằng lái</span><input name="license_class" maxlength="10" value="{{$f.LicenseClass}}" placeholder="hạng" aria-label="Hạng bằng lái" class="staff-sm">
+      <input name="license_no" maxlength="30" value="{{$f.LicenseNo}}" placeholder="số bằng" aria-label="Số bằng lái">
+      <span class="muted">hết hạn</span><input type="date" name="license_until" value="{{isodate $f.LicenseUntil}}" aria-label="Bằng lái hết hạn"></div>
+    {{with index .Errors "license_until"}}<p class="field-error">{{.}}</p>{{end}}
+    <label><span>Ghi chú</span><input name="note" maxlength="300" value="{{$f.Note}}"></label>{{with index .Errors "note"}}<p class="field-error">{{.}}</p>{{end}}
+    <p class="hint">Hợp đồng, bằng lái còn 30 ngày thì trang Nhân viên báo.</p>
+    <button class="btn primary">Lưu</button>
+  </section>
+  </form>
+  {{with .Private}}<form method="post" action="/staff/{{$e.ID}}/private" class="pn-card staff-form staff-private"><h3>Giấy tờ, ngân hàng <span class="tag warn">chỉ người có quyền Xem hồ sơ riêng</span></h3>
+    <div class="staff-row"><span>Số CCCD</span><input name="id_no" maxlength="20" value="{{.IDNo}}" aria-label="Số CCCD">
+      <span class="muted">cấp ngày</span><input type="date" name="id_issued_on" value="{{isodate .IDIssuedOn}}" aria-label="Ngày cấp">
+      <span class="muted">nơi cấp</span><input name="id_issued_by" maxlength="120" value="{{.IDIssuedBy}}" aria-label="Nơi cấp"></div>
+    <label><span>Địa chỉ thường trú</span><input name="address_home" maxlength="200" value="{{.AddressHome}}" placeholder="theo CCCD"></label>
+    <label><span>Mã số thuế cá nhân</span><input name="tax_no" maxlength="20" value="{{.TaxNo}}"></label>
+    <label><span>Số sổ BHXH</span><input name="insurance_no" maxlength="20" value="{{.InsuranceNo}}"></label>
+    <label><span>Ngân hàng</span><input name="bank_name" maxlength="80" value="{{.BankName}}"></label>
+    <label><span>Số tài khoản</span><input name="bank_account" maxlength="30" value="{{.BankAccount}}"></label>
+    <label><span>Chủ tài khoản</span><input name="bank_holder" maxlength="80" value="{{.BankHolder}}"></label>
+    {{range $k, $v := $d.PrivErrors}}<p class="field-error">{{$v}}</p>{{end}}
+    <p class="hint">Không lưu ảnh chụp CCCD, hợp đồng (bản giấy giữ ở cửa hàng). Ai mở xem khối này cũng ghi nhật ký; sửa ô chỉ ghi "đã đổi".</p>
+    <button class="btn primary">Lưu giấy tờ, ngân hàng</button>
+  </form>{{else}}<p class="note">Khối "Giấy tờ, ngân hàng" (CCCD, BHXH, mã số thuế, tài khoản ngân hàng) ẩn: cần quyền Xem hồ sơ riêng.</p>{{end}}
+  </div>
+  <aside class="pn-card staff-acc"><h3>Tài khoản đăng nhập</h3>
+    {{if $e.AccountID}}<div class="pn-kv"><span>Tên đăng nhập</span><b>{{$e.Username}}</b><span>Vai trò</span><span>{{$e.Role}}</span>
+      <span>Quyền riêng</span><span>{{if $e.Overrides}}{{$e.Overrides}}{{else}}không{{end}}</span>
+      <span>Đăng nhập lần cuối</span><span>{{if $e.LastLogin}}{{vntime (derefT $e.LastLogin)}}{{else}}chưa{{end}}</span>
+      <span>Trạng thái</span><span>{{if $e.AccountActive}}<span class="tag ok">đang dùng</span>{{else}}<span class="tag tag-off">đã khóa</span>{{end}}</span></div>
+      {{if .CanAccess}}<a class="btn" href="/accounts/{{$e.AccountID}}">Mở tài khoản →</a>{{else}}<p class="hint">Sửa tài khoản cần quyền Sửa phân quyền.</p>{{end}}
+    {{else}}<p class="muted">Chưa có tài khoản. Tài xế, phụ xe thường không cần.</p>
+      {{if and .CanAccess $e.Active}}<a class="btn" href="/accounts?employee={{$e.ID}}">+ Tạo tài khoản</a>{{else if not .CanAccess}}<p class="hint">Tạo tài khoản cần quyền Sửa phân quyền.</p>{{end}}{{end}}
+  </aside></div>
+</div>{{end}}
+{{end}}
+
+{{define "expiry"}}{{if .Show}} <span class="tag {{if .Expired}}tag-off{{else}}warn{{end}}">{{.Label}} {{if .Expired}}đã hết hạn{{else}}hết hạn{{end}} {{.Date}}</span>{{end}}{{end}}

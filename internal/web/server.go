@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
@@ -55,6 +56,10 @@ type Server struct {
 	Fetcher images.Fetcher
 
 	mux *http.ServeMux
+	// routes: sổ mọi đường dẫn cần quyền (route, routeAny); publicPaths: đường dẫn không cần quyền (public).
+	// Test routes_test.go đi hết sổ (research R3).
+	routes      []routeInfo
+	publicPaths []string
 	// demoMenu: chế độ thử menu (EnableDemoMenu, menu.go).
 	demoMenu bool
 	handler  http.Handler
@@ -71,10 +76,10 @@ func New(conn db.Conn) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
-	s.mux.HandleFunc("GET /login", s.loginForm)
-	s.mux.HandleFunc("POST /login", s.loginSubmit)
-	s.mux.HandleFunc("POST /logout", s.logout)
+	s.public("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+	s.public("GET /login", http.HandlerFunc(s.loginForm))
+	s.public("POST /login", http.HandlerFunc(s.loginSubmit))
+	s.public("POST /logout", http.HandlerFunc(s.logout))
 	s.route("GET /{$}", auth.PermView, s.home)
 	s.catalogRoutes()
 	s.editRoutes()
@@ -92,6 +97,10 @@ func New(conn db.Conn) (*Server, error) {
 	s.deliveryEditRoutes()
 	s.purchaseRoutes()
 	s.supplierRoutes()
+	s.accountRoutes()
+	s.roleRoutes()
+	s.staffRoutes()
+	s.auditRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
@@ -175,6 +184,25 @@ func currentUser(r *http.Request) *auth.User {
 // route đăng ký một địa chỉ cần đăng nhập và quyền perm. Kiểm quyền xong mới gọi h, nên h không
 // bao giờ chạy (không đọc form, không ghi gì) khi thiếu quyền.
 func (s *Server) route(pattern string, perm auth.Perm, h http.HandlerFunc) {
+	s.routeAny(pattern, []auth.Perm{perm}, h)
+}
+
+// routeInfo là một dòng của sổ đường dẫn: mẫu và các quyền (có một là đủ).
+type routeInfo struct {
+	Pattern string
+	Perms   []auth.Perm
+}
+
+// public đăng ký đường dẫn không cần quyền. Chỉ dùng cho danh sách cố định của FR-505 (test
+// TestQT3_1_DuongDanKhongCanQuyen giữ danh sách).
+func (s *Server) public(pattern string, h http.Handler) {
+	s.publicPaths = append(s.publicPaths, pattern)
+	s.mux.Handle(pattern, h)
+}
+
+// routeAny như route nhưng có một trong các quyền perms là đủ (vd xem phiếu kiểm: người lập hoặc người duyệt).
+func (s *Server) routeAny(pattern string, perms []auth.Perm, h http.HandlerFunc) {
+	s.routes = append(s.routes, routeInfo{Pattern: pattern, Perms: perms})
 	s.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 		u := currentUser(r)
 		if u == nil {
@@ -186,28 +214,42 @@ func (s *Server) route(pattern string, perm auth.Perm, h http.HandlerFunc) {
 			http.Redirect(w, r, "/login", http.StatusSeeOther)
 			return
 		}
-		if !auth.Can(u, perm) {
-			s.forbidden(w, r, perm)
+		if u.MustChange { // mật khẩu tạm: chỉ vào được trang đổi mật khẩu (câu chuyện 1.4)
+			if r.Header.Get("HX-Request") != "" {
+				w.Header().Set("HX-Redirect", "/account/password")
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			http.Redirect(w, r, "/account/password", http.StatusSeeOther)
 			return
 		}
-		h(w, r)
+		for _, p := range perms {
+			if auth.Can(u, p) {
+				h(w, r)
+				return
+			}
+		}
+		s.forbidden(w, r, perms[0])
 	})
 }
 
-var permNames = map[auth.Perm]string{
-	auth.PermView:                "xem danh mục",
-	auth.PermEditCatalog:         "sửa danh mục hàng hóa",
-	auth.PermAdmin:               "sửa thiết lập",
-	auth.PermSell:                "bán hàng",
-	auth.PermEditPrice:           "sửa giá",
-	auth.PermSellBelowFloor:      "bán dưới giá sàn",
-	auth.PermReturnAny:           "trả hàng",
-	auth.PermCancelSale:          "hủy đơn",
-	auth.PermManageDeliverySetup: "sửa xe, người đi giao",
+func (s *Server) forbidden(w http.ResponseWriter, r *http.Request, perm auth.Perm) {
+	if r.Header.Get("HX-Request") != "" {
+		// htmx không thay phần trang bằng trang lỗi; app.js hiện lời báo này (câu chuyện 3.2).
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusForbidden)
+		fmt.Fprintf(w, "Anh/chị không có quyền %s.", lowerFirst(auth.PermName(perm)))
+		return
+	}
+	s.render(w, r, http.StatusForbidden, "forbidden", "Không có quyền", map[string]string{"Perm": lowerFirst(auth.PermName(perm))})
 }
 
-func (s *Server) forbidden(w http.ResponseWriter, r *http.Request, perm auth.Perm) {
-	s.render(w, r, http.StatusForbidden, "forbidden", "Không có quyền", map[string]string{"Perm": permNames[perm]})
+// lowerFirst viết thường chữ đầu (tên quyền đứng giữa câu).
+func lowerFirst(s string) string {
+	for i, r := range s {
+		return strings.ToLower(string(r)) + s[i+utf8.RuneLen(r):]
+	}
+	return s
 }
 
 // page là dữ liệu chung cho mọi trang.
@@ -265,6 +307,15 @@ var funcs = template.FuncMap{
 	"inc":    func(i int) int { return i + 1 },
 	"deref":  func(p *int64) int64 { return *p },
 	"derefT": func(p *time.Time) time.Time { return *p },
+	// expiryTag: nhãn hết hạn hợp đồng, bằng lái (staff.go).
+	"expiryTag": expiryTag,
+	// isodate: giá trị ô type=date (yyyy-mm-dd), trống khi nil.
+	"isodate": func(p *time.Time) string {
+		if p == nil {
+			return ""
+		}
+		return p.Format("2006-01-02")
+	},
 	// qty: số lượng kiểu Việt Nam, dấu phẩy thập phân (10,3).
 	"qty": func(r *big.Rat) string {
 		if r == nil {

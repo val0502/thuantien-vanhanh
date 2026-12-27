@@ -1,7 +1,7 @@
-{{/* Bảng xe, người đi giao (specs/004-giao-hang câu chuyện 4; bản vẽ 9 tab C). Mỗi dòng một form; dòng cuối thêm mới. */}}
+{{/* Bảng xe giao hàng (specs/004-giao-hang câu chuyện 4; bản vẽ 9 tab C; người ở Nhân sự từ 0.8.0). Mỗi dòng một form; dòng cuối thêm mới. */}}
 {{define "content"}}{{$d := .Data}}
-<h1>Xe, người đi giao</h1>
-<p class="note">Chỉ chủ thêm, sửa. Xe, người đã đi chuyến thì chỉ ngưng dùng, không xóa. Nhân viên thấy danh sách khi gán người ở trang Chờ giao.</p>
+<h1>Xe giao hàng</h1>
+<p class="note">Chỉ người có quyền Quản lý nhân viên thêm, sửa. Xe đã đi chuyến thì chỉ ngưng dùng, không xóa. Nhân viên thấy danh sách khi gán xe ở trang Chờ giao.</p>
 <div class="setup-cols">
 <section>
 <h2>Xe</h2>
@@ -32,30 +32,7 @@
 </section>
 <section>
 <h2>Người đi giao</h2>
-<table class="tbl setup">
-<thead><tr><th>Tên <b class="req">*</b></th><th>Số điện thoại</th><th>Còn làm</th><th class="num">Chuyến</th><th></th></tr></thead>
-<tbody>
-{{range $d.Couriers}}{{$err := and (eq $d.ErrKind "courier") (eq $d.ErrID .ID)}}
-<tr><td colspan="5"><form method="post" action="/settings/couriers/{{.ID}}" class="setup-row">
-  <input name="name" value="{{if $err}}{{index $d.Form "name"}}{{else}}{{.Name}}{{end}}" aria-label="Tên" required maxlength="80">
-  <input name="phone" value="{{if $err}}{{index $d.Form "phone"}}{{else}}{{.Phone}}{{end}}" aria-label="Số điện thoại" maxlength="30">
-  <label><input type="checkbox" name="active" value="1"{{if .Active}} checked{{end}}> còn làm</label>
-  <span class="num">{{.DriverTrips}} lái · {{.HelperTrips}} phụ</span>
-  <button type="submit" class="btn">Lưu</button>
-  {{if not (or .DriverTrips .HelperTrips)}}<button type="submit" class="btn" formaction="/settings/couriers/{{.ID}}/delete">Xóa</button>{{end}}
-  {{if $err}}<div class="error">{{$d.Err}}</div>{{end}}
-</form></td></tr>
-{{end}}
-{{$err := and (eq $d.ErrKind "courier") (eq $d.ErrID 0)}}
-<tr><td colspan="5"><form method="post" action="/settings/couriers" class="setup-row">
-  <input name="name" value="{{if $err}}{{index $d.Form "name"}}{{end}}" placeholder="Tên người mới" aria-label="Tên người mới" required maxlength="80">
-  <input name="phone" value="{{if $err}}{{index $d.Form "phone"}}{{end}}" placeholder="Số điện thoại" aria-label="Số điện thoại người mới" maxlength="30">
-  <input type="hidden" name="active" value="1">
-  <button type="submit" class="btn btn-primary">+ Người đi giao</button>
-  {{if $err}}<div class="error">{{$d.Err}}</div>{{end}}
-</form></td></tr>
-</tbody></table>
-<p class="hint">Chưa cần tài khoản đăng nhập.</p>
+<p class="hint">Tài xế, phụ xe là nhân viên: thêm, sửa, ngưng làm việc ở <a href="/staff">Nhân sự → Nhân viên</a> (chức vụ Tài xế, Phụ xe). Ô chọn Tài xế, Phụ ở Chờ giao lấy nhân viên đang làm.</p>
 </section>
 </div>
 {{end}}

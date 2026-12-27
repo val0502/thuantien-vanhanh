@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bản vẽ 14 - Nhân viên, tài khoản, vai trò, nhật ký (đặc tả 8)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ecf1; font-family: system-ui, "Segoe UI", Roboto, sans-serif; color: #1d2433; font-size: 14.5px; }
+  .page { max-width: 1320px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .intro p, .intro li { font-size: 15px; color: #444; line-height: 1.5; }
+  .intro b { color: #1d2433; }
+  .app { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); margin-top: 16px; overflow: hidden; }
+  a { color: #1d6b67; text-decoration: none; cursor: pointer; }
+  button, input, select { font: inherit; }
+  .nav { display: flex; align-items: stretch; height: 48px; background: #22605e; color: #d5ebe8; }
+  .nav .logo { display: flex; align-items: center; gap: 9px; padding: 0 18px 0 14px; font-weight: 700; font-size: 16px; color: #fff; }
+  .nav .mark { width: 30px; height: 30px; border-radius: 7px; background: #fff; color: #22605e; display: grid; place-items: center; font-size: 13px; }
+  .nav .it { display: flex; align-items: center; padding: 0 14px; cursor: pointer; }
+  .nav .it:hover { background: rgba(255,255,255,.1); }
+  .nav .it.on { color: #fff; box-shadow: inset 0 -3px 0 #8fdccf; }
+  .body { min-height: 700px; padding: 16px 20px 30px; }
+  .head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .head h2 { margin: 0; font-size: 20.8px; }
+  .grow { flex: 1; }
+  .btn { padding: 6px 14px; border: 1px solid #cfd5df; border-radius: 7px; background: #fff; cursor: pointer; white-space: nowrap; }
+  .btn:hover { border-color: #9aa6ba; }
+  .btn.pri { background: #22605e; border-color: #22605e; color: #fff; font-weight: 600; }
+  .btn.pri:hover { background: #1a4b4a; }
+  .btn.danger { color: #c62828; border-color: #e7b4b4; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .muted { color: #667; }
+  .small { font-size: 12.8px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .warn { color: #8a5a00; }
+  .bad { color: #c62828; }
+  .ok { color: #1d6b1d; }
+  table.t { width: 100%; border-collapse: collapse; }
+  table.t th { text-align: left; font-weight: 600; font-size: 12.8px; color: #556; padding: 7px 8px; border-bottom: 1px solid #e3e6ec; background: #fafbfc; white-space: nowrap; }
+  table.t td { padding: 7px 8px; border-bottom: 1px solid #f0f1f4; vertical-align: top; }
+  table.t th.num { text-align: right; }
+  table.t td.q { white-space: nowrap; }
+  table.t td.q .hint, table.t td .hint { white-space: normal; max-width: 150px; margin-left: auto; }
+  table.t td.q .hint { margin-left: 0; }
+  table.t tr.click { cursor: pointer; }
+  table.t tr.click:hover td { background: #f2f8f7; }
+  table.t tfoot td { font-weight: 600; border-top: 1px solid #e3e6ec; border-bottom: 0; }
+  input.in, select.in { border: 1px solid #cfd5df; border-radius: 6px; padding: 5px 7px; background: #fff; }
+  input.in:focus, select.in:focus { outline: 2px solid #cfe6e3; border-color: #22605e; }
+  input.n { width: 76px; text-align: right; }
+  input.n.edited { background: #fff8e6; border-color: #e0b45c; }
+  .card { border: 1px solid #e3e6ec; border-radius: 10px; padding: 12px 14px; background: #fff; }
+  .card h3 { margin: 0 0 8px; font-size: 12.8px; text-transform: uppercase; letter-spacing: .03em; color: #445; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+  .row { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .row label { min-width: 110px; color: #556; }
+  .seg { display: inline-flex; border: 1px solid #cfd5df; border-radius: 7px; overflow: hidden; }
+  .seg label { padding: 5px 12px; cursor: pointer; border-right: 1px solid #e3e6ec; min-width: 0; color: inherit; }
+  .seg label:last-child { border-right: 0; }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { background: #22605e; color: #fff; font-weight: 600; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 8px 0; align-items: center; }
+  .kv > :nth-child(odd) { white-space: nowrap; padding-right: 10px; }
+  .kv > :nth-child(2n) { text-align: right; justify-self: end; }
+  .kv .v { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+  .kv .big { font-size: 16.8px; font-weight: 700; }
+  .kv .v a { white-space: nowrap; }
+  .kv .line { border-top: 1px solid #e3e6ec; padding-top: 8px; }
+  .kv > .line:nth-child(2n) { justify-self: stretch; }
+  table.t tr.add td { border-bottom: 0; padding-top: 10px; padding-bottom: 12px; }
+  table.t tfoot td { background: #fafbfc; }
+  .sum { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .sum .big { font-size: 16.8px; font-weight: 700; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #eef0f4; white-space: nowrap; }
+  .tag.y { background: #fff1d6; color: #8a5a00; }
+  .tag.g { background: #dff3e4; color: #1d6b35; }
+  .tag.r { background: #f3e1e1; color: #8a1f1f; }
+  .hint { font-size: 12px; margin-top: 2px; }
+  .tabs { display: flex; gap: 4px; margin: 0 0 14px; border-bottom: 1px solid #e3e6ec; }
+  .tabs a { padding: 8px 14px; color: #556; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .tabs a.on { color: #1d2433; font-weight: 600; border-color: #22605e; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #1d2433; color: #fff; padding: 9px 16px; border-radius: 8px; display: none; z-index: 50; }
+  .note { background: #fffbea; border: 1px dashed #e0c36a; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #5a4a10; margin-top: 12px; }
+  .role { margin-left: auto; display: flex; align-items: center; gap: 6px; padding-right: 12px; color: #d5ebe8; font-size: 13px; }
+  .role select { background: #1a4b4a; color: #fff; border: 1px solid #3c7a77; border-radius: 6px; padding: 3px 6px; }
+  .del { border: 0; background: none; color: #998; cursor: pointer; font-size: 16px; }
+  .del:hover { color: #c62828; }
+  .picker { position: relative; }
+  .picker .list { display: none; position: absolute; top: 100%; left: 0; z-index: 20; background: #fff; border: 1px solid #e3e6ec; border-radius: 8px; box-shadow: 0 8px 24px rgba(20,30,50,.18); min-width: 340px; }
+  .picker .list.open { display: block; }
+  .picker .list div { padding: 6px 10px; cursor: pointer; }
+  .picker .list div:hover { background: #eef5f4; }
+  .perm-grid td.c { text-align: center; width: 96px; }
+  .perm-grid tr.grp td { background: #f5f7f9; font-weight: 600; font-size: 12.8px; color: #445; text-transform: uppercase; letter-spacing: .03em; }
+  .perm-grid tr.ovr td { background: #fff8e6; }
+  .yes { color: #1d6b35; font-weight: 700; }
+  .no { color: #b0b6c2; }
+  .seg.sm label { padding: 2px 9px; font-size: 12.8px; }
+  .modal-bg { position: fixed; inset: 0; background: rgba(20,30,50,.35); display: none; align-items: flex-start; justify-content: center; padding-top: 70px; z-index: 40; }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; border-radius: 12px; width: 640px; max-width: 94vw; box-shadow: 0 16px 40px rgba(20,30,50,.3); }
+  .modal .mh { display: flex; align-items: center; padding: 14px 18px; border-bottom: 1px solid #e3e6ec; }
+  .modal .mh h3 { margin: 0; font-size: 17px; }
+  .modal .mb { padding: 14px 18px; max-height: 60vh; overflow: auto; }
+  .modal .mf { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 18px; border-top: 1px solid #e3e6ec; background: #fafbfc; border-radius: 0 0 12px 12px; }
+  .form { display: grid; grid-template-columns: 130px 1fr; gap: 9px 12px; align-items: center; }
+  .form .in { width: 100%; }
+  .acc { border: 1px dashed #c9d3dd; border-radius: 10px; padding: 12px 14px; background: #fbfcfd; }
+  .nav .gear { display: flex; align-items: center; padding: 0 12px; cursor: pointer; position: relative; }
+  .nav .menu { display: none; position: absolute; top: 48px; right: 0; background: #fff; color: #1d2433; border-radius: 8px; box-shadow: 0 8px 24px rgba(20,30,50,.2); min-width: 230px; z-index: 30; }
+  .nav .gear:hover .menu, .nav .drop:hover .menu { display: block; }
+  .nav .drop { position: relative; }
+  .nav .drop .menu { left: 0; right: auto; }
+  .nav .menu div { padding: 8px 14px; cursor: pointer; }
+  .nav .menu div:hover { background: #eef5f4; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="intro">
+  <h1>Bản vẽ 14 – Nhân viên, tài khoản, vai trò, nhật ký (đặc tả 8, bản 0.8.0)</h1>
+  <p>Bản thử để anh bấm. Số liệu giả. Những gì anh chốt 27/12/2026:</p>
+  <ul>
+    <li><b>Không có trang đăng ký.</b> Người có quyền "Sửa phân quyền" (Giám đốc, sau này Quản trị hệ thống) tạo tài khoản.
+      Tạo tài khoản phải chọn vai trò; vai trò cho quyền mặc định.</li>
+    <li><b>Quyền riêng theo từng quyền:</b> mỗi quyền của một tài khoản là <i>theo vai trò</i>, <i>bật riêng</i> hoặc <i>tắt riêng</i>.
+      Quyền riêng thắng quyền của vai trò; quyền không sửa riêng vẫn đổi theo vai trò.</li>
+    <li><b>Nhân viên là hồ sơ riêng</b> (có chức vụ: tài xế, phụ xe, thu ngân…), có thể không có tài khoản.
+      Mỗi nhân viên tối đa một tài khoản; tài khoản quản trị công ty không nối nhân viên. Danh sách người đi giao gộp vào đây.</li>
+    <li><b>Ngưng làm việc:</b> khóa tài khoản, đăng xuất mọi máy, bỏ khỏi ô chọn; việc đang dở liệt kê để chọn người thay.</li>
+    <li><b>Giao diện theo quyền:</b> không có quyền thì menu, nút, cột ẩn đi; gọi thẳng đường dẫn cũng bị máy chủ từ chối.</li>
+  </ul>
+  <p>Góc phải thanh menu có ô <b>Đang dùng</b>: đổi sang Quản lý hoặc Thu ngân để thấy menu và nút ẩn theo quyền.</p>
+</div>
+
+<div class="app">
+  <div class="nav">
+    <div class="logo"><span class="mark">TT</span>Thuận Tiến</div>
+    <div class="it">Bán hàng</div><div class="it">Đơn hàng</div><div class="it">Chờ giao</div><div class="it">Khách hàng</div>
+    <div class="it">Hàng hóa</div>
+    <div class="it" data-perm="purchase">Nhập hàng</div>
+    <div class="it drop" data-perm="manage_staff"><span data-go="nv">Nhân sự ▾</span>
+      <div class="menu"><div data-go="nv">Nhân viên</div><div class="muted">Chấm công (GĐ2)</div><div class="muted">Bảng lương (GĐ2)</div></div></div>
+    <div class="role">Đang dùng <select id="who">
+      <option value="gd">dung · Giám đốc</option><option value="ql">hoa · Quản lý</option><option value="tn">lan · Thu ngân</option></select></div>
+    <div class="gear" id="gear">⚙
+      <div class="menu">
+        <div data-go="tk" data-perm="manage_access">Tài khoản</div>
+        <div data-go="vt" data-perm="manage_access">Vai trò và quyền</div>
+        <div data-go="nk" data-perm="view_audit">Nhật ký</div>
+        <div data-go="tl" data-perm="admin">Thiết lập cửa hàng</div>
+        <div data-go="mk">Đổi mật khẩu của tôi</div>
+      </div>
+    </div>
+  </div>
+  <div class="body" id="body"></div>
+</div>
+</div>
+<div class="modal-bg" id="mbg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Danh sách quyền duy nhất (mọi đường dẫn trên máy chủ phải khai một quyền trong đây) ----------
+const PERMS = [
+  ['Hàng hóa', [
+    ['view', 'Xem, tìm, xuất danh mục'],
+    ['edit_catalog', 'Sửa danh mục (thêm, sửa, ngừng, xóa, nhập file)'],
+    ['edit_price', 'Sửa giá bán, giá sàn'],
+    ['view_cost', 'Xem giá vốn (cả cột, ô, file xuất)'],
+  ]],
+  ['Bán hàng, khách', [
+    ['sell', 'Bán hàng, thu tiền, phiếu thu, đơn đặt, Chờ giao'],
+    ['sell_below_floor', 'Lưu đơn dưới giá sàn'],
+    ['return_any', 'Trả hàng quá hạn'],
+    ['cancel_sale', 'Hủy đơn, hoàn tiền trả trước đơn đặt'],
+    ['manage_customers', 'Xóa khách, nhập file khách'],
+  ]],
+  ['Kho, nhập hàng', [
+    ['purchase', 'Lập phiếu nhập, nhà cung cấp, phiếu chi'],
+    ['cancel_purchase', 'Hủy phiếu nhập'],
+    ['count', 'Lập phiếu kiểm, nhập số đếm'],
+    ['approve_count', 'Duyệt phiếu kiểm (đổi tồn)'],
+  ]],
+  ['Nhân sự, hệ thống', [
+    ['manage_staff', 'Hồ sơ nhân viên, xe; ngưng làm việc'],
+    ['view_staff_private', 'Xem, sửa hồ sơ riêng: CCCD, BHXH, mã số thuế, tài khoản ngân hàng'],
+    ['manage_access', 'Sửa phân quyền: tài khoản, vai trò, quyền riêng'],
+    ['admin', 'Sửa thiết lập cửa hàng, xem hàng đã xóa'],
+    ['view_audit', 'Xem nhật ký'],
+  ]],
+];
+const ALL = PERMS.flatMap(g => g[1].map(p => p[0]));
+const NAME = Object.fromEntries(PERMS.flatMap(g => g[1]));
+
+// ---------- Dữ liệu giả ----------
+const ROLES = [
+  { id: 1, name: 'Giám đốc', sys: true, perms: ALL.slice() },
+  { id: 2, name: 'Quản lý', perms: ['view', 'edit_catalog', 'edit_price', 'view_cost', 'sell', 'sell_below_floor', 'return_any', 'cancel_sale', 'manage_customers', 'purchase', 'cancel_purchase', 'count', 'approve_count', 'manage_staff'] },
+  { id: 3, name: 'Thu ngân', perms: ['view', 'sell'] },
+  { id: 4, name: 'Thủ kho', perms: ['view', 'edit_catalog', 'purchase', 'count'] },
+  { id: 5, name: 'Quản trị hệ thống', perms: ['view', 'manage_access', 'admin', 'view_audit'] },
+];
+const JOBS = ['Giám đốc', 'Quản lý', 'Thu ngân', 'Thủ kho', 'Tài xế', 'Phụ xe', 'Công nhân'];
+const SUGGEST = { 'Giám đốc': 1, 'Quản lý': 2, 'Thu ngân': 3, 'Thủ kho': 4 };
+const STAFF = [
+  { id: 1, code: 'NV001', name: 'Nguyễn Văn Dũng', job: 'Giám đốc', phone: '09xx xxx 101', since: '01/03/2015', active: true },
+  { id: 2, code: 'NV002', name: 'Trần Thị Hoa', job: 'Quản lý', phone: '09xx xxx 102', since: '12/06/2019', active: true },
+  { id: 3, code: 'NV003', name: 'Lê Thị Lan', job: 'Thu ngân', phone: '09xx xxx 103', since: '02/01/2024', active: true },
+  { id: 4, code: 'NV004', name: 'Phạm Minh Tài', job: 'Tài xế', phone: '09xx xxx 104', since: '15/08/2021', active: true },
+  { id: 5, code: 'NV005', name: 'Võ Văn Hậu', job: 'Phụ xe', phone: '09xx xxx 105', since: '20/10/2023', active: true },
+  { id: 6, code: 'NV006', name: 'Đỗ Thị Mai', job: 'Thu ngân', phone: '09xx xxx 106', since: '05/05/2025', active: true },
+  { id: 7, code: 'NV007', name: 'Huỳnh Văn Bình', job: 'Thủ kho', phone: '09xx xxx 107', since: '10/02/2026', active: false, left: '30/11/2026' },
+];
+const ACCS = [
+  { id: 1, user: 'dung', staff: 1, role: 1, active: true, last: 'hôm nay 08:02', ovr: {} },
+  { id: 2, user: 'hoa', staff: 2, role: 2, active: true, last: 'hôm nay 07:45', ovr: {} },
+  { id: 3, user: 'lan', staff: 3, role: 3, active: true, last: 'hôm nay 07:31', ovr: { view_cost: true } },
+  { id: 4, user: 'mai', staff: 6, role: 3, active: true, last: 'hôm qua 17:20', ovr: { cancel_sale: false } },
+  { id: 5, user: 'thuantien', staff: null, role: 1, active: true, last: '22/12/2026', ovr: {}, note: 'Tài khoản quản trị đứng tên công ty' },
+  { id: 6, user: 'binh', staff: 7, role: 4, active: false, last: '29/11/2026', ovr: {} },
+];
+const LOG = [
+  ['hôm nay 08:10', 'dung', 'Quyền riêng', 'lan: Xem giá vốn — theo vai trò (không) → bật riêng'],
+  ['hôm nay 08:05', 'dung', 'Vai trò', 'Thủ kho: thêm quyền "Lập phiếu kiểm"'],
+  ['hôm qua 16:40', 'hoa', 'Nhân viên', 'NV006 Đỗ Thị Mai: số điện thoại 09xx xxx 160 → 09xx xxx 106'],
+  ['hôm qua 09:12', 'dung', 'Tài khoản', 'mai: đặt lại mật khẩu (đăng xuất 2 máy)'],
+  ['30/11/2026 17:30', 'dung', 'Ngưng làm việc', 'NV007 Huỳnh Văn Bình: khóa tài khoản binh; PK000004 chuyển cho hoa'],
+  ['26/12/2026 10:03', 'dung', 'Thiết lập', 'Tên ngân hàng: (trống) → Vietcombank'],
+  ['25/12/2026 14:20', 'hoa', 'Hàng hóa', 'SH-2X4-12: giá lẻ 125.000 → 128.000'],
+];
+const WHO = { gd: 1, ql: 2, tn: 3 };
+
+// ---------- Quyền của tài khoản: quyền riêng thắng vai trò ----------
+function roleOf(a) { return ROLES.find(r => r.id === a.role); }
+function can(a, p) { return p in a.ovr ? a.ovr[p] : roleOf(a).perms.includes(p); }
+function me() { return ACCS.find(a => a.id === WHO[document.getElementById('who').value]); }
+function iCan(p) { return can(me(), p); }
+
+const body = document.getElementById('body');
+function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2600); }
+function modal(html) { document.getElementById('modal').innerHTML = html; document.getElementById('mbg').classList.add('open'); }
+function closeM() { document.getElementById('mbg').classList.remove('open'); }
+document.getElementById('mbg').addEventListener('click', e => { if (e.target.id === 'mbg') closeM(); });
+const staffOf = id => STAFF.find(s => s.id === id);
+const accOfStaff = id => ACCS.find(a => a.staff === id);
+
+let view = 'nv', arg = null;
+function go(v, a) { view = v; arg = a; render(); }
+document.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); go(el.dataset.go); }));
+document.getElementById('who').addEventListener('change', () => render());
+
+function applyNav() {
+  document.querySelectorAll('.nav [data-perm]').forEach(el => { el.style.display = iCan(el.dataset.perm) ? '' : 'none'; });
+  document.querySelectorAll('.nav .it').forEach(el => el.classList.toggle('on', el.querySelector('[data-go="' + view + '"]') !== null));
+}
+function deny(perm) {
+  body.innerHTML = `<div class="head"><h2>Không có quyền</h2></div>
+    <p>Tài khoản <b>${me().user}</b> không có quyền <b>${NAME[perm]}</b>. Menu đã ẩn trang này; gõ thẳng đường dẫn thì máy chủ cũng trả trang này (mã 403), không lộ dữ liệu.</p>`;
+}
+const NEED = { nv: 'manage_staff', nvd: 'manage_staff', tk: 'manage_access', tkd: 'manage_access', vt: 'manage_access', vtd: 'manage_access', nk: 'view_audit', tl: 'admin' };
+function render() {
+  applyNav();
+  if (NEED[view] && !iCan(NEED[view])) return deny(NEED[view]);
+  ({ nv: vStaff, nvd: vStaffOne, tk: vAccs, tkd: vAcc, vt: vRoles, vtd: vRole, nk: vLog, tl: vSettings, mk: vPass })[view]();
+}
+
+// ---------- Nhân viên ----------
+let staffTab = 'on';
+function vStaff() {
+  const rows = STAFF.filter(s => staffTab === 'on' ? s.active : !s.active);
+  body.innerHTML = `<div class="head"><h2>Nhân viên</h2><span class="muted">Hồ sơ người làm ở cửa hàng; có hoặc không có tài khoản đăng nhập</span><span class="grow"></span>
+    <button class="btn pri" onclick="newStaff()">+ Nhân viên</button></div>
+  <div class="tabs"><a class="${staffTab === 'on' ? 'on' : ''}" onclick="staffTab='on';render()">Đang làm (${STAFF.filter(s => s.active).length})</a>
+    <a class="${staffTab === 'off' ? 'on' : ''}" onclick="staffTab='off';render()">Đã nghỉ (${STAFF.filter(s => !s.active).length})</a></div>
+  <table class="t"><thead><tr><th>Mã</th><th>Họ tên</th><th>Chức vụ</th><th>Điện thoại</th><th>Vào làm</th><th>Tài khoản</th>${staffTab === 'off' ? '<th>Nghỉ từ</th>' : ''}</tr></thead><tbody>
+  ${rows.map(s => { const a = accOfStaff(s.id); return `<tr class="click" onclick="go('nvd',${s.id})"><td>${s.code}</td><td>${s.name}${s.id === 4 ? ' <span class="tag y">bằng lái hết hạn 12/01/2027</span>' : ''}</td><td>${s.job}</td><td>${s.phone}</td><td>${s.since}</td>
+    <td>${a ? `${a.user} · ${roleOf(a).name}${a.active ? '' : ' <span class="tag r">đã khóa</span>'}` : '<span class="muted">chưa có</span>'}</td>${staffTab === 'off' ? `<td>${s.left}</td>` : ''}</tr>`; }).join('')}
+  </tbody></table>
+  <div class="note">Tài xế, phụ xe là nhân viên có chức vụ tương ứng: ô chọn Tài xế, Phụ ở Chờ giao lấy từ đây (danh sách người đi giao cũ chuyển sang, giữ lịch sử chuyến). Người đã nghỉ không còn trong ô chọn.</div>`;
+}
+function vStaffOne() {
+  const s = staffOf(arg), a = accOfStaff(s.id);
+  body.innerHTML = `<div class="head"><a onclick="go('nv')">← Nhân viên</a><h2>${s.code} · ${s.name}</h2>${s.active ? '<span class="tag g">đang làm</span>' : `<span class="tag r">nghỉ từ ${s.left}</span>`}<span class="grow"></span>
+    ${s.active ? `<button class="btn danger" onclick="stopWork(${s.id})">Ngưng làm việc</button>` : `<button class="btn" onclick="toast('Đánh dấu làm lại: mở lại hồ sơ; tài khoản vẫn khóa, mở riêng nếu cần')">Làm lại</button>`}</div>
+  <div class="grid2"><div>
+  <div class="card"><h3>Thông tin chung</h3><div class="form">
+    <label>Họ tên *</label><input class="in" value="${s.name}">
+    <label>Giới tính</label><div><span class="seg sm"><label><input type="radio" name="gt" checked>Nữ</label><label><input type="radio" name="gt">Nam</label></span></div>
+    <label>Ngày sinh</label><input class="in" value="14/03/1998" style="width:130px">
+    <label>Điện thoại</label><input class="in" value="${s.phone}">
+    <label>Zalo</label><input class="in" placeholder="để trống nếu cùng số điện thoại">
+    <label>Chỗ ở hiện nay</label><input class="in" value="Mỹ Đức, Châu Phú">
+    <label>Người liên hệ khi cần</label><div class="row" style="margin:0"><input class="in" placeholder="họ tên" style="width:38%"><input class="in" placeholder="quan hệ (mẹ, chồng…)" style="width:28%"><input class="in" placeholder="điện thoại" style="width:30%"></div>
+  </div></div>
+  <div class="card" style="margin-top:12px"><h3>Công việc</h3><div class="form">
+    <label>Chức vụ *</label><select class="in">${JOBS.map(j => `<option ${j === s.job ? 'selected' : ''}>${j}</option>`).join('')}</select>
+    <label>Ngày vào làm</label><input class="in" value="${s.since}" style="width:130px">
+    <label>Hợp đồng</label><div class="row" style="margin:0"><select class="in" style="width:150px"><option>Thử việc</option><option selected>Chính thức</option><option>Thời vụ</option><option>Chưa ký</option></select>
+      <span class="muted">từ</span><input class="in" value="02/03/2024" style="width:110px"><span class="muted">đến</span><input class="in" placeholder="không thời hạn" style="width:120px"></div>
+    <label>Bằng lái</label><div class="row" style="margin:0"><select class="in" style="width:90px"><option>—</option><option>B2</option><option>C</option><option>D</option></select><input class="in" placeholder="số bằng" style="width:150px"><span class="muted">hết hạn</span><input class="in" style="width:110px"></div>
+    <label>Ghi chú</label><input class="in">
+  </div><p class="muted small">Bằng lái: cho tài xế; gần hết hạn (30 ngày) thì trang Nhân viên báo. Hợp đồng gần hết hạn cũng báo.</p></div>
+  ${iCan('view_staff_private') ? `<div class="card" style="margin-top:12px;border-color:#e0c36a"><h3>Giấy tờ, ngân hàng <span class="tag y">chỉ người có quyền Xem hồ sơ riêng</span></h3><div class="form">
+    <label>Số CCCD</label><div class="row" style="margin:0"><input class="in" value="0891xxxxxxxx" style="width:150px"><span class="muted">cấp ngày</span><input class="in" style="width:110px"><span class="muted">nơi cấp</span><input class="in" value="Cục CS QLHC về TTXH" style="width:170px"></div>
+    <label>Địa chỉ thường trú</label><input class="in" placeholder="theo CCCD">
+    <label>Mã số thuế cá nhân</label><input class="in" style="width:170px">
+    <label>Số sổ BHXH</label><input class="in" style="width:170px">
+    <label>Ngân hàng</label><select class="in" style="width:220px"><option>Vietcombank</option><option>Agribank</option><option>BIDV</option><option>Vietinbank</option><option>MB</option><option>Techcombank</option><option>…</option></select>
+    <label>Số tài khoản</label><input class="in" value="10xxxxxxxx" style="width:170px">
+    <label>Chủ tài khoản</label><input class="in" value="LE THI LAN" style="width:220px">
+  </div><p class="muted small">Không lưu ảnh chụp CCCD, hợp đồng (bản giấy giữ ở cửa hàng). Ai mở xem khối này cũng ghi nhật ký.</p></div>`
+  : `<div class="note">Khối "Giấy tờ, ngân hàng" (CCCD, BHXH, mã số thuế, tài khoản ngân hàng) ẩn với tài khoản này: cần quyền Xem hồ sơ riêng.</div>`}
+  <div style="margin-top:12px"><button class="btn pri" onclick="toast('Đã lưu, nhật ký ghi từng ô đổi (ô nhạy cảm chỉ ghi \'đã đổi\', không ghi số)')">Lưu</button>
+    <span class="muted small" style="margin-left:8px">Lương, phụ cấp: GĐ2 (quyền Xem lương).</span></div>
+  </div>
+  <div class="acc"><h3 style="margin:0 0 8px;font-size:12.8px;text-transform:uppercase;color:#445">Tài khoản đăng nhập</h3>
+    ${a ? `<div class="kv"><span>Tên đăng nhập</span><b>${a.user}</b><span>Vai trò</span><span>${roleOf(a).name}</span>
+      <span>Quyền riêng</span><span>${Object.keys(a.ovr).length || 'không'}</span><span>Đăng nhập lần cuối</span><span>${a.last}</span>
+      <span>Trạng thái</span><span>${a.active ? '<span class="tag g">đang dùng</span>' : '<span class="tag r">đã khóa</span>'}</span></div>
+      ${iCan('manage_access') ? `<div style="margin-top:10px"><button class="btn" onclick="go('tkd',${a.id})">Mở tài khoản →</button></div>` : '<p class="muted small">Sửa tài khoản cần quyền Sửa phân quyền.</p>'}`
+    : `<p class="muted">Chưa có tài khoản. Tài xế, phụ xe thường không cần.</p>
+      ${iCan('manage_access') && s.active ? `<button class="btn" onclick="newAcc(${s.id})">+ Tạo tài khoản</button>` : ''}`}
+  </div></div>`;
+}
+function newStaff() {
+  modal(`<div class="mh"><h3>Thêm nhân viên</h3><span class="grow"></span><button class="del" onclick="closeM()">✕</button></div>
+  <div class="mb"><div class="form"><label>Họ tên *</label><input class="in" autofocus><label>Chức vụ *</label><select class="in">${JOBS.map(j => `<option>${j}</option>`).join('')}</select>
+  <label>Điện thoại</label><input class="in"><label>Ngày vào làm</label><input class="in" value="27/12/2026"></div>
+  <p class="muted small">Mã nhân viên máy tự đặt (NV008). Tạo tài khoản sau ở trang chi tiết, nếu người này cần đăng nhập.</p></div>
+  <div class="mf"><button class="btn" onclick="closeM()">Hủy</button><button class="btn pri" onclick="closeM();toast('Đã thêm NV008')">Lưu</button></div>`);
+}
+function stopWork(id) {
+  const s = staffOf(id), a = accOfStaff(id);
+  const people = STAFF.filter(x => x.active && x.id !== id);
+  const pick = filter => `<select class="in"><option>— bỏ gán —</option>${people.filter(filter).map(x => `<option>${x.name}</option>`).join('')}</select>`;
+  modal(`<div class="mh"><h3>Ngưng làm việc: ${s.name}</h3><span class="grow"></span><button class="del" onclick="closeM()">✕</button></div>
+  <div class="mb"><p>Máy sẽ:</p><ul>
+    ${a ? `<li>Khóa tài khoản <b>${a.user}</b> và đăng xuất khỏi mọi máy ngay.</li>` : ''}
+    <li>Bỏ tên khỏi các ô chọn (người bán, tài xế, phụ). Đơn, chuyến, phiếu cũ vẫn giữ tên.</li></ul>
+    <p><b>Việc đang dở của người này</b> (chọn người thay hoặc bỏ gán):</p>
+    <table class="t"><thead><tr><th>Việc</th><th>Đang là</th><th>Chuyển cho</th></tr></thead><tbody>
+      <tr><td>Chuyến BH000231 · Chờ soạn</td><td>Tài xế</td><td>${pick(x => x.job === 'Tài xế')}</td></tr>
+      <tr><td>Chuyến BH000236 · Đã soạn</td><td>Phụ</td><td>${pick(x => ['Tài xế', 'Phụ xe', 'Công nhân'].includes(x.job))}</td></tr>
+      ${a ? `<tr><td>Đơn nháp (2 phiếu, mở lâu nhất 26/12)</td><td>Người lập</td><td>${pick(x => accOfStaff(x.id))}</td></tr>
+      <tr><td>Phiếu kiểm KK000004 · đang kiểm</td><td>Người lập</td><td>${pick(x => accOfStaff(x.id))}</td></tr>` : ''}
+    </tbody></table>
+    <p class="muted small">Ví dụ minh họa. Không có việc dở thì bảng không hiện. Máy không tự xóa việc nào.</p>
+    <div class="form" style="margin-top:8px"><label>Nghỉ từ ngày</label><input class="in" value="27/12/2026"></div></div>
+  <div class="mf"><button class="btn" onclick="closeM()">Hủy</button><button class="btn danger" onclick="closeM();${a ? `ACCS.find(x=>x.id===${a.id}).active=false;` : ''}Object.assign(staffOf(${id}),{active:false,left:'27/12/2026'});toast('Đã ngưng làm việc; nhật ký đã ghi');render()">Xác nhận ngưng làm việc</button></div>`);
+}
+
+// ---------- Tài khoản ----------
+function vAccs() {
+  body.innerHTML = `<div class="head"><h2>Tài khoản</h2><span class="muted">Không có trang tự đăng ký: người có quyền Sửa phân quyền tạo tài khoản</span><span class="grow"></span>
+    <button class="btn pri" onclick="newAcc(null)">+ Tài khoản</button></div>
+  <table class="t"><thead><tr><th>Tên đăng nhập</th><th>Nhân viên</th><th>Vai trò</th><th>Quyền riêng</th><th>Đăng nhập lần cuối</th><th>Trạng thái</th></tr></thead><tbody>
+  ${ACCS.map(a => `<tr class="click" onclick="go('tkd',${a.id})"><td><b>${a.user}</b></td><td>${a.staff ? staffOf(a.staff).name : `<span class="muted">${a.note || '—'}</span>`}</td><td>${roleOf(a).name}</td>
+    <td>${Object.keys(a.ovr).length ? `<span class="tag y">${Object.keys(a.ovr).length} quyền riêng</span>` : '<span class="muted">không</span>'}</td><td>${a.last}</td>
+    <td>${a.active ? '<span class="tag g">đang dùng</span>' : '<span class="tag r">đã khóa</span>'}</td></tr>`).join('')}
+  </tbody></table>`;
+}
+function newAcc(staffId) {
+  const s = staffId && staffOf(staffId), sug = s ? (SUGGEST[s.job] || 3) : 3;
+  const free = STAFF.filter(x => x.active && !accOfStaff(x.id));
+  modal(`<div class="mh"><h3>Tạo tài khoản${s ? ' cho ' + s.name : ''}</h3><span class="grow"></span><button class="del" onclick="closeM()">✕</button></div>
+  <div class="mb"><div class="form">
+    <label>Nhân viên</label>${s ? `<b>${s.code} · ${s.name} (${s.job})</b>` : `<select class="in"><option>— không nối nhân viên (vd tài khoản công ty) —</option>${free.map(x => `<option>${x.code} · ${x.name}</option>`).join('')}</select>`}
+    <label>Tên đăng nhập *</label><input class="in" placeholder="vd mai, khongdau, viết liền">
+    <label>Vai trò *</label><div><select class="in" id="newrole">${ROLES.map(r => `<option value="${r.id}" ${r.id === sug ? 'selected' : ''}>${r.name}</option>`).join('')}</select>
+      ${s && SUGGEST[s.job] ? `<div class="hint muted">Gợi ý theo chức vụ ${s.job}; đổi được.</div>` : ''}</div>
+    <label>Mật khẩu tạm *</label><div><input class="in" value="Tt-27xk9q4m" style="width:160px"> <span class="muted small">ít nhất 10 ký tự; lần đầu đăng nhập phải đổi</span></div>
+  </div>
+  <p class="muted small">Quyền lấy theo vai trò. Muốn khác thì sau khi tạo, mở tài khoản và sửa quyền riêng. Muốn vai trò mới: Vai trò và quyền → + Vai trò.</p></div>
+  <div class="mf"><button class="btn" onclick="closeM()">Hủy</button><button class="btn pri" onclick="closeM();toast('Đã tạo tài khoản; nhật ký đã ghi')">Tạo</button></div>`);
+}
+function vAcc() {
+  const a = ACCS.find(x => x.id === arg), r = roleOf(a);
+  const self = a.id === me().id;
+  body.innerHTML = `<div class="head"><a onclick="go('tk')">← Tài khoản</a><h2>${a.user}</h2>${a.active ? '<span class="tag g">đang dùng</span>' : '<span class="tag r">đã khóa</span>'}
+    <span class="muted">${a.staff ? staffOf(a.staff).code + ' · ' + staffOf(a.staff).name : (a.note || 'không nối nhân viên')}</span><span class="grow"></span>
+    <button class="btn" onclick="modal(passBox('${a.user}'))">Đặt lại mật khẩu</button>
+    ${self ? '<button class="btn" disabled title="Không tự khóa tài khoản của mình">Khóa</button>' : `<button class="btn danger" onclick="toast('${a.active ? 'Đã khóa ' + a.user + ', đăng xuất mọi máy' : 'Đã mở lại ' + a.user}')">${a.active ? 'Khóa' : 'Mở khóa'}</button>`}</div>
+  <div class="row"><label>Vai trò</label><select class="in" onchange="roleChange(${a.id}, this)">${ROLES.map(x => `<option value="${x.id}" ${x.id === a.role ? 'selected' : ''}>${x.name}</option>`).join('')}</select>
+    <span class="grow"></span>${Object.keys(a.ovr).length ? `<button class="btn" onclick="ACCS.find(x=>x.id===${a.id}).ovr={};toast('Đã trả về quyền của vai trò ${r.name}');render()">Trả về quyền của vai trò</button>` : ''}</div>
+  <table class="t perm-grid"><thead><tr><th>Quyền</th><th class="num">Vai trò ${r.name}</th><th style="text-align:center">Tài khoản này</th><th class="num">Kết quả</th></tr></thead><tbody>
+  ${PERMS.map(([g, ps]) => `<tr class="grp"><td colspan="4">${g}</td></tr>` + ps.map(([p, n]) => {
+    const st = p in a.ovr ? (a.ovr[p] ? 'on' : 'off') : 'role';
+    return `<tr class="${st !== 'role' ? 'ovr' : ''}"><td>${n}</td><td class="num">${r.perms.includes(p) ? '<span class="yes">✓</span>' : '<span class="no">✗</span>'}</td>
+    <td style="text-align:center"><span class="seg sm">${[['role', 'Theo vai trò'], ['on', 'Bật riêng'], ['off', 'Tắt riêng']].map(([v, t]) =>
+      `<label><input type="radio" name="o-${p}" ${st === v ? 'checked' : ''} ${self && p === 'manage_access' && v === 'off' ? 'disabled' : ''} onchange="setOvr(${a.id},'${p}','${v}')">${t}</label>`).join('')}</span></td>
+    <td class="num">${can(a, p) ? '<span class="yes">✓ có</span>' : '<span class="no">✗ không</span>'}</td></tr>`; }).join('')).join('')}
+  </tbody></table>
+  <div class="note">Đổi một ô là lưu ngay, nhật ký ghi "từ → sang". Tài khoản đang đăng nhập nhận quyền mới ở lần bấm kế tiếp; quyền bị bớt thì trang đang mở cũng bị chặn ngay ở máy chủ.
+    Không tự bỏ quyền Sửa phân quyền của chính mình, và luôn phải còn ít nhất một tài khoản đang dùng có quyền này.</div>`;
+}
+function setOvr(id, p, v) { const a = ACCS.find(x => x.id === id); if (v === 'role') delete a.ovr[p]; else a.ovr[p] = v === 'on'; toast('Đã lưu · ' + NAME[p]); render(); }
+function roleChange(id, sel) {
+  const a = ACCS.find(x => x.id === id), n = Object.keys(a.ovr).length;
+  if (n && !confirm(`${a.user} đang có ${n} quyền riêng. Đổi vai trò sẽ bỏ các quyền riêng này và lấy quyền của vai trò mới. Đổi?`)) { sel.value = a.role; return; }
+  a.role = +sel.value; a.ovr = {}; toast('Đã đổi vai trò; ' + a.user + ' đăng xuất mọi máy'); render();
+}
+function passBox(u) {
+  return `<div class="mh"><h3>Đặt lại mật khẩu: ${u}</h3><span class="grow"></span><button class="del" onclick="closeM()">✕</button></div>
+  <div class="mb"><div class="form"><label>Mật khẩu tạm</label><input class="in" value="Tt-91mzq4ka"></div>
+  <p class="muted small">Ít nhất 10 ký tự. ${u} bị đăng xuất khỏi mọi máy; lần đầu đăng nhập lại phải đổi mật khẩu.</p></div>
+  <div class="mf"><button class="btn" onclick="closeM()">Hủy</button><button class="btn pri" onclick="closeM();toast('Đã đặt lại; nhật ký ghi (không ghi mật khẩu)')">Đặt lại</button></div>`;
+}
+
+// ---------- Vai trò ----------
+function vRoles() {
+  body.innerHTML = `<div class="head"><h2>Vai trò và quyền</h2><span class="muted">Tạo tài khoản phải chọn một vai trò; vai trò cho quyền mặc định</span><span class="grow"></span>
+    <button class="btn pri" onclick="newRole()">+ Vai trò</button></div>
+  <table class="t"><thead><tr><th>Vai trò</th><th class="num">Số quyền</th><th class="num">Tài khoản</th><th class="num">Có quyền riêng</th><th></th></tr></thead><tbody>
+  ${ROLES.map(r => { const as = ACCS.filter(a => a.role === r.id); return `<tr class="click" onclick="go('vtd',${r.id})"><td><b>${r.name}</b></td><td class="num">${r.perms.length}/${ALL.length}</td>
+    <td class="num">${as.length}</td><td class="num">${as.filter(a => Object.keys(a.ovr).length).length || ''}</td><td class="muted small">${r.sys ? 'luôn đủ mọi quyền, không sửa, không xóa' : ''}</td></tr>`; }).join('')}
+  </tbody></table>`;
+}
+function vRole() {
+  const r = ROLES.find(x => x.id === arg), as = ACCS.filter(a => a.role === r.id);
+  body.innerHTML = `<div class="head"><a onclick="go('vt')">← Vai trò</a><h2>${r.name}</h2><span class="muted">${as.length} tài khoản: ${as.map(a => a.user).join(', ') || '—'}</span><span class="grow"></span>
+    ${r.sys ? '' : `<button class="btn danger" ${as.length ? 'disabled title="Còn tài khoản dùng vai trò này"' : ''} onclick="toast('Đã xóa vai trò')">Xóa vai trò</button>`}</div>
+  <table class="t perm-grid"><thead><tr><th>Quyền</th><th style="text-align:center">Có</th><th>Tài khoản có quyền riêng ở quyền này (không đổi theo)</th></tr></thead><tbody>
+  ${PERMS.map(([g, ps]) => `<tr class="grp"><td colspan="3">${g}</td></tr>` + ps.map(([p, n]) => {
+    const ex = as.filter(a => p in a.ovr);
+    return `<tr><td>${n}</td><td class="c"><input type="checkbox" ${r.perms.includes(p) ? 'checked' : ''} ${r.sys ? 'disabled' : ''} onchange="toggleRole(${r.id},'${p}',this.checked)"></td>
+    <td class="small">${ex.map(a => `<span class="tag y">${a.user}: ${a.ovr[p] ? 'bật riêng' : 'tắt riêng'}</span>`).join(' ')}</td></tr>`; }).join('')).join('')}
+  </tbody></table>`;
+}
+function toggleRole(id, p, on) {
+  const r = ROLES.find(x => x.id === id);
+  r.perms = on ? [...r.perms, p] : r.perms.filter(x => x !== p);
+  const ex = ACCS.filter(a => a.role === id && p in a.ovr).map(a => a.user);
+  toast(`Đã lưu ${r.name}: ${on ? 'thêm' : 'bỏ'} "${NAME[p]}"` + (ex.length ? ` · không áp cho ${ex.join(', ')} (quyền riêng)` : ''));
+  render();
+}
+function newRole() {
+  modal(`<div class="mh"><h3>Vai trò mới</h3><span class="grow"></span><button class="del" onclick="closeM()">✕</button></div>
+  <div class="mb"><div class="form"><label>Tên vai trò *</label><input class="in" placeholder="vd Kế toán">
+  <label>Chép quyền từ</label><select class="in"><option>— không quyền nào —</option>${ROLES.map(r => `<option>${r.name}</option>`).join('')}</select></div>
+  <p class="muted small">Tạo xong thì tick từng quyền ở trang vai trò.</p></div>
+  <div class="mf"><button class="btn" onclick="closeM()">Hủy</button><button class="btn pri" onclick="closeM();toast('Đã tạo vai trò')">Tạo</button></div>`);
+}
+
+// ---------- Nhật ký ----------
+function vLog() {
+  body.innerHTML = `<div class="head"><h2>Nhật ký</h2><span class="muted">Ai sửa gì, lúc nào; không sửa, không xóa được</span></div>
+  <div class="row"><select class="in"><option>Mọi người</option>${ACCS.map(a => `<option>${a.user}</option>`).join('')}</select>
+    <select class="in"><option>Mọi loại việc</option><option>Tài khoản</option><option>Quyền riêng</option><option>Vai trò</option><option>Nhân viên</option><option>Ngưng làm việc</option><option>Thiết lập</option><option>Hàng hóa</option><option>Đơn hàng</option><option>Kho</option><option>Đăng nhập</option></select>
+    <input class="in" value="01/12/2026" style="width:110px"> – <input class="in" value="27/12/2026" style="width:110px"><input class="in" placeholder="Tìm mã, tên…" style="width:220px"></div>
+  <table class="t"><thead><tr><th>Lúc</th><th>Người</th><th>Loại</th><th>Chi tiết</th></tr></thead><tbody>
+  ${LOG.map(l => `<tr><td style="white-space:nowrap">${l[0]}</td><td>${l[1]}</td><td>${l[2]}</td><td>${l[3]}</td></tr>`).join('')}
+  </tbody></table>
+  <p class="muted small">100 dòng một trang. Đăng nhập sai nhiều lần, tạm khóa cũng ghi ở đây (loại Đăng nhập).</p>`;
+}
+
+// ---------- Thiết lập, đổi mật khẩu ----------
+function vSettings() {
+  body.innerHTML = `<div class="head"><h2>Thiết lập cửa hàng</h2><span class="muted">Đổi ô nào nhật ký ghi ô đó</span></div>
+  <div class="tabs"><a class="on">Cửa hàng</a><a onclick="toast('Trang Thiết lập bán hàng hiện có')">Bán hàng</a></div>
+  <div class="card" style="max-width:640px"><h3>In trên hóa đơn</h3><div class="form">
+    <label>Tên cửa hàng</label><input class="in" value="Cửa hàng VLXD Thuận Tiến"><label>Địa chỉ</label><input class="in" value="Châu Phú, An Giang">
+    <label>Điện thoại</label><input class="in" value="02xx xxx xxx"></div>
+  <h3 style="margin-top:14px">Tài khoản nhận chuyển khoản (mã QR)</h3><div class="form">
+    <label>Ngân hàng</label><input class="in" placeholder="chọn ngân hàng"><label>Số tài khoản</label><input class="in"><label>Chủ tài khoản</label><input class="in"></div>
+  <div style="margin-top:12px"><button class="btn pri" onclick="toast('Đã lưu')">Lưu</button></div></div>`;
+}
+function vPass() {
+  body.innerHTML = `<div class="head"><h2>Đổi mật khẩu của tôi</h2><span class="muted">${me().user}</span></div>
+  <div class="card" style="max-width:480px"><div class="form"><label>Mật khẩu đang dùng</label><input class="in" type="password"><label>Mật khẩu mới</label><input class="in" type="password">
+  <label>Gõ lại</label><input class="in" type="password"></div><p class="muted small">Ít nhất 10 ký tự. Đổi xong, các máy khác đang đăng nhập bằng tài khoản này bị đăng xuất.</p>
+  <button class="btn pri" onclick="toast('Đã đổi mật khẩu')">Đổi</button></div>
+  <div class="note">Trang đăng nhập: không có nút đăng ký. Sai mật khẩu 5 lần liền thì tài khoản tạm khóa 15 phút, báo "Thử lại sau 15 phút".</div>`;
+}
+render();
+</script>
+</body>
+</html>

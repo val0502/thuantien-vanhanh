@@ -19,7 +19,7 @@ const pass = "mat-khau-dai-du"
 func loginEnv(t *testing.T) (pgx.Tx, *auth.User) {
 	t.Helper()
 	tx := testkit.Tx(t)
-	u, err := auth.CreateUser(context.Background(), tx, "thungan", pass, auth.RoleStaff)
+	u, err := auth.CreateUser(context.Background(), tx, "thungan", pass, auth.RoleCashier)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestUS6_AC1_SaiRaiRacKhongKhoa(t *testing.T) {
 // cả địa chỉ.
 func TestUS6_AC2_KhoaChiDungTenVaDiaChi(t *testing.T) {
 	tx, _ := loginEnv(t)
-	if _, err := auth.CreateUser(context.Background(), tx, "chu", "mat-khau-cua-chu", auth.RoleOwner); err != nil {
+	if _, err := auth.CreateUser(context.Background(), tx, "chu", "mat-khau-cua-chu", auth.RoleDirector); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 5; i++ {
@@ -202,7 +202,7 @@ func TestUS6_AC9_ChinLanChuaChan(t *testing.T) {
 func TestUS6_AC10_MayQuen(t *testing.T) {
 	tx, _ := loginEnv(t)
 	ctx := context.Background()
-	if _, err := auth.CreateUser(ctx, tx, "chu", "mat-khau-cua-chu", auth.RoleOwner); err != nil {
+	if _, err := auth.CreateUser(ctx, tx, "chu", "mat-khau-cua-chu", auth.RoleDirector); err != nil {
 		t.Fatal(err)
 	}
 	attack := func(user string, at time.Time) {

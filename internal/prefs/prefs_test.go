@@ -15,11 +15,11 @@ import (
 func TestCachBayTheoTaiKhoan(t *testing.T) {
 	tx := testkit.Tx(t)
 	ctx := context.Background()
-	a, err := auth.CreateUser(ctx, tx, "nv_a", "mat-khau-dai-du", auth.RoleStaff)
+	a, err := auth.CreateUser(ctx, tx, "nv_a", "mat-khau-dai-du", auth.RoleCashier)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := auth.CreateUser(ctx, tx, "nv_b", "mat-khau-dai-du", auth.RoleStaff)
+	b, err := auth.CreateUser(ctx, tx, "nv_b", "mat-khau-dai-du", auth.RoleCashier)
 	if err != nil {
 		t.Fatal(err)
 	}

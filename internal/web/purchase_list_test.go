@@ -70,7 +70,7 @@ func TestNH4_Web_2_XemPhieu(t *testing.T) {
 		t.Fatalf("%d %s", code, staff)
 	}
 	for _, want := range []string{"PN000001", "Thép Miền Tây", "Sắt hộp", "200", "cây", "1.157,4", "23.576.000", "173.610",
-		"PC000001", "3.000.000", "thungan", "Còn nợ", "20.576.000"} {
+		"PC000001", "3.000.000", "thukho", "Còn nợ", "20.576.000"} {
 		if !strings.Contains(staff, want) {
 			t.Errorf("trang phiếu thiếu %q", want)
 		}
@@ -102,19 +102,19 @@ func TestNH4_Web_3_Huy(t *testing.T) {
 	}
 	open, paid := mk(0), mk(200000)
 	path := "/purchases/" + id64(open.ID)
-	_, body := get(f.staff, path, nil)
+	_, body := get(f.manager, path, nil)
 	if !regexp.MustCompile(`<form[^>]*action="` + path + `/cancel"`).MatchString(body) {
 		t.Fatalf("phiếu chưa trả phải có nút Hủy:\n%s", body)
 	}
-	rec := f.staff.do("POST", path+"/cancel", url.Values{"reason": {" "}})
+	rec := f.manager.do("POST", path+"/cancel", url.Values{"reason": {" "}})
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Ghi lý do hủy phiếu nhập") {
 		t.Fatalf("hủy không lý do: %d %s", rec.Code, rec.Body.String())
 	}
-	rec = f.staff.do("POST", path+"/cancel", url.Values{"reason": {"nhập nhầm"}})
+	rec = f.manager.do("POST", path+"/cancel", url.Values{"reason": {"nhập nhầm"}})
 	if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != path {
 		t.Fatalf("hủy: %d %q %s", rec.Code, rec.Header().Get("Location"), rec.Body.String())
 	}
-	_, body = get(f.staff, path, nil)
+	_, body = get(f.manager, path, nil)
 	if !strings.Contains(body, "đã hủy") || !strings.Contains(body, "nhập nhầm") || strings.Contains(body, path+`/cancel"`) {
 		t.Errorf("phiếu đã hủy:\n%s", body)
 	}
@@ -123,12 +123,12 @@ func TestNH4_Web_3_Huy(t *testing.T) {
 	}
 
 	ppath := "/purchases/" + id64(paid.ID)
-	_, body = get(f.staff, ppath, nil)
+	_, body = get(f.manager, ppath, nil)
 	btn := regexp.MustCompile(`(?s)<section class="pnv-cancel.*?</section>`).FindString(body)
 	if !strings.Contains(btn, "disabled") || !strings.Contains(btn, "đã trả tiền: PC000001") || strings.Contains(btn, `name="reason"`) {
 		t.Errorf("phiếu đã trả: nút Hủy phải mờ, ghi lý do:\n%s", btn)
 	}
-	if rec := f.staff.do("POST", ppath+"/cancel", url.Values{"reason": {"nhập nhầm"}}); rec.Code != http.StatusUnprocessableEntity {
+	if rec := f.manager.do("POST", ppath+"/cancel", url.Values{"reason": {"nhập nhầm"}}); rec.Code != http.StatusUnprocessableEntity {
 		t.Errorf("hủy phiếu đã trả: %d", rec.Code)
 	}
 }

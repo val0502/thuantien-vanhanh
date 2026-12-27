@@ -13,9 +13,9 @@ import (
 
 // contracts/man-hinh.md: chủ có mọi quyền; nhân viên chỉ "Xem" ở 0.1.0 (data-model.md users.role).
 func TestCan(t *testing.T) {
-	owner := &auth.User{ID: 1, Username: "chu", Role: auth.RoleOwner, Active: true}
-	staff := &auth.User{ID: 2, Username: "thungan", Role: auth.RoleStaff, Active: true}
-	off := &auth.User{ID: 3, Username: "nghi", Role: auth.RoleOwner, Active: false}
+	owner := &auth.User{ID: 1, Username: "chu", Role: auth.RoleDirector, Director: true, Active: true}
+	staff := &auth.User{ID: 2, Username: "thungan", Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true}, Active: true}
+	off := &auth.User{ID: 3, Username: "nghi", Role: auth.RoleDirector, Director: true, Active: false}
 	for _, p := range []auth.Perm{auth.PermView, auth.PermEditCatalog, auth.PermAdmin} {
 		if !auth.Can(owner, p) {
 			t.Errorf("chủ phải có quyền %s", p)
@@ -38,12 +38,12 @@ func TestCan(t *testing.T) {
 // Quyền bán hàng (specs/002-ban-hang-tai-quay/research.md R11): nhân viên lập đơn, thu tiền; còn lại
 // chỉ chủ.
 func TestCan_BanHang(t *testing.T) {
-	owner := &auth.User{ID: 1, Username: "chu", Role: auth.RoleOwner, Active: true}
-	staff := &auth.User{ID: 2, Username: "thungan", Role: auth.RoleStaff, Active: true}
-	off := &auth.User{ID: 3, Username: "nghi", Role: auth.RoleStaff, Active: false}
+	owner := &auth.User{ID: 1, Username: "chu", Role: auth.RoleDirector, Director: true, Active: true}
+	staff := &auth.User{ID: 2, Username: "thungan", Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true}, Active: true}
+	off := &auth.User{ID: 3, Username: "nghi", Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true}, Active: false}
 	ownerOnly := []auth.Perm{auth.PermEditPrice, auth.PermSellBelowFloor, auth.PermReturnAny, auth.PermCancelSale, auth.PermAdmin,
 		auth.PermManageCustomers,                 // 003 research R9: xóa khách, nhập file khách
-		auth.PermManageDeliverySetup,             // 004 FR-209: bảng xe, người đi giao
+		auth.PermManageStaff,                     // 004 FR-209, 007 FR-503: bảng xe, người đi giao
 		auth.PermViewCost, auth.PermApproveCount} // 006 đề xuất 20: xem giá vốn, duyệt phiếu kiểm
 	for _, p := range append([]auth.Perm{auth.PermSell}, ownerOnly...) {
 		if !auth.Can(owner, p) {
@@ -65,8 +65,8 @@ func TestCan_BanHang(t *testing.T) {
 
 // Require: lỗi không có quyền dùng chung cho các gói ghi dữ liệu (web đổi thành 403).
 func TestRequire(t *testing.T) {
-	owner := &auth.User{ID: 1, Username: "chu", Role: auth.RoleOwner, Active: true}
-	staff := &auth.User{ID: 2, Username: "thungan", Role: auth.RoleStaff, Active: true}
+	owner := &auth.User{ID: 1, Username: "chu", Role: auth.RoleDirector, Director: true, Active: true}
+	staff := &auth.User{ID: 2, Username: "thungan", Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true}, Active: true}
 	if err := auth.Require(owner, auth.PermCancelSale, "hủy đơn"); err != nil {
 		t.Errorf("chủ hủy đơn: %v", err)
 	}
@@ -86,7 +86,7 @@ func TestRequire(t *testing.T) {
 func TestCreateUserVaDangNhap(t *testing.T) {
 	tx := testkit.Tx(t)
 	ctx := context.Background()
-	u, err := auth.CreateUser(ctx, tx, "chu_auth", "mat-khau-dai-du", auth.RoleOwner)
+	u, err := auth.CreateUser(ctx, tx, "chu_auth", "mat-khau-dai-du", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,10 +107,10 @@ func TestCreateUserVaDangNhap(t *testing.T) {
 	if _, err := auth.Authenticate(ctx, tx, "khong_co", "x"); !errors.Is(err, auth.ErrBadLogin) {
 		t.Fatalf("không có tài khoản: got %v", err)
 	}
-	if _, err := auth.CreateUser(ctx, tx, "x", "ngan", auth.RoleStaff); err == nil {
+	if _, err := auth.CreateUser(ctx, tx, "x", "ngan", auth.RoleCashier); err == nil {
 		t.Fatal("mật khẩu dưới 10 ký tự phải bị từ chối (FR-032)")
 	}
-	if _, err := auth.CreateUser(ctx, tx, "z", strings.Repeat("a", 73), auth.RoleStaff); err == nil {
+	if _, err := auth.CreateUser(ctx, tx, "z", strings.Repeat("a", 73), auth.RoleCashier); err == nil {
 		t.Fatal("mật khẩu quá 72 byte phải bị từ chối")
 	}
 	if _, err := auth.CreateUser(ctx, tx, "y", "mat-khau-dai-du", "admin"); err == nil {
@@ -122,7 +122,7 @@ func TestCreateUserVaDangNhap(t *testing.T) {
 func TestPhien(t *testing.T) {
 	tx := testkit.Tx(t)
 	ctx := context.Background()
-	u, err := auth.CreateUser(ctx, tx, "phien_test", "mat-khau-dai-du", auth.RoleStaff)
+	u, err := auth.CreateUser(ctx, tx, "phien_test", "mat-khau-dai-du", auth.RoleCashier)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestPhien(t *testing.T) {
 		t.Fatal("không được lưu token gốc")
 	}
 	got, err := auth.UserBySession(ctx, tx, token, now)
-	if err != nil || got.ID != u.ID || got.Role != auth.RoleStaff {
+	if err != nil || got.ID != u.ID || got.Role != auth.RoleCashier {
 		t.Fatalf("đọc phiên: %v %+v", err, got)
 	}
 	if _, err := auth.UserBySession(ctx, tx, token+"x", now); !errors.Is(err, auth.ErrNoSession) {

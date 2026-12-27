@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
 	"thuantien/internal/inventory"
 	"thuantien/internal/purchasing"
@@ -22,7 +23,8 @@ import (
 // TON-HS-PHANG-4D chưa có trọng lượng) và một NCC.
 type pnFx struct {
 	s            *Server
-	owner, staff *client
+	owner, staff *client // staff: Thủ kho (lập phiếu nhập, phiếu kiểm; không xem giá vốn, không hủy, không duyệt)
+	manager      *client // Quản lý (hủy phiếu nhập)
 	sup          *purchasing.Supplier
 	sh, ton      int64
 	meter        int64
@@ -30,9 +32,10 @@ type pnFx struct {
 
 func newPnFx(t *testing.T) *pnFx {
 	t.Helper()
-	s, owner, staff := newTestServer(t)
+	s, owner, _ := newTestServer(t)
 	loadSmall(t, s)
-	f := &pnFx{s: s, owner: owner, staff: staff, sh: productID(t, s, "SH-2X4-12"), ton: productID(t, s, "TON-HS-PHANG-4D")}
+	staff := loginRole(t, s, "thukho", auth.RoleStorekeeper)
+	f := &pnFx{s: s, owner: owner, staff: staff, manager: loginRole(t, s, "quanly", auth.RoleManager), sh: productID(t, s, "SH-2X4-12"), ton: productID(t, s, "TON-HS-PHANG-4D")}
 	f.meter = meterUnit(t, s, f.sh)
 	if _, err := s.DB.Exec(context.Background(), `UPDATE products SET weight_kg = 5.787 WHERE id = $1`, f.sh); err != nil {
 		t.Fatal(err)

@@ -37,6 +37,7 @@ func setBank(t *testing.T, s *Server) {
 
 func TestUS5_AC1(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
+	setSetting(t, s, settings.KeyStoreName, "Cửa hàng VLXD Thuận Tiến") // mặc định trống từ 0.8.0 (đặc tả 007 7.2)
 	setSetting(t, s, settings.KeyStoreAddress, "Châu Phú, An Giang")
 	setSetting(t, s, settings.KeyStorePhone, "0299 000 000")
 	disc, orderDisc := int64(10000), int64(5000)

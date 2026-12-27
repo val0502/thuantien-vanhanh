@@ -54,7 +54,7 @@ func GetRun(ctx context.Context, c db.Conn, id int64) (*Run, error) {
 	r := &Run{ID: id}
 	err := c.QueryRow(ctx, `SELECT r.no, r.color, r.method, r.step, r.vehicle_id, COALESCE(btrim(v.plate || ' ' || v.name), ''),
 			r.driver_id, COALESCE(d.name, ''), r.carrier, r.carrier_fee, r.version
-		FROM runs r LEFT JOIN vehicles v ON v.id = r.vehicle_id LEFT JOIN couriers d ON d.id = r.driver_id
+		FROM runs r LEFT JOIN vehicles v ON v.id = r.vehicle_id LEFT JOIN employees d ON d.id = r.driver_id
 		WHERE r.id = $1`, id).Scan(&r.No, &r.Color, &r.Method, &r.Step, &r.VehicleID, &r.Vehicle, &r.DriverID, &r.Driver,
 		&r.Carrier, &r.CarrierFee, &r.Version)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -436,7 +436,7 @@ func SetCrew(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, ru
 		if r.Step == "road" && !crewOK(method, in.VehicleID, in.DriverID, in.Carrier) {
 			return ErrNeedCrew
 		}
-		had, err := names(ctx, tx, `SELECT c.id, c.name FROM run_helpers h JOIN couriers c ON c.id = h.courier_id WHERE h.run_id = $1`, runID)
+		had, err := names(ctx, tx, `SELECT c.id, c.name FROM run_helpers h JOIN employees c ON c.id = h.courier_id WHERE h.run_id = $1`, runID)
 		if err != nil {
 			return err
 		}

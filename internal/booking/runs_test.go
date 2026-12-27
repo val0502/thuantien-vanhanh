@@ -54,8 +54,8 @@ func (f *fx) crew() (vehicle, driver, helper int64) {
 			ins AS (INSERT INTO vehicles (plate, name, active) SELECT '67C-123.45', 'Xe tải nhỏ', true
 				WHERE NOT EXISTS (SELECT 1 FROM old) RETURNING id)
 			SELECT id FROM old UNION ALL SELECT id FROM ins`),
-		f.id(`INSERT INTO couriers (name) VALUES ('Tài xế Một') RETURNING id`),
-		f.id(`INSERT INTO couriers (name) VALUES ('Phụ Hai') RETURNING id`)
+		f.id(`INSERT INTO employees (name, job_id) VALUES ('Tài xế Một', (SELECT id FROM jobs WHERE name = 'Tài xế')) RETURNING id`),
+		f.id(`INSERT INTO employees (name, job_id) VALUES ('Phụ Hai', (SELECT id FROM jobs WHERE name = 'Phụ xe')) RETURNING id`)
 }
 
 // 3.1, 3.3, 3.11: xếp hai thẻ hai đơn lên chuyến mới; thêm vào chuyến có sẵn; chuyến một thẻ vẫn là chuyến; màu

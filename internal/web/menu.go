@@ -16,7 +16,8 @@ type menuPage struct {
 	Label  string
 	Path   string
 	Prefix string
-	Perm   auth.Perm
+	Perm   auth.Perm // "" = mọi tài khoản đã đăng nhập
+	Or     auth.Perm // quyền thứ hai cũng mở được trang (vd Duyệt phiếu kiểm mở Kiểm kho)
 }
 
 // menuGroup là một mục trên thanh menu: một nhóm trang.
@@ -64,19 +65,28 @@ func siteMenu(demo bool) menuDef {
 				{Label: "Hàng đã xóa", Path: "/products/deleted", Perm: auth.PermAdmin},
 			}},
 			{Label: "Nhập hàng", Pages: []menuPage{
-				{Label: "Nhập hàng", Path: "/purchases", Prefix: "/purchases", Perm: auth.PermSell},
+				{Label: "Nhập hàng", Path: "/purchases", Prefix: "/purchases", Perm: auth.PermPurchase, Or: auth.PermCancelPurchase},
 			}},
 			{Label: "Nhà cung cấp", Pages: []menuPage{
-				{Label: "Nhà cung cấp", Path: "/suppliers", Prefix: "/suppliers/", Perm: auth.PermSell},
+				{Label: "Nhà cung cấp", Path: "/suppliers", Prefix: "/suppliers/", Perm: auth.PermPurchase},
 			}},
 			{Label: "Kiểm kho", Pages: []menuPage{
-				{Label: "Kiểm kho", Path: "/counts", Prefix: "/counts/", Perm: auth.PermSell},
+				{Label: "Kiểm kho", Path: "/counts", Prefix: "/counts/", Perm: auth.PermCount, Or: auth.PermApproveCount},
+			}},
+			// Nhân sự (đặc tả 007 câu chuyện 4); Chấm công, Bảng lương ở GĐ2.
+			{Label: "Nhân sự", Pages: []menuPage{
+				{Label: "Nhân viên", Path: "/staff", Prefix: "/staff/", Perm: auth.PermManageStaff},
 			}},
 		},
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
-			{Label: "Thiết lập bán hàng", Path: "/settings/sales", Perm: auth.PermAdmin},
-			{Label: "Xe, người đi giao", Path: "/settings/delivery", Perm: auth.PermManageDeliverySetup},
+			// Hai tab Cửa hàng, Bán hàng (đặc tả 007 câu chuyện 7); tab Bán hàng đánh dấu cùng mục.
+			{Label: "Thiết lập cửa hàng", Path: "/settings/store", Prefix: "/settings/sales", Perm: auth.PermAdmin},
+			{Label: "Xe giao hàng", Path: "/settings/delivery", Perm: auth.PermManageStaff},
+			{Label: "Tài khoản", Path: "/accounts", Prefix: "/accounts/", Perm: auth.PermManageAccess},
+			{Label: "Vai trò và quyền", Path: "/roles", Prefix: "/roles/", Perm: auth.PermManageAccess},
+			{Label: "Nhật ký", Path: "/audit", Perm: auth.PermViewAudit},
+			{Label: "Đổi mật khẩu của tôi", Path: "/account/password"}, // mọi tài khoản
 		},
 	}
 	if demo {
@@ -104,12 +114,7 @@ type nav struct {
 	Settings   []navPage
 	SettingsOn bool
 	Account    []navPage
-	Role       string // chức vụ ghi ở đầu danh sách tài khoản
-}
-
-var roleNames = map[auth.Role]string{
-	auth.RoleOwner: "Chủ cửa hàng",
-	auth.RoleStaff: "Nhân viên",
+	Role       string // vai trò ghi ở đầu danh sách tài khoản
 }
 
 // buildNav lọc menu m theo quyền của u và đánh dấu trang đang mở (current là địa chỉ đang xem). Bỏ trang
@@ -117,7 +122,7 @@ var roleNames = map[auth.Role]string{
 func buildNav(m menuDef, u *auth.User, current string) nav {
 	n := nav{}
 	if u != nil {
-		n.Role = roleNames[u.Role]
+		n.Role = string(u.Role)
 	}
 	for _, g := range m.Groups {
 		pages := visiblePages(g.Pages, u, current)
@@ -141,7 +146,7 @@ func buildNav(m menuDef, u *auth.User, current string) nav {
 func visiblePages(ps []menuPage, u *auth.User, current string) []navPage {
 	var out []navPage
 	for _, p := range ps {
-		if !auth.Can(u, p.Perm) {
+		if u == nil || p.Perm != "" && !auth.Can(u, p.Perm) && (p.Or == "" || !auth.Can(u, p.Or)) {
 			continue
 		}
 		on := current == p.Path || (p.Prefix != "" && strings.HasPrefix(current, p.Prefix))
@@ -169,13 +174,14 @@ func demoPage(label, slug string) menuPage {
 // withDemo chèn nhóm, trang ảo vào menu thật m (giữ thứ tự gần với lộ trình giai đoạn 1).
 func withDemo(m menuDef) menuDef {
 	var groups []menuGroup
-	orders := menuGroup{Label: "Đơn hàng", Pages: []menuPage{demoPage("Đơn bán", "don-ban"), demoPage("Đơn đặt, giao nhiều đợt", "don-dat"), demoPage("Đơn sơn pha", "don-son-pha")}}
+	// Trang thật xong thì bỏ trang ảo của nó (anh Dũng 27/12/2026): đã bỏ Bán hàng, Đơn bán.
+	orders := menuGroup{Label: "Đơn hàng", Pages: []menuPage{demoPage("Đơn đặt, giao nhiều đợt", "don-dat"), demoPage("Đơn sơn pha", "don-son-pha")}}
 	for _, g := range m.Groups {
-		if g.Label == "Bán hàng" { // trang thật /sell; giữ trang ảo để thử danh sách thả xuống
-			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Bán hàng (trang ảo)", "ban-hang"))
-		}
 		if g.Label == "Hàng hóa" {
 			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Bảng giá", "bang-gia"))
+		}
+		if g.Label == "Nhân sự" {
+			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Chấm công", "cham-cong"), demoPage("Bảng lương", "bang-luong"))
 		}
 		if g.Label == "Đơn hàng" { // nhóm thật: gộp trang ảo vào sau trang thật, không thêm nhóm trùng tên
 			g.Pages = append(append([]menuPage(nil), g.Pages...), orders.Pages...)
@@ -186,11 +192,10 @@ func withDemo(m menuDef) menuDef {
 	groups = append(groups,
 		menuGroup{Label: "Sổ quỹ, công nợ", Pages: []menuPage{demoPage("Sổ quỹ", "so-quy"), demoPage("Công nợ khách", "cong-no-khach"), demoPage("Công nợ nhà cung cấp", "cong-no-ncc")}},
 		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
-		menuGroup{Label: "Nhân sự", Pages: []menuPage{demoPage("Chấm công", "cham-cong"), demoPage("Bảng lương", "bang-luong")}},
 	)
 	m.Groups = groups
-	m.Settings = append([]menuPage{demoPage("Thông tin cửa hàng", "thong-tin-cua-hang"), demoPage("Tài khoản nhân viên, phân quyền", "phan-quyen"), demoPage("Mẫu in, làm tròn giá", "mau-in")}, m.Settings...)
-	m.Account = append(m.Account, demoPage("Thông tin của tôi, ảnh đại diện", "thong-tin-cua-toi"), demoPage("Đổi mật khẩu", "doi-mat-khau"))
+	m.Settings = append([]menuPage{demoPage("Mẫu in", "mau-in")}, m.Settings...)
+	m.Account = append(m.Account, demoPage("Thông tin của tôi, ảnh đại diện", "thong-tin-cua-toi"))
 	return m
 }
 

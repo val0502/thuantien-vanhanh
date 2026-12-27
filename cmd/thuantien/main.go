@@ -2,7 +2,7 @@
 //
 //	thuantien serve [-addr :8080]     chạy web (Cloud Run đặt biến PORT)
 //	thuantien migrate                 chạy migration cơ sở dữ liệu
-//	thuantien user add -username U -role owner|staff   tạo tài khoản (mật khẩu hỏi khi chạy)
+//	thuantien user add -username U [-role "Giám đốc"]   tạo tài khoản (mật khẩu hỏi khi chạy)
 //	thuantien user passwd -username U                 đổi mật khẩu (đăng xuất mọi máy của U)
 //	thuantien user disable|enable -username U         khóa / mở khóa tài khoản (đăng xuất mọi máy)
 //
@@ -36,7 +36,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, `Cách dùng:
   thuantien serve [-addr :8080]
   thuantien migrate
-  thuantien user add -username <tên> -role owner|staff
+  thuantien user add -username <tên> [-role "<tên vai trò>"]   (mặc định Giám đốc)
   thuantien user passwd -username <tên>
   thuantien user disable|enable -username <tên>`)
 	os.Exit(2)
@@ -130,7 +130,7 @@ func serve(ctx context.Context, url string, args []string) {
 func userAdd(ctx context.Context, url string, args []string) {
 	fs := flag.NewFlagSet("user add", flag.ExitOnError)
 	username := fs.String("username", "", "tên đăng nhập")
-	role := fs.String("role", "staff", "owner (chủ) hoặc staff (nhân viên)")
+	role := fs.String("role", string(auth.RoleDirector), "tên vai trò (Giám đốc, Quản lý, Thu ngân, Thủ kho, Quản trị hệ thống…)")
 	_ = fs.Parse(args)
 	if *username == "" {
 		usage()

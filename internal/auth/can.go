@@ -1,15 +1,19 @@
 // Package auth: tài khoản, phiên đăng nhập và kiểm quyền ở máy chủ (constitution X).
 //
-// Xét quyền theo users.role: chủ có mọi quyền; nhân viên xem danh mục và bán hàng (0.2.0). Đặc tả #2 thay phần bên
-// trong Can bằng chức vụ và bộ quyền; nơi gọi Can không phải đổi.
+// Quyền theo vai trò + quyền riêng từng tài khoản (specs/007-tai-khoan-phan-quyen research R1, R2): câu đọc phiên
+// tính sẵn bộ quyền vào User.Perms; Can chỉ đọc. Vai trò Giám đốc luôn đủ mọi quyền.
 package auth
 
-// Role là vai trò tối thiểu ở 0.1.0 (data-model.md users.role).
+// Role là tên một vai trò (roles.name).
 type Role string
 
+// Vai trò mặc định (migration 00030, FR-504). Vai trò khác do người dùng tạo.
 const (
-	RoleOwner Role = "owner"
-	RoleStaff Role = "staff"
+	RoleDirector    Role = "Giám đốc"
+	RoleManager     Role = "Quản lý"
+	RoleCashier     Role = "Thu ngân"
+	RoleStorekeeper Role = "Thủ kho"
+	RoleSysAdmin    Role = "Quản trị hệ thống"
 )
 
 // Perm là một quyền (contracts/man-hinh.md).
@@ -39,10 +43,6 @@ const (
 	// PermManageCustomers: xóa khách chưa có đơn, nhập file danh sách khách (specs/003-khach-hang research R9).
 	// Tạo, sửa khách chỉ cần PermSell.
 	PermManageCustomers Perm = "manage_customers"
-	// PermManageDeliverySetup: thêm, sửa, ngưng, xóa xe và người đi giao (specs/004-giao-hang FR-209). Bấm bước,
-	// gán người chỉ cần PermSell.
-	PermManageDeliverySetup Perm = "manage_delivery_setup"
-
 	// Nhập hàng, kiểm kho (specs/006-nhap-hang research R7). Lập phiếu nhập, NCC, phiếu chi, phiếu kiểm chỉ cần
 	// PermSell.
 
@@ -53,12 +53,17 @@ const (
 	PermApproveCount Perm = "approve_count"
 )
 
-// User là tài khoản đang đăng nhập.
+// User là tài khoản đang đăng nhập (hoặc đọc theo mã). Perms là quyền đã tính: quyền vai trò, bật riêng thêm vào,
+// tắt riêng bỏ ra. Director: vai trò Giám đốc (mọi quyền). MustChange: đang dùng mật khẩu tạm, phải đổi.
 type User struct {
-	ID       int64
-	Username string
-	Role     Role
-	Active   bool
+	ID         int64
+	Username   string
+	RoleID     int64
+	Role       Role
+	Director   bool
+	Perms      map[Perm]bool
+	MustChange bool
+	Active     bool
 }
 
 // Can cho biết u có quyền p không. nil (chưa đăng nhập) hoặc tài khoản đã khóa: không có quyền nào.
@@ -66,13 +71,7 @@ func Can(u *User, p Perm) bool {
 	if u == nil || !u.Active {
 		return false
 	}
-	switch u.Role {
-	case RoleOwner:
-		return true
-	case RoleStaff:
-		return p == PermView || p == PermSell
-	}
-	return false
+	return u.Director || u.Perms[p]
 }
 
 // ForbiddenError: tài khoản không có quyền Perm để làm việc Action. Các gói ghi dữ liệu trả lỗi này;

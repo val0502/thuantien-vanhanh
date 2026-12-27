@@ -46,7 +46,7 @@ type Payout struct {
 // chọn); trừ cũ nhất trước theo ngày nhập, hoặc đúng phiếu đã chọn; phiếu đã hủy không nhận. Khóa các phiếu nhập của
 // NCC (thứ tự mã phiếu tăng dần) nên hai phiếu chi cùng lúc không trả quá.
 func Pay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in PayInput) (*Payout, error) {
-	if err := auth.Require(actor, auth.PermSell, "lập phiếu chi"); err != nil {
+	if err := auth.Require(actor, auth.PermPurchase, "lập phiếu chi"); err != nil {
 		return nil, err
 	}
 	in.Note = strings.TrimSpace(in.Note)

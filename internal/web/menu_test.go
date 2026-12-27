@@ -91,9 +91,9 @@ func TestThanhMenu_Chu(t *testing.T) {
 		`<a href="/products" class="on" aria-current="page">Danh mục hàng hóa</a>`,
 		`<a href="/lists/categories">Nhóm, thương hiệu, đơn vị</a>`,
 		`<a href="/products/deleted">Hàng đã xóa</a>`,
-		`data-nav-settings`, `<a href="/admin/login-log">Nhật ký đăng nhập</a>`, `<a href="/settings/sales">Thiết lập bán hàng</a>`,
+		`data-nav-settings`, `<a href="/admin/login-log">Nhật ký đăng nhập</a>`, `<a href="/settings/store">Thiết lập cửa hàng</a>`,
 		`<a href="/sales">Đơn hàng</a>`,
-		`data-nav-account`, `class="avatar"`, `<b>chu</b>`, `Chủ cửa hàng`,
+		`data-nav-account`, `class="avatar"`, `<b>chu</b>`, `Giám đốc`,
 		`action="/logout"`, `Đăng xuất`,
 		`data-nav-drawer-toggle`, `id="nav-drawer"`,
 	} {
@@ -111,12 +111,16 @@ func TestThanhMenu_NhanVien(t *testing.T) {
 	_, _, staff := newTestServer(t)
 	_, body := get(staff, "/products", nil)
 	h := header(t, body)
-	for _, no := range []string{"/products/deleted", "data-nav-settings", "/admin/login-log", "/settings/sales"} {
+	for _, no := range []string{"/products/deleted", "/admin/login-log", "/settings/sales", `href="/accounts"`} {
 		if strings.Contains(h, no) {
 			t.Errorf("nhân viên thấy %s", no)
 		}
 	}
-	for _, want := range []string{`<a href="/lists/categories">`, `<a href="/sales">Đơn hàng</a>`, `Nhân viên`, `action="/logout"`} {
+	// Đặc tả 007 câu chuyện 1.7: ⚙ có cho mọi tài khoản; Thu ngân chỉ có Đổi mật khẩu của tôi.
+	if !strings.Contains(h, "data-nav-settings") || !strings.Contains(h, `href="/account/password"`) {
+		t.Error("nhân viên phải có ⚙ với Đổi mật khẩu của tôi")
+	}
+	for _, want := range []string{`<a href="/lists/categories">`, `<a href="/sales">Đơn hàng</a>`, `Thu ngân`, `action="/logout"`} {
 		if !strings.Contains(h, want) {
 			t.Errorf("thiếu %s", want)
 		}
@@ -147,14 +151,14 @@ func TestMenu_CheDoThu(t *testing.T) {
 	if strings.Contains(header(t, body), "/demo/") {
 		t.Fatal("chưa bật mà menu có trang ảo")
 	}
-	if code, _ := get(owner, "/demo/ban-hang", nil); code != http.StatusNotFound {
+	if code, _ := get(owner, "/demo/don-dat", nil); code != http.StatusNotFound {
 		t.Fatalf("chưa bật: trang ảo trả %d, muốn 404", code)
 	}
 
 	s.EnableDemoMenu()
 	_, body = get(owner, "/products", nil)
 	h := header(t, body)
-	for _, want := range []string{`href="/demo/ban-hang"`, `>Sổ quỹ, công nợ <span class="caret">▾</span>`, `href="/demo/so-quy"`, `href="/demo/doi-mat-khau"`} {
+	for _, want := range []string{`href="/demo/don-dat"`, `>Sổ quỹ, công nợ <span class="caret">▾</span>`, `href="/demo/so-quy"`, `href="/account/password"`} {
 		if !strings.Contains(h, want) {
 			t.Errorf("bật thử menu: thiếu %s", want)
 		}
@@ -173,5 +177,28 @@ func TestMenu_CheDoThu(t *testing.T) {
 	}
 	if code, _ := get(owner, "/demo/khong-co", nil); code != http.StatusNotFound {
 		t.Errorf("trang ảo không khai báo: %d, muốn 404", code)
+	}
+}
+
+// giao-dien.md "Chế độ thử menu" (anh Dũng 27/12/2026): trang thật làm xong thì bỏ trang ảo của nó.
+func TestMenu_CheDoThu_BoTrangAoDaCoThat(t *testing.T) {
+	s, owner, _ := newTestServer(t)
+	s.EnableDemoMenu()
+	_, body := get(owner, "/products", nil)
+	h := header(t, body)
+	for _, gone := range []string{"/demo/ban-hang", "/demo/don-ban", "Bán hàng (trang ảo)", "Đơn bán<", "làm tròn giá"} {
+		if strings.Contains(h, gone) {
+			t.Errorf("còn trang ảo đã có trang thật: %s", gone)
+		}
+		if strings.HasPrefix(gone, "/demo/") {
+			if code, _ := get(owner, gone, nil); code != http.StatusNotFound {
+				t.Errorf("%s trả %d, muốn 404", gone, code)
+			}
+		}
+	}
+	for _, keep := range []string{`href="/demo/don-dat"`, `href="/demo/bang-gia"`, `href="/demo/cham-cong"`, `href="/demo/mau-in">Mẫu in<`, `href="/demo/bao-cao"`} {
+		if !strings.Contains(h, keep) {
+			t.Errorf("thiếu trang ảo chưa có trang thật: %s", keep)
+		}
 	}
 }

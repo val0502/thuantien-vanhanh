@@ -31,10 +31,10 @@ func newFx(t *testing.T) *fx {
 	t.Helper()
 	f := &fx{t: t, ctx: context.Background(), tx: testkit.Tx(t), now: time.Date(2026, 12, 24, 9, 0, 0, 0, time.Local)}
 	var err error
-	if f.owner, err = auth.CreateUser(f.ctx, f.tx, "chu_kh", "mat-khau-dai-1", auth.RoleOwner); err != nil {
+	if f.owner, err = auth.CreateUser(f.ctx, f.tx, "chu_kh", "mat-khau-dai-1", auth.RoleDirector); err != nil {
 		t.Fatal(err)
 	}
-	if f.staff, err = auth.CreateUser(f.ctx, f.tx, "nv_kh", "mat-khau-dai-2", auth.RoleStaff); err != nil {
+	if f.staff, err = auth.CreateUser(f.ctx, f.tx, "nv_kh", "mat-khau-dai-2", auth.RoleCashier); err != nil {
 		t.Fatal(err)
 	}
 	return f
@@ -224,7 +224,7 @@ func TestKH1_5_ChiTimThau(t *testing.T) {
 func TestKH1_6_QuyenTao(t *testing.T) {
 	f := newFx(t)
 	f.create(f.staff, customers.Input{Name: "Nhân viên tạo"})
-	locked := &auth.User{ID: f.staff.ID, Role: auth.RoleStaff, Active: false}
+	locked := &auth.User{ID: f.staff.ID, Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true}, Active: false}
 	if _, err := customers.Create(f.ctx, f.tx, locked, f.now, customers.Input{Name: "X"}); err == nil {
 		t.Error("tài khoản đã khóa tạo được khách")
 	}
@@ -257,7 +257,7 @@ func TestKH1_TaoCungLucKhongTrungMa(t *testing.T) {
 		t.Fatal(err)
 	}
 	tx0, _ := pool.Begin(ctx)
-	if owner, err = auth.CreateUser(ctx, tx0, fmt.Sprintf("chu_cl_%d", time.Now().UnixNano()), "mat-khau-dai-1", auth.RoleOwner); err != nil {
+	if owner, err = auth.CreateUser(ctx, tx0, fmt.Sprintf("chu_cl_%d", time.Now().UnixNano()), "mat-khau-dai-1", auth.RoleDirector); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx0.Commit(ctx); err != nil {

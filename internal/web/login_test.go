@@ -63,10 +63,10 @@ func newTestServer(t *testing.T) (*Server, *client, *client) {
 	t.Helper()
 	tx := testkit.Tx(t)
 	ctx := context.Background()
-	if _, err := auth.CreateUser(ctx, tx, "chu", "mat-khau-chu-1", auth.RoleOwner); err != nil {
+	if _, err := auth.CreateUser(ctx, tx, "chu", "mat-khau-chu-1", auth.RoleDirector); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := auth.CreateUser(ctx, tx, "thungan", "mat-khau-tn-1", auth.RoleStaff); err != nil {
+	if _, err := auth.CreateUser(ctx, tx, "thungan", "mat-khau-tn-1", auth.RoleCashier); err != nil {
 		t.Fatal(err)
 	}
 	s, err := New(tx)

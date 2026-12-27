@@ -3,6 +3,29 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.8.0] - 2026-12-27
+
+Tài khoản, phân quyền, nhân viên, nhật ký, thiết lập cửa hàng (đặc tả specs/007-tai-khoan-phan-quyen).
+
+### Thêm
+
+- Tài khoản: tạo, gắn nhân viên, mật khẩu tạm (đổi ở lần đăng nhập đầu), đặt lại mật khẩu, khóa, mở khóa;
+  đổi mật khẩu của tôi [QT-01]
+- Vai trò và quyền: bật tắt từng quyền của vai trò; quyền riêng từng tài khoản (bật riêng, tắt riêng, trả về
+  theo vai trò); không ai tự nâng quyền cho mình hay cho người khác vượt quyền mình có [QT-01]
+- Quyền áp ở mọi trang, mọi nút và cả phía máy chủ (gọi thẳng đường dẫn thiếu quyền bị chặn) [QT-01]
+- Nhân viên: mã NV001, chức vụ, hồ sơ (thông tin chung, công việc, giấy tờ và ngân hàng chỉ người có quyền
+  xem), nhắc hết hạn hợp đồng, bằng lái [NS-01]
+- Ngưng làm việc: liệt kê việc đang dở, giao cho người thay hoặc bỏ gán; làm lại [NS-01]
+- Trang Nhật ký: lọc người, loại việc, ngày; tên ô, cũ → mới; đăng nhập sai chữ đỏ [QT-02]
+- Thiết lập cửa hàng: tên, địa chỉ, điện thoại, ngân hàng (tên cửa hàng để trống tới khi cài) [PN-07]
+
+### Thay đổi
+
+- Người đi giao (tài xế, phụ xe) chỉ quản lý ở Nhân sự; bỏ trang thiết lập người đi giao riêng [NS-01]
+- Chế độ thử bỏ trang ảo Bán hàng, Đơn bán (đã có trang thật); "Mẫu in, làm tròn giá" đổi tên "Mẫu in"
+- Lộ trình: sơn pha dời sang GĐ3 [SP-01]
+
 ## [0.7.0] - 2026-12-27
 
 Nhập hàng, tồn kho, nhà cung cấp, kiểm kho (đặc tả specs/006-nhap-hang).

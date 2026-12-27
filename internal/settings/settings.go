@@ -108,7 +108,7 @@ var defs = []def{
 		func(s *SalesConfig, v string) { s.DraftKeepDays, _ = strconv.Atoi(v) }},
 	{KeyBackdateDays, "Số ngày được lùi ngày bán", "30", parseDays, plainText,
 		func(s *SalesConfig, v string) { s.BackdateDays, _ = strconv.Atoi(v) }},
-	{KeyStoreName, "Tên cửa hàng", "Cửa hàng VLXD Thuận Tiến", parseText(true), plainText,
+	{KeyStoreName, "Tên cửa hàng", "", parseText(false), plainText, // trống, cài khi lắp hệ thống (đặc tả 007 7.2)
 		func(s *SalesConfig, v string) { s.StoreName = v }},
 	{KeyStoreAddress, "Địa chỉ cửa hàng", "", parseText(false), plainText,
 		func(s *SalesConfig, v string) { s.StoreAddress = v }},
@@ -120,6 +120,12 @@ var defs = []def{
 		func(s *SalesConfig, v string) { s.BankAccount = v }},
 	{KeyBankHolder, "Tên tài khoản", "", parseText(false), plainText,
 		func(s *SalesConfig, v string) { s.BankHolder = v }},
+}
+
+// Label là tên hiện của thiết lập key ("" nếu không có), dùng ở trang Nhật ký.
+func Label(key string) string {
+	d, _ := find(key)
+	return d.label
 }
 
 func find(key string) (def, bool) {

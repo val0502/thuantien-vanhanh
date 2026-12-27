@@ -17,7 +17,7 @@ import (
 func TestUS2_AC1_AC2_AC9_NhapFileMau(t *testing.T) {
 	tx := testkit.Tx(t)
 	ctx := context.Background()
-	u, err := auth.CreateUser(ctx, tx, "chu_mau", "mat-khau-dai-du", auth.RoleOwner)
+	u, err := auth.CreateUser(ctx, tx, "chu_mau", "mat-khau-dai-du", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}

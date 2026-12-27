@@ -85,13 +85,13 @@ func GetBoard(ctx context.Context, c db.Conn, now time.Time) (*Board, error) {
 	today := dateOnly(now)
 	rows, err := c.Query(ctx, `SELECT t.id, t.order_id, o.code, t.step, g.method, g.ship_date, g.address, g.receiver, g.phone,
 		COALESCE(o.customer_code || ' ' || o.customer_name, ''), COALESCE(v.plate || ' ' || v.name, ''), COALESCE(d.name, ''),
-		COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.name) FROM trip_helpers h JOIN couriers c ON c.id = h.courier_id WHERE h.trip_id = t.id), ''),
+		COALESCE((SELECT string_agg(c.name, ', ' ORDER BY c.name) FROM trip_helpers h JOIN employees c ON c.id = h.courier_id WHERE h.trip_id = t.id), ''),
 		t.carrier, t.carrier_fee IS NULL, t.signed_at IS NULL, t.arrived_at IS NOT NULL, t.vehicle_id,
 		COALESCE((SELECT sum(amount) FROM sale_charges ch WHERE ch.order_id = o.id AND lower(ch.name) LIKE 'phụ xe%'), 0)::bigint,
 		b.debt, EXISTS (SELECT 1 FROM sale_returns r WHERE r.order_id = o.id)
 		FROM delivery_trips t JOIN sale_orders o ON o.id = t.order_id JOIN deliveries g ON g.order_id = t.order_id
 		JOIN sale_order_balances b ON b.order_id = o.id
-		LEFT JOIN vehicles v ON v.id = t.vehicle_id LEFT JOIN couriers d ON d.id = t.driver_id
+		LEFT JOIN vehicles v ON v.id = t.vehicle_id LEFT JOIN employees d ON d.id = t.driver_id
 		WHERE o.status <> 'cancelled' AND (t.step <> 'delivered' OR t.delivered_at >= $1 AND t.delivered_at < $2)
 		ORDER BY g.ship_date, o.created_at, o.id`, today, today.AddDate(0, 0, 1))
 	if err != nil {

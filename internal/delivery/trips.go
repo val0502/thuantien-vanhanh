@@ -97,7 +97,7 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Trip, error) {
 		t.prepared_at, up.username, t.departed_at, ud.username, t.arrived_at, ua.username,
 		t.delivered_at, ul.username, t.signed_at, us.username, t.delivered_backfill
 		FROM delivery_trips t JOIN sale_orders o ON o.id = t.order_id JOIN deliveries g ON g.order_id = t.order_id
-		LEFT JOIN vehicles v ON v.id = t.vehicle_id LEFT JOIN couriers d ON d.id = t.driver_id
+		LEFT JOIN vehicles v ON v.id = t.vehicle_id LEFT JOIN employees d ON d.id = t.driver_id
 		LEFT JOIN users up ON up.id = t.prepared_by LEFT JOIN users ud ON ud.id = t.departed_by
 		LEFT JOIN users ua ON ua.id = t.arrived_by LEFT JOIN users ul ON ul.id = t.delivered_by
 		LEFT JOIN users us ON us.id = t.signed_by
@@ -133,7 +133,7 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Trip, error) {
 }
 
 func helpers(ctx context.Context, c db.Conn, trip int64) ([]Ref, error) {
-	rows, err := c.Query(ctx, `SELECT c.id, c.name FROM trip_helpers h JOIN couriers c ON c.id = h.courier_id
+	rows, err := c.Query(ctx, `SELECT c.id, c.name FROM trip_helpers h JOIN employees c ON c.id = h.courier_id
 		WHERE h.trip_id = $1 ORDER BY c.name, c.id`, trip)
 	if err != nil {
 		return nil, err
@@ -448,7 +448,7 @@ func pickCourier(ctx context.Context, tx pgx.Tx, id *int64, had map[int64]string
 	}
 	var name string
 	var active bool
-	err := tx.QueryRow(ctx, `SELECT name, active FROM couriers WHERE id = $1`, *id).Scan(&name, &active)
+	err := tx.QueryRow(ctx, `SELECT name, active FROM employees WHERE id = $1`, *id).Scan(&name, &active)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", &InputError{"Không có người đi giao này"}
 	}

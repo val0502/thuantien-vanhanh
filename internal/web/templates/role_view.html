@@ -1,0 +1,28 @@
+{{define "content"}}
+{{/* Một vai trò (specs/007-tai-khoan-phan-quyen câu chuyện 2 tiêu chí 1, 2, 3; bản vẽ 14): tick là lưu ngay. */}}
+{{with .Data}}{{$r := .R}}<div class="pn-page acc-page">
+  <div class="pn-head"><a href="/roles">← Vai trò</a><h1>{{$r.Name}}</h1>
+    <span class="muted">{{$r.Accounts}} tài khoản: {{range $i, $u := $r.Usernames}}{{if $i}}, {{end}}{{$u}}{{else}}—{{end}}</span>
+    <span class="grow"></span>
+    {{if not $r.Director}}
+    <form method="post" action="/roles/{{$r.ID}}/rename" class="acc-rename"><input name="name" value="{{$r.Name}}" maxlength="60" aria-label="Tên vai trò"{{if .Self}} disabled{{end}}><button class="btn"{{if .Self}} disabled{{end}}>Đổi tên</button></form>
+    {{if $r.Accounts}}<button type="button" class="btn" disabled title="Còn tài khoản dùng vai trò này">Xóa vai trò</button>
+    {{else}}<form method="post" action="/roles/{{$r.ID}}/delete" data-confirm="Xóa vai trò {{$r.Name}}?"><button class="btn btn-danger-line">Xóa vai trò</button></form>{{end}}
+    {{end}}
+  </div>
+  {{with index .Errors "name"}}<p class="error save-err" role="alert">{{.}}</p>{{end}}
+  <div id="perm-grid" class="pn-card" data-swap-errors data-perm-url="/roles/{{$r.ID}}/perms">
+    {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}
+    {{if $r.Director}}<p class="hint">Giám đốc luôn có mọi quyền, kể cả quyền thêm về sau.</p>{{else if .Self}}<p class="hint">Vai trò của chính mình: không sửa được.</p>{{end}}
+    <table class="pn-lines perm-grid">
+      <thead><tr><th>Quyền</th><th class="c">Có</th><th>Tài khoản có quyền riêng ở quyền này (không đổi theo)</th></tr></thead>
+      <tbody>{{range .Groups}}<tr class="grp"><td colspan="3">{{.Name}}</td></tr>
+        {{range .Lines}}<tr data-perm="{{.Code}}"><td>{{.Name}}</td>
+          <td class="c"><input type="checkbox" name="perm" value="{{.Code}}" aria-label="{{.Name}}"{{if .RoleHas}} checked{{end}}{{if .Lock}} disabled{{end}}></td>
+          <td>{{range .Overrides}}<span class="tag warn">{{.Username}}: {{if .Allow}}bật riêng{{else}}tắt riêng{{end}}</span> {{end}}</td></tr>{{end}}
+      {{end}}</tbody>
+    </table>
+  </div>
+</div>{{end}}
+<script src="/static/access.js" defer></script>
+{{end}}

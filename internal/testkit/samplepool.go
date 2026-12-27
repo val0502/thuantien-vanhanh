@@ -86,7 +86,7 @@ func openSample(t testing.TB) (*pgxpool.Pool, error) {
 		return nil, err
 	}
 	err = db.WithTx(ctx, p, func(tx pgx.Tx) error {
-		u, err := auth.CreateUser(ctx, tx, "nap_mau", "mat-khau-nap-mau-1", auth.RoleOwner)
+		u, err := auth.CreateUser(ctx, tx, "nap_mau", "mat-khau-nap-mau-1", auth.RoleDirector)
 		if err != nil {
 			return err
 		}

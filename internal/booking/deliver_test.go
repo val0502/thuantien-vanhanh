@@ -292,7 +292,7 @@ func TestDD4_LuiGiaoXong(t *testing.T) {
 	if err := f.deliver(p); err != nil {
 		t.Fatal(err)
 	}
-	staff, err := auth.CreateUser(f.ctx, f.tx, "nv_lui", "mat-khau-dai-1", auth.RoleStaff)
+	staff, err := auth.CreateUser(f.ctx, f.tx, "nv_lui", "mat-khau-dai-1", auth.RoleCashier)
 	if err != nil {
 		t.Fatal(err)
 	}

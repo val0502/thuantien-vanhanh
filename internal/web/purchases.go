@@ -22,15 +22,15 @@ import (
 // purchasing.Preview (cùng luật như lúc lưu) rồi vẽ lại. Lưu: POST /purchases.
 
 func (s *Server) purchaseRoutes() {
-	s.route("GET /purchases/new", auth.PermSell, s.purchaseNew)
-	s.route("POST /purchases/preview", auth.PermSell, s.purchasePreview)
-	s.route("POST /purchases", auth.PermSell, s.purchaseCreate)
-	s.route("POST /purchases/{id}/weights", auth.PermSell, s.purchaseWeight)
-	s.route("POST /suppliers", auth.PermSell, s.supplierCreate)
+	s.route("GET /purchases/new", auth.PermPurchase, s.purchaseNew)
+	s.route("POST /purchases/preview", auth.PermPurchase, s.purchasePreview)
+	s.route("POST /purchases", auth.PermPurchase, s.purchaseCreate)
+	s.route("POST /purchases/{id}/weights", auth.PermPurchase, s.purchaseWeight)
+	s.route("POST /suppliers", auth.PermPurchase, s.supplierCreate)
 	s.countRoutes()
-	s.route("GET /purchases", auth.PermSell, s.purchaseList)
-	s.route("GET /purchases/{id}", auth.PermSell, s.purchaseView)
-	s.route("POST /purchases/{id}/cancel", auth.PermSell, s.purchaseCancel)
+	s.routeAny("GET /purchases", []auth.Perm{auth.PermPurchase, auth.PermCancelPurchase}, s.purchaseList)
+	s.routeAny("GET /purchases/{id}", []auth.Perm{auth.PermPurchase, auth.PermCancelPurchase}, s.purchaseView)
+	s.route("POST /purchases/{id}/cancel", auth.PermCancelPurchase, s.purchaseCancel)
 }
 
 type pnUnit struct {

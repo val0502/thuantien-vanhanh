@@ -34,10 +34,10 @@ func TestUS6_AC5_MatKhauManh(t *testing.T) {
 	// CreateUser và SetPassword dùng chung luật.
 	tx := testkit.Tx(t)
 	ctx := context.Background()
-	if _, err := auth.CreateUser(ctx, tx, "x", "password123", auth.RoleStaff); err == nil {
+	if _, err := auth.CreateUser(ctx, tx, "x", "password123", auth.RoleCashier); err == nil {
 		t.Fatal("CreateUser phải kiểm mật khẩu")
 	}
-	if _, err := auth.CreateUser(ctx, tx, "x", "mat-khau-dai-du", auth.RoleStaff); err != nil {
+	if _, err := auth.CreateUser(ctx, tx, "x", "mat-khau-dai-du", auth.RoleCashier); err != nil {
 		t.Fatal(err)
 	}
 	if err := auth.SetPassword(ctx, tx, "x", "1234567890"); err == nil {

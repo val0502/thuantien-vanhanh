@@ -96,6 +96,8 @@ Nhìn vào là biết thanh điều hướng: nền màu `--c-nav`, cao 48px, ch
    Khách hàng, Sổ quỹ ▾…), mở ra trang "Trang ảo để thử menu", để thử dồn mục, danh sách thả xuống
    trước khi các trang thật có. Không bật thì không có mục ảo nào và địa chỉ trang ảo trả 404. Bản chạy
    thật không bật (constitution: không làm trước giao diện của tính năng chưa tới).
+   Trang thật làm xong thì bỏ trang ảo của nó; chưa xong thì giữ (anh Dũng 27/12/2026). Đã bỏ: Bán hàng
+   (có /sell), Đơn bán (có /sales); "Mẫu in, làm tròn giá" còn "Mẫu in" (làm tròn ở Thiết lập cửa hàng).
 
 ## Thanh lọc bên trái (chốt 17/12/2026)
 
@@ -335,6 +337,31 @@ Bản vẽ: [giao-dien/ban-ve-13-nhap-hang-kiem-kho.html](giao-dien/ban-ve-13-nh
    phiếu, Gửi chủ duyệt (mờ khi dòng lệch chưa có lý do); chủ: Trả lại người kiểm, Duyệt.
 6. **Trang hàng hóa**: cột chọn thêm Tồn (âm đỏ), Giá vốn, Kiểm lần cuối. Sửa hàng chế biến: khối Nguyên liệu
    có ô Hệ số và dòng "làm 1 [đơn vị] hàng này cần [hệ số] [đơn vị] [nguyên liệu]".
+
+## Tài khoản, nhân viên, phân quyền (bản vẽ 14, anh Dũng chốt 27/12/2026, bản 0.8.0)
+
+Bản vẽ: [giao-dien/ban-ve-14-tai-khoan-phan-quyen.html](giao-dien/ban-ve-14-tai-khoan-phan-quyen.html). Tiêu chí:
+đặc tả 007.
+
+1. **Menu**: nhóm **Nhân sự** (trang Nhân viên; Chấm công, Bảng lương ở GĐ2). ⚙ có Tài khoản, Vai trò và quyền,
+   Nhật ký, Thiết lập cửa hàng, Xe giao hàng (người đi giao quản lý ở Nhân viên), Đổi mật khẩu của tôi (mọi tài khoản); mỗi mục chỉ hiện khi có
+   quyền.
+2. **Tài khoản**: bảng Tên đăng nhập · Nhân viên · Vai trò · Quyền riêng (nhãn vàng "n quyền riêng") · Đăng nhập
+   lần cuối · Trạng thái; khung "+ Tài khoản" (chọn nhân viên thì gợi ý vai trò theo chức vụ; mật khẩu tạm gợi ý
+   sẵn). Trang một tài khoản: ô Vai trò, nút Đặt lại mật khẩu, Khóa, Trả về quyền của vai trò; bảng quyền theo
+   nhóm: Quyền · Vai trò (✓/✗) · Tài khoản này (Theo vai trò / Bật riêng / Tắt riêng) · Kết quả; dòng có quyền
+   riêng nền vàng nhạt; nút mờ kèm lý do khi người sửa không có quyền đó.
+3. **Vai trò và quyền**: danh sách vai trò (số quyền, số tài khoản, số tài khoản có quyền riêng); trang một vai
+   trò: ô chọn từng quyền theo nhóm, lưu ngay khi bấm; Giám đốc luôn đủ quyền, không sửa.
+4. **Nhân viên**: tab Đang làm / Đã nghỉ; cột Mã (NV001) · Họ tên + nhãn hết hạn hợp đồng, bằng lái (còn 30 ngày
+   vàng, quá hạn đỏ) · Chức vụ · Điện thoại · Vào làm · Tài khoản; chức vụ thêm, xóa ở cuối trang. Hồ sơ: khối
+   Thông tin chung, Công việc (một nút Lưu), khối **Giấy tờ, ngân hàng** viền vàng, nút Lưu riêng, chỉ người có
+   quyền Xem hồ sơ riêng mới thấy; khối Tài khoản đăng nhập bên phải. Nút **Ngưng làm việc** mở trang riêng:
+   máy sẽ làm gì, ngày nghỉ, bảng Việc đang dở · là gì · Giao cho (ô chọn người thay hoặc bỏ gán).
+5. **Nhật ký**: lọc người, loại việc, từ ngày, đến ngày, ô tìm; cột Lúc · Người · Loại việc · Việc · Đối tượng ·
+   Chi tiết (tên ô, cũ → mới); 100 dòng một trang, Trang trước / Trang sau; đăng nhập sai chữ đỏ.
+6. **Thiết lập cửa hàng**: hai tab Cửa hàng (tên, địa chỉ, điện thoại, ngân hàng, số tài khoản, chủ tài khoản) và
+   Bán hàng (trang thiết lập bán hàng có sẵn).
 
 ## Chưa chốt
 

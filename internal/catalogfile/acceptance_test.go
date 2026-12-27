@@ -64,7 +64,7 @@ type env struct {
 func newEnv(t *testing.T) *env {
 	tx := testkit.Tx(t)
 	ctx := context.Background()
-	u, err := auth.CreateUser(ctx, tx, "chu_nhap", "mat-khau-dai-du", auth.RoleOwner)
+	u, err := auth.CreateUser(ctx, tx, "chu_nhap", "mat-khau-dai-du", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}

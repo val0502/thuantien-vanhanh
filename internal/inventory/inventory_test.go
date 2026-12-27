@@ -38,7 +38,7 @@ type fx struct {
 
 func newFx(t *testing.T, tx pgx.Tx) *fx {
 	f := &fx{t: t, ctx: context.Background(), tx: tx}
-	f.user = f.id(`INSERT INTO users (username, password_hash, role) VALUES ('chu_kho', 'x', 'owner') RETURNING id`)
+	f.user = f.id(`INSERT INTO users (username, password_hash, role_id) VALUES ('chu_kho', 'x', (SELECT id FROM roles WHERE is_director)) RETURNING id`)
 	f.cat = f.id(`INSERT INTO categories (name) VALUES ('SẮT THÉP') RETURNING id`)
 	f.unit = f.id(`INSERT INTO units (name) VALUES ('cây') RETURNING id`)
 	sup := f.id(`INSERT INTO suppliers (code, name, created_by) VALUES ('NCC900001', 'Thép', $1) RETURNING id`, f.user)

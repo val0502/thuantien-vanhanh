@@ -24,7 +24,7 @@ func TestSystemUser_KhongDungDuoc(t *testing.T) {
 		t.Errorf("he_thong: active=%v, %v; muốn có sẵn và khóa", active, err)
 	}
 	// Tạo trùng: lỗi (giao dịch hỏng sau đó nên để cuối).
-	if _, err := auth.CreateUser(ctx, tx, "he_thong", "mat-khau-dai-9", auth.RoleOwner); err == nil {
+	if _, err := auth.CreateUser(ctx, tx, "he_thong", "mat-khau-dai-9", auth.RoleDirector); err == nil {
 		t.Error("tạo được tài khoản trùng he_thong")
 	}
 }

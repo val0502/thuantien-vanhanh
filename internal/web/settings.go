@@ -3,6 +3,7 @@ package web
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -11,12 +12,27 @@ import (
 	"thuantien/internal/settings"
 )
 
-// Trang thiết lập bán hàng (specs/002-ban-hang-tai-quay câu chuyện 8, contracts/man-hinh.md). Trang tạm:
-// biểu mẫu trơn; mở từ trang chính (menu làm ở đợt giao diện).
+// ⚙ Thiết lập cửa hàng: tab Bán hàng (specs/002-ban-hang-tai-quay câu chuyện 8) và tab Cửa hàng: tên, địa chỉ,
+// điện thoại in trên hóa đơn, tài khoản nhận chuyển khoản (specs/007-tai-khoan-phan-quyen câu chuyện 7).
 
 func (s *Server) settingsRoutes() {
 	s.route("GET /settings/sales", auth.PermSell, s.settingsPage)
 	s.route("POST /settings/sales", auth.PermAdmin, s.settingsSave)
+	s.route("GET /settings/store", auth.PermSell, s.settingsPage) // xem được như tab Bán hàng (002 câu chuyện 8.1)
+	s.route("POST /settings/store", auth.PermAdmin, s.settingsSave)
+}
+
+// storeTab: thiết lập là của tab Cửa hàng (store.*, bank.*); còn lại ở tab Bán hàng.
+func storeTab(key string) bool {
+	return strings.HasPrefix(key, "store.") || strings.HasPrefix(key, "bank.")
+}
+
+// settingsTab là tab của đường dẫn đang mở: true = Cửa hàng.
+func settingsTab(r *http.Request) (store bool, path, title string) {
+	if r.URL.Path == "/settings/store" {
+		return true, "/settings/store", "Thiết lập cửa hàng"
+	}
+	return false, "/settings/sales", "Thiết lập bán hàng"
 }
 
 type settingsField struct {
@@ -27,6 +43,8 @@ type settingsField struct {
 type settingsData struct {
 	Fields  []settingsField
 	CanEdit bool
+	Store   bool // tab Cửa hàng
+	Action  string
 }
 
 func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request) {
@@ -35,18 +53,23 @@ func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "đọc thiết lập", err)
 		return
 	}
-	s.render(w, r, http.StatusOK, "settings_sales", "Thiết lập bán hàng",
-		settingsData{Fields: buildSettingsFields(items, nil, nil), CanEdit: auth.Can(currentUser(r), auth.PermAdmin)})
+	store, path, title := settingsTab(r)
+	s.render(w, r, http.StatusOK, "settings_sales", title,
+		settingsData{Fields: buildSettingsFields(items, nil, nil, store), CanEdit: auth.Can(currentUser(r), auth.PermAdmin), Store: store, Action: path})
 }
 
 // buildSettingsFields ghép thiết lập với chữ đã gõ (form, nếu có) và lỗi từng ô.
-func buildSettingsFields(items []settings.Item, form map[string][]string, errs map[string]string) []settingsField {
-	fields := make([]settingsField, len(items))
-	for i, it := range items {
+// Chỉ lấy thiết lập của tab đang mở (store: tab Cửa hàng).
+func buildSettingsFields(items []settings.Item, form map[string][]string, errs map[string]string, store bool) []settingsField {
+	var fields []settingsField
+	for _, it := range items {
+		if storeTab(it.Key) != store {
+			continue
+		}
 		if v, ok := form[it.Key]; ok && len(v) > 0 {
 			it.Value = v[0]
 		}
-		fields[i] = settingsField{Item: it, Error: errs[it.Key]}
+		fields = append(fields, settingsField{Item: it, Error: errs[it.Key]})
 	}
 	return fields
 }
@@ -61,11 +84,12 @@ func (s *Server) settingsSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u := currentUser(r)
+	store, path, title := settingsTab(r)
 	errs := map[string]string{}
 	err := db.WithTx(r.Context(), s.DB, func(tx pgx.Tx) error {
 		for _, k := range settings.Keys() {
-			if _, ok := r.PostForm[k]; !ok {
-				continue
+			if _, ok := r.PostForm[k]; !ok || storeTab(k) != store {
+				continue // ô của tab khác: bỏ qua
 			}
 			if err := settings.Set(r.Context(), tx, u, k, r.PostForm.Get(k)); err != nil {
 				var ve *settings.ValidationError
@@ -91,12 +115,12 @@ func (s *Server) settingsSave(w http.ResponseWriter, r *http.Request) {
 			s.serverError(w, "đọc thiết lập", ierr)
 			return
 		}
-		s.render(w, r, http.StatusUnprocessableEntity, "settings_sales", "Thiết lập bán hàng",
-			settingsData{Fields: buildSettingsFields(items, r.PostForm, errs), CanEdit: true})
+		s.render(w, r, http.StatusUnprocessableEntity, "settings_sales", title,
+			settingsData{Fields: buildSettingsFields(items, r.PostForm, errs, store), CanEdit: true, Store: store, Action: path})
 		return
 	case err != nil:
 		s.serverError(w, "lưu thiết lập", err)
 		return
 	}
-	s.saved(w, r, "Đã lưu thiết lập bán hàng", "/settings/sales")
+	s.saved(w, r, "Đã lưu "+strings.ToLower(title[:1])+title[1:], path)
 }

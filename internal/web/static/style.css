@@ -1015,3 +1015,49 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .kk-foot form { margin: 0; }
 .num.neg, td .neg { color: var(--c-danger); }
 .pn-page .btn:disabled { opacity: .45; cursor: not-allowed; } /* Hủy phiếu khi đã trả tiền, Gửi chủ duyệt khi còn dòng chờ lý do */
+
+/* Tài khoản, vai trò, bảng quyền (specs/007-tai-khoan-phan-quyen, bản vẽ 14). */
+.acc-page .pn-head form { margin: 0; display: inline-flex; gap: .4rem; }
+.acc-list tbody tr[data-href] { cursor: pointer; }
+.acc-role { margin: 0 0 .6rem; }
+.acc-role form { margin: 0; }
+.acc-role select { min-width: 220px; }
+.acc-pass { max-width: 480px; }
+.acc-pass label { display: block; margin-bottom: .5rem; }
+.acc-pass input { display: block; width: 100%; box-sizing: border-box; }
+.perm-grid th.c, .perm-grid td.c { text-align: center; }
+.perm-grid tr.grp td { background: var(--c-bg-soft); font-weight: 600; font-size: var(--fs-sm); text-transform: uppercase; letter-spacing: .03em; }
+.perm-grid tr.ovr td { background: var(--c-warn); }
+.perm-grid .yes { color: var(--c-ok); font-weight: 700; }
+.perm-grid .no { color: var(--c-disabled); }
+.seg { display: inline-flex; border: 1px solid var(--c-line); border-radius: 7px; overflow: hidden; }
+.seg label { padding: .2rem .6rem; cursor: pointer; border-right: 1px solid var(--c-line-soft); font-size: var(--fs-sm); white-space: nowrap; }
+.seg label:last-child { border-right: 0; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: var(--c-primary); color: var(--c-bg); font-weight: 600; }
+.seg label:has(input:disabled) { cursor: not-allowed; opacity: .5; }
+.seg label:has(input:disabled:checked) { opacity: .75; }
+.acc-tabs { display: flex; gap: 1rem; margin: 0 0 .6rem; }
+.acc-tabs a { padding: .3rem 0; color: var(--c-muted); text-decoration: none; border-bottom: 2px solid transparent; }
+.acc-tabs a.on { color: var(--c-primary); border-bottom-color: var(--c-primary); font-weight: 600; }
+.acc-jobs .tag { margin: 0 .2rem .3rem 0; }
+.acc-jobs form.inline { display: inline; margin: 0; }
+.dlg-x-sm { border: 0; background: none; padding: 0 0 0 .2rem; color: var(--c-muted); cursor: pointer; }
+.staff-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
+.staff-form label, .staff-row { display: flex; align-items: center; gap: .5rem; margin-bottom: .45rem; flex-wrap: wrap; }
+.staff-form label > span, .staff-row > span:first-child { min-width: 150px; color: var(--c-muted); }
+.staff-form label input:not([type=date]), .staff-form label select { flex: 1; min-width: 180px; }
+.staff-row input:not([type=date]) { width: 160px; }
+.staff-row input.staff-sm { width: 70px; }
+.staff-private { border-color: var(--c-warn-line); }
+.staff-acc .btn { margin-top: .6rem; }
+@media (max-width: 900px) { .staff-grid { grid-template-columns: 1fr; } }
+.acc-page .btn.danger { color: var(--c-danger); border-color: var(--c-danger-line); }
+.staff-stop ul { margin: .3rem 0 .8rem 1.2rem; }
+.audit-filter { flex-wrap: wrap; gap: .5rem; }
+.audit-list td { vertical-align: top; }
+.audit-list tr.audit-bad td { color: var(--c-danger); }
+.acc-chips { margin: .3rem 0 .8rem; }
+.acc-page .settings-form table { width: 100%; }
+.acc-page .settings-form th { width: 280px; text-align: left; font-weight: normal; color: var(--c-muted); text-transform: none; }
+.acc-page .settings-form input, .acc-page .settings-form select { width: 100%; max-width: 420px; }

@@ -16,13 +16,13 @@
         <td>{{if .LastCounted}}{{vndate (derefT .LastCounted)}}{{else}}<span class="pn-muted">chưa kiểm</span>{{end}}</td></tr>{{end}}{{end}}</tbody></table>
     </div>
   </div><div>
-    <section class="pn-card kk-new"><h3>Phiếu kiểm mới</h3>
+    {{if $.Can "count"}}<section class="pn-card kk-new"><h3>Phiếu kiểm mới</h3>
       <form method="post" action="/counts">
         <label>Kiểm nhóm <select name="category" required>{{range .Groups}}{{if .Products}}<option value="{{.ID}}">{{.Path}} ({{.Products}})</option>{{end}}{{end}}</select></label>
         <p class="hint">Hoặc chọn vài mặt hàng lẻ (gõ tên) sau khi mở phiếu.</p>
         <button class="btn primary">Bắt đầu kiểm</button>
       </form>
-    </section>
+    </section>{{end}}
   </div></div>
 </div>{{end}}
 <script src="/static/suppliers.js" defer></script>

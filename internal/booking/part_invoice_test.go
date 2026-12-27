@@ -49,7 +49,7 @@ func (f *fx) invoice(actor *auth.User, b *booking.Booking, q map[int64]string) (
 func TestDD3_HoaDonPhan_TongDungDonDat(t *testing.T) {
 	f := newFx(t)
 	b, sat, ton := f.discBooking()
-	staff, err := auth.CreateUser(f.ctx, f.tx, "nv_giao", "mat-khau-dai-1", auth.RoleStaff)
+	staff, err := auth.CreateUser(f.ctx, f.tx, "nv_giao", "mat-khau-dai-1", auth.RoleCashier)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -51,7 +51,7 @@ func setup(t *testing.T, tx pgx.Tx) fixture {
 	return fixture{
 		cat:  mustID(t, tx, `INSERT INTO categories (name) VALUES ('SẮT THÉP') RETURNING id`),
 		unit: mustID(t, tx, `INSERT INTO units (name) VALUES ('cây') RETURNING id`),
-		user: mustID(t, tx, `INSERT INTO users (username, password_hash, role) VALUES ('chu_test', 'x', 'owner') RETURNING id`),
+		user: mustID(t, tx, `INSERT INTO users (username, password_hash, role_id) VALUES ('chu_test', 'x', (SELECT id FROM roles WHERE is_director)) RETURNING id`),
 	}
 }
 
@@ -165,12 +165,12 @@ func TestMigrations_NhatKyKhongSuaXoa(t *testing.T) {
 	expectFail(t, tx, "hành động lạ", `INSERT INTO audit_log (actor_id, action, entity_type, entity_id) VALUES ($1, 'hack', 'product', 1)`, f.user)
 }
 
-// data-model.md users.role, import_batches.status.
+// data-model.md users.role_id (007; trước là users.role), import_batches.status.
 func TestMigrations_VaiTroVaTrangThaiNhap(t *testing.T) {
 	tx := testkit.Tx(t)
 	f := setup(t, tx)
-	expectFail(t, tx, "vai trò lạ", `INSERT INTO users (username, password_hash, role) VALUES ('x', 'x', 'admin')`)
-	expectFail(t, tx, "tên đăng nhập trùng", `INSERT INTO users (username, password_hash, role) VALUES ('CHU_TEST', 'x', 'staff')`)
+	expectFail(t, tx, "vai trò không có", `INSERT INTO users (username, password_hash, role_id) VALUES ('x', 'x', -1)`)
+	expectFail(t, tx, "tên đăng nhập trùng", `INSERT INTO users (username, password_hash, role_id) VALUES ('CHU_TEST', 'x', (SELECT id FROM roles WHERE name = 'Thu ngân'))`)
 	expectFail(t, tx, "trạng thái nhập lạ", `INSERT INTO import_batches (created_by, file_name, file_content, status) VALUES ($1, 'a.xlsx', '\x00', 'done')`, f.user)
 	mustExec(t, tx, `INSERT INTO import_batches (created_by, file_name, file_content) VALUES ($1, 'a.xlsx', '\x00')`, f.user)
 }
@@ -196,7 +196,7 @@ func TestMigrations_NhatKyDangNhap(t *testing.T) {
 func TestMigrations_MayQuen(t *testing.T) {
 	tx := testkit.Tx(t)
 	f := setup(t, tx)
-	u2 := mustID(t, tx, `INSERT INTO users (username, password_hash, role) VALUES ('thungan_test', 'x', 'staff') RETURNING id`)
+	u2 := mustID(t, tx, `INSERT INTO users (username, password_hash, role_id) VALUES ('thungan_test', 'x', (SELECT id FROM roles WHERE name = 'Thu ngân')) RETURNING id`)
 	mustExec(t, tx, `INSERT INTO trusted_devices (device_hash, user_id, expires_at) VALUES ('\x01', $1, now() + interval '1 year')`, f.user)
 	mustExec(t, tx, `INSERT INTO trusted_devices (device_hash, user_id, expires_at) VALUES ('\x01', $1, now() + interval '1 year')`, u2)
 	expectFail(t, tx, "trùng máy + tài khoản", `INSERT INTO trusted_devices (device_hash, user_id, expires_at) VALUES ('\x01', $1, now())`, f.user)
@@ -631,9 +631,9 @@ func TestMigrations_GiaoHang(t *testing.T) {
 	expectFail(t, tx, "biển số trống", `INSERT INTO vehicles (plate) VALUES ('  ')`)
 	mustExec(t, tx, `INSERT INTO vehicles (plate) VALUES ('67C-12345')`)
 	spare := mustID(t, tx, `INSERT INTO vehicles (plate) VALUES ('67H-111.22') RETURNING id`)
-	drv := mustID(t, tx, `INSERT INTO couriers (name, phone) VALUES ('Tài', '0900 100 001') RETURNING id`)
-	helper := mustID(t, tx, `INSERT INTO couriers (name) VALUES ('Hậu') RETURNING id`)
-	expectFail(t, tx, "tên người trống", `INSERT INTO couriers (name) VALUES (' ')`)
+	drv := mustID(t, tx, `INSERT INTO employees (name, phone, job_id) VALUES ('Tài', '0900 100 001', (SELECT id FROM jobs WHERE name = 'Tài xế')) RETURNING id`)
+	helper := mustID(t, tx, `INSERT INTO employees (name, job_id) VALUES ('Hậu', (SELECT id FROM jobs WHERE name = 'Phụ xe')) RETURNING id`)
+	expectFail(t, tx, "tên người trống", `INSERT INTO employees (name, job_id) VALUES (' ', (SELECT id FROM jobs WHERE name = 'Phụ xe'))`)
 
 	// Thông tin giao: thiếu địa chỉ, SĐT, cách giao Khách lấy bị chặn.
 	ins := `INSERT INTO deliveries (order_id, method, address, receiver, phone, ship_date) VALUES ($1, $2, $3, '', $4, '2026-12-25')`
@@ -659,8 +659,8 @@ func TestMigrations_GiaoHang(t *testing.T) {
 
 	// Xóa xe, người đã đi chuyến bị chặn; chưa đi thì xóa được.
 	expectFail(t, tx, "xóa xe đã đi chuyến", `DELETE FROM vehicles WHERE id = $1`, car)
-	expectFail(t, tx, "xóa tài xế đã đi chuyến", `DELETE FROM couriers WHERE id = $1`, drv)
-	expectFail(t, tx, "xóa phụ đã đi chuyến", `DELETE FROM couriers WHERE id = $1`, helper)
+	expectFail(t, tx, "xóa tài xế đã đi chuyến", `DELETE FROM employees WHERE id = $1`, drv)
+	expectFail(t, tx, "xóa phụ đã đi chuyến", `DELETE FROM employees WHERE id = $1`, helper)
 	mustExec(t, tx, `DELETE FROM vehicles WHERE id = $1`, spare)
 
 	// Phiếu thu ghi chuyến; nhật ký nhận các loại mới.
@@ -676,7 +676,7 @@ func TestMigrations_GiaoHang2(t *testing.T) {
 	s := saleSetup(t, tx)
 	ctx := context.Background()
 	car := mustID(t, tx, `INSERT INTO vehicles (plate) VALUES ('67C-123.45') RETURNING id`)
-	drv := mustID(t, tx, `INSERT INTO couriers (name) VALUES ('Tài') RETURNING id`)
+	drv := mustID(t, tx, `INSERT INTO employees (name, job_id) VALUES ('Tài', (SELECT id FROM jobs WHERE name = 'Tài xế')) RETURNING id`)
 	d := mustID(t, tx, `INSERT INTO sale_drafts (created_by) VALUES ($1) RETURNING id`, s.user)
 	var helpers []int64
 	if err := tx.QueryRow(ctx, `SELECT ship_helpers FROM sale_drafts WHERE id = $1`, d).Scan(&helpers); err != nil || len(helpers) != 0 {
@@ -769,7 +769,7 @@ func TestMigrations_DonDat(t *testing.T) {
 	expectFail(t, tx, "Xe thu âm", `UPDATE runs SET carrier_fee = -1 WHERE id = $1`, run)
 	expectFail(t, tx, "đi mà thiếu lúc đi", `UPDATE runs SET step = 'road' WHERE id = $1`, run)
 	expectFail(t, tx, "xong mà chưa đi", `UPDATE runs SET step = 'done', done_at = now(), done_by = $2 WHERE id = $1`, run, s.user)
-	drv := mustID(t, tx, `INSERT INTO couriers (name) VALUES ('Tài') RETURNING id`)
+	drv := mustID(t, tx, `INSERT INTO employees (name, job_id) VALUES ('Tài', (SELECT id FROM jobs WHERE name = 'Tài xế')) RETURNING id`)
 	mustExec(t, tx, `INSERT INTO run_helpers (run_id, courier_id) VALUES ($1, $2)`, run, drv)
 	expectFail(t, tx, "phụ hai lần", `INSERT INTO run_helpers (run_id, courier_id) VALUES ($1, $2)`, run, drv)
 

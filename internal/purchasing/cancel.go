@@ -22,7 +22,7 @@ import (
 // có lý do. Trừ lại tồn từng dòng; hàng nào sau phiếu này chưa nhập thêm (phiếu khác còn hiệu lực) thì giá vốn bình
 // quân về như trước lần nhập (research R4), đã nhập thêm thì giữ giá vốn và nhật ký ghi rõ.
 func CancelPurchase(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, reason string) (*Purchase, error) {
-	if err := auth.Require(actor, auth.PermSell, "hủy phiếu nhập"); err != nil {
+	if err := auth.Require(actor, auth.PermCancelPurchase, "hủy phiếu nhập"); err != nil {
 		return nil, err
 	}
 	reason = strings.TrimSpace(reason)

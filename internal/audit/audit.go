@@ -25,6 +25,13 @@ const (
 	Import      Action = "import"
 	Cancel      Action = "cancel"
 	Approve     Action = "approve" // duyệt phiếu kiểm kho (specs/006-nhap-hang)
+
+	// Tài khoản, nhân viên (specs/007-tai-khoan-phan-quyen).
+	Lock          Action = "lock"
+	Unlock        Action = "unlock"
+	ResetPassword Action = "reset_password"
+	StopWork      Action = "stop_work"
+	View          Action = "view" // mở xem khối hồ sơ riêng (đề xuất 24)
 )
 
 // EntityType là loại đối tượng (data-model.md audit_log.entity_type).
@@ -66,6 +73,12 @@ const (
 	Purchase   EntityType = "purchase"
 	Payout     EntityType = "payout"
 	StockCount EntityType = "stock_count"
+
+	// specs/007-tai-khoan-phan-quyen.
+	Account  EntityType = "user"
+	Role     EntityType = "role"
+	Employee EntityType = "employee"
+	Job      EntityType = "job"
 )
 
 // Value là giá trị cũ hoặc mới: máy đọc được (ID hoặc Value hoặc Snapshot) kèm chữ hiển thị Text

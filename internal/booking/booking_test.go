@@ -27,7 +27,7 @@ func newFx(t *testing.T) *fx {
 	t.Helper()
 	f := &fx{t: t, ctx: context.Background(), tx: testkit.SampleTx(t), now: time.Date(2026, 12, 25, 9, 0, 0, 0, time.Local)}
 	var err error
-	if f.owner, err = auth.CreateUser(f.ctx, f.tx, "chu_dat", "mat-khau-dai-1", auth.RoleOwner); err != nil {
+	if f.owner, err = auth.CreateUser(f.ctx, f.tx, "chu_dat", "mat-khau-dai-1", auth.RoleDirector); err != nil {
 		t.Fatal(err)
 	}
 	return f

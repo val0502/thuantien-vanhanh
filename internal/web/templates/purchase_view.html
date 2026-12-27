@@ -3,7 +3,7 @@
 {{with .Data}}{{$d := .}}{{$p := .P}}<div class="pn-page sup-page">
   <div class="pn-head"><a href="/purchases">← Phiếu nhập</a><h1>{{$p.Code}}</h1>
     {{if eq $p.Status "cancelled"}}<span class="tag tag-off">đã hủy</span>{{end}}<span class="grow"></span>
-    <a class="btn primary" href="/purchases/new">+ Phiếu nhập mới</a></div>
+    {{if $.Can "purchase"}}<a class="btn primary" href="/purchases/new">+ Phiếu nhập mới</a>{{end}}</div>
   <div class="sup-grid"><div>
     <div class="pn-card">
       <div class="pnv-meta"><span>Nhà cung cấp <a href="/suppliers/{{$p.SupplierID}}">{{$p.SupplierCode}} · {{$p.SupplierName}}</a></span>
@@ -31,7 +31,7 @@
         <span>Tiền xe (vào giá vốn)</span><span class="num">{{vnd $p.FreightTotal}}</span>
         {{if ne $p.Status "cancelled"}}<span class="pn-line-top">Còn nợ</span><span class="num pn-big pn-line-top{{if $p.Debt}} pn-owe{{end}}">{{vnd $p.Debt}}</span>{{end}}</div>
     </section>
-    {{if ne $p.Status "cancelled"}}<section class="pnv-cancel pn-card"><h3>Hủy phiếu nhập</h3>
+    {{if and (ne $p.Status "cancelled") ($.Can "cancel_purchase")}}<section class="pnv-cancel pn-card"><h3>Hủy phiếu nhập</h3>
       {{if .PaidBy}}<button class="btn" disabled>Hủy phiếu</button><p class="hint">Không hủy được: đã trả tiền: {{.PaidBy}}.</p>
       {{else}}<form method="post" action="/purchases/{{$p.ID}}/cancel" class="pnv-cancel-form">
         <label>Lý do <input name="reason" value="{{.Reason}}" maxlength="300" placeholder="vd nhập nhầm số lượng"></label>
