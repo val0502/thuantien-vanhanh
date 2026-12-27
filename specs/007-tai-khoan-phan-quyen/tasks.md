@@ -90,12 +90,17 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
 
 **Kiểm độc lập**: spec câu chuyện 2.
 
-- [ ] T009 [US2] `access` phần vai trò: `CreateRole` (chép từ vai trò), `RenameRole`, `SetRolePerm`, `DeleteRole`,
+- [x] T009 [US2] `access` phần vai trò: `CreateRole` (chép từ vai trò), `RenameRole`, `SetRolePerm`, `DeleteRole`,
   `Roles`, `Role` (kèm tài khoản có quyền riêng từng quyền), `SetRole` (bỏ quyền riêng, đăng xuất mọi máy),
   `SetOverride`, `ClearOverrides`, `CheckGrant` (đề xuất 17, 18). Test `TestQT2_*`: Giám đốc không sửa, không xóa
   được; tên trùng; xóa vai trò còn tài khoản bị chặn; Quản trị hệ thống không cấp được Xem giá vốn (cho vai trò hay
   quyền riêng), không gán vai trò Giám đốc; không sửa quyền, vai trò chính mình; đổi vai trò người Giám đốc cuối
   cùng bị chặn; hai lần đổi song song không làm mất Giám đốc cuối cùng; nhật ký "từ → sang".
+  - Quyết định: không có `CheckGrant` riêng; kiểm cấp quyền nằm trong từng hàm (vai trò mới, chép quyền, bật riêng,
+    trả về theo vai trò, Trả về quyền của vai trò: hễ tài khoản có thêm quyền người làm không có thì chặn; bớt quyền
+    thì được). Sửa quyền vai trò của chính mình bị chặn (sửa vai trò mình là sửa quyền mình). Tài khoản Giám đốc
+    không có quyền riêng (luôn đủ quyền). Đổi vai trò luôn đăng xuất mọi máy (bản vẽ 14), có quyền riêng hay không.
+    "Giám đốc cuối cùng" khi đổi vai trò chỉ xảy ra khi hai Giám đốc đổi nhau cùng lúc (test song song).
 - [ ] T010 [US2] Web: `GET/POST /roles`, `GET /roles/{id}`, `POST /roles/{id}/perms|rename|delete`,
   `POST /accounts/{id}/role|perms|reset-perms`; mẫu `role_list.html`, `role_view.html`, bảng quyền trong
   `account_view.html` (Theo vai trò / Bật riêng / Tắt riêng, cột kết quả, dòng quyền riêng tô nền); `static/access.js`
