@@ -62,7 +62,7 @@ Nhật ký: `audit.Customer`, trường `delivery_address` (nhãn "Địa chỉ 
 | `POST /customers/{id}/addresses/{aid}` | sell | sửa (khung chi tiết khách), trả lại khung chi tiết (mục Địa chỉ giao, nhật ký mới). |
 | `POST /customers/{id}/addresses/{aid}/delete` | sell | xóa, trả lại khung chi tiết. |
 
-- `sell.html` ô giao: khách có mã → nút `data-addr-box` hiện đủ địa chỉ (ô ẩn `address` giữ giá trị), F2 mở;
+- `sell.html` ô giao: khách có mã → nút `data-addr-box` hiện đủ địa chỉ (ô ẩn `address` giữ giá trị), bấm hoặc Enter mở (F2 là Nháp mới);
   khách lẻ → `textarea name=address`. Khung chọn là `<dialog id="addr-pick">` (như khung xem trước): ô tìm, danh sách
   `addr_list` (tải bằng `GET …/addresses?q=`, lọc khi gõ trễ 150 ms), phần thêm (textarea, SĐT, Lưu và chọn). Chọn
   xong gửi `POST /drafts/{id}/shipping` như hiện nay. JS dùng chung ở `static/addr_pick.js`.

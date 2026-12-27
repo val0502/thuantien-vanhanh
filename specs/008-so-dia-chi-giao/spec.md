@@ -42,8 +42,8 @@ sách, hoặc thêm nơi mới một lần rồi lần sau chọn lại.
 1. **Khi** chọn khách và chọn Xe nhà hoặc Xe ngoài, **thì** địa chỉ, SĐT nhận điền sẵn theo đơn giao gần nhất
    của khách; khách chưa giao lần nào thì theo địa chỉ, số điện thoại của khách (như cũ).
 2. Ô địa chỉ giao hiện đủ địa chỉ đang chọn (dài thì xuống dòng), không gõ vào được; dưới có dòng "Đổi, thêm
-   địa chỉ (F2)" (anh Dũng 27/12/2026: địa chỉ có thể dài, cần khung rộng).
-3. **Khi** bấm vào ô hoặc F2, **thì** mở **khung chọn địa chỉ** (popup): tiêu đề "Địa chỉ giao · KH…", ô tìm ở trên
+   địa chỉ" (anh Dũng 27/12/2026: địa chỉ có thể dài, cần khung rộng).
+3. **Khi** bấm vào ô (hoặc Enter khi ô đang chọn; F2 giữ là Nháp mới như cũ, phím riêng chờ anh Dũng chốt, 27/12/2026), **thì** mở **khung chọn địa chỉ** (popup): tiêu đề "Địa chỉ giao · KH…", ô tìm ở trên
    (con trỏ ở đó), danh sách các địa chỉ trong sổ của khách đủ chữ, mới dùng trước, mỗi dòng có SĐT nhận và lần dùng
    gần nhất (ngày, mã đơn) hoặc "chưa dùng"; dòng đang chọn có dấu "✓ đang chọn"; dòng "(địa chỉ của khách)" nếu địa
    chỉ của khách chưa có trong sổ; dưới cùng **+ Thêm địa chỉ mới**.

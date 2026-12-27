@@ -32,7 +32,7 @@ xong: chạy cả gói đụng tới, thử phá code thấy test đỏ, commit,
   sổ, đã chọn"; thiếu ô → 422 lời báo; tài khoản không có sell → 403; khách không có → 404.
 - [x] T005 Màn bán hàng: ô địa chỉ thành ô bấm hiện đủ chữ (1.2), khung chọn `addr_pick.js` (1.3–1.8), khách lẻ là ô
   nhiều dòng (1.11); đơn đặt dùng chung. Test trình duyệt `TestTrinhDuyet_SoDiaChi_BanHang`: địa chỉ 150 ký tự hiện
-  đủ trong ô (không cắt); bấm ô và F2 mở khung, con trỏ ở ô tìm; gõ lọc, ↓ Enter chọn → ô và SĐT đổi, khung đóng;
+  đủ trong ô (không cắt); bấm ô và Enter mở khung, con trỏ ở ô tìm; gõ lọc, ↓ Enter chọn → ô và SĐT đổi, khung đóng;
   Esc không đổi; thêm địa chỉ → được chọn, bỏ nháp, nháp mới cho khách đó có dòng vừa thêm (1.7); tìm không khớp +
   Enter mở phần thêm với chữ đã gõ; trùng chọn dòng cũ (1.8); khách lẻ không có khung.
 
