@@ -129,13 +129,13 @@ func Search(ctx context.Context, c db.Conn, f Filter) (lines []Line, more bool, 
 	}
 	if f.From != nil {
 		p := arg(f.From.Format("2006-01-02"))
-		aw = append(aw, "a.at >= ("+p+"::date AT TIME ZONE 'Asia/Ho_Chi_Minh')")
-		lw = append(lw, "l.at >= ("+p+"::date AT TIME ZONE 'Asia/Ho_Chi_Minh')")
+		aw = append(aw, "a.at >= ("+p+"::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')")
+		lw = append(lw, "l.at >= ("+p+"::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')")
 	}
 	if f.To != nil {
 		p := arg(f.To.Format("2006-01-02"))
-		aw = append(aw, "a.at < (("+p+"::date + 1) AT TIME ZONE 'Asia/Ho_Chi_Minh')")
-		lw = append(lw, "l.at < (("+p+"::date + 1) AT TIME ZONE 'Asia/Ho_Chi_Minh')")
+		aw = append(aw, "a.at < (("+p+"::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')")
+		lw = append(lw, "l.at < (("+p+"::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')")
 	}
 	if q := strings.TrimSpace(f.Q); q != "" {
 		p := arg("%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(q) + "%")

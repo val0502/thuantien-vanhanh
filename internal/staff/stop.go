@@ -230,7 +230,30 @@ func target(ctx context.Context, tx pgx.Tx, w Work, to, emp, acc int64) (string,
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", &InputError{"Người thay cho " + w.Label + " không đúng (đã nghỉ, đã khóa, hay là chính người nghỉ)"}
 	}
-	return name, err
+	if err != nil {
+		return "", err
+	}
+	if q, ok := otherRole[w.Kind]; ok { // luật "Phụ trùng tài xế" của 004, 005
+		var clash bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS (`+q+`)`, w.ID, to).Scan(&clash); err != nil {
+			return "", err
+		}
+		if clash {
+			return "", &InputError{name + " đang là " + map[bool]string{true: "phụ", false: "tài xế"}[strings.Contains(string(w.Kind), "driver")] +
+				" của " + w.Label + ": chọn người khác"}
+		}
+	}
+	return name, nil
+}
+
+// otherRole: người thay to ($2) đã giữ vai kia trên cùng chuyến, xe đi, đơn nháp ($1) chưa.
+var otherRole = map[WorkKind]string{
+	TripDriver:  `SELECT 1 FROM trip_helpers WHERE trip_id = $1 AND courier_id = $2`,
+	TripHelper:  `SELECT 1 FROM delivery_trips WHERE id = $1 AND driver_id = $2`,
+	RunDriver:   `SELECT 1 FROM run_helpers WHERE run_id = $1 AND courier_id = $2`,
+	RunHelper:   `SELECT 1 FROM runs WHERE id = $1 AND driver_id = $2`,
+	DraftDriver: `SELECT 1 FROM sale_drafts WHERE id = $1 AND $2 = ANY(ship_helpers)`,
+	DraftHelper: `SELECT 1 FROM sale_drafts WHERE id = $1 AND ship_driver_id = $2`,
 }
 
 func reassign(ctx context.Context, tx pgx.Tx, w Work, emp, to int64) error {

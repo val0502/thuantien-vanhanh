@@ -356,3 +356,43 @@ func TestQT5_HaiGiamDocNgungNhau(t *testing.T) {
 		t.Errorf("còn %d Giám đốc đang dùng %v; muốn 1", n, err)
 	}
 }
+
+// Review 007: người thay không được vừa là tài xế vừa là phụ của cùng chuyến, xe đi, đơn nháp (luật "Phụ trùng tài
+// xế" của 004, 005).
+func TestQT5_NguoiThayKhongTrungTaiXePhu(t *testing.T) {
+	f := newFx(t)
+	sau := f.emp("Tài xế Sáu", "Tài xế")
+	bay := f.emp("Phụ Bảy", "Phụ xe")
+	tam := f.emp("Tài xế Tám", "Tài xế")
+	f.trip("waiting", sau, bay) // Sáu lái, Bảy phụ
+	f.trip("waiting", tam, sau) // Tám lái, Sáu phụ
+	f.run("prep", sau, bay)
+	d, err := sales.NewDraft(f.ctx, f.tx, f.boss, stopNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.exec(`UPDATE sale_drafts SET ship_driver_id = $2, ship_helpers = ARRAY[$3::bigint] WHERE id = $1`, d.ID, sau, bay)
+	ws, version, err := staff.PendingWork(f.ctx, f.tx, sau)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ie *staff.InputError
+	for _, w := range ws {
+		var bad int64
+		switch w.Kind {
+		case staff.TripDriver, staff.RunDriver, staff.DraftDriver:
+			bad = bay // Bảy đang là phụ
+		case staff.TripHelper:
+			bad = tam // Tám đang lái
+		default:
+			continue
+		}
+		err := staff.StopWork(f.ctx, f.tx, f.manager, stopNow, sau, staff.StopInput{Version: version, LeftOn: stopNow, Reassign: map[string]int64{w.Key(): bad}})
+		if !errors.As(err, &ie) {
+			t.Errorf("%s giao cho người đang giữ vai kia: muốn lời báo, được %v", w.Kind, err)
+		}
+	}
+	if e, _ := staff.Get(f.ctx, f.tx, sau); !e.Active {
+		t.Error("lần bị từ chối không được đánh dấu nghỉ")
+	}
+}

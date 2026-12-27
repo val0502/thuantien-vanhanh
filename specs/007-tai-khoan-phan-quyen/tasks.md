@@ -201,6 +201,13 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
 - [ ] T020 Ảnh chụp so bản vẽ 14 (`TestTrinhDuyet_TaiKhoan_AnhChup` khi đặt SHOT_DIR), sửa lệch; `TestStyle`; mục
   "Tài khoản, nhân viên, phân quyền" trong docs/tai-lieu-chot/giao-dien.md; cập nhật phan-quyen.md trạng thái ĐÃ
   CHỐT. Review toàn nhánh (subagent), sửa theo review; cả bộ test trên CI; anh Dũng thử trên staging.
+  - Review toàn nhánh (cea5407..bfaeb49): đã sửa (1) lọc ngày Nhật ký lệch 7 giờ khi cơ sở dữ liệu ở múi UTC
+    (TestQT6_Web_NgayTheoGioVN), (2) ngưng làm việc giao chuyến cho người đang là phụ/tài xế chính chuyến đó
+    (TestQT5_NguoiThayKhongTrungTaiXePhu). Chờ anh Dũng: (3) người có Sửa phân quyền đặt lại mật khẩu, mở khóa tài
+    khoản có quyền cao hơn mình (đề xuất: chỉ khi quyền tài khoản kia nằm trong quyền của mình).
+  - Để sau (nhỏ): tên đăng nhập quá 64 ký tự hoặc có ký tự NUL, hai lần tạo cùng tên một lúc → lỗi 500 thay vì báo ô;
+    người thay trong ngưng làm việc chưa khóa dòng (hai người ngưng chéo nhau cùng lúc); 403 trong lưới quyền (htmx)
+    không hiện lời báo; số trang Nhật ký quá lớn → lỗi 500; StopWork không ngày nghỉ dùng múi giờ của now.
 
 ## Phụ thuộc
 

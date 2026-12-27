@@ -110,3 +110,26 @@ func TestQT6_Web_NhatKy(t *testing.T) {
 		t.Error("link trang giữ bộ lọc")
 	}
 }
+
+// Review 007: khoảng ngày tính theo giờ Việt Nam dù máy chủ cơ sở dữ liệu đặt múi giờ UTC (câu chuyện 6.2) [QT-02].
+func TestQT6_Web_NgayTheoGioVN(t *testing.T) {
+	s, owner, _ := newTestServer(t)
+	ctx := context.Background()
+	if _, err := s.DB.Exec(ctx, `SET LOCAL TimeZone = 'UTC'`); err != nil {
+		t.Fatal(err)
+	}
+	// 01:00 sáng 27/12 giờ Việt Nam = 18:00 ngày 26/12 giờ UTC.
+	if _, err := s.DB.Exec(ctx, `INSERT INTO audit_log (at, actor_id, action, entity_type, entity_id, field, new_value)
+		VALUES ('2026-12-27 01:00:00+07', (SELECT id FROM users WHERE username = 'chu'), 'update', 'customer', 1, 'Ô sáng sớm', '{"text": "x"}')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		from, to string
+		want     bool
+	}{{"2026-12-27", "2026-12-27", true}, {"2026-12-26", "2026-12-26", false}, {"2026-12-28", "", false}, {"", "2026-12-26", false}} {
+		_, b := get(owner, "/audit", url.Values{"from": {c.from}, "to": {c.to}})
+		if strings.Contains(b, "Ô sáng sớm") != c.want {
+			t.Errorf("từ %q đến %q: có dòng = %v, muốn %v", c.from, c.to, !c.want, c.want)
+		}
+	}
+}
