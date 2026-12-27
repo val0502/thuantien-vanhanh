@@ -79,6 +79,14 @@ const (
 	Role     EntityType = "role"
 	Employee EntityType = "employee"
 	Job      EntityType = "job"
+
+	// specs/009-so-quy.
+	BankAccount  EntityType = "bank_account"
+	CashCategory EntityType = "cash_category"
+	OtherReceipt EntityType = "other_receipt"
+	FundTransfer EntityType = "fund_transfer"
+	FundOpening  EntityType = "fund_opening"
+	CashClosing  EntityType = "cash_closing"
 )
 
 // Value là giá trị cũ hoặc mới: máy đọc được (ID hoặc Value hoặc Snapshot) kèm chữ hiển thị Text

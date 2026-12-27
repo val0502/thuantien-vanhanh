@@ -4,13 +4,13 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 ## Giai đoạn 1: nền
 
-- [ ] T001 Danh sách ngân hàng: `internal/vietqr/banks.json` (VietQR), `vietqr.Banks()`, `vietqr.Bank(bin)`,
+- [x] T001 Danh sách ngân hàng: `internal/vietqr/banks.json` (VietQR), `vietqr.Banks()`, `vietqr.Bank(bin)`,
   `vietqr.Match(text)` (T11), `BIN` cũ dùng `Match`. Lệnh `tools/capnhat-nganhang`. Test: 78 dòng, vcb → 970436,
   "Vietcombank", "ngân hàng ngoại thương" khớp; HSBC không tạo QR.
-- [ ] T002 Migration 00032 theo data-model.md: bảng, cột, trigger mặc định tài khoản, hàm hủy đơn mới, view
+- [x] T002 Migration 00032 theo data-model.md: bảng, cột, trigger mặc định tài khoản, hàm hủy đơn mới, view
   cash_entries, quyền, loại mầm. Test: thêm tài khoản, chèn phiếu thu chuyển khoản không tài khoản → tài khoản mặc
   định; tài khoản thôi dùng → lỗi; hủy đơn đặt cancel_refund_account_id được.
-- [ ] T003 Gói `bankacct`: Add, Update, SetDefault, Deactivate, Reactivate, List, Active, Resolve, ImportLegacy.
+- [x] T003 Gói `bankacct`: Add, Update, SetDefault, Deactivate, Reactivate, List, Active, Resolve, ImportLegacy.
   Test theo Câu chuyện 1.1–1.5, 1.9; T11.
 - [ ] T004 Quyền `cash_slip`, `manage_cash`, `view_debts` trong `auth.Perms`, nhóm "Quỹ, công nợ"; menu Sổ quỹ,
   Công nợ. Test: vai trò Thu ngân có cash_slip; Quản lý có cả ba.

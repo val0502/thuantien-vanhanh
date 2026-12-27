@@ -238,7 +238,22 @@ SELECT r.id, p.perm FROM roles r JOIN (VALUES
 ) AS p (role, perm) ON p.role = r.name
 ON CONFLICT DO NOTHING;
 
+ALTER TABLE audit_log DROP CONSTRAINT audit_log_entity_type_check;
+ALTER TABLE audit_log ADD CONSTRAINT audit_log_entity_type_check CHECK (entity_type IN (
+    'product', 'product_unit', 'product_family', 'category', 'brand', 'unit', 'attribute', 'import_batch',
+    'product_unit_price', 'setting', 'sale_order', 'receipt', 'sale_return', 'sale_draft', 'customer',
+    'delivery', 'trip', 'vehicle', 'courier', 'booking', 'part', 'run', 'booking_payment',
+    'supplier', 'purchase', 'payout', 'stock_count', 'user', 'role', 'employee', 'job',
+    'bank_account', 'cash_category', 'other_receipt', 'fund_transfer', 'fund_opening', 'cash_closing'));
+
 -- +goose Down
+-- Chỉ chạy được khi nhật ký chưa có dòng nào dùng giá trị mới (máy phát triển).
+ALTER TABLE audit_log DROP CONSTRAINT audit_log_entity_type_check;
+ALTER TABLE audit_log ADD CONSTRAINT audit_log_entity_type_check CHECK (entity_type IN (
+    'product', 'product_unit', 'product_family', 'category', 'brand', 'unit', 'attribute', 'import_batch',
+    'product_unit_price', 'setting', 'sale_order', 'receipt', 'sale_return', 'sale_draft', 'customer',
+    'delivery', 'trip', 'vehicle', 'courier', 'booking', 'part', 'run', 'booking_payment',
+    'supplier', 'purchase', 'payout', 'stock_count', 'user', 'role', 'employee', 'job'));
 DELETE FROM role_perms WHERE perm IN ('cash_slip', 'manage_cash', 'view_debts');
 DELETE FROM doc_counters WHERE prefix IN ('PT', 'CQ');
 DROP INDEX sale_returns_created_idx;
