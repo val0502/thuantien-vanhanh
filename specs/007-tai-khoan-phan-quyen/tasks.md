@@ -116,11 +116,16 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
 
 **Kiểm độc lập**: spec câu chuyện 3.
 
-- [ ] T012 [US3] Menu, mục ⚙ lọc theo quyền (nhóm rỗng bỏ); nút, cột theo `$.Can` ở các trang có sẵn. Test bảng
+- [x] T012 [US3] Menu, mục ⚙ lọc theo quyền (nhóm rỗng bỏ); nút, cột theo `$.Can` ở các trang có sẵn. Test bảng
   `TestQT3_GiaoDien_MoiQuyen` (`internal/web/perm_ui_test.go`): mỗi quyền của FR-503 → trang và selector phải ẩn
   với tài khoản thiếu quyền đó, phải hiện với tài khoản đủ quyền; test đỏ khi có quyền trong `auth.Perms` mà bảng
   không có dòng (không sót quyền khi thêm về sau). Dữ liệu giá vốn, hồ sơ riêng không có trong HTML, khối htmx, file
   xuất của tài khoản thiếu quyền.
+  - Đã làm: bảng 18 dòng; mỗi dòng: vai trò có mọi quyền trừ một (thiếu) và vai trò đủ quyền (không phải Giám đốc).
+    Bán dưới giá sàn, Trả hàng quá hạn không có nút riêng: dòng gửi thẳng lệnh (thiếu 403/422, đủ làm được). Sửa lỗi
+    test tìm ra: trang Kiểm kho hiện khung "Phiếu kiểm mới" cho người chỉ có Duyệt phiếu kiểm. Quyết định: dòng Xem hồ
+    sơ riêng, Xem nhật ký bỏ qua (Skip) tới T015, T018 — hai việc đó phải điền dòng. File xuất danh mục không có giá
+    vốn (không có gì để ẩn); gửi thẳng cột Giá vốn đã có test của 006 (FR-413).
 
 ## Phase 5: Câu chuyện 4 - Hồ sơ nhân viên (P2)
 
