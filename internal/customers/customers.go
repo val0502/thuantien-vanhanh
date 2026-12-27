@@ -531,3 +531,41 @@ type Ref struct {
 func (c *Customer) Ref() Ref {
 	return Ref{ID: c.ID, Code: c.Code, Name: c.Name, Phone: c.Phone, Address: c.Address}
 }
+
+// Debtor là một khách còn nợ ở trang Công nợ (specs/009-so-quy câu chuyện 6.1): số đơn còn nợ, tổng nợ, đơn còn nợ
+// cũ nhất. Cùng cách tính với trang Khách (đơn chưa hủy, sale_order_balances).
+type Debtor struct {
+	ID           int64
+	Code, Name   string
+	Phone        string
+	IsContractor bool
+	Orders       int
+	Debt         int64
+	OldestID     int64
+	OldestCode   string
+	OldestAt     time.Time
+}
+
+// Debtors đọc mọi khách còn nợ, lọc theo text (mã, tên, SĐT như trang Khách); byTotal: tổng nợ lớn trước, không thì
+// đơn nợ cũ nhất trước (6.2).
+func Debtors(ctx context.Context, c db.Conn, text string, byTotal bool) ([]Debtor, error) {
+	f := buildFilter(text, false, false)
+	order := ` ORDER BY d.oldest_at, c.id`
+	if byTotal {
+		order = ` ORDER BY d.debt DESC, c.id`
+	}
+	rows, err := c.Query(ctx, `SELECT c.id, c.code, c.name, c.phone, c.is_contractor, d.n, d.debt, d.oldest_id, d.oldest_code, d.oldest_at
+		FROM customers c
+		JOIN LATERAL (SELECT count(*)::int AS n, sum(b.debt)::bigint AS debt,
+				(array_agg(o.id ORDER BY o.created_at, o.id))[1] AS oldest_id,
+				(array_agg(o.code ORDER BY o.created_at, o.id))[1] AS oldest_code, min(o.created_at) AS oldest_at
+			FROM sale_orders o JOIN sale_order_balances b ON b.order_id = o.id
+			WHERE o.customer_id = c.id AND o.status = 'completed' AND b.debt > 0) d ON d.n > 0`+f.where+order, f.args...)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Debtor, error) {
+		var x Debtor
+		return x, r.Scan(&x.ID, &x.Code, &x.Name, &x.Phone, &x.IsContractor, &x.Orders, &x.Debt, &x.OldestID, &x.OldestCode, &x.OldestAt)
+	})
+}

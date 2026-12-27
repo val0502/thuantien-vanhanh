@@ -75,6 +75,10 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Sổ quỹ", Pages: []menuPage{
 				{Label: "Sổ quỹ", Path: "/cash", Prefix: "/cash/", Perm: auth.PermCashSlip, Or: auth.PermManageCash},
 			}},
+			// Công nợ (009 câu chuyện 6): khách nợ mình, mình nợ nhà cung cấp.
+			{Label: "Công nợ", Pages: []menuPage{
+				{Label: "Công nợ", Path: "/debts", Prefix: "/debts/", Perm: auth.PermViewDebts},
+			}},
 			{Label: "Kiểm kho", Pages: []menuPage{
 				{Label: "Kiểm kho", Path: "/counts", Prefix: "/counts/", Perm: auth.PermCount, Or: auth.PermApproveCount},
 			}},
@@ -199,7 +203,6 @@ func withDemo(m menuDef) menuDef {
 	}
 	// Không có nhóm ảo "Khách hàng", "Kho": các trang đó đã có thật (003, 006), nhóm ảo trùng tên làm thanh menu tràn.
 	groups = append(groups,
-		menuGroup{Label: "Công nợ", Pages: []menuPage{demoPage("Công nợ khách", "cong-no-khach"), demoPage("Công nợ nhà cung cấp", "cong-no-ncc")}},
 		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
 	)
 	m.Groups = groups

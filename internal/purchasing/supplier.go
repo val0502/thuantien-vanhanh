@@ -278,3 +278,31 @@ func PurchasePayouts(ctx context.Context, c db.Conn, purchaseID int64) ([]Payout
 	}
 	return out, rows.Err()
 }
+
+// SupplierDebt là một NCC mình còn nợ ở trang Công nợ (specs/009-so-quy câu chuyện 6.4).
+type SupplierDebt struct {
+	ID         int64
+	Code, Name string
+	Purchases  int // số phiếu nhập còn nợ
+	Debt       int64
+	OldestID   int64
+	OldestCode string
+	OldestOn   time.Time
+}
+
+// SupplierDebts đọc mọi NCC còn nợ, phiếu nhập còn nợ cũ nhất trước (cùng cách tính nợ với trang NCC).
+func SupplierDebts(ctx context.Context, c db.Conn) ([]SupplierDebt, error) {
+	rows, err := c.Query(ctx, `SELECT s.id, s.code, s.name, count(*)::int, sum(x.debt)::bigint,
+			(array_agg(x.id ORDER BY x.received_on, x.id))[1], (array_agg(x.code ORDER BY x.received_on, x.id))[1], min(x.received_on)
+		FROM (SELECT p.id, p.code, p.supplier_id, p.received_on, `+purchaseDebt+` AS debt FROM purchases p WHERE p.status = 'done') x
+		JOIN suppliers s ON s.id = x.supplier_id
+		WHERE x.debt > 0
+		GROUP BY s.id ORDER BY min(x.received_on), s.id`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (SupplierDebt, error) {
+		var x SupplierDebt
+		return x, r.Scan(&x.ID, &x.Code, &x.Name, &x.Purchases, &x.Debt, &x.OldestID, &x.OldestCode, &x.OldestOn)
+	})
+}

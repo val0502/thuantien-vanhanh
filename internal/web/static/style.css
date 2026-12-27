@@ -1151,3 +1151,6 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .cash-cats tr.off td { color: var(--c-muted); }
 .close-grid { display: grid; grid-template-columns: 180px 160px; gap: 4px 12px; margin-bottom: 10px; }
 .close-diff { font-weight: bold; }
+.debt-tabs { margin: 0; border-bottom: none; }
+.debt-tabs a { padding: .4rem 0; color: var(--c-text-2); text-decoration: none; white-space: nowrap; }
+.debt-tabs a.on { color: var(--c-primary); border-bottom: 2px solid var(--c-primary); font-weight: 600; }
