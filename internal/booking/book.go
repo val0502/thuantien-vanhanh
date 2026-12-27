@@ -119,6 +119,11 @@ func insertBooking(ctx context.Context, tx pgx.Tx, actor *auth.User, src *sales.
 	if err != nil {
 		return 0, err
 	}
+	if cust != nil && method != "pickup" { // sổ địa chỉ giao (specs/008-so-dia-chi-giao FR-803)
+		if err := delivery.Remember(ctx, tx, actor.ID, *cust, s.Address, s.Phone, src.Sold, o.Code); err != nil {
+			return 0, err
+		}
+	}
 	for _, l := range o.Lines {
 		var unit *int64
 		var side *string

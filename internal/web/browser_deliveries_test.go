@@ -167,11 +167,19 @@ func TestTrinhDuyet_GiaoHang_SuaKhongLay(t *testing.T) {
 	if v := evalJS[string](b, `document.querySelector('[data-edit-form] [name=address]').value`); v != "Ấp 3, gần cầu sắt" {
 		t.Errorf("khung Sửa điền sẵn địa chỉ: %q", v)
 	}
+	// Chọn địa chỉ cũ qua khung chọn địa chỉ (thay hàng nút "Địa chỉ cũ:", specs/008-so-dia-chi-giao câu chuyện 3).
 	b.exec(`var f = document.querySelector('[data-edit-form]'); f.elements.address.value = ''; f.elements.phone.value = '';
-		f.querySelector('[data-addr-picks] [data-a]').click()`)
-	if v := evalJS[string](b, `(function(){var f=document.querySelector('[data-edit-form]');return f.elements.address.value+'|'+f.elements.phone.value})()`); v != "Ấp 3, gần cầu sắt|0900 000 077" {
-		t.Errorf("chọn địa chỉ cũ: %q", v)
+		f.querySelector('[data-addr-box]').click()`)
+	b.waitJS("khung chọn địa chỉ", `!!document.querySelector('[data-addr-pick]:not([hidden]) [data-addr-res] .o')`)
+	if top := evalJS[bool](b, `(function(){var p=document.querySelector('[data-addr-pick] .modal').getBoundingClientRect(); var e=document.elementFromPoint(p.left+p.width/2, p.top+10); return !!e && !!e.closest('[data-addr-pick]');})()`); !top {
+		t.Error("khung chọn địa chỉ bị khung Sửa che")
 	}
+	b.key(kb.Escape)
+	b.waitJS("Esc chỉ đóng khung chọn", `document.querySelector('[data-addr-pick]').hidden && !!document.querySelector('[data-edit-form]')`)
+	b.exec(`document.querySelector('[data-edit-form] [data-addr-box]').click()`)
+	b.waitJS("mở lại khung chọn", `!!document.querySelector('[data-addr-pick]:not([hidden]) [data-addr-res] .o')`)
+	b.exec(`document.querySelector('[data-addr-pick] [data-addr-res] .o').click()`)
+	b.waitJS("chọn địa chỉ cũ", `(function(){var f=document.querySelector('[data-edit-form]');return f.elements.address.value+'|'+f.elements.phone.value})() === 'Ấp 3, gần cầu sắt|0900 000 077' && document.querySelector('[data-addr-pick]').hidden`)
 	tomorrow := time.Now().AddDate(0, 0, 1)
 	b.exec(`var f = document.querySelector('[data-edit-form]'); f.elements.date.value = '` + tomorrow.Format("2006-01-02") + `'; f.elements.phone.value = '0900 000 099'`)
 	b.exec(`document.querySelector('[data-edit-form] [type=submit]').click()`)

@@ -483,47 +483,20 @@
     var sm = focus && form.querySelector('input[name=method]:checked:not([disabled])');
     if (sm) sm.focus();
   }
-  function addrDrop(form) { return form && form.querySelector('[data-addr-drop]'); }
-  // pickAddr điền địa chỉ cũ đã chọn (cùng người nhận, số) rồi lưu.
-  function pickAddr(o) {
-    var form = o.closest('[data-ship-form]');
-    form.elements.address.value = o.dataset.a;
-    form.elements.phone.value = o.dataset.p;
-    addrDrop(form).hidden = true;
-    send(form, 'nofocus');
-  }
-  work.addEventListener('focusin', function (e) {
-    if (!e.target.matches('[data-ship-addr]')) return;
-    var d = addrDrop(e.target.form);
-    if (d) d.hidden = false;
-  });
-  work.addEventListener('focusout', function (e) {
-    if (!e.target.matches('[data-ship-addr]')) return;
-    var d = addrDrop(e.target.form);
-    if (d) setTimeout(function () { d.hidden = true; }, 150);
-  });
-  work.addEventListener('mousedown', function (e) {
-    var o = e.target.closest('[data-addr-drop] .o');
-    if (o) { e.preventDefault(); pickAddr(o); }
-  });
-  work.addEventListener('keydown', function (e) {
-    if (!e.target.matches('[data-ship-addr]')) return;
-    var d = addrDrop(e.target.form);
-    if (!d || d.hidden) return;
-    var os = [].slice.call(d.querySelectorAll('.o')), i = os.findIndex(function (o) { return o.classList.contains('on'); });
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (i >= 0) os[i].classList.remove('on');
-      i = e.key === 'ArrowDown' ? Math.min(i + 1, os.length - 1) : Math.max(i - 1, 0);
-      os[i].classList.add('on');
-    } else if (e.key === 'Enter' && i >= 0) {
-      e.preventDefault();
-      e.stopPropagation();
-      pickAddr(os[i]);
-    } else if (e.key === 'Escape') {
-      e.stopPropagation();
-      d.hidden = true;
-    }
+  // Ô địa chỉ giao của khách có mã: bấm (hoặc Enter, Space khi ô đang chọn) mở khung chọn địa chỉ (addr_pick.js,
+  // specs/008-so-dia-chi-giao câu chuyện 1); chọn, thêm xong thì điền địa chỉ, SĐT nhận rồi lưu nháp.
+  work.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-addr-box]');
+    if (!b || b.disabled || !window.AddrPick) return;
+    var form = b.closest('[data-ship-form]');
+    window.AddrPick.open({ cust: b.dataset.cust, code: b.dataset.code, current: form.elements.address.value, back: b, byKey: e.detail === 0,
+      onPick: function (address, phone, message) {
+        form.elements.address.value = address;
+        form.elements.phone.value = phone;
+        b.querySelector('[data-addr-text]').textContent = address;
+        send(form, 'nofocus');
+        if (message) toast(message);
+      } });
   });
 
   // ---------- thanh toán (11.8) ----------

@@ -40,10 +40,10 @@
 | 5 | Khách, công trình, thông tin giao trên đơn | KHG-01; BH-03, 04; GH-01, 02, 03, 04, 08 | noi-bo/phi-giao-hang.md | 0.5.0 |
 | 6 | Đơn đặt, giao nhiều đợt, cọc | BH-05 (đơn đặt), 06; HD-01 | mau-in.md | 0.6.0 |
 | 7 | Nhập hàng, nhà cung cấp, kiểm kho | NH-01 (không lô), 02, 04; KH-04 | — | 0.7.0 |
-| 8 | ~~Sơn pha~~: dời sang GĐ3 (anh Dũng 27/12/2026); thay bằng sổ địa chỉ giao của khách (GH-08) | ~~SP-01, 02, 03; NH-03~~ | — | — |
-| 9 | Sổ quỹ, công nợ theo đơn | TC-01, 03 (theo đơn) | — | 0.9.0 |
-| 10 | Báo cáo bán hàng, sao lưu, xuất Excel | QT-03, 05 | — | 0.10.0 |
-| 11 | Chuyển dữ liệu sang (hóa đơn cũ, tồn đầu kỳ), chạy song song | QT-04; KH-05 | — | 0.11.0 |
+| 8 | ~~Sơn pha~~: dời sang GĐ3 (anh Dũng 27/12/2026); thay bằng sổ địa chỉ giao của khách (GH-08) | ~~SP-01, 02, 03; NH-03~~ · GH-08 | — | 0.9.0 |
+| 9 | Sổ quỹ, công nợ theo đơn | TC-01, 03 (theo đơn) | — | 0.10.0 |
+| 10 | Báo cáo bán hàng, sao lưu, xuất Excel | QT-03, 05 | — | 0.11.0 |
+| 11 | Chuyển dữ liệu sang (hóa đơn cũ, tồn đầu kỳ), chạy song song | QT-04; KH-05 | — | 0.12.0 |
 
 Sau đặc tả 11: chạy song song 2–4 tuần (cổng qua GĐ1 trong yeu-cau.md), rồi thu ngân bán trên
 hệ thống mới.

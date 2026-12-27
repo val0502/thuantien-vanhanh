@@ -18,7 +18,6 @@ import (
 
 func (s *Server) shippingRoutes() {
 	s.route("POST /drafts/{id}/shipping", auth.PermSell, s.draftShipping)
-	s.route("GET /customers/{id}/addresses", auth.PermSell, s.customerAddresses)
 }
 
 // shipBox là phần ô Giao hàng của mảnh nháp: ngày giao hiện trong ô (trống = ngày bán), ngày nhỏ nhất, Xe thu
@@ -27,7 +26,6 @@ func (s *Server) shippingRoutes() {
 type shipBox struct {
 	Date, Min string
 	Fee       string
-	Addrs     []delivery.Address
 	Sum       bool
 	DayText   string
 	Vehicles  []delivery.Vehicle
@@ -150,20 +148,6 @@ func (s *Server) draftShipping(w http.ResponseWriter, r *http.Request) {
 		err = sales.SetDraftShipping(r.Context(), s.DB, currentUser(r), s.Now(), id, in)
 	}
 	s.draftChanged(w, r, id, "", err)
-}
-
-// customerAddresses: GET /customers/{id}/addresses, danh sách địa chỉ giao cũ của khách (R5), mới trước.
-func (s *Server) customerAddresses(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r, "id")
-	if !ok {
-		return
-	}
-	list, err := delivery.PastAddresses(r.Context(), s.DB, id)
-	if err != nil {
-		s.serverError(w, "đọc địa chỉ cũ", err)
-		return
-	}
-	s.renderBlock(w, r, http.StatusOK, "sell", "addr_picks", "", list)
 }
 
 // optIDPtr đọc mã số trong ô chọn; trống là nil.

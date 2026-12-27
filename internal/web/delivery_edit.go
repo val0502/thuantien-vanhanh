@@ -26,7 +26,6 @@ type editView struct {
 	T                          *delivery.Trip
 	O                          *sales.Order
 	Address, Phone, Date, Note string
-	Addrs                      []delivery.Address
 	Done                       bool // chuyến đã giao: chỉ ghi chú, chỉ chủ
 	Error                      string
 }
@@ -51,12 +50,6 @@ func (s *Server) renderEdit(w http.ResponseWriter, r *http.Request, status int, 
 	}
 	v.T, v.O, v.Done = tv.T, tv.O, tv.T.Step == "delivered"
 	v.OnRoad = tv.T.Step == "on_road" && tv.T.Info.Method != "pickup"
-	if c := tv.O.Customer; c != nil && !v.Done {
-		if v.Addrs, err = delivery.PastAddresses(r.Context(), s.DB, c.ID); err != nil {
-			s.serverError(w, "đọc địa chỉ cũ", err)
-			return
-		}
-	}
 	s.renderBlock(w, r, status, "deliveries", "deliv_edit", "", v)
 }
 

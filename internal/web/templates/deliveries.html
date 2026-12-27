@@ -9,6 +9,7 @@
   {{template "deliv_board" .}}
   <div data-deliv-layer></div>
 </div>
+<script src="/static/addr_pick.js" defer></script>
 <script src="/static/deliveries.js" defer></script>
 {{end}}
 
@@ -304,8 +305,10 @@
   </div>
   {{if .OnRoad}}<p class="hint">Khách tự lấy: Xe đã đi: Lùi về Đã soạn rồi đổi.</p>{{end}}
   <p class="hint" data-edit-hint>Đổi Xe nhà ↔ Xe ngoài: máy bỏ người không còn hợp, giữ phụ. Khách tự lấy: bỏ người đi giao.</p>{{end}}
-  <label class="fld"><span>Địa chỉ giao{{if ne $m "pickup"}} <b class="req">*</b>{{end}}</span><input name="address" value="{{.Address}}" maxlength="300" aria-label="Địa chỉ giao"{{if $ro}} readonly{{end}}></label>
-  {{if .Addrs}}<div class="addr-picks" data-addr-picks><span class="hint">Địa chỉ cũ:</span>{{range .Addrs}}<button type="button" class="link" data-a="{{.Address}}" data-p="{{.Phone}}">{{.Address}}{{if .Phone}} · {{.Phone}}{{end}}</button>{{end}}</div>{{end}}
+  {{/* Khách có mã: ô bấm mở khung chọn địa chỉ (addr_pick.js); khách lẻ: gõ nhiều dòng (specs/008-so-dia-chi-giao câu chuyện 3). */}}
+  {{$c := .O.Customer}}{{if and $c (not $ro)}}<div class="fld fld-top"><span>Địa chỉ giao{{if ne $m "pickup"}} <b class="req">*</b>{{end}}</span><span class="addr-cell"><input type="hidden" name="address" value="{{.Address}}">
+    <button type="button" class="addr-box" data-addr-box data-cust="{{$c.ID}}" data-code="{{$c.Code}}" aria-label="Địa chỉ giao (bấm để đổi, thêm)"><span data-addr-text>{{if .Address}}{{.Address}}{{else}}<span class="muted">Chưa có địa chỉ: bấm để chọn, thêm</span>{{end}}</span><small>Đổi, thêm địa chỉ</small></button></span></div>
+  {{else}}<label class="fld fld-top"><span>Địa chỉ giao{{if ne $m "pickup"}} <b class="req">*</b>{{end}}</span><textarea name="address" rows="2" maxlength="300" aria-label="Địa chỉ giao"{{if $ro}} readonly{{end}}>{{.Address}}</textarea></label>{{end}}
   <label class="fld"><span>SĐT nhận{{if ne $m "pickup"}} <b class="req">*</b>{{end}}</span><input name="phone" value="{{.Phone}}" maxlength="30" inputmode="tel" aria-label="Số điện thoại người nhận"{{if $ro}} readonly{{end}}></label>
   <label class="fld"><span>{{if eq $m "pickup"}}Ngày hẹn lấy{{else}}Ngày giao{{end}} <b class="req">*</b></span><input type="date" name="date" value="{{.Date}}" aria-label="Ngày giao"{{if $ro}} readonly{{end}}></label>
   <label class="fld"><span>Ghi chú giao</span><input name="note" value="{{.Note}}" maxlength="300" placeholder="vd hẻm nhỏ, gọi trước" aria-label="Ghi chú giao"></label>

@@ -14,7 +14,6 @@ import (
 
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
-	"thuantien/internal/delivery"
 	"thuantien/internal/sales"
 	"thuantien/internal/settings"
 	"thuantien/internal/units"
@@ -192,12 +191,6 @@ func (s *Server) renderSellDraft(w http.ResponseWriter, r *http.Request, status 
 	if err := data.Ship.loadCrew(ctx, s.DB); err != nil {
 		s.serverError(w, "đọc xe, người đi giao", err)
 		return
-	}
-	if d.Customer != nil && d.Shipping.Delivers() && data.CanEdit {
-		if data.Ship.Addrs, err = delivery.PastAddresses(ctx, s.DB, d.Customer.ID); err != nil {
-			s.serverError(w, "đọc địa chỉ cũ", err)
-			return
-		}
 	}
 	for i, l := range d.Lines {
 		sl := sellLine{DraftLine: l, N: i + 1, Kind: units.PieceKindOf(l.UnitName), PieceText: pieceTexts(l.Pieces), PieceData: piecesJSON(l.Pieces)}

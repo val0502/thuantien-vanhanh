@@ -3,6 +3,24 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.9.0] - 2026-12-27
+
+Sổ địa chỉ giao của khách (đặc tả specs/008-so-dia-chi-giao).
+
+### Thêm
+
+- Mỗi khách có sổ địa chỉ giao (tối đa 100 dòng): địa chỉ, SĐT nhận, lần dùng gần nhất; địa chỉ từ đơn giao,
+  đơn đặt cũ đã chuyển vào sổ [GH-08]
+- Màn bán hàng: ô địa chỉ giao hiện đủ chữ; bấm (hoặc Enter) mở khung chọn địa chỉ có ô tìm, ↑↓ Enter chọn,
+  "+ Thêm địa chỉ mới" (lưu vào sổ ngay, kể cả khi bỏ đơn); trùng địa chỉ thì chọn dòng cũ [GH-08]
+- Trang Khách hàng: mục Địa chỉ giao (n): sửa tại chỗ, xóa có hỏi, thêm; ghi nhật ký khách [GH-08]
+- Khung Sửa ở Chờ giao dùng cùng khung chọn địa chỉ [GH-08]
+
+### Thay đổi
+
+- Điền sẵn địa chỉ giao theo lần giao gần nhất trong sổ; khách lẻ gõ địa chỉ nhiều dòng [GH-08]
+- Bỏ danh sách thả xuống "địa chỉ cũ" (tối đa 8) và hàng nút "Địa chỉ cũ:" ở Chờ giao [GH-08]
+
 ## [0.8.0] - 2026-12-27
 
 Tài khoản, phân quyền, nhân viên, nhật ký, thiết lập cửa hàng (đặc tả specs/007-tai-khoan-phan-quyen).

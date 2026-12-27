@@ -8,6 +8,7 @@ import (
 
 	"thuantien/internal/booking"
 	"thuantien/internal/customers"
+	"thuantien/internal/delivery"
 	"thuantien/internal/sales"
 )
 
@@ -306,5 +307,102 @@ func TestGH1_2_DoiKhachDienLai(t *testing.T) {
 	}
 	if s := f.draft(d.ID).Shipping; s.Phone != "0911" {
 		t.Errorf("bỏ khách mà mất ô giao: %+v", s)
+	}
+}
+
+// specs/008-so-dia-chi-giao câu chuyện 1 tiêu chí 9, 10; FR-803, FR-804, FR-805 [GH-08].
+func TestGH8_1_9_DonGiaoVaoSo(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
+	d := f.shipDraft(a.ID, giao)
+	b1, err := f.book(d.ID, 209000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := delivery.Book(f.ctx, f.tx, a.ID, "")
+	if err != nil || len(list) != 2 || list[0].Address != giao.Address || list[0].OrderCode != b1.Code || !list[1].FromCustomer {
+		t.Fatalf("sổ sau đơn đặt giao: %+v %v", list, err)
+	}
+	// Đơn thứ hai cùng địa chỉ (khác hoa thường, khoảng trắng), số khác: không thêm dòng, đổi số, mã đơn.
+	f.now = f.now.Add(time.Hour)
+	d2 := f.shipDraft(a.ID, sales.ShippingInput{Method: "own", Address: "  ấp 3,  GẦN cầu sắt", Phone: "0900 000 088"})
+	b2, err := f.book(d2.ID, 209000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, _ = delivery.Book(f.ctx, f.tx, a.ID, "")
+	if len(list) != 2 || list[0].OrderCode != b2.Code || list[0].Phone != "0900 000 088" {
+		t.Errorf("sổ sau đơn thứ hai: %+v", list)
+	}
+	// Thêm địa chỉ mới (chưa dùng): điền sẵn vẫn theo đơn giao gần nhất (FR-805).
+	if _, _, err := delivery.AddAddress(f.ctx, f.tx, f.staff, a.ID, "Nhà con gái, ấp Bình Hòa", "0900 000 321"); err != nil {
+		t.Fatal(err)
+	}
+	d3 := f.shipDraft(a.ID, sales.ShippingInput{Method: "own"})
+	// Dòng sổ giữ cách viết đã lưu (lần đầu), số theo đơn gần nhất.
+	if s := d3.Shipping; s.Address != giao.Address || s.Phone != "0900 000 088" {
+		t.Errorf("điền sẵn sau khi thêm địa chỉ: %+v", s)
+	}
+	// Khách lẻ: không có sổ nào được ghi.
+	d4 := f.shipDraft(0, sales.ShippingInput{Method: "own", Address: "Ấp lẻ", Phone: "0900"})
+	if _, err := f.book(d4.ID, 209000); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(`SELECT count(*) FROM customer_addresses WHERE addr_key = addr_key('Ấp lẻ')`); n != 0 {
+		t.Errorf("khách lẻ ghi vào sổ: %d", n)
+	}
+}
+
+// Câu chuyện 1 tiêu chí 9: hóa đơn giao (không qua đơn đặt) cũng vào sổ; đơn khách lấy thì không.
+func TestGH8_1_9_HoaDonGiaoVaoSo(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà B", "0900 000 020", "")
+	d := f.newDraft(f.staff)
+	f.addLine(f.staff, d.ID, "SH-3X6-12", "cây", "1")
+	if err := f.setCust(d.ID, a.ID); err != nil {
+		t.Fatal(err)
+	}
+	o, err := f.pay(f.staff, d.ID, sales.Payment{Cash: 209000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := delivery.CreateForOrder(f.ctx, f.tx, f.staff.ID, f.now, o.ID, delivery.Info{Method: "own", Address: "Tổ 5, ấp Vĩnh Lợi", Phone: "0901", Date: f.now}, delivery.AssignInput{}); err != nil {
+		t.Fatal(err)
+	}
+	got, ok, err := delivery.LastUsed(f.ctx, f.tx, a.ID)
+	if err != nil || !ok || got.Address != "Tổ 5, ấp Vĩnh Lợi" || got.OrderCode != o.Code {
+		t.Errorf("sổ sau hóa đơn giao: %+v %v %v", got, ok, err)
+	}
+}
+
+// specs/008-so-dia-chi-giao câu chuyện 2 tiêu chí 5: sửa, xóa dòng sổ không đổi đơn đặt đã ghi [GH-08].
+func TestGH8_2_5_SuaXoaKhongDoiDon(t *testing.T) {
+	f := newFx(t)
+	a := f.custAt("Chủ nhà A", "0900 000 019", "Ấp 1")
+	b1, err := f.book(f.shipDraft(a.ID, giao).ID, 209000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := delivery.Book(f.ctx, f.tx, a.ID, "")
+	if err != nil || len(list) == 0 || list[0].OrderCode != b1.Code {
+		t.Fatalf("sổ: %+v %v", list, err)
+	}
+	ship := func() (addr, phone string) {
+		if err := f.tx.QueryRow(f.ctx, `SELECT ship_address, ship_phone FROM bookings WHERE code = $1`, b1.Code).Scan(&addr, &phone); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	if err := delivery.UpdateAddress(f.ctx, f.tx, f.staff, a.ID, list[0].ID, "Ấp 3, sau cầu sắt", "0900 000 099"); err != nil {
+		t.Fatal(err)
+	}
+	if ad, ph := ship(); ad != giao.Address || ph != giao.Phone {
+		t.Errorf("sửa sổ mà đơn đặt đổi: %q %q", ad, ph)
+	}
+	if err := delivery.DeleteAddress(f.ctx, f.tx, f.staff, a.ID, list[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	if ad, ph := ship(); ad != giao.Address || ph != giao.Phone {
+		t.Errorf("xóa sổ mà đơn đặt đổi: %q %q", ad, ph)
 	}
 }

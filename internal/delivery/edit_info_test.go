@@ -119,3 +119,65 @@ func TestGH6_4_SuaTheoBuoc(t *testing.T) {
 	f.exec(`UPDATE sale_orders SET status = 'cancelled', cancelled_at = now(), cancelled_by = $1, cancel_reason = 'thử', cancel_refund = 0 WHERE id = (SELECT order_id FROM delivery_trips WHERE id = $2)`, f.owner.ID, tr2)
 	wantInput(t, delivery.EditInfo(f.ctx, f.tx, f.staff, f.now, tr2, delivery.EditInput{Address: "Ấp 1", Phone: "09", Date: dayVN(2026, 12, 25)}), "đã hủy")
 }
+
+// Review 008: sửa ở Chờ giao không làm địa chỉ của đơn cũ thành "dùng gần nhất" (FR-804). Chỉ ghi sổ khi địa chỉ, số
+// đổi; lần dùng là ngày bán của đơn, không phải lúc sửa.
+func TestGH8_3_2_SuaDonCuKhongDoiDienSan(t *testing.T) {
+	f := newFx(t)
+	a := f.cust("KH000031", "", "")
+	// Đơn bán hôm kia của khách a (đơn đã lưu không sửa được: ghi khách ngay lúc tạo).
+	var order, tr int64
+	if err := f.tx.QueryRow(f.ctx, `INSERT INTO sale_orders (code, seller_id, price_list_id, goods_total, rounding_step,
+		rounding_mode, rounding_adj, amount_due, created_at, entered_at, customer_id, customer_code, customer_name, customer_phone, customer_address)
+		SELECT 'BH931001', $1, (SELECT id FROM price_lists WHERE code = 'retail'), 100000, 100, 'down', 0, 100000, $2, $3,
+			c.id, c.code, c.name, c.phone, c.address FROM customers c WHERE c.id = $4 RETURNING id`,
+		f.owner.ID, f.now.AddDate(0, 0, -2), f.now, a).Scan(&order); err != nil {
+		t.Fatal(err)
+	}
+	f.exec(`INSERT INTO deliveries (order_id, method, address, phone, ship_date) VALUES ($1, 'own', 'Ấp 3', '0900', '2026-12-25')`, order)
+	if err := f.tx.QueryRow(f.ctx, `INSERT INTO delivery_trips (order_id) VALUES ($1) RETURNING id`, order).Scan(&tr); err != nil {
+		t.Fatal(err)
+	}
+	old := f.trip(tr)
+	if err := delivery.Remember(f.ctx, f.tx, f.staff.ID, a, "Ấp 3", "0900", f.now.AddDate(0, 0, -2), old.OrderCode); err != nil {
+		t.Fatal(err)
+	}
+	if err := delivery.Remember(f.ctx, f.tx, f.staff.ID, a, "Ấp 9", "0999", f.now.AddDate(0, 0, -1), "BH999999"); err != nil {
+		t.Fatal(err)
+	}
+	last := func(want string) {
+		t.Helper()
+		if got, ok, err := delivery.LastUsed(f.ctx, f.tx, a); err != nil || !ok || got.Address != want {
+			t.Errorf("dùng gần nhất = %+v %v, muốn %q", got, err, want)
+		}
+	}
+	in := delivery.EditInput{Method: "own", Address: old.Info.Address, Phone: old.Info.Phone, Date: old.Info.Date, Note: "chỉ đổi ghi chú"}
+	if err := delivery.EditInfo(f.ctx, f.tx, f.staff, f.now, tr, in); err != nil {
+		t.Fatal(err)
+	}
+	last("Ấp 9")
+	// Đổi địa chỉ đơn cũ: địa chỉ mới vào sổ, ghi ngày bán của đơn đó; điền sẵn vẫn theo đơn mới hơn.
+	in.Address = "Ấp 5, gần chợ"
+	if err := delivery.EditInfo(f.ctx, f.tx, f.staff, f.now, tr, in); err != nil {
+		t.Fatal(err)
+	}
+	last("Ấp 9")
+	if l, _ := delivery.Book(f.ctx, f.tx, a, "gần chợ"); len(l) != 1 || l[0].OrderCode != old.OrderCode || !l[0].At.Equal(f.now.AddDate(0, 0, -2)) {
+		t.Errorf("dòng địa chỉ mới: %+v", l)
+	}
+}
+
+// Review 008: lần dùng có số trống không xóa số đã có trong sổ (FR-801: SĐT nhận bắt buộc).
+func TestGH8_Bien_SoTrongKhongXoaSo(t *testing.T) {
+	f := newFx(t)
+	a := f.cust("KH000032", "", "")
+	if err := delivery.Remember(f.ctx, f.tx, f.staff.ID, a, "Ấp 3", "0900", f.now.AddDate(0, 0, -2), "BH900001"); err != nil {
+		t.Fatal(err)
+	}
+	if err := delivery.Remember(f.ctx, f.tx, f.staff.ID, a, "ấp 3", " ", f.now, "BH900002"); err != nil {
+		t.Fatal(err)
+	}
+	if l, _ := delivery.Book(f.ctx, f.tx, a, "ấp 3"); len(l) != 1 || l[0].Phone != "0900" || l[0].OrderCode != "BH900002" {
+		t.Errorf("sổ: %+v", l)
+	}
+}

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bản vẽ 15 - Sổ địa chỉ giao của khách</title>
+<style>
+:root {
+  --font: system-ui, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 12px; --fs-sm: 12.8px; --fs-md: 13.6px; --fs-base: 14.5px; --fs-lg: 16.8px; --fs-xl: 20.8px;
+  --c-nav: #22605e; --c-primary: #22605e; --c-link: #1d6b67; --c-tint: #e6f2f1; --c-tint-line: #bcdcd8;
+  --c-text: #1d2433; --c-muted: #667; --c-bg-soft: #f7f8fa; --c-line: #e3e6ec; --c-line-soft: #f0f1f4; --c-input: #cfd5df;
+  --c-danger: #c62828; --c-ok: #1d6b1d; --c-tag: #eef0f4;
+  --c-warn: #fff1d6; --c-warn-fg: #8a5a00; --c-warn-line: #e0a040;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecf1; font-family: var(--font); color: var(--c-text); font-size: var(--fs-base); }
+.page { max-width: 1360px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 24px; margin: 0 0 6px; }
+.intro p, .intro li { font-size: 15px; color: #444; line-height: 1.5; }
+.tabs { display: flex; gap: 6px; margin: 16px 0 0; }
+.tabs button { border: 0; padding: 9px 16px; border-radius: 8px 8px 0 0; background: #d5dbe3; cursor: pointer; font: inherit; }
+.tabs button.on { background: #fff; font-weight: 600; }
+.app { background: #fff; border-radius: 0 10px 10px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); overflow: hidden; }
+.nav { display: flex; height: 48px; background: var(--c-nav); color: #d5ebe8; align-items: stretch; }
+.nav .logo { display: flex; align-items: center; padding: 0 18px; font-weight: 700; color: #fff; }
+.nav .it { display: flex; align-items: center; padding: 0 14px; }
+.nav .it.on { color: #fff; box-shadow: inset 0 -3px 0 #8fdccf; }
+button { font: inherit; }
+a { color: var(--c-link); text-decoration: none; cursor: pointer; }
+.note { background: #fffbe6; border-left: 4px solid #e0c060; padding: 8px 12px; margin: 12px; font-size: var(--fs-md); color: #5a4a00; }
+.hide { display: none !important; }
+
+/* Màn bán hàng (bản vẽ 5): chỉ vẽ cột phải */
+.sell { display: flex; min-height: 720px; }
+.sell .lines { flex: 1; padding: 14px; border-right: 1px solid var(--c-line); color: var(--c-muted); }
+.sell .lines table { width: 100%; border-collapse: collapse; color: var(--c-text); }
+.sell .lines td, .sell .lines th { border-bottom: 1px solid var(--c-line-soft); padding: 7px 6px; text-align: left; }
+.sell .lines td.n, .sell .lines th.n { text-align: right; }
+.right { width: 400px; flex: none; padding: 12px 14px; background: var(--c-bg-soft); display: flex; flex-direction: column; gap: 10px; }
+.box { background: #fff; border: 1px solid var(--c-line); border-radius: 8px; padding: 10px 12px; }
+.lbl { font-size: var(--fs-sm); color: var(--c-muted); margin-bottom: 4px; }
+.card { background: var(--c-tint); border: 1px solid var(--c-tint-line); border-radius: 7px; padding: 7px 9px; }
+.card small { color: var(--c-muted); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--c-input); border-radius: 8px; overflow: hidden; }
+.seg label { text-align: center; padding: 7px 4px; cursor: pointer; border-right: 1px solid var(--c-line); position: relative; }
+.seg label:last-child { border-right: 0; }
+.seg input { position: absolute; opacity: 0; }
+.seg label:has(input:checked) { background: var(--c-primary); color: #fff; font-weight: 600; }
+.fld { display: grid; grid-template-columns: 96px 1fr; gap: 6px; align-items: center; margin-top: 7px; }
+.fld span { font-size: var(--fs-md); color: var(--c-muted); }
+input.t, select.t { width: 100%; min-width: 0; border: 1px solid var(--c-input); border-radius: 6px; padding: 6px 8px; font: inherit; background: #fff; }
+.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 6px; }
+.two input.t { padding: 6px 5px; }
+.sug { position: relative; }
+.drop { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--c-line); border-radius: 8px; box-shadow: 0 10px 30px rgba(20,30,50,.18); z-index: 5; }
+.drop div { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--c-line-soft); }
+.drop div:hover { background: var(--c-tint); }
+.drop small { color: var(--c-muted); }
+.req { color: var(--c-danger); font-weight: 700; }
+input.t:disabled { background: #eef0f4; color: #9aa3b2; border-color: #dde1e8; }
+
+/* Bản vẽ 15: sổ địa chỉ giao */
+.addrbox { display: block; width: 100%; text-align: left; border: 1px solid var(--c-input); border-radius: 6px; padding: 6px 8px; background: #fff; cursor: pointer; line-height: 1.35; }
+.addrbox:hover, .addrbox:focus { border-color: var(--c-primary); outline: 2px solid var(--c-tint-line); }
+.addrbox small { display: block; color: var(--c-link); margin-top: 2px; }
+.pop-back { position: fixed; inset: 0; background: rgba(20,30,50,.35); display: flex; align-items: flex-start; justify-content: center; padding-top: 70px; z-index: 20; }
+.pop { background: #fff; border-radius: 10px; width: 640px; max-height: calc(100vh - 110px); display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.pop .ph { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--c-line); font-weight: 600; font-size: var(--fs-lg); }
+.pop .ph .x { margin-left: auto; border: 0; background: none; font-size: 18px; cursor: pointer; color: var(--c-muted); }
+.pop .pq { padding: 10px 16px 6px; }
+.pop .plist { overflow: auto; padding: 0 8px 8px; }
+.pop .row { display: block; width: 100%; text-align: left; border: 1px solid transparent; background: #fff; border-radius: 8px; padding: 8px 10px; cursor: pointer; line-height: 1.4; }
+.pop .row:hover, .pop .row.kb { background: var(--c-tint); }
+.pop .row.cur { border-color: var(--c-tint-line); }
+.pop .row small { display: block; color: var(--c-muted); }
+.pop .row .on { color: var(--c-primary); font-size: var(--fs-sm); font-weight: 600; }
+.pop .row .own { color: var(--c-primary); font-size: var(--fs-sm); }
+.pop .pf { border-top: 1px solid var(--c-line); padding: 10px 16px 14px; }
+.pop .pf .addlink { border: 0; background: none; color: var(--c-link); font-weight: 600; cursor: pointer; padding: 4px 0; }
+.pop textarea.t { width: 100%; border: 1px solid var(--c-input); border-radius: 6px; padding: 6px 8px; font: inherit; resize: vertical; min-height: 56px; }
+.pop .empty { padding: 10px; color: var(--c-muted); }
+textarea.inl { width: 100%; border: 1px solid var(--c-input); border-radius: 6px; padding: 6px 8px; font: inherit; resize: vertical; min-height: 52px; }
+
+.drop .o { display: block; width: 100%; text-align: left; border: 0; background: #fff; padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--c-line-soft); }
+.drop .o:hover, .drop .o.cur { background: var(--c-tint); }
+.drop .o small { display: block; color: var(--c-muted); }
+.drop .o .own { color: var(--c-primary); font-size: var(--fs-sm); }
+.drop .add { display: block; width: 100%; text-align: left; border: 0; background: #fff; padding: 8px 10px; color: var(--c-link); font-weight: 600; cursor: pointer; border-radius: 0 0 8px 8px; }
+.drop .add:hover { background: var(--c-tint); }
+.newaddr { margin-top: 8px; border: 1px solid var(--c-tint-line); background: var(--c-tint); border-radius: 8px; padding: 8px 10px; }
+.newaddr .h { font-weight: 600; font-size: var(--fs-md); margin-bottom: 4px; }
+.newaddr .acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+.btn { border: 1px solid var(--c-input); background: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.btn.primary { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
+.btn.danger { color: var(--c-danger); border-color: #e7b4b4; }
+.hint { font-size: var(--fs-sm); color: var(--c-muted); }
+.err { color: var(--c-danger); font-size: var(--fs-sm); margin-top: 4px; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1d2433; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: var(--fs-md); }
+.sheet { max-width: 760px; margin: 18px auto; background: #fff; border: 1px solid var(--c-line); border-radius: 10px; padding: 16px 20px; }
+.sheet h2 { margin: 0 0 8px; font-size: var(--fs-xl); }
+.sheet h3 { font-size: var(--fs-lg); margin: 18px 0 6px; }
+.fg { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; font-size: var(--fs-md); }
+.fg span:nth-child(odd) { color: var(--c-muted); }
+table.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.tbl th, .tbl td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--c-line-soft); vertical-align: top; }
+.tbl th { color: var(--c-muted); font-weight: 500; }
+.tbl td.a { white-space: nowrap; text-align: right; }
+.tbl td.a button { border: 0; background: none; color: var(--c-link); cursor: pointer; padding: 0 4px; }
+.tbl td.a button.del { color: var(--c-danger); }
+.tbl input.t { margin: 2px 0; }
+.tag { display: inline-block; background: var(--c-tag); border-radius: 10px; padding: 1px 8px; font-size: var(--fs-xs); color: var(--c-muted); }
+.dlg-back { position: fixed; inset: 0; background: rgba(20,30,50,.35); display: flex; align-items: center; justify-content: center; }
+.dlg { background: #fff; border-radius: 10px; padding: 16px 18px; width: 420px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.dlg p { margin: 0 0 12px; }
+.dlg .acts { display: flex; gap: 6px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="intro">
+  <h1>Bản vẽ 15 · Sổ địa chỉ giao của khách (GH-08)</h1>
+  <p>Anh Dũng 27/12/2026: chọn khách thì địa chỉ giao điền sẵn như cũ (lần giao gần nhất, chưa có thì địa chỉ của khách).
+    Bấm vào ô địa chỉ (hoặc F2): mở <b>khung chọn địa chỉ</b> rộng, hiện đủ các địa chỉ trong sổ của khách, có ô tìm và <b>+ Thêm địa chỉ mới</b>.
+    Địa chỉ thêm mới vào sổ <b>ngay lúc bấm Lưu</b>, kể cả khi đơn sau đó bị bỏ. Dòng sai thì sửa, xóa ở trang Khách hàng.
+    Bấm thử các nút trong bản vẽ.</p>
+</div>
+<div class="tabs"><button class="on" data-tab="sell">1. Bán hàng: ô địa chỉ giao</button><button data-tab="cust">2. Khách hàng: sổ địa chỉ giao</button><button data-tab="rule">3. Quy tắc</button></div>
+<div class="app">
+  <div class="nav"><div class="logo">Thuận Tiến</div><div class="it on">Bán hàng</div><div class="it">Đơn hàng</div><div class="it">Chờ giao</div><div class="it">Khách hàng</div></div>
+
+  <!-- Tab 1: màn bán hàng -->
+  <div data-pane="sell">
+  <div class="sell">
+    <div class="lines">
+      <table><thead><tr><th>Hàng</th><th class="n">SL</th><th class="n">Thành tiền</th></tr></thead>
+      <tbody><tr><td>Xi măng Hà Tiên PCB40</td><td class="n">20 bao</td><td class="n">1.900.000</td></tr>
+      <tr><td>Cát xây tô</td><td class="n">2 khối</td><td class="n">700.000</td></tr></tbody></table>
+      <p class="note" style="margin:16px 0">Cột trái giữ như bản vẽ 5. Bản vẽ này chỉ đổi ô <b>Địa chỉ giao</b> ở cột phải: bấm vào ô (hoặc F2) mở khung chọn địa chỉ, đủ chỗ cho địa chỉ dài (anh Dũng 27/12/2026).</p>
+    </div>
+    <div class="right">
+      <div class="box"><div class="lbl">Khách</div><div class="card"><b>KH000123</b> · Khách KH000123<br><small>0900 000 123 · Ấp Hòa Bình, xã A</small></div></div>
+      <div class="box">
+        <div class="lbl">Giao hàng · Xe nhà</div>
+        <div class="seg"><label><input type="radio" name="m">Khách lấy</label><label><input type="radio" name="m" checked>Xe nhà</label><label><input type="radio" name="m">Xe ngoài</label></div>
+        <div class="fld" style="align-items:start"><span style="padding-top:7px">Địa chỉ giao <b class="req">*</b></span>
+          <div><button type="button" class="addrbox" id="addrbox"><span id="addrtext">Công trình nhà kho mới xây phía sau chợ, tổ 7, ấp Bình Phú, xã B (gọi trước, hẻm xe tải không vào được)</span><small>Đổi, thêm địa chỉ (F2)</small></button>
+          <textarea class="inl hide" id="addrinl" placeholder="địa chỉ giao (khách lẻ gõ thẳng)"></textarea></div></div>
+        <div class="fld"><span>SĐT nhận <b class="req">*</b></span><input class="t" id="phone" value="0900 000 456"></div>
+        <div class="fld"><span>Ngày giao <b class="req">*</b></span><input class="t" type="date" value="2026-12-28"></div>
+        <div class="fld"><span>Ghi chú giao</span><input class="t" placeholder="vd hẻm nhỏ, gọi trước"></div>
+        <p class="hint" style="margin:8px 0 0">Điền sẵn theo lần giao gần nhất (BH000812, 20/12). Ô hiện đủ địa chỉ, dài thì xuống dòng. SĐT nhận điền theo địa chỉ đã chọn, sửa được.</p>
+        <p class="hint"><label><input type="checkbox" id="le"> Thử khách lẻ</label> (không có sổ: ô thành chỗ gõ thẳng nhiều dòng)</p>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <!-- Tab 2: trang khách hàng -->
+  <div data-pane="cust" class="hide" style="background:var(--c-bg-soft);padding:6px 0 20px">
+    <div class="sheet">
+      <h2>KH000123 · Khách KH000123</h2>
+      <div class="fg"><span>Điện thoại</span><span>0900 000 123</span><span>Địa chỉ</span><span>Ấp Hòa Bình, xã A</span><span>Số đơn</span><span>14 · mua gần nhất 20/12/2026</span></div>
+      <h3>Đơn còn nợ (người này là khách)</h3><p class="hint">Không còn nợ.</p>
+      <h3>Địa chỉ giao <span class="hint" id="cnt"></span></h3>
+      <table class="tbl"><thead><tr><th>Địa chỉ</th><th>SĐT nhận</th><th>Dùng gần nhất</th><th></th></tr></thead><tbody id="book"></tbody></table>
+      <p style="margin:8px 0 0"><button class="btn" id="cadd">+ Thêm địa chỉ giao</button></p>
+      <p class="hint">Địa chỉ của khách (ở trên) luôn có trong danh sách chọn khi bán, sửa bằng "Sửa thông tin". Sửa, xóa ở đây không đổi đơn đã bán: hóa đơn giữ địa chỉ lúc bán. Mỗi lần thêm, sửa, xóa ghi vào nhật ký của khách.</p>
+      <h3>Các đơn khác</h3><p><a>Mở trang Đơn hàng lọc theo KH000123</a></p>
+      <div style="display:flex;gap:6px;justify-content:flex-end"><button class="btn">Sửa thông tin</button><button class="btn">Đóng (Esc)</button></div>
+    </div>
+  </div>
+
+  <!-- Tab 3: quy tắc -->
+  <div data-pane="rule" class="hide" style="padding:6px 22px 20px">
+    <ol style="line-height:1.6">
+      <li><b>Mặc định</b> như cũ: chọn khách thì địa chỉ, SĐT nhận lấy theo lần giao gần nhất; chưa giao lần nào thì địa chỉ, số điện thoại của khách.</li>
+      <li><b>Ô địa chỉ giao</b> hiện đủ địa chỉ đang chọn (dài thì xuống dòng), không gõ vào được. Bấm vào ô hoặc F2 mở <b>khung chọn địa chỉ</b> (anh Dũng 27/12/2026: địa chỉ có thể dài, khung rộng hiện đủ).</li>
+      <li><b>Khung chọn</b>: ô tìm ở trên (gõ để lọc trong cả sổ, ↑ ↓ chọn, Enter lấy); danh sách các địa chỉ trong sổ, mới dùng trước, đủ chữ, có SĐT nhận và lần dùng gần nhất; dòng đang chọn có dấu ✓; dòng "địa chỉ của khách"; dưới cùng <b>+ Thêm địa chỉ mới</b>. Chọn một dòng thì điền địa chỉ và SĐT nhận của dòng đó, khung đóng. Esc đóng khung, không đổi gì.</li>
+      <li><b>Thêm địa chỉ mới</b> (trong khung chọn; tìm không thấy mà bấm Enter cũng mở, chữ vừa gõ điền sẵn): ô Địa chỉ nhiều dòng và SĐT nhận, bắt buộc. Lưu là vào sổ ngay (kể cả khi đơn bị bỏ) và chọn cho đơn đang làm. Địa chỉ trùng một dòng đã có (không phân biệt hoa thường, khoảng trắng) thì không thêm dòng mới, chọn dòng đó và báo "Địa chỉ này đã có trong sổ".</li>
+      <li><b>Khách có mã</b>: địa chỉ mới luôn qua + Thêm (nên luôn vào sổ). Nháp cũ hoặc đơn ghi địa chỉ không có trong sổ (vd dòng đã bị xóa ở máy khác): đơn hoàn thành thì địa chỉ đó vào lại sổ.</li>
+      <li><b>Dùng gần nhất</b>: mỗi đơn giao hoàn thành đánh dấu địa chỉ của nó là mới dùng.</li>
+      <li><b>Ở đâu</b>: ô địa chỉ giao của màn bán hàng (cả đơn đặt) và khung Sửa trên trang Chờ giao dùng cùng khung chọn này.</li>
+      <li><b>Lúc chuyển sang</b>: các địa chỉ đã giao trước đây (từ đơn cũ) tự vào sổ, khỏi nhập lại.</li>
+      <li><b>Ai làm</b>: ai bán hàng được thì thêm, sửa, xóa được địa chỉ giao (như sửa thông tin khách).</li>
+      <li>Khách lẻ (không chọn khách) không có sổ, không có khung chọn: ô địa chỉ là chỗ gõ thẳng nhiều dòng.</li>
+    </ol>
+  </div>
+</div>
+</div>
+
+<div class="pop-back hide" id="pop"><div class="pop" role="dialog" aria-labelledby="poph">
+  <div class="ph" id="poph">Địa chỉ giao · KH000123<button class="x" id="popx" aria-label="Đóng">✕</button></div>
+  <div class="pq"><input class="t" id="pq" placeholder="gõ để tìm trong sổ địa chỉ (↑ ↓ chọn, Enter lấy)" autocomplete="off"></div>
+  <div class="plist" id="plist"></div>
+  <div class="pf">
+    <button class="addlink" id="addlink">+ Thêm địa chỉ mới</button>
+    <div id="newbox" class="hide">
+      <div class="fld" style="grid-template-columns:96px 1fr;align-items:start"><span style="padding-top:7px">Địa chỉ <b class="req">*</b></span><textarea class="t" id="na" placeholder="số nhà, đường, tổ, ấp, xã; dặn thêm nếu cần"></textarea></div>
+      <div class="fld"><span>SĐT nhận <b class="req">*</b></span><input class="t" id="np" placeholder="số người nhận hàng" inputmode="tel"></div>
+      <div class="err hide" id="nerr"></div>
+      <div class="hint" style="margin-top:6px">Lưu là vào sổ địa chỉ của khách ngay, và chọn cho đơn này.</div>
+      <div class="acts" style="display:flex;gap:6px;justify-content:flex-end;margin-top:8px"><button class="btn" id="ncancel">Hủy</button><button class="btn primary" id="nsave">Lưu và chọn (Ctrl+Enter)</button></div>
+    </div>
+  </div>
+</div></div>
+<div class="dlg-back hide" id="dlg"><div class="dlg"><p id="dlgt"></p><div class="acts"><button class="btn" id="dno">Không</button><button class="btn danger" id="dyes">Xóa</button></div></div></div>
+<div class="toast hide" id="toast"></div>
+
+<script>
+var own = {a: "Ấp Hòa Bình, xã A", p: "0900 000 123"};
+var book = [
+  {a: "Công trình nhà kho mới xây phía sau chợ, tổ 7, ấp Bình Phú, xã B (gọi trước, hẻm xe tải không vào được)", p: "0900 000 456", at: "20/12/2026 (BH000812)"},
+  {a: "Tổ 5, ấp Vĩnh Lợi, xã C", p: "0900 000 789", at: "02/12/2026 (BH000655)"},
+  {a: "Nhà con gái, ấp Bình Hòa, xã A", p: "0900 000 321", at: "chưa dùng (thêm 25/12/2026)"}
+];
+var $ = function (id) { return document.getElementById(id); };
+function key(s) { return s.toLowerCase().split(/\s+/).filter(Boolean).join(" "); }
+function toast(t) { var e = $("toast"); e.textContent = t; e.classList.remove("hide"); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.add("hide"); }, 2200); }
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
+var kb = -1;
+function rows() {
+  var items = book.map(function (b) { return {a: b.a, p: b.p, s: b.p + " · " + b.at}; });
+  if (!items.some(function (b) { return key(b.a) === key(own.a); })) items.push({a: own.a, p: own.p, s: own.p, own: true});
+  var q = key($("pq").value);
+  return items.filter(function (b) { return !q || key(b.a).indexOf(q) >= 0; });
+}
+function drawPop() {
+  var list = rows(), cur = key($("addrtext").textContent), h = "";
+  if (kb >= list.length) kb = list.length - 1;
+  list.forEach(function (b, i) {
+    h += '<button type="button" class="row' + (key(b.a) === cur ? " cur" : "") + (i === kb ? " kb" : "") + '" data-i="' + i + '">' + esc(b.a) +
+      (b.own ? ' <span class="own">(địa chỉ của khách)</span>' : "") + (key(b.a) === cur ? ' <span class="on">✓ đang chọn</span>' : "") + "<small>" + esc(b.s) + "</small></button>";
+  });
+  if (!list.length) h = '<div class="empty">Không có địa chỉ khớp "' + esc($("pq").value) + '". Bấm + Thêm địa chỉ mới (chữ vừa gõ được điền sẵn).</div>';
+  $("plist").innerHTML = h; $("plist")._list = list;
+}
+function pick(b) { $("addrtext").textContent = b.a; $("phone").value = b.p; closePop(); }
+function openPop() { $("pq").value = ""; kb = -1; $("newbox").classList.add("hide"); $("addlink").classList.remove("hide"); drawPop(); $("pop").classList.remove("hide"); $("pq").focus(); }
+function closePop() { $("pop").classList.add("hide"); $("addrbox").focus(); }
+$("addrbox").onclick = openPop;
+document.addEventListener("keydown", function (e) {
+  if (e.key === "F2" && !$("le").checked && $("pop").classList.contains("hide")) { e.preventDefault(); openPop(); }
+  if (e.key === "Escape" && !$("pop").classList.contains("hide")) {
+    e.preventDefault();
+    if (!$("newbox").classList.contains("hide")) { $("newbox").classList.add("hide"); $("addlink").classList.remove("hide"); $("pq").focus(); } else closePop();
+  }
+});
+$("popx").onclick = closePop;
+$("pop").addEventListener("mousedown", function (e) { if (e.target === $("pop")) closePop(); });
+$("pq").addEventListener("input", function () { kb = 0; drawPop(); });
+$("pq").addEventListener("keydown", function (e) {
+  var n = ($("plist")._list || []).length;
+  if (e.key === "ArrowDown") { e.preventDefault(); kb = Math.min(n - 1, kb + 1); drawPop(); }
+  if (e.key === "ArrowUp") { e.preventDefault(); kb = Math.max(0, kb - 1); drawPop(); }
+  if (e.key === "Enter") { e.preventDefault(); if (n && kb >= 0) pick($("plist")._list[kb]); else openNew(); }
+});
+$("plist").addEventListener("click", function (e) { var r = e.target.closest(".row"); if (r) pick($("plist")._list[+r.dataset.i]); });
+function openNew() {
+  $("na").value = $("pq").value; $("np").value = ""; $("nerr").classList.add("hide");
+  $("addlink").classList.add("hide"); $("newbox").classList.remove("hide"); $("na").focus();
+}
+$("addlink").onclick = openNew;
+$("ncancel").onclick = function () { $("newbox").classList.add("hide"); $("addlink").classList.remove("hide"); $("pq").focus(); };
+function saveNew() {
+  var a = $("na").value.trim().replace(/\s+/g, " "), p = $("np").value.trim();
+  if (!a || !p) { $("nerr").textContent = "Ghi địa chỉ và số điện thoại người nhận"; $("nerr").classList.remove("hide"); return; }
+  var dup = book.filter(function (b) { return key(b.a) === key(a); })[0];
+  if (dup) { pick(dup); toast("Địa chỉ này đã có trong sổ, đã chọn"); }
+  else { book.unshift({a: a, p: p, at: "chưa dùng (thêm hôm nay)"}); pick({a: a, p: p}); toast("Đã thêm vào sổ địa chỉ của KH000123"); drawBook(); }
+}
+$("nsave").onclick = saveNew;
+$("newbox").addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.target.id === "np")) { e.preventDefault(); saveNew(); } });
+$("le").onchange = function () {
+  var le = this.checked;
+  $("addrbox").classList.toggle("hide", le); $("addrinl").classList.toggle("hide", !le);
+  if (le) $("addrinl").focus();
+};
+
+/* Trang khách: sổ địa chỉ */
+var editing = -1, adding = false;
+function drawBook() {
+  var h = "";
+  if (adding) h += '<tr><td><input class="t" id="ea" placeholder="địa chỉ"></td><td><input class="t" id="ep" placeholder="SĐT nhận"></td><td></td><td class="a"><button data-save="-1">Lưu</button><button data-cancel>Hủy</button></td></tr>';
+  book.forEach(function (b, i) {
+    if (i === editing) h += '<tr><td><input class="t" id="ea" value="' + esc(b.a) + '"></td><td><input class="t" id="ep" value="' + esc(b.p) + '"></td><td>' + b.at + '</td><td class="a"><button data-save="' + i + '">Lưu</button><button data-cancel>Hủy</button></td></tr>';
+    else h += "<tr><td>" + esc(b.a) + "</td><td>" + esc(b.p) + "</td><td>" + b.at + '</td><td class="a"><button data-edit="' + i + '">Sửa</button><button class="del" data-del="' + i + '">Xóa</button></td></tr>';
+  });
+  if (!book.length && !adding) h = '<tr><td colspan="4" class="hint">Chưa có địa chỉ giao nào.</td></tr>';
+  $("book").innerHTML = h; $("cnt").textContent = "(" + book.length + ")";
+  var f = $("ea"); if (f) f.focus();
+}
+$("book").addEventListener("click", function (e) {
+  var t = e.target;
+  if (t.dataset.edit !== undefined) { editing = +t.dataset.edit; adding = false; drawBook(); }
+  else if (t.dataset.cancel !== undefined) { editing = -1; adding = false; drawBook(); }
+  else if (t.dataset.save !== undefined) {
+    var a = $("ea").value.trim(), p = $("ep").value.trim(), i = +t.dataset.save;
+    if (!a || !p) { toast("Ghi địa chỉ và số điện thoại người nhận"); return; }
+    if (book.some(function (b, j) { return j !== i && key(b.a) === key(a); })) { toast("Địa chỉ này đã có trong sổ"); return; }
+    if (i < 0) book.unshift({a: a, p: p, at: "chưa dùng (thêm hôm nay)"}); else { book[i].a = a; book[i].p = p; }
+    editing = -1; adding = false; drawBook(); toast("Đã lưu, ghi nhật ký");
+  } else if (t.dataset.del !== undefined) {
+    var k = +t.dataset.del; $("dlgt").textContent = 'Xóa "' + book[k].a + '" khỏi sổ địa chỉ? Đơn đã bán không đổi.';
+    $("dlg").classList.remove("hide"); $("dyes").onclick = function () { book.splice(k, 1); $("dlg").classList.add("hide"); drawBook(); toast("Đã xóa, ghi nhật ký"); };
+  }
+});
+$("dno").onclick = function () { $("dlg").classList.add("hide"); };
+$("cadd").onclick = function () { adding = true; editing = -1; drawBook(); };
+drawBook();
+
+document.querySelectorAll(".tabs button").forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll(".tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    document.querySelectorAll("[data-pane]").forEach(function (p) { p.classList.toggle("hide", p.dataset.pane !== b.dataset.tab); });
+  };
+});
+</script>
+</body>
+</html>
