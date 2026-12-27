@@ -1115,6 +1115,7 @@ main:has(> .sell) { padding: 0; max-width: none; }
 /* Ô chọn tài khoản ngân hàng, QR ở ô trả tiền (specs/009-so-quy câu chuyện 1.6–1.8) */
 .acct-pick { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .acct-pick[hidden], .pay-qr[hidden] { display: none; }
+.row:has(> .acct-pick[hidden]:only-child) { display: none; } /* dòng chỉ có ô tài khoản đang ẩn: không để dòng trống */
 .acct-pick select { max-width: 260px; }
 .pay-qr .qr { display: flex; gap: 10px; align-items: center; margin: 6px 0; font-size: var(--fs-md); }
 .pay-qr .qr svg { width: 132px; height: 132px; flex: none; }

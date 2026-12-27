@@ -11,6 +11,10 @@ Lỗi nhỏ của từng đặc tả cũ còn ghi ở mục ghi chú cuối `spe
   chuyện 4.2 nói "quỹ đã thôi dùng → báo"; code chặn cả quỹ đi lẫn quỹ đến, nên tồn của tài khoản thôi dùng nằm
   mãi trên thẻ và trong "Tổng các quỹ". Quỹ "chưa rõ tài khoản" (chuyển khoản cũ trước 0.10.0) cũng không chuyển
   đi được. Gợi ý: cho làm quỹ đi, chặn làm quỹ đến (sửa đặc tả 4.2, test `transfer_test.go`).
+- **0.10.0 · Test chập chờn `TestTrinhDuyet_SoQuy_ChonNganHang`** (CI run 52149193206, 28/12/2026): lúc máy
+  bận, bước bấm lại ô ngân hàng rồi gõ "hsbc" không ra HSBC sau 10 giây (lần khác "Could not find node"); chạy
+  riêng thì qua. Có thể chữ gõ nối vào tên ngân hàng cũ thay vì thay chữ (bấm chọn hết chữ chạy trễ). Sửa: xem
+  thứ tự sự kiện mousedown/click ở bank_pick.js, hoặc test xóa ô trước khi gõ.
 - **0.10.0 · Điểm nhỏ từ review** (28/12/2026, TC-01):
   chốt quỹ tính lại sổ lúc lưu (có bán chen giữa lúc mở và lúc lưu thì lệch lưu khác lệch đã thấy; gợi ý gửi kèm
   số sổ đã thấy, đổi thì báo "sổ vừa đổi");
