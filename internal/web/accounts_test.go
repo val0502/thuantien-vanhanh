@@ -196,7 +196,8 @@ func TestQT1_Web_KhongLayTaiKhoanQuyenCaoHon(t *testing.T) {
 	admin := loginRole(t, s, "quantri", auth.RoleSysAdmin)
 	id := accountID(t, s, "thungan")
 	_, body := get(admin, "/accounts/"+id, nil)
-	if !strings.Contains(body, `disabled title="Tài khoản này có quyền anh/chị không có: Bán hàng">Đặt lại mật khẩu`) {
+	// Thu ngân có Bán hàng, Lập phiếu thu chi (009 T6); quản trị không có cả hai.
+	if !strings.Contains(body, `disabled title="Tài khoản này có quyền anh/chị không có: Bán hàng, Lập phiếu thu chi">Đặt lại mật khẩu`) {
 		t.Error("nút Đặt lại mật khẩu phải mờ, ghi lý do")
 	}
 	if rec := admin.do("POST", "/accounts/"+id+"/password", url.Values{"password": {"tam-moi-12345"}}); rec.Code != http.StatusUnprocessableEntity ||
@@ -206,7 +207,7 @@ func TestQT1_Web_KhongLayTaiKhoanQuyenCaoHon(t *testing.T) {
 	if rec := admin.do("POST", "/accounts/"+id+"/lock", nil); rec.Code != http.StatusSeeOther {
 		t.Fatalf("khóa vẫn được: %d", rec.Code)
 	}
-	if _, b := get(admin, "/accounts/"+id, nil); !strings.Contains(b, `disabled title="Tài khoản này có quyền anh/chị không có: Bán hàng">Mở khóa`) {
+	if _, b := get(admin, "/accounts/"+id, nil); !strings.Contains(b, `disabled title="Tài khoản này có quyền anh/chị không có: Bán hàng, Lập phiếu thu chi">Mở khóa`) {
 		t.Error("nút Mở khóa phải mờ, ghi lý do")
 	}
 }

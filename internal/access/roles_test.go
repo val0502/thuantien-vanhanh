@@ -111,8 +111,8 @@ func TestQT2_VaiTro(t *testing.T) {
 		t.Fatalf("vai trò: %+v", roles)
 	}
 	for _, r := range roles {
-		if r.Name == "Thu ngân" && (r.Perms != 2 || r.Accounts != 2 || r.Overriders != 1) {
-			t.Errorf("Thu ngân: %+v; muốn 2 quyền, 2 tài khoản, 1 có quyền riêng", r)
+		if r.Name == "Thu ngân" && (r.Perms != 3 || r.Accounts != 2 || r.Overriders != 1) { // view, sell, cash_slip (009 T6)
+			t.Errorf("Thu ngân: %+v; muốn 3 quyền, 2 tài khoản, 1 có quyền riêng", r)
 		}
 	}
 	tn := f.roleID("Thu ngân")
@@ -138,7 +138,7 @@ func TestQT2_VaiTro(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d, _ := access.Role(f.ctx, f.tx, ca); d == nil || !d.Has[auth.PermSell] || !d.Has[auth.PermView] || d.Perms != 2 {
+	if d, _ := access.Role(f.ctx, f.tx, ca); d == nil || !d.Has[auth.PermSell] || !d.Has[auth.PermView] || !d.Has[auth.PermCashSlip] || d.Perms != 3 {
 		t.Errorf("chép quyền Thu ngân: %+v", d)
 	}
 	empty, err := access.CreateRole(f.ctx, f.tx, f.boss, "Thử", 0)
