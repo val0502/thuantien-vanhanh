@@ -40,7 +40,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 ## Giai đoạn 5: Câu chuyện 7 (P3)
 
-- [ ] T014 [US7] Ô chọn ngân hàng ở hồ sơ nhân viên, nhà cung cấp (cột mới), khớp tên cũ. Test 7.1–7.2.
+- [x] T014 [US7] Ô chọn ngân hàng ở hồ sơ nhân viên, nhà cung cấp (cột mới), khớp tên cũ. Test 7.1–7.2.
 
 ## Giai đoạn cuối
 

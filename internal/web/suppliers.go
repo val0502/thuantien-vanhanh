@@ -145,7 +145,8 @@ func (s *Server) supplierUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := r.PostForm
-	in := purchasing.SupplierInput{Name: f.Get("name"), Phone: f.Get("phone"), Address: f.Get("address"), Note: f.Get("note")}
+	in := purchasing.SupplierInput{Name: f.Get("name"), Phone: f.Get("phone"), Address: f.Get("address"), Note: f.Get("note"),
+		BankCode: f.Get("bank_code"), BankAccount: f.Get("bank_account"), BankHolder: f.Get("bank_holder")}
 	_, err = purchasing.UpdateSupplier(r.Context(), s.DB, currentUser(r), s.Now(), id, in)
 	var ie *purchasing.InputError
 	switch {

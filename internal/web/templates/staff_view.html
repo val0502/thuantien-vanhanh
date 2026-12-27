@@ -45,13 +45,13 @@
     <label><span>Địa chỉ thường trú</span><input name="address_home" maxlength="200" value="{{.AddressHome}}" placeholder="theo CCCD"></label>
     <label><span>Mã số thuế cá nhân</span><input name="tax_no" maxlength="20" value="{{.TaxNo}}"></label>
     <label><span>Số sổ BHXH</span><input name="insurance_no" maxlength="20" value="{{.InsuranceNo}}"></label>
-    <label><span>Ngân hàng</span><input name="bank_name" maxlength="80" value="{{.BankName}}"></label>
+    <label><span>Ngân hàng</span>{{template "bank_pick" (bankPick "bank_name" .BankName)}}</label><input type="hidden" name="bank_legacy" value="{{.BankName}}">
     <label><span>Số tài khoản</span><input name="bank_account" maxlength="30" value="{{.BankAccount}}"></label>
     <label><span>Chủ tài khoản</span><input name="bank_holder" maxlength="80" value="{{.BankHolder}}"></label>
     {{range $k, $v := $d.PrivErrors}}<p class="field-error">{{$v}}</p>{{end}}
     <p class="hint">Không lưu ảnh chụp CCCD, hợp đồng (bản giấy giữ ở cửa hàng). Ai mở xem khối này cũng ghi nhật ký; sửa ô chỉ ghi "đã đổi".</p>
     <button class="btn primary">Lưu giấy tờ, ngân hàng</button>
-  </form>{{else}}<p class="note">Khối "Giấy tờ, ngân hàng" (CCCD, BHXH, mã số thuế, tài khoản ngân hàng) ẩn: cần quyền Xem hồ sơ riêng.</p>{{end}}
+  </form>{{template "bank_list"}}{{else}}<p class="note">Khối "Giấy tờ, ngân hàng" (CCCD, BHXH, mã số thuế, tài khoản ngân hàng) ẩn: cần quyền Xem hồ sơ riêng.</p>{{end}}
   </div>
   <aside class="pn-card staff-acc"><h3>Tài khoản đăng nhập</h3>
     {{if $e.AccountID}}<div class="pn-kv"><span>Tên đăng nhập</span><b>{{$e.Username}}</b><span>Vai trò</span><span>{{$e.Role}}</span>

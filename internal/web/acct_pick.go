@@ -11,6 +11,7 @@ import (
 	"thuantien/internal/auth"
 	"thuantien/internal/bankacct"
 	"thuantien/internal/sales"
+	"thuantien/internal/vietqr"
 )
 
 // acctPickData là dữ liệu mảnh "acct_pick" (layout.html): ô chọn tài khoản ngân hàng ở mọi biểu mẫu thu, chi có chuyển
@@ -111,4 +112,23 @@ func (s *Server) draftQR(w http.ResponseWriter, r *http.Request) {
 		data.Msg = "Chưa có thông tin tài khoản để tạo mã QR"
 	}
 	s.renderBlock(w, r, http.StatusOK, "sell", "pay_qr", "", data)
+}
+
+// bankPickData là ô chọn ngân hàng dùng chung (specs/009-so-quy câu chuyện 7; define "bank_pick" ở layout.html).
+type bankPickData struct {
+	Name, Code, Legacy string
+}
+
+// bankPick dựng ô chọn ngân hàng tên name cho giá trị đã lưu v: mã trong danh sách thì chọn sẵn; tên cũ gõ tay khớp
+// theo T11 thì chọn sẵn ngân hàng khớp; không khớp thì giữ chữ cũ (nhãn "chọn lại ngân hàng").
+func bankPick(name, v string) bankPickData {
+	d := bankPickData{Name: name}
+	if b, ok := vietqr.ByCode(v); ok {
+		d.Code = b.Code
+	} else if b, ok := vietqr.Match(v); ok {
+		d.Code = b.Code
+	} else {
+		d.Legacy = strings.TrimSpace(v)
+	}
+	return d
 }

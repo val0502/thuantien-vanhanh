@@ -232,6 +232,13 @@ CREATE INDEX sale_returns_created_idx ON sale_returns (created_at);
 
 INSERT INTO doc_counters (prefix) VALUES ('PT'), ('CQ');
 
+-- Ngân hàng của nhà cung cấp (câu chuyện 7.1): mã trong danh sách VietQR, số, chủ tài khoản; trống là chưa có.
+ALTER TABLE suppliers
+    ADD COLUMN bank_code    TEXT NOT NULL DEFAULT '' CHECK (char_length(bank_code) <= 20),
+    ADD COLUMN bank_account TEXT NOT NULL DEFAULT '' CHECK (bank_account = '' OR bank_account ~ '^[0-9]{6,19}$'),
+    ADD COLUMN bank_holder  TEXT NOT NULL DEFAULT '' CHECK (char_length(bank_holder) <= 80),
+    ADD CHECK (bank_account = '' OR bank_code <> '');
+
 INSERT INTO role_perms (role_id, perm)
 SELECT r.id, p.perm FROM roles r JOIN (VALUES
     ('Thu ngân', 'cash_slip'), ('Quản lý', 'cash_slip'), ('Quản lý', 'manage_cash'), ('Quản lý', 'view_debts')
@@ -256,6 +263,7 @@ ALTER TABLE audit_log ADD CONSTRAINT audit_log_entity_type_check CHECK (entity_t
     'supplier', 'purchase', 'payout', 'stock_count', 'user', 'role', 'employee', 'job'));
 DELETE FROM role_perms WHERE perm IN ('cash_slip', 'manage_cash', 'view_debts');
 DELETE FROM doc_counters WHERE prefix IN ('PT', 'CQ');
+ALTER TABLE suppliers DROP COLUMN bank_holder, DROP COLUMN bank_account, DROP COLUMN bank_code;
 DROP INDEX sale_returns_created_idx;
 DROP INDEX booking_payments_created_idx;
 DROP INDEX receipts_created_idx;

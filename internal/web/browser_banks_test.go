@@ -2,12 +2,14 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
 
 	"thuantien/internal/bankacct"
+	"thuantien/internal/staff"
 )
 
 // specs/009-so-quy câu chuyện 1.1, 1.4, FR-902 [TC-01]: ô chọn ngân hàng tìm không dấu theo tên, mã; ↓ Enter chọn;
@@ -54,4 +56,42 @@ func TestTrinhDuyet_SoQuy_ChonNganHang(t *testing.T) {
 	b.run(chromedp.Click(chromedp.CSS(`[data-bank-edit]`)))
 	b.waitJS("dòng sửa mở, có Vietcombank", `(function () { var r = document.querySelector('[data-bank-editrow]'); return !r.hidden &&
 		r.querySelector('[data-bank-q]').value === 'Vietcombank · 970436'; })()`)
+}
+
+// specs/009-so-quy câu chuyện 7.1, 7.2 [TC-01]: hồ sơ nhân viên: tên ngân hàng cũ không khớp hiện kèm "chọn lại ngân
+// hàng"; gõ "agri", Enter thì chọn Agribank, lưu ra mã VBA.
+func TestTrinhDuyet_SoQuy_NganHangNhanVien(t *testing.T) {
+	b := newBrowser(t, 1366, 900, false, false)
+	var id int64
+	b.locked(func() {
+		ctx, u := context.Background(), chuUser(t, b.s)
+		jobs, err := staff.Jobs(ctx, b.s.DB)
+		if err != nil || len(jobs) == 0 {
+			t.Fatalf("chức vụ: %v", err)
+		}
+		e, err := staff.Create(ctx, b.s.DB, u, staff.Input{Name: "Phụ xe Tám", JobID: jobs[0].ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		id = e.ID
+		if err := staff.SetPrivate(ctx, b.s.DB, u, id, staff.PrivateInfo{BankName: "Ngân hàng làng"}); err != nil {
+			t.Fatal(err)
+		}
+	})
+	b.open(fmt.Sprintf("/staff/%d", id))
+	q := `.staff-private [data-bank-q]`
+	b.waitJS("tên cũ, chọn lại", `document.querySelector('.staff-private [data-bank-q]').value === 'Ngân hàng làng' &&
+		document.querySelector('.staff-private .bank-note').textContent === 'chọn lại ngân hàng'`)
+	b.run(chromedp.Click(chromedp.CSS(q)))
+	b.exec(`document.querySelector('.staff-private [data-bank-q]').value = ''`)
+	b.run(chromedp.SendKeys(chromedp.CSS(q), "agri"))
+	b.key(kb.Enter)
+	b.waitJS("chọn Agribank", `document.querySelector('.staff-private input[name=bank_name]').value === 'VBA'`)
+	b.load(chromedp.Click(chromedp.CSS(`.staff-private button.primary`)))
+	b.locked(func() {
+		var v string
+		if err := b.s.DB.QueryRow(context.Background(), `SELECT bank_name FROM employee_private WHERE employee_id = $1`, id).Scan(&v); err != nil || v != "VBA" {
+			t.Errorf("đã lưu: %q %v", v, err)
+		}
+	})
 }

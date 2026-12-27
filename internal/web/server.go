@@ -25,6 +25,7 @@ import (
 	"thuantien/internal/images"
 	"thuantien/internal/money"
 	"thuantien/internal/units"
+	"thuantien/internal/vietqr"
 )
 
 //go:embed templates/*.html
@@ -287,6 +288,9 @@ var funcs = template.FuncMap{
 	"num": formatInt,
 	// vndate: ngày theo giờ Việt Nam: 03/02/2026.
 	"vndate": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006") },
+	// bankPick, banks: ô chọn ngân hàng dùng chung (specs/009-so-quy câu chuyện 7, define "bank_pick", "bank_list").
+	"bankPick": bankPick,
+	"banks":    vietqr.Banks,
 	// vnday: ngày tháng theo giờ Việt Nam: 03/02.
 	"vnday": func(t time.Time) string { return t.In(vnZone).Format("02/01") },
 	"rowv":  func(r catalog.ListRow, t tableView) rowView { return rowView{Row: r, T: t} },

@@ -15,6 +15,8 @@ import (
 	"thuantien/internal/auth"
 	"thuantien/internal/db"
 	"thuantien/internal/sales"
+	"thuantien/internal/textnorm"
+	"thuantien/internal/vietqr"
 )
 
 // InputError: dữ liệu người nhập sai; màn hình báo lại, không phải lỗi máy chủ.
@@ -39,11 +41,22 @@ type Supplier struct {
 	Purchases int
 	Unpaid    int
 	Debt      int64
+	// Ngân hàng của NCC (specs/009-so-quy câu chuyện 7.1): mã trong danh sách VietQR; trống là chưa có.
+	BankCode, BankAccount, BankHolder string
+}
+
+// BankName là tên ngân hàng của NCC để hiện ("" nếu chưa có).
+func (s *Supplier) BankName() string {
+	if b, ok := vietqr.ByCode(s.BankCode); ok {
+		return b.Short
+	}
+	return s.BankCode
 }
 
 // SupplierInput là khung thêm, sửa NCC.
 type SupplierInput struct {
-	Name, Phone, Address, Note string
+	Name, Phone, Address, Note        string
+	BankCode, BankAccount, BankHolder string
 }
 
 func (in *SupplierInput) clean() error {
@@ -60,6 +73,27 @@ func (in *SupplierInput) clean() error {
 		return inputErr("Số điện thoại tối đa 30 chữ")
 	case utf8.RuneCountInString(in.Address) > 300 || utf8.RuneCountInString(in.Note) > 300:
 		return inputErr("Địa chỉ, ghi chú tối đa 300 chữ")
+	}
+	in.BankCode = strings.TrimSpace(in.BankCode)
+	in.BankAccount = strings.Map(func(r rune) rune {
+		if r == ' ' || r == '.' || r == '-' {
+			return -1
+		}
+		return r
+	}, in.BankAccount)
+	in.BankHolder = strings.ToUpper(textnorm.Fold(in.BankHolder))
+	if in.BankCode != "" {
+		if _, ok := vietqr.ByCode(in.BankCode); !ok {
+			return inputErr("Chọn ngân hàng trong danh sách")
+		}
+	}
+	switch {
+	case in.BankAccount != "" && in.BankCode == "":
+		return inputErr("Có số tài khoản thì chọn ngân hàng")
+	case in.BankAccount != "" && (len(in.BankAccount) < 6 || len(in.BankAccount) > 19 || strings.Trim(in.BankAccount, "0123456789") != ""):
+		return inputErr("Số tài khoản là 6 tới 19 chữ số")
+	case utf8.RuneCountInString(in.BankHolder) > 80:
+		return inputErr("Chủ tài khoản tối đa 80 chữ")
 	}
 	return nil
 }
@@ -78,13 +112,14 @@ func CreateSupplier(ctx context.Context, c db.Conn, actor *auth.User, now time.T
 		if err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO suppliers (code, name, phone, address, note, created_at, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, code, in.Name, in.Phone, in.Address, in.Note, now, actor.ID).Scan(&id); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO suppliers (code, name, phone, address, note, bank_code, bank_account, bank_holder, created_at, created_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`, code, in.Name, in.Phone, in.Address, in.Note,
+			in.BankCode, in.BankAccount, in.BankHolder, now, actor.ID).Scan(&id); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Create, EntityType: audit.Supplier, EntityID: id,
 			New: audit.Snapshot(code+" "+in.Name, map[string]any{"code": code, "name": in.Name, "phone": in.Phone,
-				"address": in.Address, "note": in.Note})})
+				"address": in.Address, "note": in.Note, "bank_code": in.BankCode, "bank_account": in.BankAccount, "bank_holder": in.BankHolder})})
 	})
 	if err != nil {
 		return nil, err
@@ -102,8 +137,8 @@ func UpdateSupplier(ctx context.Context, c db.Conn, actor *auth.User, now time.T
 	}
 	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		var old SupplierInput
-		err := tx.QueryRow(ctx, `SELECT name, phone, address, note FROM suppliers WHERE id = $1 FOR UPDATE`, id).
-			Scan(&old.Name, &old.Phone, &old.Address, &old.Note)
+		err := tx.QueryRow(ctx, `SELECT name, phone, address, note, bank_code, bank_account, bank_holder FROM suppliers WHERE id = $1 FOR UPDATE`, id).
+			Scan(&old.Name, &old.Phone, &old.Address, &old.Note, &old.BankCode, &old.BankAccount, &old.BankHolder)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -112,6 +147,7 @@ func UpdateSupplier(ctx context.Context, c db.Conn, actor *auth.User, now time.T
 		}
 		changes := []struct{ field, o, n string }{
 			{"name", old.Name, in.Name}, {"phone", old.Phone, in.Phone}, {"address", old.Address, in.Address}, {"note", old.Note, in.Note},
+			{"bank_code", old.BankCode, in.BankCode}, {"bank_account", old.BankAccount, in.BankAccount}, {"bank_holder", old.BankHolder, in.BankHolder},
 		}
 		changed := false
 		for _, ch := range changes {
@@ -127,8 +163,8 @@ func UpdateSupplier(ctx context.Context, c db.Conn, actor *auth.User, now time.T
 		if !changed {
 			return nil
 		}
-		_, err = tx.Exec(ctx, `UPDATE suppliers SET name = $2, phone = $3, address = $4, note = $5 WHERE id = $1`,
-			id, in.Name, in.Phone, in.Address, in.Note)
+		_, err = tx.Exec(ctx, `UPDATE suppliers SET name = $2, phone = $3, address = $4, note = $5, bank_code = $6, bank_account = $7,
+			bank_holder = $8 WHERE id = $1`, id, in.Name, in.Phone, in.Address, in.Note, in.BankCode, in.BankAccount, in.BankHolder)
 		return err
 	})
 	if err != nil {
@@ -140,7 +176,7 @@ func UpdateSupplier(ctx context.Context, c db.Conn, actor *auth.User, now time.T
 // purchaseDebt (với p là purchases): nợ của phiếu nhập = tiền hàng − đã trả qua phiếu chi (FR-408); tiền xe không vào nợ.
 const purchaseDebt = `(p.goods_total - COALESCE((SELECT sum(a.amount) FROM payout_allocations a WHERE a.purchase_id = p.id), 0))`
 
-const supplierCols = `SELECT s.id, s.code, s.name, s.phone, s.address, s.note, s.created_at,
+const supplierCols = `SELECT s.id, s.code, s.name, s.phone, s.address, s.note, s.created_at, s.bank_code, s.bank_account, s.bank_holder,
 		COALESCE(d.n, 0), COALESCE(d.unpaid, 0), COALESCE(d.debt, 0)
 	FROM suppliers s
 	LEFT JOIN LATERAL (SELECT count(*) AS n, count(*) FILTER (WHERE x.debt > 0) AS unpaid, sum(x.debt)::bigint AS debt
@@ -148,7 +184,8 @@ const supplierCols = `SELECT s.id, s.code, s.name, s.phone, s.address, s.note, s
 
 func scanSupplier(row pgx.Row) (Supplier, error) {
 	var s Supplier
-	err := row.Scan(&s.ID, &s.Code, &s.Name, &s.Phone, &s.Address, &s.Note, &s.CreatedAt, &s.Purchases, &s.Unpaid, &s.Debt)
+	err := row.Scan(&s.ID, &s.Code, &s.Name, &s.Phone, &s.Address, &s.Note, &s.CreatedAt, &s.BankCode, &s.BankAccount, &s.BankHolder,
+		&s.Purchases, &s.Unpaid, &s.Debt)
 	return s, err
 }
 

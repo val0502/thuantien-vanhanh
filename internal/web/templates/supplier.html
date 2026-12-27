@@ -11,8 +11,13 @@
       <label>Điện thoại <input name="phone" maxlength="30" value="{{if .Edit}}{{.Edit.In.Phone}}{{else}}{{$in.Phone}}{{end}}"></label>
       <label>Địa chỉ <input name="address" maxlength="300" value="{{if .Edit}}{{.Edit.In.Address}}{{else}}{{$in.Address}}{{end}}"></label>
       <label>Ghi chú <input name="note" maxlength="300" value="{{if .Edit}}{{.Edit.In.Note}}{{else}}{{$in.Note}}{{end}}"></label>
+      {{$bc := $in.BankCode}}{{$ba := $in.BankAccount}}{{$bh := $in.BankHolder}}{{with .Edit}}{{$bc = .In.BankCode}}{{$ba = .In.BankAccount}}{{$bh = .In.BankHolder}}{{end}}
+      <label>Ngân hàng {{template "bank_pick" (bankPick "bank_code" $bc)}}</label>
+      <label>Số tài khoản <input name="bank_account" maxlength="30" inputmode="numeric" value="{{$ba}}"></label>
+      <label>Chủ tài khoản <input name="bank_holder" maxlength="80" value="{{$bh}}" placeholder="viết hoa không dấu như trên thẻ"></label>
       <button class="btn primary">Lưu</button> <span class="muted">Mã {{.S.Code}} không đổi.</span>
-    </form></details>
+    </form>{{template "bank_list"}}</details>
+  {{with .S.BankAccount}}<p class="muted sup-bank">Chuyển khoản: {{$d.S.BankName}} · {{.}} · {{$d.S.BankHolder}}</p>{{end}}
   <div class="sup-grid"><div>
     <div class="pn-card"><h3>Phiếu nhập</h3>
     <table class="pn-lines"><thead><tr><th>Mã</th><th>Ngày</th><th class="num">Tiền hàng</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th></th><th class="num">Tiền xe (vào giá vốn)</th></tr></thead>
