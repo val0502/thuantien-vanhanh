@@ -17,6 +17,11 @@ type RowExtra struct {
 	CreatedAt time.Time        // ngày thêm hàng
 	Attrs     map[int64]string // mã thuộc tính → giá trị
 	Booked    *big.Rat         // số đang đặt (đơn vị cơ bản; 005 câu chuyện 7); nil = không có
+	// Tồn, giá vốn bình quân, kiểm lần cuối (specs/006-nhap-hang câu chuyện 6). Hàng chế biến không có tồn riêng
+	// (Stock nil). Avg nil = chưa có giá vốn; nơi gọi chỉ đưa ra khi người xem có quyền xem giá vốn.
+	Stock     *big.Rat
+	Avg       *big.Rat
+	CountedOn *time.Time
 }
 
 // RowExtras đọc dữ liệu thêm của các hàng ids (chỉ các dòng của trang đang xem).
@@ -26,23 +31,28 @@ func RowExtras(ctx context.Context, c db.Conn, ids []int64) (map[int64]*RowExtra
 		return out, nil
 	}
 	rows, err := c.Query(ctx, `SELECT p.id, p.weight_kg, p.created_at,
+			EXISTS (SELECT 1 FROM product_recipes r WHERE r.product_id = p.id), COALESCE(s.qty, 0), s.avg_cost, s.counted_on,
 			ARRAY(SELECT b.barcode FROM barcodes b WHERE b.product_id = p.id AND b.released_at IS NULL ORDER BY b.id),
 			ARRAY(SELECT pc.code FROM product_codes pc WHERE pc.product_id = p.id AND pc.kind <> 'current'
 				AND pc.released_at IS NULL ORDER BY pc.id)
-		FROM products p WHERE p.id = ANY($1)`, ids)
+		FROM products p LEFT JOIN product_stock s ON s.product_id = p.id WHERE p.id = ANY($1)`, ids)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var id int64
-		var w db.Decimal
+		var w, stock, avg db.Decimal
+		var processed bool
 		e := &RowExtra{Attrs: map[int64]string{}}
-		if err := rows.Scan(&id, &w, &e.CreatedAt, &e.Barcodes, &e.OldCodes); err != nil {
+		if err := rows.Scan(&id, &w, &e.CreatedAt, &processed, &stock, &avg, &e.CountedOn, &e.Barcodes, &e.OldCodes); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		if w.Valid {
 			e.Weight = kg(w.Rat)
+		}
+		if !processed {
+			e.Stock, e.Avg = stock.Rat, avg.Rat
 		}
 		out[id] = e
 	}

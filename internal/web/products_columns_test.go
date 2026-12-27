@@ -163,7 +163,7 @@ func TestBangDanhSach_MenuCot(t *testing.T) {
 		return m[:strings.Index(m, "</details>")]
 	}
 	menu := menuOf(body)
-	for _, g := range []string{"<h4>Cơ bản</h4>", "<h4>Mã</h4>", "<h4>Thuộc tính</h4>", "<h4>Khác</h4>"} {
+	for _, g := range []string{"<h4>Cơ bản</h4>", "<h4>Mã</h4>", "<h4>Thuộc tính</h4>", "<h4>Khác</h4>", "<h4>Kho</h4>"} {
 		if !strings.Contains(menu, g) {
 			t.Errorf("menu cột thiếu nhóm %s", g)
 		}
@@ -191,7 +191,7 @@ func TestBangDanhSach_MenuCot(t *testing.T) {
 		order = append(order, k[1])
 	}
 	if got := strings.Join(order, " "); !strings.HasPrefix(got, "code image name category brand unit tags barcode old_code attrs attr:") ||
-		!strings.HasSuffix(got, "weight created status booked") { // 005: cột Đang đặt (nhóm Bán hàng) cuối menu
+		!strings.HasSuffix(got, "weight created status booked stock counted") { // 005: Đang đặt (nhóm Bán hàng); 006: nhóm Kho (nhân viên không có Giá vốn)
 		t.Errorf("thứ tự cột trong menu: %s", got)
 	}
 

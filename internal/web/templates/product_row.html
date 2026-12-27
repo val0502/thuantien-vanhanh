@@ -10,6 +10,7 @@
     <span data-tab="family" role="tab">Hàng cùng loại{{if $d.Family}} ({{len $d.Family}}){{end}}</span>
     <span data-tab="recipe" role="tab">Chế biến</span>
     <span data-tab="prices" role="tab">Giá</span>
+    <span data-tab="stock" role="tab" hx-get="/products/{{.ID}}/stock" hx-target="#stock-{{.ID}}" hx-trigger="click once" hx-replace-url="false" hx-push-url="false">Tồn kho</span>
     <span data-tab="history" role="tab" hx-get="/products/{{.ID}}/history" hx-target="#hist-{{.ID}}" hx-trigger="click once" hx-replace-url="false" hx-push-url="false">Lịch sử thay đổi</span>
   </div>
 
@@ -65,6 +66,8 @@
   </div>
 
   <div data-panel="prices" hidden>{{template "prices" (priceTab . (and ($.Can "edit_price") (not .DeletedAt)))}}</div>
+
+  <div data-panel="stock" id="stock-{{.ID}}" hidden><p class="note">Đang tải…</p></div>
 
   <div data-panel="history" id="hist-{{.ID}}" hidden><p class="note">Đang tải…</p></div>
 

@@ -503,7 +503,7 @@ func insert(ctx context.Context, tx pgx.Tx, actor *auth.User, now time.Time, o *
 	if err != nil {
 		return 0, err
 	}
-	if err := insertLines(ctx, tx, id, nil, o.Lines); err != nil {
+	if err := insertLines(ctx, tx, actor.ID, id, nil, o.Lines); err != nil {
 		return 0, err
 	}
 	for _, ch := range o.Charges {
@@ -528,9 +528,14 @@ func nilIf0(v int64) *int64 {
 	return &v
 }
 
-// insertLines ghi các dòng vào đơn orderID; returnID khác nil là hàng mới của phiếu đổi trả đó (FR-042).
-func insertLines(ctx context.Context, tx pgx.Tx, orderID int64, returnID *int64, lines []Line) error {
-	for _, l := range lines {
+// insertLines ghi các dòng vào đơn orderID; returnID khác nil là hàng mới của phiếu đổi trả đó (FR-042). Mỗi dòng
+// trừ kho, ghi giá vốn lúc xuất (specs/006-nhap-hang câu chuyện 2; sale_lines không sửa được nên giá vốn tính trước).
+func insertLines(ctx context.Context, tx pgx.Tx, actor, orderID int64, returnID *int64, lines []Line) error {
+	costs, err := lockLines(ctx, tx, lines)
+	if err != nil {
+		return err
+	}
+	for i, l := range lines {
 		var unitID *int64
 		var bigSide *string
 		if l.UnitID != 0 {
@@ -541,11 +546,14 @@ func insertLines(ctx context.Context, tx pgx.Tx, orderID int64, returnID *int64,
 		var id int64
 		if err := tx.QueryRow(ctx, `INSERT INTO sale_lines (order_id, return_id, position, product_id, product_unit_id,
 				product_code, product_name, unit_name, unit_big_side, unit_factor, qty, list_price, floor_price, unit_price,
-				discount_pct, discount_per_unit, amount, order_discount_share, below_floor, note, booking_line_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21) RETURNING id`,
+				discount_pct, discount_per_unit, amount, order_discount_share, below_floor, note, booking_line_id, cost)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22) RETURNING id`,
 			orderID, returnID, l.Position, l.ProductID, unitID, l.ProductCode, l.ProductName, l.UnitName, bigSide,
 			db.Dec(l.UnitFactor), db.Dec(l.Qty), l.ListPrice, l.FloorPrice, l.UnitPrice, db.Dec(l.DiscountPct),
-			l.DiscountPerUnit, l.Amount, l.OrderDiscountShare, l.BelowFloor, l.Note, l.bookingLineID).Scan(&id); err != nil {
+			l.DiscountPerUnit, l.Amount, l.OrderDiscountShare, l.BelowFloor, l.Note, l.bookingLineID, costs[i]).Scan(&id); err != nil {
+			return err
+		}
+		if err := stockOut(ctx, tx, actor, id, l); err != nil {
 			return err
 		}
 		if err := insertPieces(ctx, tx, "sale_line_id", id, l.Pieces); err != nil {

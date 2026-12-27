@@ -15,6 +15,7 @@ import (
 	"thuantien/internal/customers"
 	"thuantien/internal/db"
 	"thuantien/internal/delivery"
+	"thuantien/internal/inventory"
 	"thuantien/internal/money"
 	"thuantien/internal/settings"
 	"thuantien/internal/units"
@@ -124,6 +125,7 @@ type soldLine struct {
 	qty, returned       *big.Rat
 	net, returnedAmount int64     // thành tiền − phần chia giảm đơn; tiền đã trả của dòng
 	soldAt              time.Time // ngày bán: của đơn, hoặc của phiếu đã lấy hàng mới này (FR-043)
+	product             int64
 }
 
 // CreateReturn lập phiếu đổi trả cho đơn orderID. Khóa đơn trước khi đọc số đã trả, còn nợ (R7), nên hai
@@ -303,13 +305,27 @@ func createReturn(ctx context.Context, c db.Conn, actor *auth.User, now time.Tim
 			r.RefundCash, r.RefundTransfer, late, reason).Scan(&id); err != nil {
 			return err
 		}
+		// Khóa tồn mọi hàng của phiếu (trả và lấy mới) một lần, theo mã tăng dần (006 plan "Thứ tự khóa").
+		stockIDs := make([]int64, 0, len(order)+len(newLines))
+		for _, lid := range order {
+			stockIDs = append(stockIDs, lines[lid].product)
+		}
+		for _, l := range newLines {
+			stockIDs = append(stockIDs, l.ProductID)
+		}
+		if err := inventory.Lock(ctx, tx, stockIDs); err != nil {
+			return err
+		}
 		for _, lid := range order {
 			if _, err := tx.Exec(ctx, `INSERT INTO return_lines (return_id, sale_line_id, qty, amount) VALUES ($1, $2, $3, $4)`,
 				id, lid, db.Dec(want[lid]), amounts[lid]); err != nil {
 				return err
 			}
 		}
-		if err := insertLines(ctx, tx, orderID, &id, newLines); err != nil {
+		if err := restockReturn(ctx, tx, actor.ID, id); err != nil {
+			return err
+		}
+		if err := insertLines(ctx, tx, actor.ID, orderID, &id, newLines); err != nil {
 			return err
 		}
 		// Trả hết hàng của đơn có giao: nhật ký chuyến (004 quyết định 24); thẻ rời trang Chờ giao.
@@ -378,7 +394,7 @@ func daysBetween(soldAt, now time.Time) int {
 // ngày bán.
 func soldLines(ctx context.Context, tx pgx.Tx, orderID int64) (map[int64]*soldLine, error) {
 	rows, err := tx.Query(ctx, `SELECT l.id, l.qty, l.amount - l.order_discount_share,
-			COALESCE(sum(r.qty), 0), COALESCE(sum(r.amount), 0), COALESCE(x.created_at, o.created_at)
+			COALESCE(sum(r.qty), 0), COALESCE(sum(r.amount), 0), COALESCE(x.created_at, o.created_at), l.product_id
 		FROM sale_lines l JOIN sale_orders o ON o.id = l.order_id LEFT JOIN sale_returns x ON x.id = l.return_id
 			LEFT JOIN return_lines r ON r.sale_line_id = l.id
 		WHERE l.order_id = $1 GROUP BY l.id, x.created_at, o.created_at`, orderID)
@@ -391,7 +407,7 @@ func soldLines(ctx context.Context, tx pgx.Tx, orderID int64) (map[int64]*soldLi
 		var id int64
 		var qty, returned db.Decimal
 		l := &soldLine{}
-		if err := rows.Scan(&id, &qty, &l.net, &returned, &l.returnedAmount, &l.soldAt); err != nil {
+		if err := rows.Scan(&id, &qty, &l.net, &returned, &l.returnedAmount, &l.soldAt, &l.product); err != nil {
 			return nil, err
 		}
 		l.qty, l.returned = qty.Rat, returned.Rat

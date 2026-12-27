@@ -87,7 +87,7 @@ func TestTrinhDuyet_ChonCot(t *testing.T) {
 	}
 	b.run(chromedp.Click(chromedp.CSS(`[data-colmenu] > summary`)))
 	b.waitJS("menu cột mở", `C.menu().open`)
-	if got := evalJS[string](b, `[].slice.call(C.menu().querySelectorAll('h4')).map(function (h) { return h.textContent; }).join('|')`); got != "Cơ bản|Mã|Thuộc tính|Khác|Bán hàng" { // 005: nhóm Bán hàng (cột Đang đặt)
+	if got := evalJS[string](b, `[].slice.call(C.menu().querySelectorAll('h4')).map(function (h) { return h.textContent; }).join('|')`); got != "Cơ bản|Mã|Thuộc tính|Khác|Bán hàng|Kho" { // 005: nhóm Bán hàng (cột Đang đặt); 006: nhóm Kho (Tồn, Giá vốn, Kiểm lần cuối)
 		t.Errorf("nhóm cột: %q", got)
 	}
 	if !b.truthy(`(function () { var x = C.box('code'); return x && x.checked && x.disabled && x.closest('label').textContent.indexOf('luôn hiện') >= 0; })()`) {

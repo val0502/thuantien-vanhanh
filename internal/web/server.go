@@ -90,6 +90,8 @@ func New(conn db.Conn) (*Server, error) {
 	s.productBookedRoutes()
 	s.deliveryRoutes()
 	s.deliveryEditRoutes()
+	s.purchaseRoutes()
+	s.supplierRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
@@ -247,6 +249,8 @@ var funcs = template.FuncMap{
 	"money": catalog.MoneyText,
 	// vnd: số tiền đồng (int64) có dấu chấm ngăn nghìn: 1.284.500.
 	"vnd": money.Format,
+	// vndrat: tiền dạng phân số (giá vốn bình quân) làm tròn đồng.
+	"vndrat": func(r *big.Rat) string { return money.Format(money.Round(r)) },
 	// methodLabel: chữ cách giao (Xe nhà, Xe ngoài, Khách lấy).
 	"methodLabel": delivery.MethodLabel,
 	// fieldName: tên trường của khách trong nhật ký (customers_page.go).
@@ -272,6 +276,8 @@ var funcs = template.FuncMap{
 	// pageSizeOpts: các lựa chọn "Mỗi trang" theo thứ tự.
 	"pageSizeOpts": func() []string { return []string{"20", "50", "100", "all"} },
 	// dec viết số thập phân (big.Rat) để hiển thị.
+	// pnshow: số lượng để đọc, dấu chấm ngăn nghìn (phiếu nhập).
+	"pnshow": pnShow,
 	"dec": func(r *big.Rat) string {
 		if r == nil {
 			return ""

@@ -1,0 +1,46 @@
+{{define "content"}}
+{{/* Xem phiếu nhập (specs/006-nhap-hang câu chuyện 4 tiêu chí 2–4). Giá vốn đơn vị chỉ khi xem được giá vốn (FR-413). */}}
+{{with .Data}}{{$d := .}}{{$p := .P}}<div class="pn-page sup-page">
+  <div class="pn-head"><a href="/purchases">← Phiếu nhập</a><h1>{{$p.Code}}</h1>
+    {{if eq $p.Status "cancelled"}}<span class="tag tag-off">đã hủy</span>{{end}}<span class="grow"></span>
+    <a class="btn primary" href="/purchases/new">+ Phiếu nhập mới</a></div>
+  <div class="sup-grid"><div>
+    <div class="pn-card">
+      <div class="pnv-meta"><span>Nhà cung cấp <a href="/suppliers/{{$p.SupplierID}}">{{$p.SupplierCode}} · {{$p.SupplierName}}</a></span>
+        <span>Ngày nhập {{vndate $p.ReceivedOn}}</span>{{if $p.SupplierInvoice}}<span>Số hóa đơn NCC {{$p.SupplierInvoice}}</span>{{end}}
+        <span>Lập bởi {{$p.CreatedByName}} lúc {{vntime $p.CreatedAt}}</span></div>
+      {{if $p.Note}}<p class="pn-muted">{{$p.Note}}</p>{{end}}
+      {{if eq $p.Status "cancelled"}}<p class="error">Đã hủy{{if $p.CancelledAt}} lúc {{vntime (derefT $p.CancelledAt)}}{{end}} bởi {{$p.CancelledByName}}: {{$p.CancelReason}}</p>{{end}}
+      <table class="pn-lines">
+        <thead><tr><th>Hàng</th><th class="num">Số lượng</th><th>Đơn vị</th><th class="num">Kg</th><th class="num">Thành tiền</th><th class="num">Tiền xe</th>{{if $d.CanCost}}<th class="num">Giá vốn / đơn vị</th>{{end}}</tr></thead>
+        <tbody>{{range .Lines}}<tr><td><b>{{.L.ProductName}}</b> <code>{{.L.ProductCode}}</code></td><td class="num">{{.Qty}}</td><td>{{.L.UnitName}}</td>
+          <td class="num">{{.Kg}}</td><td class="num">{{vnd .L.Amount}}</td><td class="num">{{vnd .L.FreightShare}}</td>
+          {{if $d.CanCost}}<td class="num">{{.UnitCost}}</td>{{end}}</tr>{{end}}</tbody>
+        <tfoot><tr><td colspan="3">Tổng {{len .Lines}} dòng</td><td class="num">{{pnshow $p.TotalKg}} kg</td><td class="num">{{vnd $p.GoodsTotal}}</td><td class="num">{{vnd $p.FreightTotal}}</td>{{if $d.CanCost}}<td></td>{{end}}</tr></tfoot>
+      </table>
+    </div>
+    <div class="pn-card"><h3>Phiếu chi</h3>
+      <table class="pn-lines"><thead><tr><th>Mã</th><th>Ngày</th><th>Loại</th><th>Cách trả</th><th>Ghi chú</th><th class="num">Số tiền</th></tr></thead>
+      <tbody>{{range .Payouts}}<tr data-pc="{{.Code}}"><td>{{.Code}}</td><td>{{vndate .CreatedAt}}</td><td>{{if eq .Kind "freight"}}Tiền xe{{else}}Trả nhà cung cấp{{end}}</td>
+        <td>{{if eq .Method "transfer"}}Chuyển khoản{{else}}Tiền mặt{{end}}</td><td>{{.Note}}</td><td class="num">{{vnd .Amount}}</td></tr>{{else}}<tr><td colspan="6" class="muted">Chưa có</td></tr>{{end}}</tbody></table>
+    </div>
+  </div><div>
+    <section class="sup-debt pn-card"><h3>Tiền</h3>
+      <div class="pn-kv"><span>Tiền hàng</span><span class="num">{{vnd $p.GoodsTotal}}</span>
+        <span>Đã trả</span><span class="num">{{vnd $p.Paid}}</span>
+        <span>Tiền xe (vào giá vốn)</span><span class="num">{{vnd $p.FreightTotal}}</span>
+        {{if ne $p.Status "cancelled"}}<span class="pn-line-top">Còn nợ</span><span class="num pn-big pn-line-top{{if $p.Debt}} pn-owe{{end}}">{{vnd $p.Debt}}</span>{{end}}</div>
+    </section>
+    {{if ne $p.Status "cancelled"}}<section class="pnv-cancel pn-card"><h3>Hủy phiếu nhập</h3>
+      {{if .PaidBy}}<button class="btn" disabled>Hủy phiếu</button><p class="hint">Không hủy được: đã trả tiền: {{.PaidBy}}.</p>
+      {{else}}<form method="post" action="/purchases/{{$p.ID}}/cancel" class="pnv-cancel-form">
+        <label>Lý do <input name="reason" value="{{.Reason}}" maxlength="300" placeholder="vd nhập nhầm số lượng"></label>
+        {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}
+        <button class="btn btn-danger-line">Hủy phiếu</button>
+        <p class="hint">Hủy thì trừ lại tồn; sửa phiếu = hủy rồi lập lại.</p>
+      </form>{{end}}
+      {{if and .PaidBy .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}
+    </section>{{end}}
+  </div></div>
+</div>{{end}}
+{{end}}

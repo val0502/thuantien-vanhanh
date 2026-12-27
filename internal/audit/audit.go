@@ -24,6 +24,7 @@ const (
 	ChangeCode  Action = "change_code"
 	Import      Action = "import"
 	Cancel      Action = "cancel"
+	Approve     Action = "approve" // duyệt phiếu kiểm kho (specs/006-nhap-hang)
 )
 
 // EntityType là loại đối tượng (data-model.md audit_log.entity_type).
@@ -59,6 +60,12 @@ const (
 	Part           EntityType = "part"
 	Run            EntityType = "run"
 	BookingPayment EntityType = "booking_payment"
+
+	// Nhập hàng, nhà cung cấp, phiếu chi, kiểm kho (specs/006-nhap-hang).
+	Supplier   EntityType = "supplier"
+	Purchase   EntityType = "purchase"
+	Payout     EntityType = "payout"
+	StockCount EntityType = "stock_count"
 )
 
 // Value là giá trị cũ hoặc mới: máy đọc được (ID hoặc Value hoặc Snapshot) kèm chữ hiển thị Text

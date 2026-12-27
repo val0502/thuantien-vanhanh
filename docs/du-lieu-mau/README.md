@@ -27,7 +27,7 @@ Làm bằng `tools/an_danh_hoa_don.py` ngày 12/12/2026:
 - 537 dòng không có mã khách (khách lẻ).
 - Sửa 23/12/2026: KiotViet cho đặt mã khách tùy ý, có khách lấy số điện thoại làm mã (10 dòng hóa đơn).
   Mã không đúng dạng `KH` + 6 chữ số thay bằng mã giả `KHX` + 5 chữ số, cùng khách cùng mã giả ở mọi
-  file. Bản cũ của file này trong lịch sử git còn các số đó: phải xóa khỏi lịch sử trước khi repo công khai.
+  file. Bản cũ chứa các số đó đã xóa khỏi lịch sử git ngày 26/12/2026, trước khi repo công khai.
 - Còn có thể sót: tên người không có trong danh sách khách, hoặc viết khác cách lưu
   (vd viết tắt, không dấu). Ai thấy thì sửa tay và báo lại.
 

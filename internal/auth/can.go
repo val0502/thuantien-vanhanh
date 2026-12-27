@@ -42,6 +42,15 @@ const (
 	// PermManageDeliverySetup: thêm, sửa, ngưng, xóa xe và người đi giao (specs/004-giao-hang FR-209). Bấm bước,
 	// gán người chỉ cần PermSell.
 	PermManageDeliverySetup Perm = "manage_delivery_setup"
+
+	// Nhập hàng, kiểm kho (specs/006-nhap-hang research R7). Lập phiếu nhập, NCC, phiếu chi, phiếu kiểm chỉ cần
+	// PermSell.
+
+	// PermViewCost: "Xem giá vốn" (constitution X): giá vốn, tồn × vốn, lãi; dữ liệu trả về không có số này khi
+	// không có quyền (FR-413).
+	PermViewCost Perm = "view_cost"
+	// PermApproveCount: duyệt phiếu kiểm kho (đổi tồn theo số đếm, FR-411).
+	PermApproveCount Perm = "approve_count"
 )
 
 // User là tài khoản đang đăng nhập.

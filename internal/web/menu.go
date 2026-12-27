@@ -63,6 +63,15 @@ func siteMenu(demo bool) menuDef {
 				{Label: "Nhóm, thương hiệu, đơn vị", Path: "/lists/categories", Prefix: "/lists/", Perm: auth.PermView},
 				{Label: "Hàng đã xóa", Path: "/products/deleted", Perm: auth.PermAdmin},
 			}},
+			{Label: "Nhập hàng", Pages: []menuPage{
+				{Label: "Nhập hàng", Path: "/purchases", Prefix: "/purchases", Perm: auth.PermSell},
+			}},
+			{Label: "Nhà cung cấp", Pages: []menuPage{
+				{Label: "Nhà cung cấp", Path: "/suppliers", Prefix: "/suppliers/", Perm: auth.PermSell},
+			}},
+			{Label: "Kiểm kho", Pages: []menuPage{
+				{Label: "Kiểm kho", Path: "/counts", Prefix: "/counts/", Perm: auth.PermSell},
+			}},
 		},
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
@@ -173,9 +182,8 @@ func withDemo(m menuDef) menuDef {
 		}
 		groups = append(groups, g)
 	}
+	// Không có nhóm ảo "Khách hàng", "Kho": các trang đó đã có thật (003, 006), nhóm ảo trùng tên làm thanh menu tràn.
 	groups = append(groups,
-		menuGroup{Label: "Kho", Pages: []menuPage{demoPage("Nhập hàng", "nhap-hang"), demoPage("Kiểm kho", "kiem-kho"), demoPage("Nhà cung cấp", "nha-cung-cap")}},
-		menuGroup{Label: "Khách hàng", Pages: []menuPage{demoPage("Khách hàng, công trình", "khach-hang")}},
 		menuGroup{Label: "Sổ quỹ, công nợ", Pages: []menuPage{demoPage("Sổ quỹ", "so-quy"), demoPage("Công nợ khách", "cong-no-khach"), demoPage("Công nợ nhà cung cấp", "cong-no-ncc")}},
 		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
 		menuGroup{Label: "Nhân sự", Pages: []menuPage{demoPage("Chấm công", "cham-cong"), demoPage("Bảng lương", "bang-luong")}},

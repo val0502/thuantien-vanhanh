@@ -25,6 +25,7 @@ type productListData struct {
 	Status     string
 	Brands     map[int64]bool  // thương hiệu đã tick
 	Kinds      map[string]bool // loại hàng đã tick
+	Stock      map[string]bool // lọc kho đã tick (006 câu chuyện 6)
 	AttrSel    map[string]bool // "<mã thuộc tính>:<giá trị>" đã tick
 	Added      string          // "", today, 7d, 30d, range
 	From, To   string          // YYYY-MM-DD khi Added = range
@@ -85,7 +86,7 @@ func parseStatus(r *http.Request, v string) (catalog.StatusFilter, bool) {
 func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 	q := r.URL.Query()
 	d := productListData{Q: clipQuery(q.Get("q")), Status: q.Get("status"), Brands: map[int64]bool{}, CatSel: map[int64]bool{},
-		Kinds: map[string]bool{}, AttrSel: map[string]bool{}, Added: q.Get("added"), From: q.Get("from"), To: q.Get("to")}
+		Kinds: map[string]bool{}, Stock: map[string]bool{}, AttrSel: map[string]bool{}, Added: q.Get("added"), From: q.Get("from"), To: q.Get("to")}
 	// Link cũ: status=made_to_order, processed nay là mục Loại hàng.
 	if d.Status == string(catalog.FilterMadeToOrder) || d.Status == string(catalog.FilterProcessed) {
 		q["kind"] = append(q["kind"], d.Status)
@@ -130,6 +131,16 @@ func parseFilters(r *http.Request, now time.Time) (productListData, error) {
 		if !d.Kinds[v] {
 			d.Kinds[v] = true
 			sq.Kinds = append(sq.Kinds, k)
+		}
+	}
+	for _, v := range q["stock"] {
+		k := catalog.StockFilter(v)
+		if k != catalog.StockNegative && k != catalog.StockUncounted {
+			return d, errors.New("lọc kho không có")
+		}
+		if !d.Stock[v] {
+			d.Stock[v] = true
+			sq.Stock = append(sq.Stock, k)
 		}
 	}
 	for _, v := range q["attr"] {

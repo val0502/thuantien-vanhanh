@@ -54,6 +54,17 @@ func (c Conversion) baseRate() *big.Rat {
 	return new(big.Rat).Inv(c.Factor)
 }
 
+// ToBase quy số qty của một dòng chứng từ về đơn vị cơ bản theo quy đổi chép trên dòng (sale_lines,
+// purchase_lines: unit_big_side, unit_factor). side "" là dòng tính bằng đơn vị cơ bản. Chính xác tuyệt đối:
+// 1 m của hàng 1 cây = 6 m là 1/6 cây.
+func ToBase(qty *big.Rat, side string, factor *big.Rat) *big.Rat {
+	c := Conversion{BigSide: BigSide(side), Factor: factor}
+	if side == "" || factor == nil {
+		return new(big.Rat).Set(qty)
+	}
+	return new(big.Rat).Mul(qty, c.baseRate())
+}
+
 // Sentence viết câu quy đổi để hiển thị, vd "1 cây = 6 m".
 func (c Conversion) Sentence(base string) string {
 	n, _ := FormatDecimal(c.Factor)

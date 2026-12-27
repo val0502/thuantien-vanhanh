@@ -73,6 +73,9 @@ func Cancel(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 			id, now, actor.ID, reason, refund, method); err != nil {
 			return err
 		}
+		if err := restockOrder(ctx, tx, actor.ID, id); err != nil {
+			return err
+		}
 		text := fmt.Sprintf("Hủy đơn %s, lý do: %s", code, reason)
 		if refund > 0 {
 			text += fmt.Sprintf("; phải hoàn %s (%s)", money.Format(refund), methodText(*method))
