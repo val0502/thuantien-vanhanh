@@ -131,7 +131,16 @@ type accViewData struct {
 	Error  string
 	Reset  access.FieldErrors // lỗi khung Đặt lại mật khẩu (mở lại khung)
 	Temp   string             // mật khẩu tạm gợi ý
-	Status int
+	Roles  []roleChoice
+	Groups []permGroup
+	Locked bool // ô vai trò, bảng quyền mờ hết (chính mình, Giám đốc khi người xem không phải Giám đốc)
+}
+
+// roleChoice là một vai trò trong ô Vai trò của trang tài khoản; Lock: người xem không gán được (đề xuất 17).
+type roleChoice struct {
+	access.RoleOption
+	Lock bool
+	Why  string
 }
 
 func (s *Server) renderAccount(w http.ResponseWriter, r *http.Request, id int64, status int, msg string, reset access.FieldErrors) {
@@ -144,8 +153,58 @@ func (s *Server) renderAccount(w http.ResponseWriter, r *http.Request, id int64,
 		s.serverError(w, "đọc tài khoản", err)
 		return
 	}
-	d := accViewData{A: a, Self: a.ID == currentUser(r).ID, Error: msg, Reset: reset, Temp: access.SuggestPassword()}
+	u := currentUser(r)
+	d := accViewData{A: a, Self: a.ID == u.ID, Error: msg, Reset: reset, Temp: access.SuggestPassword()}
+	if err := s.accountGrid(r, u, &d); err != nil {
+		s.serverError(w, "đọc quyền tài khoản", err)
+		return
+	}
 	s.render(w, r, status, "account_view", a.Username, d)
+}
+
+// accountGrid điền ô Vai trò và bảng quyền (câu chuyện 2.4): cột vai trò, ô Theo vai trò / Bật riêng / Tắt riêng,
+// kết quả; ô nào làm tài khoản có thêm quyền người xem không có thì mờ (máy chủ cũng chặn, access.SetOverride).
+func (s *Server) accountGrid(r *http.Request, u *auth.User, d *accViewData) error {
+	ctx := r.Context()
+	target, err := auth.UserByID(ctx, s.DB, d.A.ID)
+	if err != nil {
+		return err
+	}
+	role, err := access.Role(ctx, s.DB, d.A.RoleID)
+	if err != nil {
+		return err
+	}
+	over, err := access.Overrides(ctx, s.DB, d.A.ID)
+	if err != nil {
+		return err
+	}
+	opts, err := access.RoleOptions(ctx, s.DB)
+	if err != nil {
+		return err
+	}
+	for _, o := range opts {
+		why, err := access.RoleGrantError(ctx, s.DB, u, o.ID)
+		if err != nil {
+			return err
+		}
+		d.Roles = append(d.Roles, roleChoice{RoleOption: o, Lock: why != "" && o.ID != d.A.RoleID, Why: why})
+	}
+	d.Locked = d.Self || target.Director && !u.Director
+	d.Groups = groupPerms(func(p auth.PermInfo) permLine {
+		has := role.Director || role.Has[p.Code]
+		l := permLine{RoleHas: has, State: access.FromRole, Result: auth.Can(target, p.Code)}
+		if allow, ok := over[p.Code]; ok {
+			l.State = access.Off
+			if allow {
+				l.State = access.On
+			}
+		}
+		grant := auth.Can(u, p.Code) || l.Result
+		all := d.Locked || target.Director
+		l.LockOn, l.LockRole, l.LockOff = all || !grant, all || has && !grant, all
+		return l
+	})
+	return nil
 }
 
 func (s *Server) accountView(w http.ResponseWriter, r *http.Request) {

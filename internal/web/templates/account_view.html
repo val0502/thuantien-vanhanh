@@ -11,8 +11,33 @@
     {{else}}<form method="post" action="/accounts/{{$a.ID}}/unlock"><button class="btn">Mở khóa</button></form>{{end}}
   </div>
   {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}
-  <div class="pn-card"><div class="pn-row"><span>Vai trò</span><b>{{$a.Role}}</b></div>
-    {{if $a.MustChange}}<p class="hint">Đang dùng mật khẩu tạm: lần đăng nhập tới phải đổi.</p>{{end}}</div>
+  {{if $a.MustChange}}<p class="hint">Đang dùng mật khẩu tạm: lần đăng nhập tới phải đổi.</p>{{end}}
+  <div class="pn-row acc-role">
+    <form method="post" action="/accounts/{{$a.ID}}/role" data-role-form><label><span>Vai trò</span>
+      <select name="role" data-overrides="{{$a.Overrides}}" data-user="{{$a.Username}}"{{if .Locked}} disabled{{end}}>
+      {{range .Roles}}<option value="{{.ID}}"{{if eq .ID $a.RoleID}} selected{{end}}{{if .Lock}} disabled title="{{.Why}}"{{end}}>{{.Name}}</option>{{end}}
+      </select></label></form>
+    <span class="grow"></span>
+    {{if and $a.Overrides (not .Locked)}}<form method="post" action="/accounts/{{$a.ID}}/reset-perms"><button class="btn">Trả về quyền của vai trò</button></form>{{end}}
+  </div>
+  <div id="perm-grid" class="pn-card" data-swap-errors data-perm-url="/accounts/{{$a.ID}}/perms">
+    {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}
+    {{if .Self}}<p class="hint">Tài khoản của chính mình: không sửa quyền, vai trò được.</p>{{else if $a.Director}}<p class="hint">Giám đốc luôn có mọi quyền.</p>{{end}}
+    <table class="pn-lines perm-grid">
+      <thead><tr><th>Quyền</th><th class="c">Vai trò {{$a.Role}}</th><th class="c">Tài khoản này</th><th class="c">Kết quả</th></tr></thead>
+      <tbody>{{range .Groups}}<tr class="grp"><td colspan="4">{{.Name}}</td></tr>
+        {{range .Lines}}{{$l := .}}<tr class="{{if ne .State "role"}}ovr{{end}}" data-perm="{{.Code}}"><td>{{.Name}}</td>
+          <td class="c">{{if .RoleHas}}<span class="yes">✓</span>{{else}}<span class="no">✗</span>{{end}}</td>
+          <td class="c"><span class="seg">
+            <label><input type="radio" name="o-{{.Code}}" value="role" data-perm="{{.Code}}"{{if eq .State "role"}} checked{{end}}{{if .LockRole}} disabled{{end}}>Theo vai trò</label>
+            <label><input type="radio" name="o-{{.Code}}" value="on" data-perm="{{.Code}}"{{if eq .State "on"}} checked{{end}}{{if .LockOn}} disabled{{end}}>Bật riêng</label>
+            <label><input type="radio" name="o-{{.Code}}" value="off" data-perm="{{.Code}}"{{if eq .State "off"}} checked{{end}}{{if .LockOff}} disabled{{end}}>Tắt riêng</label>
+          </span></td>
+          <td class="c">{{if .Result}}<span class="yes">✓ có</span>{{else}}<span class="no">✗ không</span>{{end}}</td></tr>{{end}}
+      {{end}}</tbody>
+    </table>
+    <p class="hint">Đổi một ô là lưu ngay, nhật ký ghi "từ → sang". Tài khoản đang đăng nhập nhận quyền mới ở lần bấm kế tiếp.</p>
+  </div>
 </div>
 <dialog id="acc-reset" class="pn-sup acc-dlg" aria-labelledby="acc-reset-h"{{if .Reset}} data-acc-open{{end}}><form class="dlg-form" method="post" action="/accounts/{{$a.ID}}/password">
   <div class="dlg-head" id="acc-reset-h">Đặt lại mật khẩu: {{$a.Username}}</div>

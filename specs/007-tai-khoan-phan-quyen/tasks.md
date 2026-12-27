@@ -101,11 +101,15 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
     thì được). Sửa quyền vai trò của chính mình bị chặn (sửa vai trò mình là sửa quyền mình). Tài khoản Giám đốc
     không có quyền riêng (luôn đủ quyền). Đổi vai trò luôn đăng xuất mọi máy (bản vẽ 14), có quyền riêng hay không.
     "Giám đốc cuối cùng" khi đổi vai trò chỉ xảy ra khi hai Giám đốc đổi nhau cùng lúc (test song song).
-- [ ] T010 [US2] Web: `GET/POST /roles`, `GET /roles/{id}`, `POST /roles/{id}/perms|rename|delete`,
+- [x] T010 [US2] Web: `GET/POST /roles`, `GET /roles/{id}`, `POST /roles/{id}/perms|rename|delete`,
   `POST /accounts/{id}/role|perms|reset-perms`; mẫu `role_list.html`, `role_view.html`, bảng quyền trong
   `account_view.html` (Theo vai trò / Bật riêng / Tắt riêng, cột kết quả, dòng quyền riêng tô nền); `static/access.js`
   lưu từng ô, hỏi xác nhận khi đổi vai trò có quyền riêng. Test `TestQT2_Web_*`: ô mờ và máy chủ chặn đúng đề xuất 17.
-- [ ] T011 [US2] Test trình duyệt `TestTrinhDuyet_PhanQuyen_QuyenRieng`: bật riêng Xem giá vốn cho `lan`, đăng nhập
+  - Đã làm: ô mờ theo đúng luật máy chủ (bật riêng / theo vai trò mờ khi làm tài khoản có thêm quyền người xem không
+    có; tắt riêng luôn được); vai trò không gán được thì mờ trong ô chọn. Trang tài khoản của chính mình, của Giám đốc
+    (người xem không phải Giám đốc) mờ hết. Mục ⚙ thêm "Vai trò và quyền" (sửa TestMenu_Chu, TestMenu_BanHangDonHang
+    của T007).
+- [x] T011 [US2] Test trình duyệt `TestTrinhDuyet_PhanQuyen_QuyenRieng`: bật riêng Xem giá vốn cho `lan`, đăng nhập
   `lan` thấy cột Giá vốn; Trả về quyền của vai trò thì mất cột; đổi vai trò hỏi xác nhận.
 
 ## Phase 4: Câu chuyện 3 - Quyền áp đúng giao diện (P1)

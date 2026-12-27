@@ -1,0 +1,29 @@
+{{define "content"}}
+{{/* Vai trò và quyền (specs/007-tai-khoan-phan-quyen câu chuyện 2 tiêu chí 1, 3; bản vẽ 14). */}}
+{{with .Data}}{{$d := .}}<div class="pn-page acc-page">
+  <div class="pn-head"><h1>Vai trò và quyền</h1><span class="muted">Tạo tài khoản phải chọn một vai trò; vai trò cho quyền mặc định</span>
+    <span class="grow"></span><button type="button" class="btn primary" data-acc-new>+ Vai trò</button></div>
+  <div class="pn-card">
+  <table class="pn-lines acc-list">
+    <thead><tr><th>Vai trò</th><th class="num">Số quyền</th><th class="num">Tài khoản</th><th class="num">Có quyền riêng</th><th></th></tr></thead>
+    <tbody>{{range .Roles}}<tr data-href="/roles/{{.ID}}">
+      <td><a href="/roles/{{.ID}}"><b>{{.Name}}</b></a></td><td class="num">{{.Perms}}/{{$d.All}}</td><td class="num">{{.Accounts}}</td>
+      <td class="num">{{if .Overriders}}{{.Overriders}}{{end}}</td>
+      <td class="muted">{{if .Director}}luôn đủ mọi quyền, không sửa, không xóa{{end}}</td></tr>{{end}}</tbody>
+  </table>
+  </div>
+</div>
+<dialog id="acc-new" class="pn-sup acc-dlg" aria-labelledby="role-new-h"{{if .Errors}} data-acc-open{{end}}><form class="dlg-form" method="post" action="/roles">
+  <div class="dlg-head" id="role-new-h">Vai trò mới</div>
+  <div class="dlg-body pn-sup-body">
+    <label>Tên vai trò * <input name="name" maxlength="60" value="{{.Name}}" placeholder="vd Kế toán"></label>
+    {{with index .Errors "name"}}<p class="field-error">{{.}}</p>{{end}}
+    <label>Chép quyền từ <select name="copy"><option value="0">— không quyền nào —</option>
+      {{range .Roles}}<option value="{{.ID}}"{{if eq .ID $d.Copy}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+    {{with index .Errors "copy"}}<p class="field-error">{{.}}</p>{{end}}
+    <p class="hint">Tạo xong thì tick từng quyền ở trang vai trò.</p>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn" data-acc-close>Hủy</button><button class="btn primary">Tạo</button></div>
+</form></dialog>{{end}}
+<script src="/static/access.js" defer></script>
+{{end}}

@@ -52,7 +52,7 @@ func TestMenu_Chu(t *testing.T) {
 	if g.Path != "" {
 		t.Fatalf("nhóm nhiều trang không phải link thẳng: %q", g.Path)
 	}
-	if want := []string{"/admin/login-log", "/settings/sales", "/settings/delivery", "/accounts", "/account/password"}; !sameList(paths(n.Settings), want) {
+	if want := []string{"/admin/login-log", "/settings/sales", "/settings/delivery", "/accounts", "/roles", "/account/password"}; !sameList(paths(n.Settings), want) {
 		t.Fatalf("Thiết lập: %v", paths(n.Settings))
 	}
 	if n.Role != "Giám đốc" {
@@ -164,7 +164,7 @@ func TestMenu_BanHangDonHang(t *testing.T) {
 		t.Error("/sell không được đánh dấu Đơn hàng")
 	}
 	n := buildNav(siteMenu(false), ownerUser, "/settings/sales")
-	if len(n.Settings) != 5 || n.Settings[1].Label != "Thiết lập bán hàng" || !n.Settings[1].On || n.Settings[0].On || !n.SettingsOn {
+	if len(n.Settings) != 6 || n.Settings[1].Label != "Thiết lập bán hàng" || !n.Settings[1].On || n.Settings[0].On || !n.SettingsOn {
 		t.Errorf("⚙ phải có Thiết lập bán hàng, đánh dấu khi đang mở: %+v", n.Settings)
 	}
 	if n := buildNav(siteMenu(false), staffUser, "/settings/sales"); !sameList(paths(n.Settings), []string{"/account/password"}) || n.SettingsOn {

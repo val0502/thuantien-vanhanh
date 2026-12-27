@@ -460,3 +460,31 @@ func ClearOverrides(ctx context.Context, c db.Conn, actor *auth.User, userID int
 			Field: "perms", Old: audit.Text(fmt.Sprintf("%d quyền riêng", n)), New: audit.Text("Theo vai trò " + string(target.Role))})
 	})
 }
+
+// Overrides là quyền riêng của tài khoản userID: quyền → bật (true) hay tắt.
+func Overrides(ctx context.Context, c db.Conn, userID int64) (map[auth.Perm]bool, error) {
+	rows, err := c.Query(ctx, `SELECT perm, allow FROM user_perms WHERE user_id = $1`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	m := map[auth.Perm]bool{}
+	for rows.Next() {
+		var p string
+		var allow bool
+		if err := rows.Scan(&p, &allow); err != nil {
+			return nil, err
+		}
+		m[auth.Perm(p)] = allow
+	}
+	return m, rows.Err()
+}
+
+// RoleGrantError: lời báo khi actor không gán được vai trò roleID (để làm mờ ô chọn); "" là được.
+func RoleGrantError(ctx context.Context, c db.Conn, actor *auth.User, roleID int64) (string, error) {
+	director, perms, err := rolePerms(ctx, c, roleID)
+	if err != nil {
+		return "", err
+	}
+	return grantError(actor, director, perms), nil
+}

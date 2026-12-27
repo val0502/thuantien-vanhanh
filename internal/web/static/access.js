@@ -16,6 +16,24 @@
     var msg = e.target.dataset && e.target.dataset.confirm;
     if (msg && !confirm(msg)) e.preventDefault();
   });
+  // Bảng quyền (câu chuyện 2.1, 2.4): đổi một ô là lưu ngay, máy chủ vẽ lại bảng (lỗi hiện trong bảng).
+  document.addEventListener('change', function (e) {
+    var grid = e.target.closest('[data-perm-url]');
+    if (!grid || !e.target.matches('input')) return;
+    var v = e.target.type === 'radio' ? { perm: e.target.dataset.perm, state: e.target.value } : { perm: e.target.value, on: e.target.checked ? '1' : '' };
+    htmx.ajax('POST', grid.dataset.permUrl, { target: '#perm-grid', select: '#perm-grid', swap: 'outerHTML', values: v });
+  });
+  // Đổi vai trò (câu chuyện 2.6): có quyền riêng thì hỏi trước, ghi số quyền riêng sẽ bỏ.
+  document.addEventListener('change', function (e) {
+    var sel = e.target.closest('[data-role-form] select');
+    if (!sel) return;
+    var n = +sel.dataset.overrides;
+    if (n && !confirm(sel.dataset.user + ' đang có ' + n + ' quyền riêng. Đổi vai trò sẽ bỏ các quyền riêng này và lấy quyền của vai trò mới. Đổi?')) {
+      sel.value = sel.querySelector('option[selected]').value;
+      return;
+    }
+    sel.form.submit();
+  });
   document.addEventListener('change', function (e) {
     var emp = e.target.closest('[data-acc-emp]');
     if (!emp) return;
