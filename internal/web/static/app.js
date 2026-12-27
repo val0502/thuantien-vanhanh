@@ -1082,3 +1082,19 @@ document.addEventListener("keydown", function (e) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
+// Khung chốt quỹ (specs/009-so-quy 5.1): gõ số đếm được thì hiện lệch (thừa +, thiếu −).
+(function () {
+  function fmt(n) {
+    var s = Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (n > 0 ? '+' : n < 0 ? '-' : '') + s;
+  }
+  document.addEventListener('input', function (e) {
+    if (!e.target.matches('[data-close-count]')) return;
+    var sheet = e.target.closest('[data-close-book]');
+    var out = sheet && sheet.querySelector('[data-close-diff]');
+    if (!out) return;
+    var digits = e.target.value.replace(/\D/g, '');
+    out.textContent = digits === '' ? '' : fmt(parseInt(digits, 10) - parseInt(sheet.getAttribute('data-close-book'), 10));
+  });
+})();

@@ -1,0 +1,24 @@
+{{define "content"}}
+{{/* Chốt quỹ tiền mặt hôm nay (specs/009-so-quy câu chuyện 5.1–5.3, bản vẽ 16 tab 5) [TC-01]. */}}
+{{with .Data}}{{$sh := .Sh}}<div class="pn-page cash-page">
+<div class="pn-head"><h1>Chốt quỹ tiền mặt · {{vndate $sh.Day}}</h1><a href="/cash">← Sổ quỹ</a></div>
+{{with .ClosedText}}<p class="note" data-closed>Hôm nay {{.}}{{if $sh.CanClose}}. Chốt lại thì thay lần này (lần cũ còn trong nhật ký).{{else}}. Chủ, quản lý chốt lại được.{{end}}</p>{{end}}
+<div class="pn-card close-sheet" data-close-book="{{$sh.Book}}">
+  <div class="close-grid">
+    <span>Tồn đầu ngày</span><span class="num">{{vnd $sh.Opening}}</span>
+    <span>Thu trong ngày</span><span class="num in">+ {{vnd $sh.In}}</span>
+    <span>Chi trong ngày</span><span class="num out">− {{vnd $sh.Out}}</span>
+    <span>Tồn trên sổ</span><b class="num">{{vnd $sh.Book}}</b>
+  </div>
+  {{if $sh.NoOpening}}<p class="note">Quỹ tiền mặt chưa có số dư đầu: tồn trên sổ tính từ 0.</p>{{end}}
+  {{if $sh.CanClose}}<form class="slip-form" method="post" action="/cash/close">
+    {{with .Error}}<p class="field-error" role="alert">{{.}}</p>{{end}}
+    <label>Đếm được * <input name="counted" value="{{.Counted}}" inputmode="numeric" required autocomplete="off" data-close-count></label>
+    <label>Lệch <output class="close-diff" data-close-diff>{{.DiffText}}</output></label>
+    <label>Lý do lệch <input name="reason" value="{{.Reason}}" maxlength="300" placeholder="bắt buộc khi lệch"></label>
+    <p class="hint">Chốt là ghi lại số đếm lúc đó, không khóa sổ: tiền vào ra sau khi chốt vẫn ghi bình thường. Mỗi ngày chốt một lần; chủ, quản lý chốt lại được.</p>
+    <p class="acts"><a class="btn" href="/cash">Hủy</a><button class="btn primary" type="submit">Chốt quỹ</button></p>
+  </form>{{else}}{{with .Error}}<p class="field-error" role="alert">{{.}}</p>{{end}}{{end}}
+</div>
+</div>{{end}}
+{{end}}

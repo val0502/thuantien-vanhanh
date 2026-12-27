@@ -65,3 +65,13 @@ func TestTrinhDuyet_SoQuy_PhieuChiTheoLoai(t *testing.T) {
 		b.waitJS("loại "+c.cat, fmt.Sprintf(`%s === '%s'`, shown, c.want))
 	}
 }
+
+// 5.1: khung chốt quỹ: gõ số đếm được thì hiện lệch ngay (thừa +, thiếu −).
+func TestTrinhDuyet_SoQuy_ChotLech(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	b.open("/cash/close")
+	b.run(chromedp.SendKeys(chromedp.CSS(`input[name=counted]`), "50.000"))
+	b.waitJS("thừa", `document.querySelector('[data-close-diff]').textContent.trim() === '+50.000'`)
+	b.exec(`(function () { var i = document.querySelector('input[name=counted]'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); })()`)
+	b.waitJS("trống", `document.querySelector('[data-close-diff]').textContent.trim() === ''`)
+}

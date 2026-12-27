@@ -226,3 +226,53 @@ func TestTC9_Web_ChuyenQuy(t *testing.T) {
 		t.Errorf("chuyển quỹ không có: %d", code)
 	}
 }
+
+// Câu chuyện 5: "Chốt quỹ hôm nay": khung tồn đầu, thu, chi, tồn sổ; lệch bắt lý do; thẻ tiền mặt ghi đã chốt; thu ngân
+// không chốt lại (không nút, gửi tay báo), chủ chốt lại; lịch sử chốt chỉ chủ, quản lý.
+func TestTC9_Web_ChotQuy(t *testing.T) {
+	f := newCashFx(t)
+	_, body := get(f.cashier, "/cash", nil)
+	mustHave(t, "nút chốt", body, `href="/cash/close"`, "Chốt quỹ hôm nay", "chưa chốt hôm nay")
+	if strings.Contains(body, `href="/cash/closings"`) {
+		t.Error("thu ngân có link lịch sử chốt")
+	}
+	code, body := get(f.cashier, "/cash/close", nil)
+	if code != http.StatusOK {
+		t.Fatalf("khung chốt: %d", code)
+	}
+	mustHave(t, "khung chốt", body, "Tồn đầu ngày", "200.000", "Thu trong ngày", "1.250.000", "Chi trong ngày", "Tồn trên sổ",
+		"1.450.000", `data-close-book="1450000"`, `name="counted"`, `name="reason"`)
+	rec := f.cashier.do("POST", "/cash/close", url.Values{"counted": {"1.400.000"}})
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "ghi lý do lệch") || !strings.Contains(rec.Body.String(), `value="1.400.000"`) {
+		t.Fatalf("lệch không lý do: %d", rec.Code)
+	}
+	rec = f.cashier.do("POST", "/cash/close", url.Values{"counted": {"1.400.000"}, "reason": {"thối nhầm"}})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("chốt: %d\n%s", rec.Code, rec.Body.String())
+	}
+	_, body = get(f.cashier, "/cash", nil)
+	mustHave(t, "thẻ đã chốt", body, "đã chốt lúc 18:00, lệch -50.000")
+	if strings.Contains(body, `href="/cash/close"`) {
+		t.Error("thu ngân còn nút chốt sau khi chốt")
+	}
+	_, body = get(f.cashier, "/cash/close", nil)
+	if strings.Contains(body, `name="counted"`) || !strings.Contains(body, "đã chốt") {
+		t.Error("thu ngân mở lại khung chốt: không được có ô đếm")
+	}
+	if rec := f.cashier.do("POST", "/cash/close", url.Values{"counted": {"1.450.000"}}); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "đã chốt") {
+		t.Errorf("thu ngân chốt lại gửi tay: %d", rec.Code)
+	}
+	_, body = get(f.owner, "/cash", nil)
+	mustHave(t, "chủ chốt lại, xem lịch sử", body, `href="/cash/close"`, `href="/cash/closings"`)
+	if rec := f.owner.do("POST", "/cash/close", url.Values{"counted": {"1.450.000"}}); rec.Code != http.StatusSeeOther {
+		t.Errorf("chủ chốt lại: %d", rec.Code)
+	}
+	code, body = get(f.owner, "/cash/closings", nil)
+	if code != http.StatusOK {
+		t.Fatalf("lịch sử chốt: %d", code)
+	}
+	mustHave(t, "lịch sử chốt", body, "Lịch sử chốt", "20/12/2026", "1.450.000", "chu", "19/12/2026", "chưa chốt")
+	if code, _ := get(f.cashier, "/cash/closings", nil); code != http.StatusForbidden {
+		t.Errorf("thu ngân xem lịch sử: %d", code)
+	}
+}

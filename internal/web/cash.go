@@ -89,6 +89,8 @@ type cashData struct {
 	Kinds      []struct{ Kind, Label string }
 	Manage     bool // xem mọi quỹ, mọi ngày (Quản lý quỹ)
 	CanSlip    bool // lập phiếu chi, phiếu thu khác (Lập phiếu thu chi)
+	CanClose   bool // nút "Chốt quỹ hôm nay": chưa chốt, hoặc người có Quản lý quỹ (chốt lại)
+	CloseText  string // thẻ tiền mặt: "đã chốt lúc …, lệch …" hoặc "chưa chốt hôm nay"
 	CanSetting bool
 	Error      string
 }
@@ -125,6 +127,15 @@ func (s *Server) cashPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d.Sum = sum
+	closed, err := cashbook.TodayClosing(r.Context(), s.DB, s.Now())
+	if err != nil {
+		s.cashFail(w, r, err)
+		return
+	}
+	d.CloseText, d.CanClose = "chưa chốt hôm nay", true
+	if closed != nil {
+		d.CloseText, d.CanClose = closedText(closed), d.Manage
+	}
 	status := http.StatusOK
 	fund, err1 := cashbook.ParseFund(q.Get("fund"))
 	from, err2 := cashDay(q.Get("from"), today)

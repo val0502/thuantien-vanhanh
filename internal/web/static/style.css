@@ -1149,3 +1149,5 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .slip-void label { display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .cash-cats form { display: inline-flex; gap: 6px; margin: 0; }
 .cash-cats tr.off td { color: var(--c-muted); }
+.close-grid { display: grid; grid-template-columns: 180px 160px; gap: 4px 12px; margin-bottom: 10px; }
+.close-diff { font-weight: bold; }

@@ -8,12 +8,12 @@
     <select name="kind" aria-label="Loại"><option value="">Mọi loại</option>{{range .Kinds}}<option value="{{.Kind}}"{{if eq .Kind $d.Kind}} selected{{end}}>{{.Label}}</option>{{end}}</select>
     <button class="btn" type="submit">Xem</button>
   </form>{{else}}<span class="muted">Quỹ tiền mặt hôm nay ({{vndate .FromT}})</span>{{end}}
-  <span class="cash-acts">{{if .CanSlip}}<a class="btn" href="/cash/slips/new?kind=in">+ Phiếu thu khác</a><a class="btn" href="/cash/slips/new?kind=out">+ Phiếu chi</a>{{end}}{{if .Manage}}<a class="btn" href="/cash/transfers/new">Chuyển quỹ</a>{{end}}</span>
+  <span class="cash-acts">{{if .CanSlip}}<a class="btn" href="/cash/slips/new?kind=in">+ Phiếu thu khác</a><a class="btn" href="/cash/slips/new?kind=out">+ Phiếu chi</a>{{end}}{{if .Manage}}<a class="btn" href="/cash/transfers/new">Chuyển quỹ</a><a class="btn" href="/cash/closings">Lịch sử chốt</a>{{end}}{{if .CanClose}}<a class="btn primary" href="/cash/close">Chốt quỹ hôm nay</a>{{end}}</span>
 </div>
 {{with .Error}}<p class="field-error" role="alert">{{.}}</p>{{end}}
 {{with .Sum}}<div class="cash-funds">
   {{range .Funds}}<a class="cash-fund{{if eq .Fund $d.Fund}} on{{end}}{{if not .Active}} off{{end}}" href="{{$d.Href .Fund}}" data-fund="{{.Fund.Key}}">
-    <small>{{.Name}}</small><b>{{vnd .Amount}}</b><small>{{if not .Active}}đã thôi dùng{{else if .NoOpening}}chưa có số dư đầu{{else}}&nbsp;{{end}}</small></a>{{end}}
+    <small>{{.Name}}</small><b>{{vnd .Amount}}</b><small>{{if not .Active}}đã thôi dùng{{else if .Fund.Cash}}{{$d.CloseText}}{{else if .NoOpening}}chưa có số dư đầu{{else}}&nbsp;{{end}}</small></a>{{end}}
   {{if $d.Manage}}<div class="cash-fund total"><small>Tổng các quỹ</small><b>{{vnd .Total}}</b><small>&nbsp;</small></div>{{end}}
 </div>{{end}}
 {{with .Book}}

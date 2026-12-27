@@ -35,7 +35,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 ## Giai đoạn 4: Câu chuyện 4, 5, 6 (P2)
 
 - [x] T011 [US4] Chuyển quỹ. Test 4.1–4.3.
-- [ ] T012 [US5] Chốt quỹ, lịch sử chốt. Test 5.1–5.4.
+- [x] T012 [US5] Chốt quỹ, lịch sử chốt. Test 5.1–5.4.
 - [ ] T013 [US6] Trang Công nợ. Test 6.1–6.5.
 
 ## Giai đoạn 5: Câu chuyện 7 (P3)
