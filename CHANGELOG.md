@@ -3,6 +3,30 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.7.0] - 2026-12-27
+
+Nhập hàng, tồn kho, nhà cung cấp, kiểm kho (đặc tả specs/006-nhap-hang).
+
+### Thêm
+
+- Tồn kho theo từng hàng: bán trừ tồn, hủy đơn và trả hàng cộng lại; sổ kho ghi từng lần đổi; giá vốn bình
+  quân, chỉ đổi khi nhập; bán theo đơn vị quy đổi (mét của hàng tính theo cây) trừ đúng [NH-01, NH-02]
+- Phiếu nhập mới: tìm hàng, số lượng theo đơn vị bất kỳ, kg theo barem (sửa được), tiền xe theo kg hoặc theo
+  tổng chia theo kg, trả nhà cung cấp ngay trên phiếu; gợi ý ghi trọng lượng cho hàng chưa có [NH-01, NH-02]
+- Danh sách phiếu nhập (lọc nhà cung cấp, trạng thái, tìm), xem phiếu, hủy phiếu (trả tồn, trả giá vốn; chặn
+  khi đã trả tiền) [NH-01]
+- Nhà cung cấp: thêm, sửa, công nợ, lập phiếu chi trả nợ cũ trước [NH-04]
+- Kiểm kho: phiếu kiểm theo nhóm hoặc hàng chọn, nhập số đếm theo đơn vị hoặc kg, tồn máy giữ lúc nhập số,
+  lệch phải có lý do, gửi chủ duyệt, duyệt mới cộng trừ tồn; vẫn bán trong lúc kiểm [KH-04]
+- Trang hàng hóa: cột Tồn (âm màu đỏ), Giá vốn (chỉ chủ), Kiểm lần cuối; lọc Tồn âm, Chưa kiểm; tab Tồn kho ở
+  chi tiết hàng (50 lần đổi gần nhất) [NH-01, KH-04]
+- Ô Hệ số ở nguyên liệu hàng chế biến, kèm dòng giải thích "làm 1 … cần …" [NH-01]
+
+### Thay đổi
+
+- Menu có Nhập hàng, Nhà cung cấp, Kiểm kho; chế độ thử bỏ nhóm ảo Kho, Khách hàng (đã có trang thật)
+- Giá vốn chỉ người có quyền xem giá vốn thấy, ở mọi trang và cột [NH-01]
+
 ## [0.6.0] - 2026-12-27
 
 Đơn đặt, giao nhiều đợt, trả trước (đặc tả specs/005-don-dat).

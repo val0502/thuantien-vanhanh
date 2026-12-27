@@ -105,7 +105,7 @@ Luật chung: mỗi việc test trước, chạy thấy đỏ, rồi code (const
     avg_before của P2 (còn phần P1) — hỏi anh Dũng; Approve báo rõ mã hàng khi hàng đã thành hàng chế biến;
     ghi vào đặc tả 5.2: tồn máy chụp lúc lưu dòng (lúc có lý do nếu lệch); thiếu test song song FR-412 và hủy
     nhập song song nhập mới.
-  - Cả bộ trên CI xanh 27/12/2026 (run 51971440724). Chờ anh Dũng thử.
+  - Cả bộ trên CI xanh 27/12/2026 (run 51971440724). Release 0.7.0 cùng ngày theo lời anh Dũng; phần anh thử còn nhớ làm sau.
 
 ## Phụ thuộc
 
