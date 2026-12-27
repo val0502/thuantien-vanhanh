@@ -39,6 +39,8 @@ const (
 	KeyBankName      = "bank.name"
 	KeyBankAccount   = "bank.account"
 	KeyBankHolder    = "bank.holder"
+	// KeyCashSlipLimit: hạn mức phiếu chi của người không có quyền Quản lý quỹ (specs/009-so-quy 3.4); 0 = tắt.
+	KeyCashSlipLimit = "cash.slip_limit"
 )
 
 // AuditEntityID là entity_id cố định của mọi dòng nhật ký thiết lập (field = khóa).
@@ -74,6 +76,7 @@ type SalesConfig struct {
 	BankName        string
 	BankAccount     string
 	BankHolder      string
+	CashSlipLimit   int64 // 0 = không giới hạn
 }
 
 // def là một thiết lập: mặc định (dạng chuẩn), cách đọc chữ người nhập ra dạng chuẩn, cách viết để
@@ -120,6 +123,27 @@ var defs = []def{
 		func(s *SalesConfig, v string) { s.BankAccount = v }},
 	{KeyBankHolder, "Tên tài khoản", "", parseText(false), plainText,
 		func(s *SalesConfig, v string) { s.BankHolder = v }},
+	{KeyCashSlipLimit, "Hạn mức phiếu chi của thu ngân (đồng)", "0", parseLimit, limitText,
+		func(s *SalesConfig, v string) { s.CashSlipLimit, _ = strconv.ParseInt(v, 10, 64) }},
+}
+
+// parseLimit đọc hạn mức: trống hoặc 0 là tắt.
+func parseLimit(s string) (string, error) {
+	if strings.TrimSpace(s) == "" {
+		return "0", nil
+	}
+	n, err := parseUint(s)
+	if err != nil {
+		return "", err
+	}
+	return strconv.FormatInt(n, 10), nil
+}
+
+func limitText(v string) string {
+	if v == "0" {
+		return "Không giới hạn"
+	}
+	return intText(v)
 }
 
 // Label là tên hiện của thiết lập key ("" nếu không có), dùng ở trang Nhật ký.

@@ -46,3 +46,22 @@ func TestTrinhDuyet_SoQuy_QRNgay(t *testing.T) {
 	b.exec(`(function () { var s = document.querySelector('select[name=pay_method]'); s.value = 'transfer'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`)
 	b.waitJS("chuyển khoản: hiện", `!document.querySelector('[data-acct-for=pay_method]').hidden`)
 }
+
+// specs/009-so-quy câu chuyện 3.1 [TC-01]: khung phiếu chi: chỉ hiện ô xe khi loại cần xe, ô nhân viên khi loại cần
+// nhân viên, ô thầu khi Hoa hồng; loại không cần gì thì ẩn cả ba.
+func TestTrinhDuyet_SoQuy_PhieuChiTheoLoai(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	b.open("/cash/slips/new?kind=out")
+	shown := `(function () { return Array.from(document.querySelectorAll('[data-need]')).filter(function (e) { return !e.hidden; })
+		.map(function (e) { return e.getAttribute('data-need'); }).join(','); })()`
+	b.waitJS("chưa chọn loại: ẩn cả ba", shown+` === ''`)
+	pick := func(name string) {
+		b.exec(fmt.Sprintf(`(function () { var s = document.querySelector('[data-slip-cat]');
+			s.value = Array.from(s.options).find(function (o) { return o.text === '%s'; }).value;
+			s.dispatchEvent(new Event('change', { bubbles: true })); })()`, name))
+	}
+	for _, c := range []struct{ cat, want string }{{"Xăng", "vehicle"}, {"Lương", "employee"}, {"Hoa hồng", "contractor"}, {"Điện nước", ""}} {
+		pick(c.cat)
+		b.waitJS("loại "+c.cat, fmt.Sprintf(`%s === '%s'`, shown, c.want))
+	}
+}

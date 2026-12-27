@@ -1,0 +1,31 @@
+{{define "content"}}
+{{/* Khung phiếu chi, phiếu thu khác (specs/009-so-quy câu chuyện 3.1–3.6, bản vẽ 16 tab 4) [TC-01]. */}}
+{{with .Data}}{{$d := .}}<div class="pn-page cash-page">
+<div class="pn-head"><h1>{{.Title}}</h1><a href="/cash">← Sổ quỹ</a></div>
+<form class="pn-card slip-form" method="post" action="/cash/slips" data-slip-form>
+  <input type="hidden" name="kind" value="{{.Kind}}">
+  {{with .Error}}<p class="field-error" role="alert">{{.}}</p>{{end}}
+  {{with .Negative}}<div class="note warn" role="alert">{{.}}
+    <label class="check"><input type="checkbox" name="allow_negative" value="1" required> Vẫn lưu (sổ có thể chưa có số dư đầu)</label></div>{{end}}
+  <label>Loại *
+    <select name="category" required data-slip-cat><option value="">Chọn loại</option>
+      {{range .Cats}}<option value="{{.ID}}" data-needs="{{.Needs}}"{{if eq (print .ID) ($d.Val "category")}} selected{{end}}>{{.Name}}</option>{{end}}
+    </select></label>
+  {{if eq .Kind "out"}}
+  <label data-need="vehicle">Xe *
+    <select name="vehicle"><option value="">Chọn xe</option>{{range .Picks.Vehicles}}<option value="{{.ID}}"{{if eq (print .ID) ($d.Val "vehicle")}} selected{{end}}>{{.Text}}</option>{{end}}</select></label>
+  <label data-need="employee">Nhân viên *
+    <select name="employee"><option value="">Chọn nhân viên</option>{{range .Picks.Employees}}<option value="{{.ID}}"{{if eq (print .ID) ($d.Val "employee")}} selected{{end}}>{{.Text}}</option>{{end}}</select></label>
+  <label data-need="contractor">Thầu *
+    <select name="contractor"><option value="">Chọn thầu</option>{{range .Picks.Contractors}}<option value="{{.ID}}"{{if eq (print .ID) ($d.Val "contractor")}} selected{{end}}>{{.Text}}</option>{{end}}</select></label>
+  {{end}}
+  <label>Số tiền * <input name="amount" value="{{.Val "amount"}}" inputmode="numeric" required autocomplete="off"></label>
+  <label>{{if eq .Kind "in"}}Vào quỹ{{else}}Chi từ quỹ{{end}} *
+    <select name="fund">{{range .Funds}}<option value="{{.Key}}"{{if eq .Key ($d.Val "fund")}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+  <label>{{if eq .Kind "in"}}Người nộp{{else}}Người nhận{{end}} <input name="party" value="{{.Val "party"}}" maxlength="120"{{if eq .Kind "out"}} placeholder="vd cây xăng Bình Mỹ"{{end}}></label>
+  <label>Ghi chú <input name="note" value="{{.Val "note"}}" maxlength="300"></label>
+  {{if eq .Kind "out"}}<p class="hint">Xăng, Sửa xe: chọn xe. Lương, Tạm ứng lương: chọn nhân viên. Hoa hồng: chọn thầu.</p>{{end}}
+  <p class="acts"><a class="btn" href="/cash">Hủy</a><button class="btn" type="submit" name="action" value="print">Lưu và in</button><button class="btn primary" type="submit">Lưu</button></p>
+</form>
+</div>{{end}}
+{{end}}

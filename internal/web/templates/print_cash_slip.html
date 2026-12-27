@@ -1,0 +1,27 @@
+{{define "content"}}{{end}}
+{{/* Bản in phiếu chi, phiếu thu khác khổ hóa đơn, có chỗ ký (bản vẽ 16 Quy tắc 5; chưa có chức năng mẫu in). */}}
+{{define "print"}}{{$s := .Data.S}}{{$c := .Data.Cfg}}<!DOCTYPE html>
+<html lang="vi">
+<head>
+{{template "print_head" $c}}
+<title>{{$s.Title}} {{$s.Code}}</title>
+</head>
+<body>
+{{template "print_store" $c}}
+<h1>{{if eq $s.Kind "in"}}PHIẾU THU{{else}}PHIẾU CHI{{end}}</h1>
+{{if $s.Voided}}<p class="cancelled">ĐÃ HỦY: {{$s.VoidReason}}</p>{{end}}
+<p>Mã phiếu: <strong>{{$s.Code}}</strong> · Lập lúc {{vntime $s.CreatedAt}} · In lúc {{vntime .Data.PrintedAt}}</p>
+<table>
+<tr><th>Loại</th><td>{{$s.Category}}{{with $s.Vehicle}} · xe {{.}}{{end}}{{with $s.Employee}} · {{.}}{{end}}{{with $s.Contractor}} · thầu {{.}}{{end}}</td></tr>
+<tr><th>{{if eq $s.Kind "in"}}Người nộp{{else}}Người nhận{{end}}</th><td>{{$s.Party}}</td></tr>
+<tr><th>Số tiền</th><td><strong>{{vnd $s.Amount}} đồng</strong></td></tr>
+<tr><th>{{if eq $s.Kind "in"}}Vào quỹ{{else}}Chi từ quỹ{{end}}</th><td>{{$s.FundName}}</td></tr>
+{{with $s.Note}}<tr><th>Ghi chú</th><td>{{.}}</td></tr>{{end}}
+</table>
+<div class="sign">
+<div>Người lập<br><small>(ký, ghi rõ họ tên)</small><div class="space"></div>{{$s.CreatedBy}}</div>
+<div>{{if eq $s.Kind "in"}}Người nộp{{else}}Người nhận{{end}}<br><small>(ký, ghi rõ họ tên)</small><div class="space"></div></div>
+</div>
+</body>
+</html>
+{{end}}

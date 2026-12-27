@@ -11,6 +11,7 @@ import (
 	"thuantien/internal/auth"
 	"thuantien/internal/bankacct"
 	"thuantien/internal/cashbook"
+	"thuantien/internal/settings"
 )
 
 // Sổ quỹ (specs/009-so-quy câu chuyện 2, bản vẽ 16 tab 3) và Thiết lập, tab Sổ quỹ (2.7) [TC-01].
@@ -54,8 +55,12 @@ func cashEntryHref(e cashbook.Entry) string {
 		return fmt.Sprintf("/sales/%d", e.Ref)
 	case "sale_return":
 		return fmt.Sprintf("/returns/%d", e.DocID)
+	case "other_receipt":
+		return "/cash/slips/" + e.Code
 	case "payout":
 		switch e.Kind {
+		case "expense":
+			return "/cash/slips/" + e.Code
 		case "supplier":
 			return fmt.Sprintf("/suppliers/%d", e.Ref)
 		case "freight":
@@ -81,6 +86,7 @@ type cashData struct {
 	Kind       string
 	Kinds      []struct{ Kind, Label string }
 	Manage     bool // xem mọi quỹ, mọi ngày (Quản lý quỹ)
+	CanSlip    bool // lập phiếu chi, phiếu thu khác (Lập phiếu thu chi)
 	CanSetting bool
 	Error      string
 }
@@ -109,7 +115,7 @@ func cashDay(v string, def time.Time) (time.Time, error) {
 func (s *Server) cashPage(w http.ResponseWriter, r *http.Request) {
 	u, q := currentUser(r), r.URL.Query()
 	today := cashbook.Today(s.Now())
-	d := cashData{Manage: auth.Can(u, auth.PermManageCash), CanSetting: auth.Can(u, auth.PermAdmin), Kinds: cashKinds,
+	d := cashData{Manage: auth.Can(u, auth.PermManageCash), CanSlip: auth.Can(u, auth.PermCashSlip), CanSetting: auth.Can(u, auth.PermAdmin), Kinds: cashKinds,
 		Kind: q.Get("kind"), From: today.Format("2006-01-02"), To: today.Format("2006-01-02"), FromT: today, ToT: today}
 	sum, err := cashbook.Balances(r.Context(), s.DB, u)
 	if err != nil {
@@ -184,11 +190,62 @@ type openingRow struct {
 }
 
 type settingsCashData struct {
-	Openings []openingRow
-	Saved    bool
+	Openings   []openingRow
+	Saved      bool
+	Limit      settings.Item
+	LimitError string
+	Groups     []catGroup
+	NeedsLabel map[string]string
+	NeedsKeys  []string
+	Failed     cashSettingsErr
 }
 
-func (s *Server) renderSettingsCash(w http.ResponseWriter, r *http.Request, status int, failed *openingRow) {
+type catGroup struct {
+	Title, Kind string
+	Cats        []cashbook.Category
+}
+
+// cashSettingsErr là ô sai khi lưu ở tab Sổ quỹ (giữ chữ đã gõ).
+type cashSettingsErr struct {
+	Opening           *openingRow
+	Limit, LimitError string
+	NewCat            cashbook.CategoryInput
+	CatID             int64
+	CatName, CatError string
+}
+
+func (s *Server) renderSettingsCash(w http.ResponseWriter, r *http.Request, status int, fe *cashSettingsErr) {
+	if fe == nil {
+		fe = &cashSettingsErr{}
+	}
+	failed := fe.Opening
+	d := settingsCashData{Saved: r.URL.Query().Get("saved") == "1", Failed: *fe, NeedsLabel: cashNeedsLabel, LimitError: fe.LimitError}
+	items, err := settings.Items(r.Context(), s.DB)
+	if err != nil {
+		s.serverError(w, "đọc thiết lập", err)
+		return
+	}
+	for _, it := range items {
+		if it.Key == settings.KeyCashSlipLimit {
+			d.Limit = it
+			if it.Value == "0" {
+				d.Limit.Value = ""
+			} else {
+				d.Limit.Value = it.Text
+			}
+		}
+	}
+	if fe.LimitError != "" {
+		d.Limit.Value = fe.Limit
+	}
+	d.NeedsKeys = []string{cashbook.NeedsNone, cashbook.NeedsVehicle, cashbook.NeedsEmployee, cashbook.NeedsContractor}
+	for _, g := range []catGroup{{Title: "Loại chi", Kind: cashbook.KindOut}, {Title: "Loại thu", Kind: cashbook.KindIn}} {
+		if g.Cats, err = cashbook.Categories(r.Context(), s.DB, g.Kind, true); err != nil {
+			s.serverError(w, "đọc loại thu chi", err)
+			return
+		}
+		d.Groups = append(d.Groups, g)
+	}
 	list, err := cashbook.Openings(r.Context(), s.DB)
 	if err != nil {
 		s.serverError(w, "đọc số dư đầu", err)
@@ -214,7 +271,8 @@ func (s *Server) renderSettingsCash(w http.ResponseWriter, r *http.Request, stat
 			rows[i].Error, rows[i].AmountTxt, rows[i].AsOf = failed.Error, failed.AmountTxt, failed.AsOf
 		}
 	}
-	s.render(w, r, status, "settings_cash", "Sổ quỹ", settingsCashData{Openings: rows, Saved: r.URL.Query().Get("saved") == "1"})
+	d.Openings = rows
+	s.render(w, r, status, "settings_cash", "Sổ quỹ", d)
 }
 
 func (s *Server) settingsCashPage(w http.ResponseWriter, r *http.Request) {
@@ -235,7 +293,7 @@ func (s *Server) settingsCashOpening(w http.ResponseWriter, r *http.Request) {
 	}
 	fail := func(msg string) {
 		row.Error = msg
-		s.renderSettingsCash(w, r, http.StatusUnprocessableEntity, row)
+		s.renderSettingsCash(w, r, http.StatusUnprocessableEntity, &cashSettingsErr{Opening: row})
 	}
 	amount, err := parseMoney(f.Get("amount"))
 	if err != nil || amount == nil {

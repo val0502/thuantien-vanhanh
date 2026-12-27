@@ -45,7 +45,9 @@ func TestUS8_AC1_TrangThietLap(t *testing.T) {
 		}
 	}
 	// Chủ có ô sửa cho mọi thiết lập.
-	body := owner.do("GET", "/settings/sales", nil).Body.String() + owner.do("GET", "/settings/store", nil).Body.String()
+	// Hạn mức phiếu chi ở tab Sổ quỹ (specs/009-so-quy bản vẽ 16 tab 1).
+	body := owner.do("GET", "/settings/sales", nil).Body.String() + owner.do("GET", "/settings/store", nil).Body.String() +
+		owner.do("GET", "/settings/cash", nil).Body.String()
 	for _, k := range settings.Keys() {
 		if strings.HasPrefix(k, "bank.") { // 009: thiết lập cũ, chỉ để chuyển sang tài khoản ngân hàng
 			continue

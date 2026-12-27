@@ -1135,3 +1135,17 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .cash-book tr.void td { text-decoration: line-through; color: var(--c-muted); }
 .cash-book tr.cash-sum td { background: var(--c-bg-soft); }
 .cash-open { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+/* Phiếu chi, phiếu thu khác (specs/009-so-quy câu chuyện 3). */
+.cash-acts { display: flex; gap: 6px; margin-left: auto; }
+.slip-form { display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 6px 14px; max-width: 760px; }
+.slip-form label { display: flex; flex-direction: column; gap: 3px; }
+.slip-form label[hidden] { display: none; }
+.slip-form label.check { flex-direction: row; align-items: center; gap: 6px; }
+.slip-form .acts, .slip-form .field-error, .slip-form .note, .slip-form .hint { grid-column: 1 / -1; }
+.slip-form .acts { display: flex; gap: 6px; justify-content: flex-end; margin: 4px 0 0; }
+.slip-void { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; max-width: 760px; }
+.slip-void h3, .slip-void .field-error { flex-basis: 100%; margin: 0; }
+.slip-void label { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.cash-cats form { display: inline-flex; gap: 6px; margin: 0; }
+.cash-cats tr.off td { color: var(--c-muted); }

@@ -1057,3 +1057,28 @@ document.addEventListener("keydown", function (e) {
   }
   window.AcctPick = { apply: apply };
 })();
+
+// Khung phiếu chi (specs/009-so-quy 3.1): ô xe, nhân viên, thầu chỉ hiện khi loại đang chọn cần nó.
+(function () {
+  function apply(form) {
+    var cat = form.querySelector('[data-slip-cat]');
+    var opt = cat && cat.options[cat.selectedIndex];
+    var need = opt ? opt.getAttribute('data-needs') || '' : '';
+    form.querySelectorAll('[data-need]').forEach(function (el) {
+      var on = el.getAttribute('data-need') === need;
+      el.hidden = !on;
+      var sel = el.querySelector('select');
+      if (sel) sel.required = on;
+    });
+  }
+  function init() {
+    document.querySelectorAll('[data-slip-form]').forEach(function (form) {
+      apply(form);
+      form.addEventListener('change', function (e) {
+        if (e.target.matches('[data-slip-cat]')) apply(form);
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
