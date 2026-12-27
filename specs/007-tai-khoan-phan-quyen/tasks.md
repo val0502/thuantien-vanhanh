@@ -131,12 +131,15 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
 
 **Kiểm độc lập**: spec câu chuyện 4.
 
-- [ ] T013 [US4] Gói `internal/staff`: `Create` (mã NV tự đặt), `Update` (ghi nhật ký từng ô), `List(tab)`, `Get`,
+- [x] T013 [US4] Gói `internal/staff`: `Create` (mã NV tự đặt), `Update` (ghi nhật ký từng ô), `List(tab)`, `Get`,
   `Jobs` (thêm; xóa chỉ khi không ai dùng), nhắc hết hạn (đề xuất 23: ≤ 30 ngày, đã hết), `Private`/`SetPrivate`
   (quyền `view_staff_private`; ghi nhật ký "xem" mỗi lần đọc; ô riêng ghi "đã đổi", không ghi số; data-model.md
   employee_private.*). Test `TestQT4_*`: ràng buộc độ dài, ngày hợp đồng; hợp đồng hết hạn sau 30 ngày không nhắc,
   29 ngày nhắc, hôm qua là đã hết; `Private` không quyền trả ForbiddenError, không ghi nhật ký xem; câu `List`,
   `Get` không trả số CCCD.
+  - Quyết định: "còn ≤ 30 ngày" tính cả ngày hết hạn (hết hạn hôm nay = còn 1 ngày): hết hạn sau 29 ngày thì nhắc, sau
+    30 ngày thì không — khớp cả đề xuất 23 lẫn test đã duyệt. Nhật ký ô riêng chỉ ghi "đã đổi" ở giá trị mới, không ghi
+    giá trị cũ. Tên hàm đọc khối riêng là `Private`, kiểu là `PrivateInfo`.
 - [ ] T014 [US4] Web: `GET/POST /staff`, `GET /staff/{id}`, `POST /staff/{id}` (quyền `manage_staff`),
   `POST /staff/{id}/private` (quyền `view_staff_private`), `POST /jobs`; mẫu `staff_list.html`, `staff_view.html`
   (ba khối, khối tài khoản bên phải) theo bản vẽ 14; menu Nhân sự. Test `TestQT4_Web_*`: Quản lý không có khối riêng
