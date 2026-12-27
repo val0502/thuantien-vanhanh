@@ -164,7 +164,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | SX-05 | Giá vốn phân bổ theo chiều dài, diện tích; hao hụt ghi riêng để biết tỷ lệ hao thật | 2 |
 | SX-06 | Ghi người cắt, máy (máy cán tôn) trên phiếu cắt, làm dữ liệu công cán tôn | 2 |
 | SX-07 | Thanh lý phần dư quá nhỏ hoặc tồn quá lâu (phế liệu, bán ký) | 3 |
-| SX-08 | Dập tôn hình (ý tưởng 15/12/2026, anh Dũng): nhân viên vẽ, nhập hình chấn/dập tôn (máng xối, hộp chụp đầu, diềm…) trên máy, có kích thước từng cạnh, in kèm phiếu; khỏi vẽ tay. Chi tiết tính sau | 2 |
+| SX-08 | Dập tôn hình (ý tưởng 15/12/2026, anh Dũng): nhân viên vẽ, nhập hình chấn/dập tôn (máng xối, hộp chụp đầu, diềm…) trên máy, có kích thước từng cạnh, in kèm phiếu; khỏi vẽ tay. Bổ sung 27/12/2026: hình hiện lên màn hình cho thợ thấy cần làm gì, cách nhập phải dễ để nhân viên tự nhập được; làm sau. Câu hỏi: mục "Câu hỏi mở", SX-08 | 2 |
 
 ### D. Bán hàng
 
@@ -534,6 +534,14 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   máy khi mất mạng rồi đồng bộ (kiểu Odoo POS); (c) máy chủ đặt tại cửa hàng, mạng nội bộ vẫn chạy khi
   rớt Internet, đồng bộ lên mây. Cần chốt kèm: bán khi mất mạng có kiểm tồn không, số phiếu đặt thế nào,
   giá đổi trong lúc mất mạng, hạn mức nợ của khách.
+
+- [ ] SX-08 dập tôn hình (ghi 27/12/2026, hỏi khi viết đặc tả phần này):
+  - Hình nào hay làm nhất (máng xối, diềm, chụp đầu hồi, ốp nóc…)? Anh gửi vài phiếu vẽ tay chụp lại làm mẫu.
+  - Nhập cách nào: chọn hình mẫu có sẵn rồi điền số đo từng cạnh (đề xuất, nhân viên dễ làm), hay vẽ tự do?
+  - Có góc chấn khác 90° không, có cần ghi góc, chiều chấn (lên/xuống) không?
+  - Ai nhập (thu ngân lúc bán?), ai làm (thợ chấn ở xưởng?); thợ xem trên giấy in, hay màn hình ở xưởng?
+  - Tính tiền thế nào: theo mét dài × khổ triển khai (tổng các cạnh), theo cái, hay giá tay?
+  - Lấy tôn từ đâu: tôn phẳng cuộn hay tấm; có trừ tồn theo khổ triển khai không (gắn với SX-01, phiếu cắt)?
 
 ## Tài liệu và dữ liệu cần bổ sung
 
