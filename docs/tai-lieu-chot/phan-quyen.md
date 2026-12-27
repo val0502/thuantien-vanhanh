@@ -1,6 +1,6 @@
 # Phân quyền: quyền, chức vụ, quyền riêng
 
-**Trạng thái:** ĐANG CHỐT (mô hình đã chốt 12/12/2026; trả lời thêm 27/12/2026, xem dưới)
+**Trạng thái:** ĐÃ CHỐT (mô hình chốt 12/12/2026; trả lời thêm 27/12/2026; dựng trong đặc tả 007, bản 0.8.0)
 **Yêu cầu liên quan:** QT-01, QT-07, QT-08, PN-07
 
 ## Đã chốt (12/12/2026)

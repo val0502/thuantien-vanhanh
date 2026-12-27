@@ -122,6 +122,12 @@ var defs = []def{
 		func(s *SalesConfig, v string) { s.BankHolder = v }},
 }
 
+// Label là tên hiện của thiết lập key ("" nếu không có), dùng ở trang Nhật ký.
+func Label(key string) string {
+	d, _ := find(key)
+	return d.label
+}
+
 func find(key string) (def, bool) {
 	for _, d := range defs {
 		if d.key == key {

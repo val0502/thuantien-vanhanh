@@ -1057,3 +1057,7 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .audit-filter { flex-wrap: wrap; gap: .5rem; }
 .audit-list td { vertical-align: top; }
 .audit-list tr.audit-bad td { color: var(--c-danger); }
+.acc-chips { margin: .3rem 0 .8rem; }
+.acc-page .settings-form table { width: 100%; }
+.acc-page .settings-form th { width: 280px; text-align: left; font-weight: normal; color: var(--c-muted); text-transform: none; }
+.acc-page .settings-form input, .acc-page .settings-form select { width: 100%; max-width: 420px; }

@@ -1,8 +1,10 @@
 {{define "content"}}
-<h1>Thiết lập cửa hàng</h1>
+<div class="pn-page acc-page">
+<div class="pn-head"><h1>Thiết lập cửa hàng</h1></div>
 <nav class="acc-tabs"><a href="/settings/store"{{if .Data.Store}} class="on"{{end}}>Cửa hàng</a><a href="/settings/sales"{{if not .Data.Store}} class="on"{{end}}>Bán hàng</a></nav>
 {{if .Data.Store}}<p class="note">Tên, địa chỉ, điện thoại in trên hóa đơn; ngân hàng, số tài khoản, chủ tài khoản cho mã QR chuyển khoản. Mỗi ô đổi đều ghi nhật ký.</p>
 {{else}}<p class="note">Đổi thiết lập chỉ áp cho đơn, phiếu lập sau đó; đơn, phiếu đã lập không đổi. Mỗi lần đổi đều ghi nhật ký.</p>{{end}}
+<div class="pn-card">
 <form method="post" action="{{.Data.Action}}" class="settings-form">
 <table>
 {{range .Data.Fields}}
@@ -27,4 +29,6 @@
 </table>
 {{if .Data.CanEdit}}<p><button type="submit">Lưu thiết lập</button></p>{{end}}
 </form>
+</div>
+</div>
 {{end}}

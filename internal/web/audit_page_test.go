@@ -70,6 +70,10 @@ func TestQT6_Web_NhatKy(t *testing.T) {
 	if _, b := get(owner, "/audit", url.Values{"kind": {"staff"}, "q": {"Sáu"}}); !strings.Contains(b, "đã đổi") || strings.Contains(b, "120.000") {
 		t.Error("loại Nhân viên + tìm tên")
 	}
+	// Tên ô hiện bằng chữ (không hiện mã ô).
+	if _, b := get(owner, "/audit", url.Values{"kind": {"staff"}}); !strings.Contains(b, "Số CCCD") || strings.Contains(b, "id_no") {
+		t.Error("nhật ký phải hiện tên ô bằng chữ")
+	}
 	// 6.4: đăng nhập sai ở loại Đăng nhập.
 	_, body = get(owner, "/audit", url.Values{"kind": {"login"}})
 	if !strings.Contains(body, "Sai mật khẩu") || strings.Contains(body, "120.000") {

@@ -193,6 +193,16 @@ func Create(ctx context.Context, c db.Conn, actor *auth.User, in Input) (*Employ
 	return Get(ctx, c, id)
 }
 
+// FieldLabels là tên hiện của các ô hồ sơ ghi nhật ký (trang Nhật ký).
+var FieldLabels = map[string]string{"name": "Họ tên", "phone": "Điện thoại", "job": "Chức vụ", "gender": "Giới tính",
+	"birth_date": "Ngày sinh", "zalo": "Zalo", "address_now": "Chỗ ở hiện nay", "contact_name": "Người liên hệ",
+	"contact_relation": "Quan hệ người liên hệ", "contact_phone": "Điện thoại người liên hệ", "joined_on": "Ngày vào làm",
+	"contract_kind": "Loại hợp đồng", "contract_from": "Hợp đồng từ", "contract_to": "Hợp đồng đến", "license_class": "Hạng bằng lái",
+	"license_no": "Số bằng lái", "license_until": "Bằng lái hết hạn", "note": "Ghi chú", "active": "Trạng thái",
+	"private": "Giấy tờ, ngân hàng", "id_no": "Số CCCD", "id_issued_on": "Ngày cấp CCCD", "id_issued_by": "Nơi cấp CCCD",
+	"address_home": "Địa chỉ thường trú", "tax_no": "Mã số thuế", "insurance_no": "Số sổ BHXH", "bank_name": "Ngân hàng",
+	"bank_account": "Số tài khoản", "bank_holder": "Chủ tài khoản"}
+
 // auditFields: các ô hồ sơ chung và chữ ghi nhật ký của mỗi ô.
 func auditFields(in *Input, job string) []struct{ key, text string } {
 	g, _ := choiceText(Genders, in.Gender)

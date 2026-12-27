@@ -9,6 +9,8 @@ import (
 
 	"thuantien/internal/audit"
 	"thuantien/internal/auth"
+	"thuantien/internal/settings"
+	"thuantien/internal/staff"
 )
 
 // ⚙ Nhật ký (specs/007-tai-khoan-phan-quyen câu chuyện 6) [QT-02].
@@ -57,6 +59,9 @@ func (s *Server) auditPage(w http.ResponseWriter, r *http.Request) {
 	if d.Lines, more, err = audit.Search(r.Context(), s.DB, f); err == nil {
 		d.Actors, err = audit.Actors(r.Context(), s.DB)
 	}
+	for i := range d.Lines {
+		d.Lines[i].Field = auditFieldLabel(d.Lines[i].Field)
+	}
 	if err != nil {
 		s.serverError(w, "đọc nhật ký", err)
 		return
@@ -81,4 +86,26 @@ func (s *Server) auditPage(w http.ResponseWriter, r *http.Request) {
 		d.NextURL = page(d.Page + 1)
 	}
 	s.render(w, r, http.StatusOK, "audit_log", "Nhật ký", d)
+}
+
+// auditFieldLabel là tên hiện của ô trong nhật ký: quyền, thiết lập, ô hồ sơ, tài khoản; ô khác giữ nguyên.
+func auditFieldLabel(f string) string {
+	if p, ok := strings.CutPrefix(f, "perm:"); ok {
+		return "Quyền " + auth.PermName(auth.Perm(p))
+	}
+	if l := settings.Label(f); l != "" {
+		return l
+	}
+	if l, ok := staff.FieldLabels[f]; ok {
+		return l
+	}
+	switch f {
+	case "perms":
+		return "Quyền riêng"
+	case "role":
+		return "Vai trò"
+	case "password":
+		return "Mật khẩu"
+	}
+	return f
 }
