@@ -10,7 +10,7 @@ xong: chạy cả gói đụng tới, thử phá code thấy test đỏ, commit,
 
 ## Phase 1: Nền
 
-- [ ] T001 Migration `internal/db/migrations/00031_customer_addresses.sql` (plan.md "Dữ liệu"), có chuyển dữ liệu.
+- [x] T001 Migration `internal/db/migrations/00031_customer_addresses.sql` (plan.md "Dữ liệu"), có chuyển dữ liệu.
   Test `internal/db`: UNIQUE (khách, addr_key) chặn " Ấp 3 " và "ấp  3"; xóa khách xóa sổ; chuyển dữ liệu: khách có
   3 đơn giao (2 cùng địa chỉ khác hoa thường, 1 đơn hủy) + 1 đơn đặt + 1 đơn đặt Khách không lấy → sổ 2 dòng, dòng
   trùng giữ SĐT, mã đơn của đơn mới hơn; địa chỉ trống không vào; Down chạy được.
