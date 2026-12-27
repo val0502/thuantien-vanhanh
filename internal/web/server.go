@@ -99,6 +99,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.supplierRoutes()
 	s.accountRoutes()
 	s.roleRoutes()
+	s.staffRoutes()
 	s.route("GET /products", auth.PermView, s.productList)
 	s.route("GET /products/{id}/row", auth.PermView, s.productRow)
 	s.route("GET /families/{id}/rows", auth.PermView, s.familyRows)
@@ -305,6 +306,15 @@ var funcs = template.FuncMap{
 	"inc":    func(i int) int { return i + 1 },
 	"deref":  func(p *int64) int64 { return *p },
 	"derefT": func(p *time.Time) time.Time { return *p },
+	// expiryTag: nhãn hết hạn hợp đồng, bằng lái (staff.go).
+	"expiryTag": expiryTag,
+	// isodate: giá trị ô type=date (yyyy-mm-dd), trống khi nil.
+	"isodate": func(p *time.Time) string {
+		if p == nil {
+			return ""
+		}
+		return p.Format("2006-01-02")
+	},
 	// qty: số lượng kiểu Việt Nam, dấu phẩy thập phân (10,3).
 	"qty": func(r *big.Rat) string {
 		if r == nil {

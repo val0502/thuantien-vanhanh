@@ -1,0 +1,40 @@
+{{define "content"}}
+{{/* Nhân viên (specs/007-tai-khoan-phan-quyen câu chuyện 4 tiêu chí 1, 2, 6; bản vẽ 14). */}}
+{{with .Data}}{{$d := .}}<div class="pn-page acc-page">
+  <div class="pn-head"><h1>Nhân viên</h1><span class="muted">Hồ sơ người làm ở cửa hàng; có hoặc không có tài khoản đăng nhập</span>
+    <span class="grow"></span><button type="button" class="btn primary" data-acc-new>+ Nhân viên</button></div>
+  <nav class="acc-tabs"><a href="/staff"{{if not .Off}} class="on"{{end}}>Đang làm ({{.On}})</a><a href="/staff?tab=off"{{if .Off}} class="on"{{end}}>Đã nghỉ ({{.OffN}})</a></nav>
+  <div class="pn-card">
+  <table class="pn-lines acc-list">
+    <thead><tr><th>Mã</th><th>Họ tên</th><th>Chức vụ</th><th>Điện thoại</th><th>Vào làm</th><th>Tài khoản</th>{{if .Off}}<th>Nghỉ từ</th>{{end}}</tr></thead>
+    <tbody>{{range .Rows}}<tr data-href="/staff/{{.ID}}">
+      <td><a href="/staff/{{.ID}}">{{.Code}}</a></td>
+      <td><b>{{.Name}}</b>{{template "expiry" (expiryTag "Hợp đồng" .Contract .ContractTo)}}{{template "expiry" (expiryTag "Bằng lái" .License .LicenseUntil)}}</td>
+      <td>{{.Job}}</td><td>{{.Phone}}</td><td>{{if .JoinedOn}}{{vndate (derefT .JoinedOn)}}{{end}}</td>
+      <td>{{if .Username}}{{.Username}} · {{.Role}}{{if not .AccountActive}} <span class="tag tag-off">đã khóa</span>{{end}}{{else}}<span class="muted">chưa có</span>{{end}}</td>
+      {{if $d.Off}}<td>{{if .LeftOn}}{{vndate (derefT .LeftOn)}}{{end}}</td>{{end}}</tr>{{else}}<tr><td colspan="7" class="muted">Chưa có ai.</td></tr>{{end}}</tbody>
+  </table>
+  <p class="hint">Tài xế, phụ xe là nhân viên có chức vụ tương ứng: ô chọn Tài xế, Phụ ở Chờ giao lấy từ đây. Người đã nghỉ không còn trong ô chọn.</p>
+  </div>
+  <div class="pn-card acc-jobs"><h3>Chức vụ</h3>
+    <p>{{range .Jobs}}<span class="tag">{{.Name}}{{if .Used}} · {{.Used}}{{else}} <form method="post" action="/jobs/{{.ID}}/delete" class="inline"><button class="dlg-x-sm" aria-label="Xóa chức vụ {{.Name}}" title="Xóa (không ai mang)">✕</button></form>{{end}}</span> {{end}}</p>
+    <form method="post" action="/jobs" class="pn-row"><input name="name" maxlength="60" placeholder="Chức vụ mới" aria-label="Chức vụ mới"><button class="btn">+ Chức vụ</button></form>
+    {{if .JobErr}}<p class="field-error">{{.JobErr}}</p>{{end}}
+  </div>
+</div>
+<dialog id="acc-new" class="pn-sup acc-dlg" aria-labelledby="staff-new-h"{{if .Open}} data-acc-open{{end}}><form class="dlg-form" method="post" action="/staff">
+  <div class="dlg-head" id="staff-new-h">Thêm nhân viên</div>
+  <div class="dlg-body pn-sup-body">
+    <label>Họ tên * <input name="name" maxlength="80" value="{{.Form.Name}}"></label>{{with index .Errors "name"}}<p class="field-error">{{.}}</p>{{end}}
+    <label>Chức vụ * <select name="job"><option value="0">— chọn chức vụ —</option>{{range .Jobs}}<option value="{{.ID}}"{{if eq .ID $d.Form.JobID}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+    {{with index .Errors "job"}}<p class="field-error">{{.}}</p>{{end}}
+    <label>Điện thoại <input name="phone" maxlength="30" value="{{.Form.Phone}}"></label>{{with index .Errors "phone"}}<p class="field-error">{{.}}</p>{{end}}
+    <label>Ngày vào làm <input type="date" name="joined_on" value="{{isodate .Form.JoinedOn}}"></label>{{with index .Errors "joined_on"}}<p class="field-error">{{.}}</p>{{end}}
+    <p class="hint">Mã nhân viên máy tự đặt. Tạo tài khoản sau ở trang hồ sơ, nếu người này cần đăng nhập.</p>
+  </div>
+  <div class="dlg-foot"><button type="button" class="btn" data-acc-close>Hủy</button><button class="btn primary">Lưu</button></div>
+</form></dialog>{{end}}
+<script src="/static/access.js" defer></script>
+{{end}}
+
+{{define "expiry"}}{{if .Show}} <span class="tag {{if .Expired}}tag-off{{else}}warn{{end}}">{{.Label}} {{if .Expired}}đã hết hạn{{else}}hết hạn{{end}} {{.Date}}</span>{{end}}{{end}}

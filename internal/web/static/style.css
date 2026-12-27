@@ -1037,3 +1037,18 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .seg label:has(input:checked) { background: var(--c-primary); color: #fff; font-weight: 600; }
 .seg label:has(input:disabled) { cursor: not-allowed; opacity: .5; }
 .seg label:has(input:disabled:checked) { opacity: .75; }
+.acc-tabs { display: flex; gap: 1rem; margin: 0 0 .6rem; }
+.acc-tabs a { padding: .3rem 0; color: var(--c-muted); text-decoration: none; border-bottom: 2px solid transparent; }
+.acc-tabs a.on { color: var(--c-primary); border-bottom-color: var(--c-primary); font-weight: 600; }
+.acc-jobs .tag { margin: 0 .2rem .3rem 0; }
+.acc-jobs form.inline { display: inline; margin: 0; }
+.dlg-x-sm { border: 0; background: none; padding: 0 0 0 .2rem; color: var(--c-muted); cursor: pointer; }
+.staff-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
+.staff-form label, .staff-row { display: flex; align-items: center; gap: .5rem; margin-bottom: .45rem; flex-wrap: wrap; }
+.staff-form label > span, .staff-row > span:first-child { min-width: 150px; color: var(--c-muted); }
+.staff-form label input:not([type=date]), .staff-form label select { flex: 1; min-width: 180px; }
+.staff-row input:not([type=date]) { width: 160px; }
+.staff-row input.staff-sm { width: 70px; }
+.staff-private { border-color: var(--c-warn-line); }
+.staff-acc .btn { margin-top: .6rem; }
+@media (max-width: 900px) { .staff-grid { grid-template-columns: 1fr; } }

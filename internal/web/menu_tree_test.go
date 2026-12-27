@@ -135,8 +135,8 @@ func TestMenu_BanHangDonHang(t *testing.T) {
 		for _, it := range n.Items {
 			labels = append(labels, it.Label)
 		}
-		want := []string{"Bán hàng", "Đơn hàng", "Chờ giao", "Khách hàng", "Thầu", "Hàng hóa", "Nhập hàng", "Nhà cung cấp", "Kiểm kho"}
-		if u == staffUser { // Thu ngân không có Lập phiếu nhập, Lập phiếu kiểm (007 FR-504)
+		want := []string{"Bán hàng", "Đơn hàng", "Chờ giao", "Khách hàng", "Thầu", "Hàng hóa", "Nhập hàng", "Nhà cung cấp", "Kiểm kho", "Nhân sự"}
+		if u == staffUser { // Thu ngân không có Lập phiếu nhập, Lập phiếu kiểm, Quản lý nhân viên (007 FR-504)
 			want = want[:6]
 		}
 		if !sameList(labels, want) {

@@ -73,6 +73,10 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Kiểm kho", Pages: []menuPage{
 				{Label: "Kiểm kho", Path: "/counts", Prefix: "/counts/", Perm: auth.PermCount, Or: auth.PermApproveCount},
 			}},
+			// Nhân sự (đặc tả 007 câu chuyện 4); Chấm công, Bảng lương ở GĐ2.
+			{Label: "Nhân sự", Pages: []menuPage{
+				{Label: "Nhân viên", Path: "/staff", Prefix: "/staff/", Perm: auth.PermManageStaff},
+			}},
 		},
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
@@ -176,6 +180,9 @@ func withDemo(m menuDef) menuDef {
 		if g.Label == "Hàng hóa" {
 			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Bảng giá", "bang-gia"))
 		}
+		if g.Label == "Nhân sự" {
+			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Chấm công", "cham-cong"), demoPage("Bảng lương", "bang-luong"))
+		}
 		if g.Label == "Đơn hàng" { // nhóm thật: gộp trang ảo vào sau trang thật, không thêm nhóm trùng tên
 			g.Pages = append(append([]menuPage(nil), g.Pages...), orders.Pages...)
 		}
@@ -185,7 +192,6 @@ func withDemo(m menuDef) menuDef {
 	groups = append(groups,
 		menuGroup{Label: "Sổ quỹ, công nợ", Pages: []menuPage{demoPage("Sổ quỹ", "so-quy"), demoPage("Công nợ khách", "cong-no-khach"), demoPage("Công nợ nhà cung cấp", "cong-no-ncc")}},
 		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
-		menuGroup{Label: "Nhân sự", Pages: []menuPage{demoPage("Chấm công", "cham-cong"), demoPage("Bảng lương", "bang-luong")}},
 	)
 	m.Groups = groups
 	m.Settings = append([]menuPage{demoPage("Thông tin cửa hàng", "thong-tin-cua-hang"), demoPage("Mẫu in, làm tròn giá", "mau-in")}, m.Settings...)

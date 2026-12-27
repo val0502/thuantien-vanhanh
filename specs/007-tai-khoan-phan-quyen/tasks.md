@@ -140,11 +140,16 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
   - Quyết định: "còn ≤ 30 ngày" tính cả ngày hết hạn (hết hạn hôm nay = còn 1 ngày): hết hạn sau 29 ngày thì nhắc, sau
     30 ngày thì không — khớp cả đề xuất 23 lẫn test đã duyệt. Nhật ký ô riêng chỉ ghi "đã đổi" ở giá trị mới, không ghi
     giá trị cũ. Tên hàm đọc khối riêng là `Private`, kiểu là `PrivateInfo`.
-- [ ] T014 [US4] Web: `GET/POST /staff`, `GET /staff/{id}`, `POST /staff/{id}` (quyền `manage_staff`),
+- [x] T014 [US4] Web: `GET/POST /staff`, `GET /staff/{id}`, `POST /staff/{id}` (quyền `manage_staff`),
   `POST /staff/{id}/private` (quyền `view_staff_private`), `POST /jobs`; mẫu `staff_list.html`, `staff_view.html`
   (ba khối, khối tài khoản bên phải) theo bản vẽ 14; menu Nhân sự. Test `TestQT4_Web_*`: Quản lý không có khối riêng
   trong HTML, gửi thẳng ô riêng không đổi gì; tạo tài khoản từ hồ sơ gợi ý vai trò theo chức vụ.
-- [ ] T015 [US4] Test trình duyệt `TestTrinhDuyet_NhanVien_HoSo`: thêm nhân viên Tài xế, chọn được ở Chờ giao; Quản
+  - Quyết định: khối Giấy tờ, ngân hàng có nút Lưu riêng (đường dẫn riêng cần quyền Xem hồ sơ riêng), không gộp vào nút
+    Lưu hồ sơ như bản vẽ. Mở trang hồ sơ (người có quyền) là một lần "xem" ghi nhật ký. Chức vụ thêm, xóa ở cuối trang
+    Nhân viên (bản vẽ không vẽ chỗ này). Trang "Xe, người đi giao" (004) vẫn thêm người được (máy ghi chức vụ Phụ xe),
+    có dòng chỉ sang Nhân viên — hỏi anh Dũng có bỏ phần người đi giao ở trang đó không. Ô ngày dùng ô chọn ngày của
+    trình duyệt. Dòng Xem hồ sơ riêng của bảng T012 đã điền. TestMenu_BanHangDonHang thêm nhóm Nhân sự (đặc tả 4.1).
+- [x] T015 [US4] Test trình duyệt `TestTrinhDuyet_NhanVien_HoSo`: thêm nhân viên Tài xế, chọn được ở Chờ giao; Quản
   lý không thấy khối riêng; Giám đốc sửa số tài khoản ngân hàng, nhật ký ghi "đã đổi".
 
 ## Phase 6: Câu chuyện 5 - Ngưng làm việc (P2)

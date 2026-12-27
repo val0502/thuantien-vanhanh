@@ -330,3 +330,9 @@ func List(ctx context.Context, c db.Conn, active bool, today time.Time) ([]Row, 
 		return r, err
 	})
 }
+
+// Validate kiểm các ô của in mà không lưu (trang web gộp lỗi này với lỗi ô ngày gõ sai).
+func Validate(ctx context.Context, c db.Conn, in Input) (FieldErrors, error) {
+	errs, _, err := in.clean(ctx, c)
+	return errs, err
+}

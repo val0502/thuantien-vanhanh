@@ -87,6 +87,10 @@ func TestQT3_GiaoDien_MoiQuyen(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	var emp int64
+	if err := s.DB.QueryRow(ctx, `INSERT INTO employees (name, job_id) VALUES ('Lan', (SELECT id FROM jobs WHERE name = 'Thu ngân')) RETURNING id`).Scan(&emp); err != nil {
+		t.Fatal(err)
+	}
 	rows := map[auth.Perm]uiRow{
 		auth.PermView:             {page: "/account/password", marker: `href="/products"`},
 		auth.PermEditCatalog:      {page: "/products", marker: `href="/products/new?kind=`},
@@ -102,7 +106,7 @@ func TestQT3_GiaoDien_MoiQuyen(t *testing.T) {
 		auth.PermApproveCount:     {page: fmt.Sprintf("/counts/%d", kk.ID), marker: fmt.Sprintf(`action="/counts/%d/approve"`, kk.ID)},
 		auth.PermManageStaff:      {page: "/account/password", marker: `href="/settings/delivery"`},
 		auth.PermManageAccess:     {page: "/account/password", marker: `href="/accounts"`},
-		auth.PermViewStaffPrivate: {pending: "T015 (khối hồ sơ riêng)"},
+		auth.PermViewStaffPrivate: {page: fmt.Sprintf("/staff/%d", emp), marker: `name="id_no"`},
 		auth.PermViewAudit:        {pending: "T018 (trang Nhật ký)"},
 		// Bán dưới giá sàn: nháp của chính người đó có dòng 90.000 < sàn 100.000, thanh toán.
 		auth.PermSellBelowFloor: {call: func(t *testing.T, c *client) int {
