@@ -31,7 +31,7 @@
     if (box.dataset.ready) return;
     box.dataset.ready = "1";
     var hid = box.querySelector("input[type=hidden]"), q = box.querySelector("[data-bank-q]");
-    var drop = document.createElement("div"), note = document.createElement("small"), cur = -1, shown = [];
+    var drop = document.createElement("div"), note = document.createElement("small"), cur = -1, shown = [], swallow = false;
     drop.className = "bank-drop"; drop.hidden = true; drop.setAttribute("role", "listbox");
     note.className = "bank-note"; box.appendChild(drop); box.appendChild(note);
     function show(b) {
@@ -80,9 +80,11 @@
       else if (e.key === "Enter" && !drop.hidden) {
         e.preventDefault();
         var b = shown[cur >= 0 ? cur : 0];
-        if (b) pick(b);
+        if (b) { pick(b); swallow = true; } // phím Enter này chỉ để chọn: không gửi biểu mẫu (keypress bên dưới)
       } else if (e.key === "Escape" && !drop.hidden) { e.preventDefault(); e.stopPropagation(); show(byCode(hid.value)); close(); }
     });
+    q.addEventListener("keypress", function (e) { if (e.key === "Enter" && swallow) e.preventDefault(); });
+    q.addEventListener("keyup", function (e) { if (e.key === "Enter") swallow = false; });
     q.addEventListener("blur", function () {
       // Gõ đúng mã hoặc tên viết tắt mà không chọn: tự lấy; còn lại trả về ngân hàng đã chọn.
       var k = fold(q.value), exact = banks().filter(function (b) { return b.k[0] === k || b.k[1] === k; })[0];

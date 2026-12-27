@@ -11,9 +11,9 @@ Lỗi nhỏ của từng đặc tả cũ còn ghi ở mục ghi chú cuối `spe
   chuyện 4.2 nói "quỹ đã thôi dùng → báo"; code chặn cả quỹ đi lẫn quỹ đến, nên tồn của tài khoản thôi dùng nằm
   mãi trên thẻ và trong "Tổng các quỹ". Quỹ "chưa rõ tài khoản" (chuyển khoản cũ trước 0.10.0) cũng không chuyển
   đi được. Gợi ý: cho làm quỹ đi, chặn làm quỹ đến (sửa đặc tả 4.2, test `transfer_test.go`).
-- ~~**0.10.0 · Test chập chờn ô chọn ngân hàng** (CI run 52149193206, 52158397576, 28/12/2026): "Could not find
-  node" khi gõ ngay sau bấm ô (ô vẽ danh sách 40 dòng, chromedp mất dấu node lúc máy chậm).~~ Đã sửa ở nhánh
-  009: test gõ vào ô đang có con trỏ (`b.key`), không tìm lại node. Cùng cách có thể dùng cho `BanHang_GhiChu`.
+- ~~**0.10.0 · Test chập chờn ô chọn ngân hàng** (CI run 52149193206 … 52176726436, 28/12/2026).~~ Nguyên nhân
+  thật: Enter chọn ngân hàng còn gửi luôn biểu mẫu thêm tài khoản (trang tải lại, trên CI tải chậm đè chữ đang
+  gõ). Đã sửa ở nhánh 009 (bank_pick.js nuốt phím Enter đó; test `EnterChonNganHangKhongGui`).
 - **0.10.0 · Điểm nhỏ từ review** (28/12/2026, TC-01):
   chốt quỹ tính lại sổ lúc lưu (có bán chen giữa lúc mở và lúc lưu thì lệch lưu khác lệch đã thấy; gợi ý gửi kèm
   số sổ đã thấy, đổi thì báo "sổ vừa đổi");

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/kb"
@@ -20,15 +21,14 @@ func TestTrinhDuyet_SoQuy_ChonNganHang(t *testing.T) {
 	q := `.bank-new [data-bank-q]`
 	b.run(chromedp.Click(chromedp.CSS(q)))
 	b.waitJS("danh sách ngân hàng", `document.querySelectorAll('.bank-new .bank-drop .o').length >= 40`)
-	b.key("nong nghiep") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
+	b.key("nong nghiep")
 	b.waitJS("lọc không dấu theo tên đầy đủ", `(function () { var o = document.querySelector('.bank-new .bank-drop .o'); return o && o.dataset.code === 'VBA'; })()`)
 	b.key(kb.Enter)
 	b.waitJS("đã chọn Agribank", `document.querySelector('.bank-new input[name=bank]').value === 'VBA' &&
 		document.querySelector('.bank-new [data-bank-q]').value === 'Agribank · 970405' && document.querySelector('.bank-new .bank-drop').hidden`)
 	// Đổi sang HSBC bằng mã: ô báo không tạo được QR.
 	b.run(chromedp.Click(chromedp.CSS(q)))
-	b.exec(`document.querySelector('.bank-new [data-bank-q]').select()`) // chọn hết chữ cũ: không phụ thuộc lúc bấm (CI chậm)
-	b.key("hsbc") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
+	b.key("hsbc")
 	b.waitJS("có HSBC", `(function () { var o = document.querySelector('.bank-new .bank-drop .o'); return o && o.dataset.code === 'HSBC'; })()`)
 	b.key(kb.ArrowDown)
 	b.key(kb.Enter)
@@ -36,14 +36,12 @@ func TestTrinhDuyet_SoQuy_ChonNganHang(t *testing.T) {
 		document.querySelector('.bank-new .bank-note').textContent === 'Ngân hàng này không tạo được mã QR'`)
 	// Esc trả về ngân hàng đã chọn.
 	b.run(chromedp.Click(chromedp.CSS(q)))
-	b.exec(`document.querySelector('.bank-new [data-bank-q]').select()`) // chọn hết chữ cũ: không phụ thuộc lúc bấm (CI chậm)
-	b.key("vcb") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
+	b.key("vcb")
 	b.key(kb.Escape)
 	b.waitJS("Esc giữ HSBC", `document.querySelector('.bank-new input[name=bank]').value === 'HSBC' && document.querySelector('.bank-new [data-bank-q]').value === 'HSBC · 458761'`)
 	// Gõ đúng mã rồi rời ô: tự lấy.
 	b.run(chromedp.Click(chromedp.CSS(q)))
-	b.exec(`document.querySelector('.bank-new [data-bank-q]').select()`) // chọn hết chữ cũ: không phụ thuộc lúc bấm (CI chậm)
-	b.key("vcb") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
+	b.key("vcb")
 	b.run(chromedp.Click(chromedp.CSS(`.bank-new input[name=account_no]`)))
 	b.waitJS("rời ô tự lấy VCB", `document.querySelector('.bank-new input[name=bank]').value === 'VCB'`)
 	b.run(chromedp.SendKeys(chromedp.CSS(`.bank-new input[name=account_no]`), "0000 1111 2222"),
@@ -87,7 +85,7 @@ func TestTrinhDuyet_SoQuy_NganHangNhanVien(t *testing.T) {
 		document.querySelector('.staff-private .bank-note').textContent === 'chọn lại ngân hàng'`)
 	b.run(chromedp.Click(chromedp.CSS(q)))
 	b.exec(`document.querySelector('.staff-private [data-bank-q]').value = ''`)
-	b.key("agri") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
+	b.key("agri")
 	b.key(kb.Enter)
 	b.waitJS("chọn Agribank", `document.querySelector('.staff-private input[name=bank_name]').value === 'VBA'`)
 	b.load(chromedp.Click(chromedp.CSS(`.staff-private button.primary`)))
@@ -99,3 +97,19 @@ func TestTrinhDuyet_SoQuy_NganHangNhanVien(t *testing.T) {
 	})
 }
 
+
+// specs/009-so-quy câu chuyện 1.4 [TC-01]: Enter ở ô ngân hàng chỉ chọn ngân hàng đang sáng, không gửi biểu mẫu
+// (trang không tải lại, chưa thêm tài khoản).
+func TestTrinhDuyet_SoQuy_EnterChonNganHangKhongGui(t *testing.T) {
+	b := newBrowser(t, 1366, 900, false, false)
+	b.open("/settings/banks")
+	b.run(chromedp.Click(chromedp.CSS(`.bank-new [data-bank-q]`)))
+	b.key("agri")
+	b.waitJS("có Agribank", `(function () { var o = document.querySelector('.bank-new .bank-drop .o'); return o && o.dataset.code === 'VBA'; })()`)
+	b.exec(`window.__conTrang = 1`)
+	b.key(kb.Enter)
+	time.Sleep(800 * time.Millisecond)
+	if got := evalJS[string](b, `(window.__conTrang === 1 ? 'giữ trang' : 'tải lại') + ' ' + document.querySelector('.bank-new input[name=bank]').value`); got != "giữ trang VBA" {
+		t.Errorf("Enter chọn ngân hàng: %q, muốn %q", got, "giữ trang VBA")
+	}
+}
