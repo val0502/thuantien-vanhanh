@@ -56,6 +56,10 @@ type Server struct {
 	Fetcher images.Fetcher
 
 	mux *http.ServeMux
+	// routes: sổ mọi đường dẫn cần quyền (route, routeAny); publicPaths: đường dẫn không cần quyền (public).
+	// Test routes_test.go đi hết sổ (research R3).
+	routes      []routeInfo
+	publicPaths []string
 	// demoMenu: chế độ thử menu (EnableDemoMenu, menu.go).
 	demoMenu bool
 	handler  http.Handler
@@ -72,10 +76,10 @@ func New(conn db.Conn) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
-	s.mux.HandleFunc("GET /login", s.loginForm)
-	s.mux.HandleFunc("POST /login", s.loginSubmit)
-	s.mux.HandleFunc("POST /logout", s.logout)
+	s.public("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+	s.public("GET /login", http.HandlerFunc(s.loginForm))
+	s.public("POST /login", http.HandlerFunc(s.loginSubmit))
+	s.public("POST /logout", http.HandlerFunc(s.logout))
 	s.route("GET /{$}", auth.PermView, s.home)
 	s.catalogRoutes()
 	s.editRoutes()
@@ -179,8 +183,22 @@ func (s *Server) route(pattern string, perm auth.Perm, h http.HandlerFunc) {
 	s.routeAny(pattern, []auth.Perm{perm}, h)
 }
 
+// routeInfo là một dòng của sổ đường dẫn: mẫu và các quyền (có một là đủ).
+type routeInfo struct {
+	Pattern string
+	Perms   []auth.Perm
+}
+
+// public đăng ký đường dẫn không cần quyền. Chỉ dùng cho danh sách cố định của FR-505 (test
+// TestQT3_1_DuongDanKhongCanQuyen giữ danh sách).
+func (s *Server) public(pattern string, h http.Handler) {
+	s.publicPaths = append(s.publicPaths, pattern)
+	s.mux.Handle(pattern, h)
+}
+
 // routeAny như route nhưng có một trong các quyền perms là đủ (vd xem phiếu kiểm: người lập hoặc người duyệt).
 func (s *Server) routeAny(pattern string, perms []auth.Perm, h http.HandlerFunc) {
+	s.routes = append(s.routes, routeInfo{Pattern: pattern, Perms: perms})
 	s.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
 		u := currentUser(r)
 		if u == nil {
@@ -203,6 +221,13 @@ func (s *Server) routeAny(pattern string, perms []auth.Perm, h http.HandlerFunc)
 }
 
 func (s *Server) forbidden(w http.ResponseWriter, r *http.Request, perm auth.Perm) {
+	if r.Header.Get("HX-Request") != "" {
+		// htmx không thay phần trang bằng trang lỗi; app.js hiện lời báo này (câu chuyện 3.2).
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusForbidden)
+		fmt.Fprintf(w, "Anh/chị không có quyền %s.", lowerFirst(auth.PermName(perm)))
+		return
+	}
 	s.render(w, r, http.StatusForbidden, "forbidden", "Không có quyền", map[string]string{"Perm": lowerFirst(auth.PermName(perm))})
 }
 

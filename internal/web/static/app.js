@@ -484,6 +484,14 @@
       d.cells[0].colSpan = table.querySelectorAll("thead th").length;
     }
   });
+  // Thiếu quyền (403) khi bấm qua htmx: máy chủ trả lời báo chữ; hiện lời báo, không thay phần trang
+  // (specs/007-tai-khoan-phan-quyen câu chuyện 3.2).
+  document.addEventListener("htmx:responseError", function (e) {
+    var x = e.detail.xhr;
+    if (x && x.status === 403 && /^text\/plain/.test(x.getResponseHeader("Content-Type") || "")) {
+      window.alert(x.responseText);
+    }
+  });
   document.addEventListener("htmx:responseError", function (e) {
     var tr = e.detail.target;
     if (tr && tr.dataset && tr.dataset.loading) {

@@ -45,16 +45,20 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
     Dũng. Xem danh sách, xem phiếu nhập: Lập phiếu nhập **hoặc** Hủy phiếu nhập; xem kiểm kho: Lập phiếu kiểm hoặc
     Duyệt phiếu kiểm (`s.routeAny`, menu `Or`). Nút "+ Phiếu nhập mới", khối Hủy phiếu ẩn theo quyền; các nút còn lại
     theo quyền làm ở T012.
-- [ ] T004 Đổi `couriers` → `employees` trong `delivery`, `booking`, `sales/payment.go`, `web/delivery_setup.go`,
+- [x] T004 Đổi `couriers` → `employees` trong `delivery`, `booking`, `sales/payment.go`, `web/delivery_setup.go`,
   `web/booking_board.go`; ô chọn tài xế, phụ, người chở chỉ nhân viên đang làm (`active`). Test: nhân viên đã nghỉ
   không có trong ô chọn nhưng chuyến cũ vẫn hiện tên; cả bộ test `delivery`, `booking`, `sales`, `web` giao hàng
   xanh.
-- [ ] T005 `s.route` ghi `s.routes`; `s.public` cho danh sách cố định (đăng nhập, đăng xuất, tệp tĩnh,
+  - Đã có từ 004/005: bốn ô chọn (Chờ giao, xe đi, nháp, bảng đơn) lọc người còn làm, giữ người đã gán; gán người
+    ngưng bị chặn (TestGH trips_test). Đổi tên bảng làm ở T001; không cần code thêm.
+- [x] T005 `s.route` ghi `s.routes`; `s.public` cho danh sách cố định (đăng nhập, đăng xuất, tệp tĩnh,
   `/account/password`, `GET /products/{id}` NotFound). Test `internal/web/routes_test.go` (research R3): quét mã
   nguồn không có `s.mux.Handle*` ngoài `route`/`public`; mọi quyền trong `s.routes` có trong `auth.Perms`; với
   **mọi** đường dẫn: tài khoản có mọi quyền trừ quyền của đường dẫn gọi thẳng → 403 và số dòng `audit_log`,
   `sale_orders`, `stock_moves`, `purchases`, `users` không đổi; tài khoản không có quyền nào → 403 ở mọi đường dẫn.
   Biên: htmx nhận lời báo không vỡ trang.
+  - Đã làm: `s.public` cho 5 đường dẫn (đổi mật khẩu của tôi thêm ở T007); htmx thiếu quyền nhận 403 chữ trơn,
+    app.js hiện lời báo.
 
 ## Phase 2: Câu chuyện 1 - Tạo và quản lý tài khoản (P1)
 

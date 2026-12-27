@@ -31,7 +31,7 @@ func (s *Server) editRoutes() {
 	s.route("POST /products/new/form", auth.PermEditCatalog, s.productReform)
 	s.route("POST /products/{id}/form", auth.PermEditCatalog, s.productReform)
 	// Không có trang riêng của hàng (tiêu chí 3.11 sửa 14/12/2026): GET là 404, không phải 405.
-	s.mux.HandleFunc("GET /products/{id}", http.NotFound)
+	s.public("GET /products/{id}", http.NotFoundHandler())
 	s.route("POST /products/{id}/images", auth.PermEditCatalog, s.imageUpload)
 	s.route("POST /products/new/images", auth.PermEditCatalog, s.newImageUpload)
 	s.route("POST /products/new/images/remove", auth.PermEditCatalog, s.newImageRemove)
