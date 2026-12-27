@@ -34,7 +34,7 @@ không biết vào tài khoản nào. Tài khoản ngân hàng là ba ô chữ t
 7. Câu 12 (đối chiếu sao kê ngân hàng) để sau.
 8. Làm hết 009, anh duyệt sau; CI xanh thì release 0.8.0, 0.9.0.
 
-## Quyết định tự chọn (chờ anh xem lại)
+## Quyết định tự chọn (anh Dũng duyệt 28/12/2026)
 
 - T1. Loại chi mặc định: Xăng (chọn xe), Sửa xe (chọn xe), Lương (chọn nhân viên), Tạm ứng lương (chọn nhân viên),
   Hoa hồng (chọn thầu), Tiền xe ngoài, Điện nước, Ăn uống, Khác. Loại thu khác: Bán phế liệu, Khác. Chủ thêm, đổi
@@ -156,8 +156,11 @@ Chủ thêm hai tài khoản ở Thiết lập. Thu ngân bán chuyển khoản:
 
 1. **Cho** chủ hoặc quản lý chuyển 5.000.000 từ Tiền mặt sang VCB, **thì** có mã CQ, sổ Tiền mặt chi 5.000.000,
    sổ VCB thu 5.000.000; tổng các quỹ không đổi.
-2. **Cho** quỹ đi trùng quỹ đến, số tiền ≤ 0, quỹ đã thôi dùng, **thì** báo, không lưu.
+2. **Cho** quỹ đi trùng quỹ đến, số tiền ≤ 0, quỹ đến đã thôi dùng hoặc là "chưa rõ tài khoản", **thì** báo,
+   không lưu.
 3. **Cho** hủy chuyển quỹ, **thì** cả hai dòng gạch ngang.
+4. **Cho** tài khoản đã thôi dùng còn tiền, hoặc quỹ "chuyển khoản chưa rõ tài khoản" còn tiền, **thì** chủ, quản lý
+   chuyển được tiền ra khỏi quỹ đó (làm quỹ đi) sang quỹ đang dùng, để tồn về 0 (anh Dũng chốt 28/12/2026).
 
 ---
 
@@ -207,7 +210,8 @@ Chủ thêm hai tài khoản ở Thiết lập. Thu ngân bán chuyển khoản:
 - Thối tiền: chỉ phần giữ lại vào quỹ (tiền khách đưa trừ tiền thối).
 - Hủy đơn đã thu chuyển khoản: hoàn chuyển khoản chọn tài khoản chi; mặc định là tài khoản đơn đã thu.
 - Ngày theo giờ Việt Nam (Asia/Ho_Chi_Minh); khoản lúc 23:59 vào hôm đó.
-- Tài khoản thôi dùng có tồn khác 0: vẫn hiện thẻ (mờ) tới khi tồn về 0, để chuyển quỹ đi.
+- Tài khoản thôi dùng có tồn khác 0: vẫn hiện thẻ (mờ) tới khi tồn về 0; chuyển quỹ đi được, không chuyển vào được
+  (câu chuyện 4.4).
 - Sổ quỹ một ngày nhiều dòng (300+): trang vẫn mở nhanh; khoảng ngày dài tối đa 93 ngày một lần xem.
 
 ## Yêu cầu *(bắt buộc)*
