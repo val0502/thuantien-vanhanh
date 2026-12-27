@@ -96,6 +96,8 @@ Nhìn vào là biết thanh điều hướng: nền màu `--c-nav`, cao 48px, ch
    Khách hàng, Sổ quỹ ▾…), mở ra trang "Trang ảo để thử menu", để thử dồn mục, danh sách thả xuống
    trước khi các trang thật có. Không bật thì không có mục ảo nào và địa chỉ trang ảo trả 404. Bản chạy
    thật không bật (constitution: không làm trước giao diện của tính năng chưa tới).
+   Trang thật làm xong thì bỏ trang ảo của nó; chưa xong thì giữ (anh Dũng 27/12/2026). Đã bỏ: Bán hàng
+   (có /sell), Đơn bán (có /sales); "Mẫu in, làm tròn giá" còn "Mẫu in" (làm tròn ở Thiết lập cửa hàng).
 
 ## Thanh lọc bên trái (chốt 17/12/2026)
 

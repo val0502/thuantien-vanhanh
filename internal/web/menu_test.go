@@ -151,14 +151,14 @@ func TestMenu_CheDoThu(t *testing.T) {
 	if strings.Contains(header(t, body), "/demo/") {
 		t.Fatal("chưa bật mà menu có trang ảo")
 	}
-	if code, _ := get(owner, "/demo/ban-hang", nil); code != http.StatusNotFound {
+	if code, _ := get(owner, "/demo/don-dat", nil); code != http.StatusNotFound {
 		t.Fatalf("chưa bật: trang ảo trả %d, muốn 404", code)
 	}
 
 	s.EnableDemoMenu()
 	_, body = get(owner, "/products", nil)
 	h := header(t, body)
-	for _, want := range []string{`href="/demo/ban-hang"`, `>Sổ quỹ, công nợ <span class="caret">▾</span>`, `href="/demo/so-quy"`, `href="/account/password"`} {
+	for _, want := range []string{`href="/demo/don-dat"`, `>Sổ quỹ, công nợ <span class="caret">▾</span>`, `href="/demo/so-quy"`, `href="/account/password"`} {
 		if !strings.Contains(h, want) {
 			t.Errorf("bật thử menu: thiếu %s", want)
 		}
@@ -177,5 +177,28 @@ func TestMenu_CheDoThu(t *testing.T) {
 	}
 	if code, _ := get(owner, "/demo/khong-co", nil); code != http.StatusNotFound {
 		t.Errorf("trang ảo không khai báo: %d, muốn 404", code)
+	}
+}
+
+// giao-dien.md "Chế độ thử menu" (anh Dũng 27/12/2026): trang thật làm xong thì bỏ trang ảo của nó.
+func TestMenu_CheDoThu_BoTrangAoDaCoThat(t *testing.T) {
+	s, owner, _ := newTestServer(t)
+	s.EnableDemoMenu()
+	_, body := get(owner, "/products", nil)
+	h := header(t, body)
+	for _, gone := range []string{"/demo/ban-hang", "/demo/don-ban", "Bán hàng (trang ảo)", "Đơn bán<", "làm tròn giá"} {
+		if strings.Contains(h, gone) {
+			t.Errorf("còn trang ảo đã có trang thật: %s", gone)
+		}
+		if strings.HasPrefix(gone, "/demo/") {
+			if code, _ := get(owner, gone, nil); code != http.StatusNotFound {
+				t.Errorf("%s trả %d, muốn 404", gone, code)
+			}
+		}
+	}
+	for _, keep := range []string{`href="/demo/don-dat"`, `href="/demo/bang-gia"`, `href="/demo/cham-cong"`, `href="/demo/mau-in">Mẫu in<`, `href="/demo/bao-cao"`} {
+		if !strings.Contains(h, keep) {
+			t.Errorf("thiếu trang ảo chưa có trang thật: %s", keep)
+		}
 	}
 }

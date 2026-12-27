@@ -174,11 +174,9 @@ func demoPage(label, slug string) menuPage {
 // withDemo chèn nhóm, trang ảo vào menu thật m (giữ thứ tự gần với lộ trình giai đoạn 1).
 func withDemo(m menuDef) menuDef {
 	var groups []menuGroup
-	orders := menuGroup{Label: "Đơn hàng", Pages: []menuPage{demoPage("Đơn bán", "don-ban"), demoPage("Đơn đặt, giao nhiều đợt", "don-dat"), demoPage("Đơn sơn pha", "don-son-pha")}}
+	// Trang thật xong thì bỏ trang ảo của nó (anh Dũng 27/12/2026): đã bỏ Bán hàng, Đơn bán.
+	orders := menuGroup{Label: "Đơn hàng", Pages: []menuPage{demoPage("Đơn đặt, giao nhiều đợt", "don-dat"), demoPage("Đơn sơn pha", "don-son-pha")}}
 	for _, g := range m.Groups {
-		if g.Label == "Bán hàng" { // trang thật /sell; giữ trang ảo để thử danh sách thả xuống
-			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Bán hàng (trang ảo)", "ban-hang"))
-		}
 		if g.Label == "Hàng hóa" {
 			g.Pages = append(append([]menuPage(nil), g.Pages...), demoPage("Bảng giá", "bang-gia"))
 		}
@@ -196,7 +194,7 @@ func withDemo(m menuDef) menuDef {
 		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
 	)
 	m.Groups = groups
-	m.Settings = append([]menuPage{demoPage("Mẫu in, làm tròn giá", "mau-in")}, m.Settings...)
+	m.Settings = append([]menuPage{demoPage("Mẫu in", "mau-in")}, m.Settings...)
 	m.Account = append(m.Account, demoPage("Thông tin của tôi, ảnh đại diện", "thong-tin-cua-toi"))
 	return m
 }
