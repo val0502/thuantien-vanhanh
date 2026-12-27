@@ -2,6 +2,7 @@ package web
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -226,6 +227,11 @@ func (s *Server) accountFail(w http.ResponseWriter, r *http.Request, id int64, e
 	switch {
 	case errors.Is(err, access.ErrNotFound):
 		http.NotFound(w, r)
+	case errors.As(err, &fe) && r.Header.Get("HX-Request") != "":
+		// htmx không thay phần trang bằng trang 403; app.js hiện lời báo chữ này.
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.WriteHeader(http.StatusForbidden)
+		fmt.Fprint(w, fe.Error())
 	case errors.As(err, &fe) && id > 0:
 		s.renderAccount(w, r, id, http.StatusForbidden, fe.Error(), nil)
 	case errors.As(err, &fe):

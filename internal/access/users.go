@@ -8,6 +8,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"thuantien/internal/audit"
 	"thuantien/internal/auth"
@@ -87,7 +88,9 @@ func CreateUser(ctx context.Context, c db.Conn, actor *auth.User, in UserInput) 
 		errs := FieldErrors{}
 		if in.Username == "" {
 			errs["username"] = "Ghi tên đăng nhập"
-		} else if _, err := auth.HashPassword(in.Username, "kiem-ten-dang-nhap"); err == nil {
+		} else if err := auth.CheckUsername(in.Username); err != nil {
+			errs["username"] = "Tên đăng nhập " + strings.TrimPrefix(err.Error(), "tên đăng nhập ")
+		} else {
 			var n int
 			if err := tx.QueryRow(ctx, `SELECT count(*) FROM users WHERE lower(username) = lower($1)`, in.Username).Scan(&n); err != nil {
 				return err
@@ -124,6 +127,9 @@ func CreateUser(ctx context.Context, c db.Conn, actor *auth.User, in UserInput) 
 		}
 		err = tx.QueryRow(ctx, `INSERT INTO users (username, password_hash, role_id, employee_id, note, must_change_password)
 			VALUES ($1, $2, $3, $4, $5, true) RETURNING id`, in.Username, hash, in.RoleID, in.EmployeeID, in.Note).Scan(&id)
+		if pe := (*pgconn.PgError)(nil); errors.As(err, &pe) && pe.Code == "23505" { // hai người tạo cùng tên một lúc
+			return FieldErrors{"username": "Tên đăng nhập đã có (không phân biệt hoa thường)"}
+		}
 		if err != nil {
 			return err
 		}

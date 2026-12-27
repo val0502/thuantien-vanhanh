@@ -396,3 +396,132 @@ func TestQT5_NguoiThayKhongTrungTaiXePhu(t *testing.T) {
 		t.Error("lần bị từ chối không được đánh dấu nghỉ")
 	}
 }
+
+// Review 007: hai người cùng lúc ngưng làm việc A và B, mỗi người giao chuyến cho người kia: lần sau phải bị từ chối
+// (không để chuyến nằm ở người đã nghỉ).
+func TestQT5_NgungCheoNhauCungLuc(t *testing.T) {
+	ctx := context.Background()
+	pool := testkit.IsolatedPool(t)
+	boss, err := auth.CreateUser(ctx, pool, "gd_x", "mat-khau-gd-x", auth.RoleDirector)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var job int64
+	if err := pool.QueryRow(ctx, `SELECT id FROM jobs WHERE name = 'Tài xế'`).Scan(&job); err != nil {
+		t.Fatal(err)
+	}
+	ea, err := staff.Create(ctx, pool, boss, staff.Input{Name: "A", JobID: job})
+	if err != nil {
+		t.Fatal(err)
+	}
+	eb, err := staff.Create(ctx, pool, boss, staff.Input{Name: "B", JobID: job})
+	if err != nil {
+		t.Fatal(err)
+	}
+	trip := func(code string, driver int64) {
+		if _, err := pool.Exec(ctx, `WITH o AS (INSERT INTO sale_orders (code, seller_id, price_list_id, goods_total, rounding_step,
+			rounding_mode, rounding_adj, amount_due) VALUES ($1, $2, (SELECT id FROM price_lists WHERE code = 'retail'), 100000, 100, 'down', 0, 100000)
+			RETURNING id), d AS (INSERT INTO deliveries (order_id, method, address, phone, ship_date) SELECT id, 'own', 'Ấp 3', '0900', '2026-12-27' FROM o
+			RETURNING order_id) INSERT INTO delivery_trips (order_id, driver_id) SELECT order_id, $3::bigint FROM d`, code, boss.ID, driver); err != nil {
+			t.Fatal(err)
+		}
+	}
+	trip("BH870001", ea.ID)
+	trip("BH870002", eb.ID)
+	input := func(who, to int64) staff.StopInput {
+		ws, v, err := staff.PendingWork(ctx, pool, who)
+		if err != nil || len(ws) != 1 {
+			t.Fatalf("việc dở của %d: %v %v", who, ws, err)
+		}
+		return staff.StopInput{Version: v, LeftOn: stopNow, Reassign: map[string]int64{ws[0].Key(): to}}
+	}
+	inA, inB := input(ea.ID, eb.ID), input(eb.ID, ea.ID)
+	txA, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := staff.StopWork(ctx, txA, boss, stopNow, ea.ID, inA); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- staff.StopWork(ctx, pool, boss, stopNow, eb.ID, inB) }()
+	time.Sleep(300 * time.Millisecond)
+	if err := txA.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err == nil {
+		t.Error("lần thứ hai giao chuyến cho người vừa nghỉ")
+	}
+	var n int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM delivery_trips t JOIN employees e ON e.id = t.driver_id WHERE NOT e.active AND t.step <> 'delivered'`).Scan(&n); err != nil || n != 0 {
+		t.Errorf("%d chuyến chưa giao nằm ở người đã nghỉ %v", n, err)
+	}
+}
+
+// Review 007: tài khoản vừa được mở khóa ở máy khác đúng lúc ngưng làm việc: sau cả hai, tài khoản vẫn phải khóa.
+func TestQT5_MoKhoaCungLucNgung(t *testing.T) {
+	ctx := context.Background()
+	pool := testkit.IsolatedPool(t)
+	boss, err := auth.CreateUser(ctx, pool, "gd_y", "mat-khau-gd-y", auth.RoleDirector)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var job int64
+	if err := pool.QueryRow(ctx, `SELECT id FROM jobs WHERE name = 'Thu ngân'`).Scan(&job); err != nil {
+		t.Fatal(err)
+	}
+	e, err := staff.Create(ctx, pool, boss, staff.Input{Name: "Lan", JobID: job})
+	if err != nil {
+		t.Fatal(err)
+	}
+	lan, err := auth.CreateUser(ctx, pool, "lan_y", "mat-khau-lan-y", auth.RoleCashier)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE users SET employee_id = $1, active = false WHERE id = $2`, e.ID, lan.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, v, err := staff.PendingWork(ctx, pool, e.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE users SET active = true WHERE id = $1`, lan.ID); err != nil { // như access.Unlock
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		done <- staff.StopWork(ctx, pool, boss, stopNow, e.ID, staff.StopInput{Version: v, LeftOn: stopNow})
+	}()
+	time.Sleep(300 * time.Millisecond)
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	var active bool
+	if err := pool.QueryRow(ctx, `SELECT active FROM users WHERE id = $1`, lan.ID).Scan(&active); err != nil || active {
+		t.Errorf("tài khoản người đã nghỉ còn mở: %v %v", active, err)
+	}
+}
+
+// Review 007: không ghi ngày nghỉ thì lấy hôm nay theo giờ Việt Nam (20:00 UTC ngày 27/12 = sáng 28/12 ở Việt Nam).
+func TestQT5_NgayNghiMacDinhGioVN(t *testing.T) {
+	f := newFx(t)
+	sau := f.emp("Tài xế Sáu", "Tài xế")
+	_, v, err := staff.PendingWork(f.ctx, f.tx, sau)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 27, 20, 0, 0, 0, time.UTC)
+	if err := staff.StopWork(f.ctx, f.tx, f.manager, now, sau, staff.StopInput{Version: v}); err != nil {
+		t.Fatal(err)
+	}
+	if e, _ := staff.Get(f.ctx, f.tx, sau); e.LeftOn == nil || e.LeftOn.Format("2006-01-02") != "2026-12-28" {
+		t.Errorf("ngày nghỉ: %v", e.LeftOn)
+	}
+}

@@ -43,14 +43,22 @@ func scanUser(row pgx.Row, extra ...any) (*User, error) {
 	return &u, nil
 }
 
+// CheckUsername kiểm tên đăng nhập (đã bỏ dấu cách đầu, cuối): tối đa 64 ký tự, không có ký tự NUL, byte hỏng.
+func CheckUsername(username string) error {
+	if utf8.RuneCountInString(username) > maxLogged || clean(username) != username {
+		return fmt.Errorf("tên đăng nhập tối đa %d ký tự, không có ký tự lạ", maxLogged)
+	}
+	return nil
+}
+
 // CreateUser tạo tài khoản với vai trò tên role; mật khẩu lưu dạng bcrypt.
 func CreateUser(ctx context.Context, c db.Conn, username, password string, role Role) (*User, error) {
 	username = strings.TrimSpace(username)
 	if username == "" {
 		return nil, errors.New("thiếu tên đăng nhập")
 	}
-	if utf8.RuneCountInString(username) > maxLogged || clean(username) != username {
-		return nil, fmt.Errorf("tên đăng nhập tối đa %d ký tự, không có ký tự lạ", maxLogged)
+	if err := CheckUsername(username); err != nil {
+		return nil, err
 	}
 	if err := CheckPassword(username, password); err != nil {
 		return nil, err

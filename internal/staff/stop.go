@@ -147,7 +147,7 @@ func StopWork(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, i
 		}
 		var acc int64
 		var accActive, director bool
-		err = tx.QueryRow(ctx, `SELECT u.id, u.active, r.is_director FROM users u JOIN roles r ON r.id = u.role_id WHERE u.employee_id = $1`, id).
+		err = tx.QueryRow(ctx, `SELECT u.id, u.active, r.is_director FROM users u JOIN roles r ON r.id = u.role_id WHERE u.employee_id = $1 FOR UPDATE OF u`, id).
 			Scan(&acc, &accActive, &director)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
@@ -184,7 +184,7 @@ func StopWork(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, i
 		}
 		left := in.LeftOn
 		if left.IsZero() {
-			left = now
+			left = now.In(vnZone) // hôm nay theo giờ Việt Nam
 		}
 		if _, err := tx.Exec(ctx, `UPDATE employees SET active = false, left_on = $2, updated_at = now() WHERE id = $1`, id, left.Format("2006-01-02")); err != nil {
 			return err
@@ -223,9 +223,9 @@ func target(ctx context.Context, tx pgx.Tx, w Work, to, emp, acc int64) (string,
 	var name string
 	var err error
 	if w.Account {
-		err = tx.QueryRow(ctx, `SELECT username FROM users WHERE id = $1 AND active AND id <> $2 AND lower(username) <> $3`, to, acc, auth.SystemUsername).Scan(&name)
+		err = tx.QueryRow(ctx, `SELECT username FROM users WHERE id = $1 AND active AND id <> $2 AND lower(username) <> $3 FOR SHARE`, to, acc, auth.SystemUsername).Scan(&name)
 	} else {
-		err = tx.QueryRow(ctx, `SELECT name FROM employees WHERE id = $1 AND active AND id <> $2`, to, emp).Scan(&name)
+		err = tx.QueryRow(ctx, `SELECT name FROM employees WHERE id = $1 AND active AND id <> $2 FOR SHARE`, to, emp).Scan(&name)
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", &InputError{"Người thay cho " + w.Label + " không đúng (đã nghỉ, đã khóa, hay là chính người nghỉ)"}
@@ -366,3 +366,6 @@ func Replacements(ctx context.Context, c db.Conn, id int64) (emps, accs []Option
 	accs, err = pgx.CollectRows(rows, pgx.RowToStructByPos[Option])
 	return emps, accs, err
 }
+
+// vnZone là giờ Việt Nam (như các gói booking, delivery, sales).
+var vnZone = time.FixedZone("ICT", 7*3600)

@@ -133,3 +133,14 @@ func TestQT6_Web_NgayTheoGioVN(t *testing.T) {
 		}
 	}
 }
+
+// Review 007: số trang quá lớn không làm lỗi máy chủ (trang trống).
+func TestQT6_Web_SoTrangQuaLon(t *testing.T) {
+	s, owner, _ := newTestServer(t)
+	_ = s
+	for _, p := range []string{"100000000000000000", "-5", "abc"} {
+		if code, b := get(owner, "/audit", url.Values{"page": {p}}); code != http.StatusOK || !strings.Contains(b, "Nhật ký") {
+			t.Errorf("trang %s: %d", p, code)
+		}
+	}
+}

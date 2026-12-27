@@ -205,9 +205,13 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
     (TestQT6_Web_NgayTheoGioVN), (2) ngưng làm việc giao chuyến cho người đang là phụ/tài xế chính chuyến đó
     (TestQT5_NguoiThayKhongTrungTaiXePhu). Chờ anh Dũng: (3) người có Sửa phân quyền đặt lại mật khẩu, mở khóa tài
     khoản có quyền cao hơn mình (đề xuất: chỉ khi quyền tài khoản kia nằm trong quyền của mình).
-  - Để sau (nhỏ): tên đăng nhập quá 64 ký tự hoặc có ký tự NUL, hai lần tạo cùng tên một lúc → lỗi 500 thay vì báo ô;
-    người thay trong ngưng làm việc chưa khóa dòng (hai người ngưng chéo nhau cùng lúc); 403 trong lưới quyền (htmx)
-    không hiện lời báo; số trang Nhật ký quá lớn → lỗi 500; StopWork không ngày nghỉ dùng múi giờ của now.
+  - Anh Dũng trả lời 27/12/2026 (ghi vào spec.md, phan-quyen.md): (3) đồng ý đề xuất, đã làm (TakeoverError; Quản
+    trị hệ thống không đặt lại được mật khẩu Thu ngân vì thiếu quyền Bán hàng); người đi giao chỉ quản lý ở Nhân sự
+    (bỏ /settings/couriers, trang đổi tên "Xe giao hàng"); tên cửa hàng mặc định trống, không bắt buộc.
+  - Lỗi nhỏ của review, anh cho sửa: tên đăng nhập quá 64 ký tự, NUL, byte hỏng, trùng lúc tạo cùng lúc → báo ô tên;
+    StopWork khóa dòng tài khoản (FOR UPDATE) và người thay (FOR SHARE) — trường hợp ngưng chéo nhau đã được khóa
+    khóa ngoại + phiên bản chặn sẵn (TestQT5_NgungCheoNhauCungLuc xanh ngay, giữ làm test hồi quy); 403 qua htmx ở
+    trang tài khoản trả lời báo chữ; số trang Nhật ký tối đa 100.000; ngày nghỉ mặc định theo giờ Việt Nam.
 
 ## Phụ thuộc
 

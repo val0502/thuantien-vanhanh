@@ -352,3 +352,22 @@ func TestQT1_5_KhongLayTaiKhoanQuyenCaoHon(t *testing.T) {
 		t.Errorf("Giám đốc mở khóa: %v", err)
 	}
 }
+
+// Review 007: tên đăng nhập quá 64 ký tự, có ký tự NUL hay byte hỏng, hoặc trùng (cả tên "kiem-ten-dang-nhap") báo ở
+// ô tên, không lỗi máy chủ.
+func TestQT1_3_TenDangNhapSai(t *testing.T) {
+	f := newFx(t)
+	role := f.roleID("Thu ngân")
+	for _, name := range []string{strings.Repeat("a", 65), "lan\x00", "lan\xff", "kiem-ten-dang-nhap"} {
+		if name == "kiem-ten-dang-nhap" {
+			if _, err := access.CreateUser(f.ctx, f.tx, f.boss, access.UserInput{Username: name, Password: "tam-moi-12345", RoleID: role}); err != nil {
+				t.Fatalf("tạo lần đầu: %v", err)
+			}
+		}
+		_, err := access.CreateUser(f.ctx, f.tx, f.boss, access.UserInput{Username: name, Password: "tam-moi-12345", RoleID: role})
+		var fe access.FieldErrors
+		if !errors.As(err, &fe) || fe["username"] == "" {
+			t.Errorf("tên %q: muốn lỗi ô tên, được %v", name, err)
+		}
+	}
+}

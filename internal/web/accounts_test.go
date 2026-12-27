@@ -210,3 +210,13 @@ func TestQT1_Web_KhongLayTaiKhoanQuyenCaoHon(t *testing.T) {
 		t.Error("nút Mở khóa phải mờ, ghi lý do")
 	}
 }
+
+// Review 007: bị chặn khi bấm trong bảng quyền (htmx) thì trả lời báo chữ (app.js hiện ra), không trả cả trang.
+func TestQT2_Web_ChanQuaHtmxCoLoiBao(t *testing.T) {
+	s, _, _ := newTestServer(t)
+	admin := loginRole(t, s, "quantri", auth.RoleSysAdmin)
+	rec := admin.do("POST", "/accounts/"+accountID(t, s, "chu")+"/perms", url.Values{"perm": {string(auth.PermView)}, "state": {"off"}}, "HX-Request", "true")
+	if rec.Code != http.StatusForbidden || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/plain") || !strings.Contains(rec.Body.String(), "Giám đốc") {
+		t.Errorf("htmx bị chặn: %d %q %q", rec.Code, rec.Header().Get("Content-Type"), rec.Body.String())
+	}
+}

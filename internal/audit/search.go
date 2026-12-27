@@ -42,6 +42,9 @@ type Filter struct {
 	Page     int // từ 1
 }
 
+// maxPage là số trang lớn nhất đọc được (10 triệu dòng).
+const maxPage = 100000
+
 // PageSize là số dòng một trang (câu chuyện 6.1).
 const PageSize = 100
 
@@ -118,6 +121,9 @@ func kindLabel(et string) string {
 func Search(ctx context.Context, c db.Conn, f Filter) (lines []Line, more bool, err error) {
 	if f.Page < 1 {
 		f.Page = 1
+	}
+	if f.Page > maxPage { // số trang quá lớn: OFFSET tràn số
+		f.Page = maxPage
 	}
 	args := []any{}
 	arg := func(v any) string { args = append(args, v); return fmt.Sprintf("$%d", len(args)) }
