@@ -346,6 +346,10 @@ var funcs = template.FuncMap{
 // "content"; trang có thể định nghĩa thêm mảnh để htmx lấy riêng).
 func (s *Server) loadTemplates() error {
 	s.pages = map[string]*template.Template{}
+	fm := template.FuncMap{"acctPick": s.acctPick} // hàm cần cơ sở dữ liệu của máy chủ này (acct_pick.go)
+	for k, v := range funcs {
+		fm[k] = v
+	}
 	entries, err := fs.ReadDir(templateFS, "templates")
 	if err != nil {
 		return err
@@ -359,7 +363,7 @@ func (s *Server) loadTemplates() error {
 		if strings.HasPrefix(name, "print_") { // trang in: phần dùng chung (print_parts.html)
 			files = append(files, "templates/print_parts.html")
 		}
-		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFS, files...)
+		t, err := template.New("layout.html").Funcs(fm).ParseFS(templateFS, files...)
 		if err != nil {
 			return fmt.Errorf("template %s: %w", e.Name(), err)
 		}

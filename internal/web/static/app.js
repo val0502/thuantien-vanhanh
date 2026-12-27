@@ -1021,3 +1021,39 @@ document.addEventListener("keydown", function (e) {
   var btn = box.querySelector("button[hx-post]");
   if (btn) btn.click();
 });
+
+// Ô chọn tài khoản ngân hàng (mảnh acct_pick, specs/009-so-quy câu chuyện 1.8): chỉ hiện khi biểu mẫu trả bằng
+// chuyển khoản: data-acct-for là tên các ô cách trả (ô chọn, ô tròn: "transfer"; ô số: có số khác 0).
+(function () {
+  function wants(form, name) {
+    var els = form.querySelectorAll('[name="' + name + '"]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.type === "radio" || el.type === "checkbox") {
+        if (el.checked && el.value === "transfer") return true;
+      } else if (el.tagName === "SELECT") {
+        if (el.value === "transfer") return true;
+      } else {
+        var v = (el.value || "").replace(/[.\s]/g, "");
+        if (v && v !== "0") return true;
+      }
+    }
+    return false;
+  }
+  function apply(root) {
+    [].forEach.call((root || document).querySelectorAll("[data-acct-for]"), function (box) {
+      var form = box.closest("form") || document;
+      box.hidden = !box.dataset.acctFor.split(",").some(function (n) { return wants(form, n.trim()); });
+    });
+  }
+  function near(e) { return (e.target && e.target.form) || document; }
+  document.addEventListener("change", function (e) { apply(near(e)); });
+  document.addEventListener("input", function (e) { apply(near(e)); });
+  document.addEventListener("htmx:afterSwap", function () { apply(); });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { apply(); });
+  } else {
+    apply();
+  }
+  window.AcctPick = { apply: apply };
+})();

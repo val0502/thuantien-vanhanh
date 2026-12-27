@@ -79,4 +79,6 @@
 </details>{{end}}
 
 {{/* Các tab của ⚙ Thiết lập cửa hàng (007 câu chuyện 7; 009 thêm Tài khoản ngân hàng, Sổ quỹ). Tham số: tab đang mở. */}}
+{{/* acct_pick: ô chọn tài khoản ngân hàng ở biểu mẫu thu, chi chuyển khoản (009 câu chuyện 1.6–1.8); dữ liệu acctPick. */}}
+{{define "acct_pick"}}<span class="acct-pick"{{if .For}} data-acct-for="{{.For}}"{{end}}>{{if not .Accounts}}Chưa có tài khoản ngân hàng: {{if .Admin}}<a href="/settings/banks">vào Thiết lập để thêm</a>{{else}}vào Thiết lập để thêm{{end}}{{else if eq (len .Accounts) 1}}{{with index .Accounts 0}}{{$.Label}} <b>{{.Display}}</b><input type="hidden" name="{{$.Name}}" value="{{.ID}}">{{end}}{{else}}<label>{{.Label}} <select name="{{.Name}}">{{range .Accounts}}<option value="{{.ID}}"{{if eq .ID $.Sel}} selected{{end}}>{{.Display}}</option>{{end}}</select></label>{{end}}</span>{{end}}
 {{define "settings_tabs"}}<nav class="acc-tabs"><a href="/settings/store"{{if eq . "store"}} class="on"{{end}}>Cửa hàng</a><a href="/settings/sales"{{if eq . "sales"}} class="on"{{end}}>Bán hàng</a><a href="/settings/banks"{{if eq . "banks"}} class="on"{{end}}>Tài khoản ngân hàng</a></nav>{{end}}

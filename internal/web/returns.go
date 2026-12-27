@@ -81,7 +81,7 @@ func (s *Server) saleReturnCreate(w http.ResponseWriter, r *http.Request) {
 		fail("Dòng trả và số lượng không khớp")
 		return
 	}
-	var in sales.ReturnInput
+	in := sales.ReturnInput{BankAccountID: formAcct(r.PostForm, "bank_account")}
 	for i, l := range lines {
 		if qtys[i] == "" {
 			continue
@@ -220,7 +220,7 @@ func (s *Server) returnPrint(w http.ResponseWriter, r *http.Request) {
 		data.NewLines = append(data.NewLines, newPrintLine(l.ProductCode, l.ProductName, l.UnitName, l.Note, l.Qty, l.ListPrice, l.UnitPrice, l.Amount))
 	}
 	if o.Debt > 0 {
-		if data.QR, err = saleQR(cfg, o.Debt, o.Code); err != nil {
+		if data.QR, _, err = s.saleQR(r.Context(), o.BankAccountID, o.Debt, o.Code); err != nil {
 			s.serverError(w, "vẽ mã QR", err)
 			return
 		}

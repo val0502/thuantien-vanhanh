@@ -54,6 +54,7 @@
     <tr><td></td><td colspan="2"><b>Tổng</b></td><td class="num"><b>{{vnd .DebtTotal}}</b></td></tr></tbody></table>
     <div class="thu-row"><b>Thu nợ</b><input name="amount" value="{{.Amount}}" placeholder="số tiền" inputmode="numeric" aria-label="Số tiền thu" autocomplete="off">
       <select name="method" aria-label="Hình thức"><option value="cash"{{if eq .Method "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq .Method "transfer"}} selected{{end}}>Chuyển khoản</option></select>
+      {{template "acct_pick" (acctPick "bank_account" "Vào tài khoản" "method" 0 nil)}}
       <button type="submit" class="btn btn-primary">Lập phiếu thu</button></div>
     <div data-plan-box>{{with $d.Plan}}{{.HTML}}{{else}}<p class="hint" data-plan>Không tick đơn nào: trừ vào đơn cũ nhất trước. Tick đơn: chỉ trừ các đơn đã tick.</p>{{end}}</div>
   </form>

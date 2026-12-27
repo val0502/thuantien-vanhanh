@@ -1,12 +1,14 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"html/template"
 	"math/big"
 	"net/http"
 
 	"thuantien/internal/auth"
+	"thuantien/internal/bankacct"
 	"thuantien/internal/booking"
 	"thuantien/internal/money"
 	"thuantien/internal/sales"
@@ -45,6 +47,7 @@ type printTotals struct {
 type printQR struct {
 	SVG                   template.HTML
 	Bank, Account, Holder string
+	Grouped               string // số tài khoản chia nhóm bốn số (ô trả tiền)
 }
 
 type salePrintData struct {
@@ -138,7 +141,7 @@ func (s *Server) salePrint(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if o.Debt > 0 {
-		if data.QR, err = saleQR(cfg, o.Debt, o.Code); err != nil {
+		if data.QR, _, err = s.saleQR(r.Context(), o.BankAccountID, o.Debt, o.Code); err != nil {
 			s.serverError(w, "vẽ mã QR", err)
 			return
 		}
@@ -146,17 +149,34 @@ func (s *Server) salePrint(w http.ResponseWriter, r *http.Request) {
 	s.renderBlock(w, r, http.StatusOK, "print_sale", "print", "Hóa đơn "+o.Code, data)
 }
 
-// saleQR dựng mã VietQR cho số còn nợ. Thiếu tên tài khoản, số tài khoản hoặc ngân hàng không có trong
-// bảng mã BIN: nil (phiếu in dòng "Chưa có thông tin tài khoản…").
-func saleQR(cfg *settings.SalesConfig, amount int64, content string) (*printQR, error) {
-	bin, ok := vietqr.BIN(cfg.BankName)
-	if !ok || cfg.BankAccount == "" || cfg.BankHolder == "" {
-		return nil, nil
+// saleQR dựng mã VietQR số amount, nội dung content, vào tài khoản acct (specs/009-so-quy T9: tài khoản của đơn hoặc
+// đã chọn); nil hoặc tài khoản đó thôi dùng thì tài khoản mặc định. Chưa có tài khoản, ngân hàng không tạo được QR:
+// nil (phiếu in dòng "Chưa có thông tin tài khoản…"). msg: tài khoản chọn tay không có (ô trả tiền báo).
+func (s *Server) saleQR(ctx context.Context, acct *int64, amount int64, content string) (*printQR, string, error) {
+	var a *bankacct.Account
+	if acct != nil {
+		got, err := bankacct.Get(ctx, s.DB, *acct)
+		switch {
+		case errors.Is(err, bankacct.ErrNotFound):
+		case err != nil:
+			return nil, "", err
+		case got.Active:
+			a = got
+		}
 	}
-	svg, err := vietqr.SVG(vietqr.Payload(bin, cfg.BankAccount, amount, content))
+	if a == nil {
+		var err error
+		if a, err = bankacct.Default(ctx, s.DB); err != nil && !errors.Is(err, bankacct.ErrNotFound) {
+			return nil, "", err
+		}
+	}
+	if a == nil || !a.QR() {
+		return nil, "", nil
+	}
+	svg, err := vietqr.SVG(vietqr.Payload(a.Bank.BIN, a.AccountNo, amount, content))
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	// SVG do vietqr dựng, chuỗi gốc đã thoát HTML.
-	return &printQR{SVG: template.HTML(svg), Bank: cfg.BankName, Account: cfg.BankAccount, Holder: cfg.BankHolder}, nil
+	return &printQR{SVG: template.HTML(svg), Bank: a.Bank.Short, Account: a.AccountNo, Holder: a.Holder, Grouped: a.Grouped()}, "", nil
 }

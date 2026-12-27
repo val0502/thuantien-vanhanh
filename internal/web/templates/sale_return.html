@@ -31,6 +31,7 @@
 </table>
 <p>Hàng mới nhiều tiền hơn hàng trả: khách trả thêm (làm tròn như khách cần trả; trả thiếu thì cộng vào nợ đơn {{$o.Code}}).<br>
 Khách đưa tiền mặt <input name="cash" size="10"> · Chuyển khoản <input name="transfer" size="10"></p>
+<p>{{template "acct_pick" (acctPick "bank_account" "Tài khoản (chuyển khoản)" "" 0 nil)}}</p>
 <p>Hàng trả nhiều tiền hơn: số hoàn trừ vào nợ đơn {{$o.Code}} trước (còn nợ {{vnd $o.Debt}}), phần dư hoàn khách; để trống cả
 hai ô thì hoàn hết tiền mặt.<br>
 Hoàn tiền mặt <input name="refund_cash" size="10"> · Hoàn chuyển khoản <input name="refund_transfer" size="10"></p>

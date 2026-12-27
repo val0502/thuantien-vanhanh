@@ -19,10 +19,10 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 - [x] T005 [US1] Thiết lập tab Tài khoản ngân hàng (`/settings/banks`), `bank_pick.js`; bỏ ba ô bank.* ở tab Cửa hàng.
   Test web 1.1–1.5; test trình duyệt ô chọn ngân hàng.
-- [ ] T006 [US1] Gắn tài khoản vào sales.Payment, ReceiptInput, CancelInput, ReturnInput, booking BookInput và tiền
+- [x] T006 [US1] Gắn tài khoản vào sales.Payment, ReceiptInput, CancelInput, ReturnInput, booking BookInput và tiền
   đơn đặt, purchasing PayInput, tiền xe (`BankAccountID *int64`, gọi Resolve). Test mỗi đường: chọn tài khoản B thì
   chứng từ ghi B; không chọn thì mặc định; tài khoản thôi dùng thì lỗi.
-- [ ] T007 [US1] Mảnh `acct_pick` trong mọi biểu mẫu có chuyển khoản; ô trả tiền có ô chọn và QR ngay
+- [x] T007 [US1] Mảnh `acct_pick` trong mọi biểu mẫu có chuyển khoản; ô trả tiền có ô chọn và QR ngay
   (`GET /drafts/{id}/qr`); xem trước F9, hóa đơn in dùng tài khoản của đơn. Test web 1.6–1.8, 1.10; trình duyệt.
 
 ## Giai đoạn 3: Câu chuyện 2, 3 (P1)

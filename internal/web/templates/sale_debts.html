@@ -19,6 +19,7 @@
   <td>
     <form method="post" action="/sales/{{.OrderID}}/receipts">
       <select name="method"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select>
+      {{template "acct_pick" (acctPick "bank_account" "Vào tài khoản" "method" 0 nil)}}
       <input name="amount" size="10" aria-label="Số tiền thu">
       <button type="submit">Thu</button>
     </form>

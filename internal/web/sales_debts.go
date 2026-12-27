@@ -94,7 +94,7 @@ func (s *Server) saleReceipt(w http.ResponseWriter, r *http.Request) {
 		}
 		s.renderDebts(w, r, http.StatusUnprocessableEntity, "", "", msg)
 	}
-	in := sales.ReceiptInput{Method: r.PostForm.Get("method")}
+	in := sales.ReceiptInput{Method: r.PostForm.Get("method"), BankAccountID: formAcct(r.PostForm, "bank_account")}
 	amount, err := parseMoney(r.PostForm.Get("amount"))
 	switch {
 	case err != nil:

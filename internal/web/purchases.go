@@ -70,7 +70,9 @@ type pnView struct {
 	FreightPaid   bool
 	FreightMethod string
 	FreightPayee  string
-	Lines         []pnLineView
+	// PayAccount, FreightAccount: tài khoản chi trả ngay, tiền xe đã chọn (009 câu chuyện 1.8).
+	PayAccount, FreightAccount *int64
+	Lines                      []pnLineView
 	P             *purchasing.Purchase
 	TotalKg       string
 	OneKg         string // tiền xe một kg khi Tổng tiền
@@ -93,7 +95,7 @@ func pnForm(r *http.Request, now time.Time) (purchasing.Input, *pnView, map[int]
 	v := &pnView{Mode: f.Get("freight_mode"), PerKgText: f.Get("freight_per_kg"), TotalText: f.Get("freight_total"),
 		Invoice: f.Get("invoice"), Note: f.Get("note"), PayNowText: f.Get("pay_now"), PayMethod: f.Get("pay_method"),
 		FreightPaid: f.Get("freight_paid") != "", FreightMethod: f.Get("freight_method"), FreightPayee: f.Get("freight_payee"),
-		Date: f.Get("received_on")}
+		Date: f.Get("received_on"), PayAccount: formAcct(f, "pay_account"), FreightAccount: formAcct(f, "freight_account")}
 	if v.Mode != purchasing.FreightTotal {
 		v.Mode = purchasing.FreightKg
 	}
@@ -104,7 +106,8 @@ func pnForm(r *http.Request, now time.Time) (purchasing.Input, *pnView, map[int]
 		v.FreightMethod = purchasing.MethodCash
 	}
 	in := purchasing.Input{FreightMode: v.Mode, SupplierInvoice: v.Invoice, Note: v.Note, PayMethod: v.PayMethod,
-		FreightPaid: v.FreightPaid, FreightPayee: v.FreightPayee, FreightMethod: v.FreightMethod}
+		FreightPaid: v.FreightPaid, FreightPayee: v.FreightPayee, FreightMethod: v.FreightMethod,
+		PayAccountID: v.PayAccount, FreightAccountID: v.FreightAccount}
 	v.SupplierID, _ = strconv.ParseInt(f.Get("supplier"), 10, 64)
 	in.SupplierID = v.SupplierID
 	if v.Date == "" {

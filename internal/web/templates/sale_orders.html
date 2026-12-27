@@ -206,12 +206,14 @@
     <input type="hidden" name="back" value="orders">
     <label>Thu <input name="amount" value="{{vnd $o.Debt}}" aria-label="Số tiền thu" inputmode="numeric" required></label>
     <select name="method" aria-label="Cách thu"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select>
+    {{template "acct_pick" (acctPick "bank_account" "Vào tài khoản" "method" 0 nil)}}
     <button type="button" class="btn" data-detail-act="">Thôi</button> <button type="submit" class="btn primary">Lập phiếu thu</button>
   </form>{{end}}
   {{if and $open ($.Can "cancel_sale") (not $o.Returns)}}{{$paid := subi $o.AmountDue $o.Debt}}<form class="odetail-form" method="post" action="/sales/{{$o.ID}}/cancel" data-detail-form="cancel" hidden>
     <input type="hidden" name="back" value="orders">
     <label>Lý do hủy <input name="reason" aria-label="Lý do hủy" required></label>
-    {{if $paid}}<label>Đã thu {{vnd $paid}}, hoàn bằng <select name="refund_method" aria-label="Hoàn tiền bằng" required><option value="">— chọn —</option><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select></label>{{end}}
+    {{if $paid}}<label>Đã thu {{vnd $paid}}, hoàn bằng <select name="refund_method" aria-label="Hoàn tiền bằng" required><option value="">— chọn —</option><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select></label>
+    {{template "acct_pick" (acctPick "bank_account" "Hoàn từ tài khoản" "refund_method" 0 nil)}}{{end}}
     <button type="button" class="btn" data-detail-act="">Thôi</button> <button type="submit" class="btn btn-danger-line">Hủy đơn</button>
   </form>{{end}}
 </div>

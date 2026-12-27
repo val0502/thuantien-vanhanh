@@ -36,6 +36,7 @@
       <span>Số tiền trả</span><span><input class="pn-num pn-money" name="amount" id="sup-amount" value="{{.Pay.Amount}}" inputmode="numeric">
         <a href="#" class="pn-full" data-sup-full="{{vnd .S.Debt}}">Trả hết {{vnd .S.Debt}}</a></span>
       <span>Cách trả</span><span><select name="method"><option value="cash"{{if ne .Pay.Method "transfer"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq .Pay.Method "transfer"}} selected{{end}}>Chuyển khoản</option></select></span>
+      <span>Từ tài khoản</span><span>{{template "acct_pick" (acctPick "bank_account" "" "method" .Pay.Account nil)}}</span>
       <span>Trừ vào</span><span><select name="purchase"><option value="0">Cũ nhất trước</option>{{range .Open}}<option value="{{.ID}}"{{if eq .ID $d.Pay.Purchase}} selected{{end}}>{{.Code}} · còn {{vnd .Debt}}</option>{{end}}</select></span>
       <span>Ghi chú</span><span><input name="note" value="{{.Pay.Note}}" placeholder="vd số giao dịch" maxlength="300"></span>
       {{if .Pay.Error}}<p class="error save-err sup-span" role="alert">{{.Pay.Error}}</p>{{end}}

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"thuantien/internal/bankacct"
 	"thuantien/internal/money"
 	"thuantien/internal/sales"
 	"thuantien/internal/settings"
@@ -28,11 +29,24 @@ func setSetting(t *testing.T, s *Server, key, value string) {
 }
 
 // setBank nhập tài khoản nhận chuyển khoản giả (mặc định trống từ 23/12/2026; số thật không nằm trong repo).
+// setBank: tài khoản mặc định Sacombank 0123456789 (từ 009: tài khoản ngân hàng thay ba ô bank.* thiết lập).
 func setBank(t *testing.T, s *Server) {
 	t.Helper()
-	setSetting(t, s, settings.KeyBankName, "Sacombank")
-	setSetting(t, s, settings.KeyBankAccount, "0123456789")
-	setSetting(t, s, settings.KeyBankHolder, "CUA HANG THUAN TIEN")
+	addBank(t, s, "STB", "0123456789", "")
+}
+
+// clearBank: thôi dùng mọi tài khoản ngân hàng (cửa hàng chưa có tài khoản).
+func clearBank(t *testing.T, s *Server) {
+	t.Helper()
+	list, err := bankacct.Active(context.Background(), s.DB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := len(list) - 1; i >= 0; i-- { // mặc định đứng đầu danh sách: thôi dùng sau cùng
+		if err := bankacct.Deactivate(context.Background(), s.DB, chuUser(t, s), list[i].ID); err != nil {
+			t.Fatal(err)
+		}
+	}
 }
 
 func TestUS5_AC1(t *testing.T) {
@@ -100,19 +114,19 @@ func TestUS5_AC2(t *testing.T) {
 	o := debtOrder(t, s, time.Date(2026, 12, 16, 9, 0, 0, 0, vnZone), 500000, 100000)
 	path := fmt.Sprintf("/sales/%d/print", o.ID)
 
-	// Thiếu tên tài khoản (mặc định trống): không QR, có dòng nhắc.
+	// Chưa có tài khoản ngân hàng: không QR, có dòng nhắc.
 	_, body := get(staff, path, nil)
 	if strings.Contains(body, "data-payload") || !strings.Contains(body, noBankInfo) {
-		t.Errorf("thiếu tên tài khoản: phải không có QR và có %q", noBankInfo)
+		t.Errorf("chưa có tài khoản: phải không có QR và có %q", noBankInfo)
 	}
 
-	// Có tên tài khoản mà chưa nhập số tài khoản (mặc định trống từ 23/12/2026): vẫn không QR.
-	setSetting(t, s, settings.KeyBankHolder, "CUA HANG THUAN TIEN")
-	setSetting(t, s, settings.KeyBankName, "Sacombank")
+	// Tài khoản mặc định ở ngân hàng không tạo được QR (009 câu chuyện 1.4): vẫn không QR.
+	addBank(t, s, "VTLMONEY", "0123456789", "")
 	if _, body = get(staff, path, nil); strings.Contains(body, "data-payload") || !strings.Contains(body, noBankInfo) {
-		t.Errorf("thiếu số tài khoản: phải không có QR và có %q", noBankInfo)
+		t.Errorf("ngân hàng không QR: phải không có QR và có %q", noBankInfo)
 	}
-	setSetting(t, s, settings.KeyBankAccount, "0123456789")
+	clearBank(t, s)
+	setBank(t, s)
 	_, body = get(staff, path, nil)
 	want := vietqr.Payload("970403", "0123456789", 400000, o.Code)
 	if !strings.Contains(body, `data-payload="`+want+`"`) {

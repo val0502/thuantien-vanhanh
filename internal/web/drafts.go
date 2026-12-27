@@ -26,6 +26,7 @@ func (s *Server) draftRoutes() {
 	s.route("POST /drafts/{id}/lines/{line}", auth.PermSell, s.draftUpdateLine)
 	s.route("POST /drafts/{id}/lines/{line}/delete", auth.PermSell, s.draftRemoveLine)
 	s.route("GET /drafts/{id}/print", auth.PermSell, s.draftPrint)
+	s.route("GET /drafts/{id}/qr", auth.PermSell, s.draftQR)
 	s.route("POST /drafts/{id}/pay", auth.PermSell, s.draftPay)
 	s.route("POST /drafts/{id}/delete", auth.PermSell, s.draftDelete)
 }

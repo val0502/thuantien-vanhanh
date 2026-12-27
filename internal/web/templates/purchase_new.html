@@ -75,7 +75,8 @@
     </div>
     <label class="pn-check"><input type="checkbox" name="freight_paid" value="1" id="pn-fpaid"{{if .FreightPaid}} checked{{end}}> Đã trả tiền xe (lập phiếu chi tiền xe)</label>
     {{if .FreightPaid}}<div class="pn-kv"><span>Trả cho</span><span><input name="freight_payee" id="pn-fpayee" value="{{.FreightPayee}}" placeholder="vd xe chú Tư" maxlength="120"></span>
-      <span>Cách trả</span><span><select name="freight_method" id="pn-fmethod"><option value="cash"{{if eq .FreightMethod "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq .FreightMethod "transfer"}} selected{{end}}>Chuyển khoản</option></select></span></div>{{end}}
+      <span>Cách trả</span><span><select name="freight_method" id="pn-fmethod"><option value="cash"{{if eq .FreightMethod "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq .FreightMethod "transfer"}} selected{{end}}>Chuyển khoản</option></select></span>
+      <span>Từ tài khoản</span><span>{{template "acct_pick" (acctPick "freight_account" "" "freight_method" .FreightAccount nil)}}</span></div>{{end}}
     <p class="hint">Tiền xe vào giá vốn, không cộng vào nợ nhà cung cấp.</p>
   </div>
   <div class="pn-card"><h3>Trả nhà cung cấp</h3>
@@ -84,6 +85,7 @@
       <span>Trả ngay</span><span><input class="pn-num pn-money" name="pay_now" id="pn-paynow" value="{{.PayNowText}}" inputmode="numeric">
         {{if .P}}{{if .P.GoodsTotal}}<a href="#" class="pn-full" data-pn-full="{{vnd .P.GoodsTotal}}">Trả đủ {{vnd .P.GoodsTotal}}</a>{{end}}{{end}}</span>
       <span>Cách trả</span><span><select name="pay_method" id="pn-paymethod"><option value="cash"{{if eq .PayMethod "cash"}} selected{{end}}>Tiền mặt</option><option value="transfer"{{if eq .PayMethod "transfer"}} selected{{end}}>Chuyển khoản</option></select></span>
+      <span>Từ tài khoản</span><span>{{template "acct_pick" (acctPick "pay_account" "" "pay_method" .PayAccount nil)}}</span>
       <span class="pn-line-top">Còn nợ phiếu này</span><b class="num pn-line-top{{if .Owe}} pn-owe{{end}}">{{vnd .Owe}}</b>
     </div>
     {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}

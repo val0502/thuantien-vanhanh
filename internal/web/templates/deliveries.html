@@ -93,7 +93,7 @@
     {{if and (gt $v.Due 0) (eq $b.Status "open")}}<form class="pay-row" method="post" action="/deliveries/booking/{{$b.ID}}/pay" data-sub-form>
       <input type="hidden" name="v" value="{{$b.Version}}"><input type="hidden" name="part" value="{{$p.ID}}">
       <input name="amount" value="{{if gt $v.Owe 0}}{{vnd $v.Owe}}{{else}}{{vnd $v.Due}}{{end}}" inputmode="numeric" aria-label="Số tiền thu">
-      <select name="method" aria-label="Hình thức"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select>
+      <select name="method" aria-label="Hình thức"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select> {{template "acct_pick" (acctPick "bank_account" "Vào tài khoản" "method" 0 nil)}}
       <button type="submit" class="btn primary">Lập phiếu thu</button><span class="muted">còn phải trả cả đơn {{vnd $v.Due}}</span></form>{{end}}
     <div class="hint">Người giao đưa tiền mặt, hoặc chụp chuyển khoản; về kiểm rồi lập phiếu thu. Phiếu thu ghi vào đơn đặt, tự trừ vào các phần đã giao, cũ trước.</div>
     {{if .Payments}}<div class="rows">{{range .Payments}}<div><time>{{vntime .CreatedAt}}</time><span>{{.Code}} · {{if eq .Method "transfer"}}Chuyển khoản{{else}}Tiền mặt{{end}}{{if .Note}} · {{.Note}}{{end}}</span><span class="r{{if eq .Kind "out"}} owe{{end}}">{{if eq .Kind "out"}}−{{end}}{{vnd .Amount}}</span></div>{{end}}</div>{{end}}
@@ -108,6 +108,7 @@
       <label class="fld"><span>Lý do <b class="req">*</b></span><input name="reason" value="{{if eq .Open "reduce"}}{{.Reason}}{{end}}" maxlength="300" placeholder="vd khách đổi ý" aria-label="Lý do bớt"></label>
       <label class="fld"><span>Hoàn khách</span><input name="refund" value="{{if eq .Open "reduce"}}{{.Refund}}{{end}}" inputmode="numeric" placeholder="để trống: giữ làm trả trước" aria-label="Tiền hoàn"></label>
       <div class="seg" role="radiogroup" aria-label="Cách hoàn"><label><input type="radio" name="refund_method" value="cash" checked>Tiền mặt</label><label><input type="radio" name="refund_method" value="transfer">Chuyển khoản</label></div>
+      {{template "acct_pick" (acctPick "bank_account" "Hoàn từ tài khoản" "refund_method" 0 nil)}}
       <p class="acts"><button type="button" class="btn" data-toggle="reduce">Thôi</button> <button type="submit" class="btn primary">Bớt hàng</button></p>
     </form>{{end}}
     <div class="hint">Trả hàng đã giao: lập phiếu đổi trả trên hóa đơn phần như hiện nay.{{if or (eq $p.Col "order") (eq $p.Col "prep")}} Bớt hàng chưa giao: đơn đặt bớt, tiền đã trả dư thì giữ làm trả trước hoặc hoàn khách.{{end}}</div>
@@ -118,7 +119,8 @@
     <p>Bớt hết hàng chưa giao của đơn đặt (mọi thẻ ở Đơn đặt, Soạn hàng). Đã trả {{vnd .M.Paid}}.</p>
     <label class="fld"><span>Lý do <b class="req">*</b></span><input name="reason" value="{{if eq .Open "notake"}}{{.Reason}}{{end}}" maxlength="300" placeholder="vd khách gọi báo không lấy" aria-label="Lý do khách không lấy"></label>
     {{if gt .M.Paid 0}}<label class="fld"><span>Hoàn khách</span><input name="refund" value="{{if eq .Open "notake"}}{{.Refund}}{{end}}" inputmode="numeric" aria-label="Tiền hoàn"></label>
-    <div class="seg" role="radiogroup" aria-label="Cách hoàn"><label><input type="radio" name="refund_method" value="cash" checked>Tiền mặt</label><label><input type="radio" name="refund_method" value="transfer">Chuyển khoản</label></div>{{end}}
+    <div class="seg" role="radiogroup" aria-label="Cách hoàn"><label><input type="radio" name="refund_method" value="cash" checked>Tiền mặt</label><label><input type="radio" name="refund_method" value="transfer">Chuyển khoản</label></div>
+      {{template "acct_pick" (acctPick "bank_account" "Hoàn từ tài khoản" "refund_method" 0 nil)}}{{end}}
     <p class="acts"><button type="button" class="btn" data-toggle="notake">Thôi</button> <button type="submit" class="btn danger">Khách không lấy</button></p>
   </form>{{end}}
   <section class="s" data-sec="log"><div class="t">Nhật ký</div>
@@ -242,7 +244,7 @@
   <form class="pay-row" method="post" action="/sales/{{$o.ID}}/receipts" data-pay-form>
     <input type="hidden" name="back" value="deliveries"><input type="hidden" name="trip" value="{{$t.ID}}">
     <input name="amount" value="{{vnd $o.Debt}}" inputmode="numeric" aria-label="Số tiền thu">
-    <select name="method" aria-label="Hình thức"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select>
+    <select name="method" aria-label="Hình thức"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select> {{template "acct_pick" (acctPick "bank_account" "Vào tài khoản" "method" 0 nil)}}
     <button type="submit" class="btn">Lập phiếu thu</button>
   </form>
   <div class="hint">Người giao đưa tiền mặt, hoặc kiểm chuyển khoản (người giao chụp lại) rồi lập phiếu thu. Phiếu thu ghi người giao của chuyến.</div>
