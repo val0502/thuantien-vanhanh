@@ -20,14 +20,14 @@ func TestTrinhDuyet_SoQuy_ChonNganHang(t *testing.T) {
 	q := `.bank-new [data-bank-q]`
 	b.run(chromedp.Click(chromedp.CSS(q)))
 	b.waitJS("danh sách ngân hàng", `document.querySelectorAll('.bank-new .bank-drop .o').length >= 40`)
-	b.run(chromedp.SendKeys(chromedp.CSS(q), "nong nghiep"))
+	b.key("nong nghiep") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
 	b.waitJS("lọc không dấu theo tên đầy đủ", `(function () { var o = document.querySelector('.bank-new .bank-drop .o'); return o && o.dataset.code === 'VBA'; })()`)
 	b.key(kb.Enter)
 	b.waitJS("đã chọn Agribank", `document.querySelector('.bank-new input[name=bank]').value === 'VBA' &&
 		document.querySelector('.bank-new [data-bank-q]').value === 'Agribank · 970405' && document.querySelector('.bank-new .bank-drop').hidden`)
 	// Đổi sang HSBC bằng mã: ô báo không tạo được QR.
 	b.run(chromedp.Click(chromedp.CSS(q)))
-	b.run(chromedp.SendKeys(chromedp.CSS(q), "hsbc"))
+	b.key("hsbc") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
 	b.waitJS("có HSBC", `(function () { var o = document.querySelector('.bank-new .bank-drop .o'); return o && o.dataset.code === 'HSBC'; })()`)
 	b.key(kb.ArrowDown)
 	b.key(kb.Enter)
@@ -35,12 +35,12 @@ func TestTrinhDuyet_SoQuy_ChonNganHang(t *testing.T) {
 		document.querySelector('.bank-new .bank-note').textContent === 'Ngân hàng này không tạo được mã QR'`)
 	// Esc trả về ngân hàng đã chọn.
 	b.run(chromedp.Click(chromedp.CSS(q)))
-	b.run(chromedp.SendKeys(chromedp.CSS(q), "vcb"))
+	b.key("vcb") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
 	b.key(kb.Escape)
 	b.waitJS("Esc giữ HSBC", `document.querySelector('.bank-new input[name=bank]').value === 'HSBC' && document.querySelector('.bank-new [data-bank-q]').value === 'HSBC · 458761'`)
 	// Gõ đúng mã rồi rời ô: tự lấy.
 	b.run(chromedp.Click(chromedp.CSS(q)))
-	b.run(chromedp.SendKeys(chromedp.CSS(q), "vcb"))
+	b.key("vcb") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
 	b.run(chromedp.Click(chromedp.CSS(`.bank-new input[name=account_no]`)))
 	b.waitJS("rời ô tự lấy VCB", `document.querySelector('.bank-new input[name=bank]').value === 'VCB'`)
 	b.run(chromedp.SendKeys(chromedp.CSS(`.bank-new input[name=account_no]`), "0000 1111 2222"),
@@ -84,7 +84,7 @@ func TestTrinhDuyet_SoQuy_NganHangNhanVien(t *testing.T) {
 		document.querySelector('.staff-private .bank-note').textContent === 'chọn lại ngân hàng'`)
 	b.run(chromedp.Click(chromedp.CSS(q)))
 	b.exec(`document.querySelector('.staff-private [data-bank-q]').value = ''`)
-	b.run(chromedp.SendKeys(chromedp.CSS(q), "agri"))
+	b.key("agri") // gõ vào ô đang có con trỏ: không tìm lại node (chromedp mất dấu node khi máy chậm)
 	b.key(kb.Enter)
 	b.waitJS("chọn Agribank", `document.querySelector('.staff-private input[name=bank_name]').value === 'VBA'`)
 	b.load(chromedp.Click(chromedp.CSS(`.staff-private button.primary`)))
