@@ -240,7 +240,7 @@ func TestKH3_XemTruocLoiVaQuyen(t *testing.T) {
 	if f.draft(d.ID).ReservedCode == "" {
 		t.Error("lỗi giá sàn làm mất mã đã giữ")
 	}
-	other, err := auth.CreateUser(f.ctx, f.tx, "nv_khac", "mat-khau-dai-3", auth.RoleStaff)
+	other, err := auth.CreateUser(f.ctx, f.tx, "nv_khac", "mat-khau-dai-3", auth.RoleCashier)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -19,7 +19,31 @@ var ErrBadLogin = errors.New("sai tên đăng nhập hoặc mật khẩu")
 // dummyHash dùng khi không có tài khoản, để thời gian trả lời như khi sai mật khẩu.
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("khong-co-tai-khoan"), bcrypt.DefaultCost)
 
-// CreateUser tạo tài khoản; mật khẩu lưu dạng bcrypt.
+// userSelect đọc tài khoản kèm vai trò và quyền đã tính (research R2): quyền vai trò, trừ tắt riêng, cộng bật
+// riêng. Câu dùng phải có FROM users u JOIN roles r ON r.id = u.role_id.
+const userSelect = `SELECT u.id, u.username, u.active, u.must_change_password, r.id, r.name, r.is_director,
+	ARRAY((SELECT perm FROM role_perms WHERE role_id = r.id
+		EXCEPT SELECT perm FROM user_perms WHERE user_id = u.id AND NOT allow)
+		UNION SELECT perm FROM user_perms WHERE user_id = u.id AND allow)`
+
+// scanUser đọc một dòng userSelect; extra là các cột thêm sau cột quyền.
+func scanUser(row pgx.Row, extra ...any) (*User, error) {
+	var u User
+	var role string
+	var perms []string
+	dest := append([]any{&u.ID, &u.Username, &u.Active, &u.MustChange, &u.RoleID, &role, &u.Director, &perms}, extra...)
+	if err := row.Scan(dest...); err != nil {
+		return nil, err
+	}
+	u.Role = Role(role)
+	u.Perms = make(map[Perm]bool, len(perms))
+	for _, p := range perms {
+		u.Perms[Perm(p)] = true
+	}
+	return &u, nil
+}
+
+// CreateUser tạo tài khoản với vai trò tên role; mật khẩu lưu dạng bcrypt.
 func CreateUser(ctx context.Context, c db.Conn, username, password string, role Role) (*User, error) {
 	username = strings.TrimSpace(username)
 	if username == "" {
@@ -28,9 +52,6 @@ func CreateUser(ctx context.Context, c db.Conn, username, password string, role 
 	if utf8.RuneCountInString(username) > maxLogged || clean(username) != username {
 		return nil, fmt.Errorf("tên đăng nhập tối đa %d ký tự, không có ký tự lạ", maxLogged)
 	}
-	if role != RoleOwner && role != RoleStaff {
-		return nil, fmt.Errorf("vai trò %q không có (owner hoặc staff)", role)
-	}
 	if err := CheckPassword(username, password); err != nil {
 		return nil, err
 	}
@@ -38,35 +59,32 @@ func CreateUser(ctx context.Context, c db.Conn, username, password string, role 
 	if err != nil {
 		return nil, err
 	}
-	u := &User{Username: username, Role: role, Active: true}
-	err = c.QueryRow(ctx, `INSERT INTO users (username, password_hash, role_id) VALUES ($1, $2,
-		(SELECT id FROM roles WHERE CASE WHEN $3 = 'owner' THEN is_director ELSE name = 'Thu ngân' END)) RETURNING id`,
-		username, string(hash), string(role)).Scan(&u.ID)
+	var id int64
+	err = c.QueryRow(ctx, `INSERT INTO users (username, password_hash, role_id)
+		SELECT $1, $2, id FROM roles WHERE lower(name) = lower($3) RETURNING id`, username, string(hash), string(role)).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("vai trò %q không có", role)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("tạo tài khoản %q: %w", username, err)
 	}
-	return u, nil
+	return UserByID(ctx, c, id)
 }
 
 // UserByID đọc tài khoản theo mã số (để kiểm quyền người ghi khi chỉ có mã, vd lần nhập file).
 func UserByID(ctx context.Context, c db.Conn, id int64) (*User, error) {
-	u := &User{ID: id}
-	var role string
-	err := c.QueryRow(ctx, `SELECT username, (SELECT CASE WHEN r.is_director THEN 'owner' ELSE 'staff' END FROM roles r WHERE r.id = u.role_id), active FROM users u WHERE id = $1`, id).Scan(&u.Username, &role, &u.Active)
+	u, err := scanUser(c.QueryRow(ctx, userSelect+` FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = $1`, id))
 	if err != nil {
 		return nil, fmt.Errorf("tài khoản %d: %w", id, err)
 	}
-	u.Role = Role(role)
 	return u, nil
 }
 
 // Authenticate kiểm tên đăng nhập (không phân biệt hoa thường) và mật khẩu.
 func Authenticate(ctx context.Context, c db.Conn, username, password string) (*User, error) {
-	var u User
-	var role, hash string
-	err := c.QueryRow(ctx, `SELECT id, username, (SELECT CASE WHEN r.is_director THEN 'owner' ELSE 'staff' END FROM roles r WHERE r.id = u.role_id), active, password_hash
-		FROM users u WHERE lower(username) = lower($1)`,
-		strings.TrimSpace(username)).Scan(&u.ID, &u.Username, &role, &u.Active, &hash)
+	var hash string
+	u, err := scanUser(c.QueryRow(ctx, userSelect+`, u.password_hash FROM users u JOIN roles r ON r.id = u.role_id
+		WHERE lower(u.username) = lower($1)`, strings.TrimSpace(username)), &hash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// So một băm giả để thời gian trả lời giống nhau.
 		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
@@ -78,8 +96,7 @@ func Authenticate(ctx context.Context, c db.Conn, username, password string) (*U
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil || !u.Active {
 		return nil, ErrBadLogin
 	}
-	u.Role = Role(role)
-	return &u, nil
+	return u, nil
 }
 
 // SetPassword đổi mật khẩu một tài khoản và hủy mọi phiên của nó (tiêu chí 6.4).

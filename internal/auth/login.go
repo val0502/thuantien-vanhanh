@@ -151,6 +151,9 @@ func login(ctx context.Context, c db.Conn, a Attempt) (*User, string, error) {
 	if err := record(ctx, c, now, name, &u.ID, ip, ResultOK, nil); err != nil {
 		return nil, "", err
 	}
+	if _, err := c.Exec(ctx, `UPDATE users SET last_login_at = $2 WHERE id = $1`, u.ID, now); err != nil {
+		return nil, "", err
+	}
 	if a.Device != "" {
 		if _, err := c.Exec(ctx, `INSERT INTO trusted_devices (device_hash, user_id, created_at, expires_at)
 			VALUES ($1, $2, $3, $4) ON CONFLICT (device_hash, user_id) DO UPDATE SET expires_at = EXCLUDED.expires_at`,

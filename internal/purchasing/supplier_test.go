@@ -28,10 +28,10 @@ func newFx(t *testing.T) *fx {
 	t.Helper()
 	f := &fx{t: t, ctx: context.Background(), tx: testkit.Tx(t), now: time.Date(2026, 12, 26, 9, 0, 0, 0, time.Local)}
 	var err error
-	if f.owner, err = auth.CreateUser(f.ctx, f.tx, "chu_nhap", "mat-khau-dai-1", auth.RoleOwner); err != nil {
+	if f.owner, err = auth.CreateUser(f.ctx, f.tx, "chu_nhap", "mat-khau-dai-1", auth.RoleDirector); err != nil {
 		t.Fatal(err)
 	}
-	if f.staff, err = auth.CreateUser(f.ctx, f.tx, "kho_nhap", "mat-khau-dai-2", auth.RoleStaff); err != nil {
+	if f.staff, err = auth.CreateUser(f.ctx, f.tx, "kho_nhap", "mat-khau-dai-2", auth.RoleCashier); err != nil {
 		t.Fatal(err)
 	}
 	return f

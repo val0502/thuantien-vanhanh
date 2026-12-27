@@ -74,7 +74,7 @@ func TestSC002_DoiChieuTungTruong(t *testing.T) {
 
 	tx := testkit.Tx(t)
 	ctx := context.Background()
-	u, err := auth.CreateUser(ctx, tx, "chu_sc002", "mat-khau-dai-du", auth.RoleOwner)
+	u, err := auth.CreateUser(ctx, tx, "chu_sc002", "mat-khau-dai-du", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -119,7 +119,7 @@ func TestNH3_HaiPhieuChiSongSong(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	owner, err := auth.CreateUser(ctx, setup, "chu_chi", "mat-khau-dai-1", auth.RoleOwner)
+	owner, err := auth.CreateUser(ctx, setup, "chu_chi", "mat-khau-dai-1", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}

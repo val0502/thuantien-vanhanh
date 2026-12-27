@@ -33,10 +33,10 @@ func setup(t *testing.T, tx pgx.Tx) fx {
 	}
 	var f fx
 	var err error
-	if f.owner, err = auth.CreateUser(ctx, tx, "chu_gia", "mat-khau-dai-1", auth.RoleOwner); err != nil {
+	if f.owner, err = auth.CreateUser(ctx, tx, "chu_gia", "mat-khau-dai-1", auth.RoleDirector); err != nil {
 		t.Fatal(err)
 	}
-	if f.staff, err = auth.CreateUser(ctx, tx, "nv_gia", "mat-khau-dai-2", auth.RoleStaff); err != nil {
+	if f.staff, err = auth.CreateUser(ctx, tx, "nv_gia", "mat-khau-dai-2", auth.RoleCashier); err != nil {
 		t.Fatal(err)
 	}
 	cat := q(`INSERT INTO categories (name) VALUES ('SẮT HỘP') RETURNING id`)

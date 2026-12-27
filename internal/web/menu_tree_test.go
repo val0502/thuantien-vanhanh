@@ -7,8 +7,8 @@ import (
 )
 
 var (
-	ownerUser = &auth.User{ID: 1, Username: "chu", Role: auth.RoleOwner, Active: true}
-	staffUser = &auth.User{ID: 2, Username: "thungan", Role: auth.RoleStaff, Active: true}
+	ownerUser = &auth.User{ID: 1, Username: "chu", Role: auth.RoleDirector, Director: true, Active: true}
+	staffUser = &auth.User{ID: 2, Username: "thungan", Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true}, Active: true}
 )
 
 func groupByLabel(t *testing.T, n nav, label string) navItem {
@@ -55,7 +55,7 @@ func TestMenu_Chu(t *testing.T) {
 	if want := []string{"/admin/login-log", "/settings/sales", "/settings/delivery"}; !sameList(paths(n.Settings), want) {
 		t.Fatalf("Thiết lập: %v", paths(n.Settings))
 	}
-	if n.Role != "Chủ cửa hàng" {
+	if n.Role != "Giám đốc" {
 		t.Fatalf("chức vụ: %q", n.Role)
 	}
 }
@@ -70,7 +70,7 @@ func TestMenu_NhanVien(t *testing.T) {
 	if len(n.Settings) != 0 {
 		t.Fatalf("nhân viên không có trang thiết lập nào: %v", paths(n.Settings))
 	}
-	if n.Role != "Nhân viên" {
+	if n.Role != "Thu ngân" {
 		t.Fatalf("chức vụ: %q", n.Role)
 	}
 }

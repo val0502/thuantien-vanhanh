@@ -18,11 +18,11 @@ import (
 func users(t *testing.T, tx pgx.Tx) (owner, staff *auth.User) {
 	t.Helper()
 	ctx := context.Background()
-	owner, err := auth.CreateUser(ctx, tx, "chu_tl", "mat-khau-dai-1", auth.RoleOwner)
+	owner, err := auth.CreateUser(ctx, tx, "chu_tl", "mat-khau-dai-1", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}
-	staff, err = auth.CreateUser(ctx, tx, "thungan_tl", "mat-khau-dai-2", auth.RoleStaff)
+	staff, err = auth.CreateUser(ctx, tx, "thungan_tl", "mat-khau-dai-2", auth.RoleCashier)
 	if err != nil {
 		t.Fatal(err)
 	}

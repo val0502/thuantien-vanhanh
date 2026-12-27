@@ -22,7 +22,7 @@ func ratOf(s string) *big.Rat { return units.MustDecimal(s) }
 // otherStaff: nhân viên thứ hai (không phải người lập nháp, không phải chủ), đã đăng nhập.
 func otherStaff(t *testing.T, s *Server) *client {
 	t.Helper()
-	if _, err := auth.CreateUser(context.Background(), s.DB, "nv_khac", "mat-khau-nv-2", auth.RoleStaff); err != nil {
+	if _, err := auth.CreateUser(context.Background(), s.DB, "nv_khac", "mat-khau-nv-2", auth.RoleCashier); err != nil {
 		t.Fatal(err)
 	}
 	c := &client{t: t, srv: s}

@@ -104,12 +104,7 @@ type nav struct {
 	Settings   []navPage
 	SettingsOn bool
 	Account    []navPage
-	Role       string // chức vụ ghi ở đầu danh sách tài khoản
-}
-
-var roleNames = map[auth.Role]string{
-	auth.RoleOwner: "Chủ cửa hàng",
-	auth.RoleStaff: "Nhân viên",
+	Role       string // vai trò ghi ở đầu danh sách tài khoản
 }
 
 // buildNav lọc menu m theo quyền của u và đánh dấu trang đang mở (current là địa chỉ đang xem). Bỏ trang
@@ -117,7 +112,7 @@ var roleNames = map[auth.Role]string{
 func buildNav(m menuDef, u *auth.User, current string) nav {
 	n := nav{}
 	if u != nil {
-		n.Role = roleNames[u.Role]
+		n.Role = string(u.Role)
 	}
 	for _, g := range m.Groups {
 		pages := visiblePages(g.Pages, u, current)

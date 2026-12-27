@@ -20,7 +20,7 @@ func committedProduct(t *testing.T) (*pgxpool.Pool, catalog.Op, int64) {
 	t.Helper()
 	pool := testkit.IsolatedPool(t)
 	ctx := context.Background()
-	u, err := auth.CreateUser(ctx, pool, "cung_luc", "mat-khau-dai-du", auth.RoleOwner)
+	u, err := auth.CreateUser(ctx, pool, "cung_luc", "mat-khau-dai-du", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}

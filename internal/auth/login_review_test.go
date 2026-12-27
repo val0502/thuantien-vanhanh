@@ -37,7 +37,7 @@ func TestLogin_CungLucKhongVuotGioiHan(t *testing.T) {
 	b := make([]byte, 6)
 	rand.Read(b)
 	name := "dong_thoi_" + hex.EncodeToString(b)
-	if _, err := auth.CreateUser(ctx, pool, name, pass, auth.RoleStaff); err != nil {
+	if _, err := auth.CreateUser(ctx, pool, name, pass, auth.RoleCashier); err != nil {
 		t.Fatal(err)
 	}
 	var wg sync.WaitGroup
@@ -113,7 +113,7 @@ func TestLogin_TenKyTuLa(t *testing.T) {
 // Tên đăng nhập dài quá 64 ký tự không tạo được (bộ đếm, nhật ký chỉ giữ 64 ký tự).
 func TestCreateUser_TenQuaDai(t *testing.T) {
 	tx := testkit.Tx(t)
-	if _, err := auth.CreateUser(context.Background(), tx, strings.Repeat("a", 65), pass, auth.RoleStaff); err == nil {
+	if _, err := auth.CreateUser(context.Background(), tx, strings.Repeat("a", 65), pass, auth.RoleCashier); err == nil {
 		t.Fatal("phải từ chối tên 65 ký tự")
 	}
 }
@@ -125,7 +125,7 @@ func TestLogin_CungLucNhieuDiaChi(t *testing.T) {
 	b := make([]byte, 6)
 	rand.Read(b)
 	name := "dong_thoi_" + hex.EncodeToString(b)
-	if _, err := auth.CreateUser(ctx, pool, name, pass, auth.RoleStaff); err != nil {
+	if _, err := auth.CreateUser(ctx, pool, name, pass, auth.RoleCashier); err != nil {
 		t.Fatal(err)
 	}
 	var wg sync.WaitGroup

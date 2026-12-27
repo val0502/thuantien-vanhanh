@@ -26,12 +26,15 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
     đổi luôn tên bảng trong SQL (`couriers` → `employees`, phần đổi tên của T004) và nối tạm `auth` qua `role_id`
     (Giám đốc = owner, vai trò khác = staff; T002 thay). Thêm người ở Thiết lập giao hàng tạm lấy chức vụ Phụ xe
     (T014 chuyển sang trang Nhân viên). Test cũ chỉ đổi câu SQL theo bảng mới.
-- [ ] T002 `internal/auth`: danh sách quyền `Perms` (FR-503: mã, tên, nhóm, thứ tự), `User{RoleID, RoleName,
+- [x] T002 `internal/auth`: danh sách quyền `Perms` (FR-503: mã, tên, nhóm, thứ tự), `User{RoleID, RoleName,
   Director, Perms, MustChange}`, `Can` đọc `Perms`, `UserBySession` nạp quyền vai trò + quyền riêng (research R2),
   `EndSessions(userID, exceptToken)`, ghi `last_login_at`. Test: quyền mặc định từng vai trò đúng bảng FR-504; bật
   riêng thắng vai trò không có, tắt riêng thắng vai trò có; Giám đốc có cả quyền không có dòng nào; tài khoản khóa
   không có quyền nào; đổi `role_perms` thì lần đọc phiên kế tiếp thấy ngay (đề xuất 19); mã quyền lạ trong bảng bị
   test đọc bảng bắt.
+  - Quyết định: `Role` thành tên vai trò; hằng `RoleOwner`/`RoleStaff` đổi tên luôn ở T002 thành `RoleDirector`
+    (Giám đốc), `RoleCashier` (Thu ngân) + 3 vai trò còn lại; `-role` của lệnh tạo tài khoản nhận tên vai trò (phần
+    này của T003 đã xong).
 - [ ] T003 Bỏ `RoleOwner`/`RoleStaff`: helper test tạo tài khoản theo tên vai trò (`newTestServer`, `testkit`,
   `chuUser`), `cmd/thuantien -role` nhận tên vai trò (mặc định Giám đốc). Đổi quyền theo bảng "Quyền cũ → mới"
   của plan ở `s.route` và `auth.Require` trong `purchasing`, `stockcount`, `delivery` (`manage_delivery_setup` →

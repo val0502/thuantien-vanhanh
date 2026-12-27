@@ -56,14 +56,12 @@ func UserBySession(ctx context.Context, c db.Conn, token string, now time.Time) 
 	if token == "" {
 		return nil, ErrNoSession
 	}
-	var u User
-	var role string
 	var lastSeen time.Time
 	h := hashToken(token)
-	err := c.QueryRow(ctx, `SELECT u.id, u.username, (SELECT CASE WHEN r.is_director THEN 'owner' ELSE 'staff' END FROM roles r WHERE r.id = u.role_id), u.active, s.last_seen_at
-		FROM sessions s JOIN users u ON u.id = s.user_id
+	u, err := scanUser(c.QueryRow(ctx, userSelect+`, s.last_seen_at
+		FROM sessions s JOIN users u ON u.id = s.user_id JOIN roles r ON r.id = u.role_id
 		WHERE s.token_hash = $1 AND s.expires_at > $2 AND s.last_seen_at > $3 AND u.active`,
-		h, now, now.Add(-SessionIdle)).Scan(&u.ID, &u.Username, &role, &u.Active, &lastSeen)
+		h, now, now.Add(-SessionIdle)), &lastSeen)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNoSession
 	}
@@ -76,13 +74,18 @@ func UserBySession(ctx context.Context, c db.Conn, token string, now time.Time) 
 			log.Printf("ghi giờ dùng phiên: %v", err)
 		}
 	}
-	u.Role = Role(role)
-	return &u, nil
+	return u, nil
 }
 
 // DeleteSession xóa phiên (đăng xuất).
 func DeleteSession(ctx context.Context, c db.Conn, token string) error {
 	_, err := c.Exec(ctx, `DELETE FROM sessions WHERE token_hash = $1`, hashToken(token))
+	return err
+}
+
+// EndSessions đăng xuất mọi máy của tài khoản userID trừ phiên keepToken ("" = không giữ phiên nào; đề xuất 19).
+func EndSessions(ctx context.Context, c db.Conn, userID int64, keepToken string) error {
+	_, err := c.Exec(ctx, `DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2`, userID, hashToken(keepToken))
 	return err
 }
 

@@ -93,7 +93,7 @@ func TestThanhMenu_Chu(t *testing.T) {
 		`<a href="/products/deleted">Hàng đã xóa</a>`,
 		`data-nav-settings`, `<a href="/admin/login-log">Nhật ký đăng nhập</a>`, `<a href="/settings/sales">Thiết lập bán hàng</a>`,
 		`<a href="/sales">Đơn hàng</a>`,
-		`data-nav-account`, `class="avatar"`, `<b>chu</b>`, `Chủ cửa hàng`,
+		`data-nav-account`, `class="avatar"`, `<b>chu</b>`, `Giám đốc`,
 		`action="/logout"`, `Đăng xuất`,
 		`data-nav-drawer-toggle`, `id="nav-drawer"`,
 	} {
@@ -116,7 +116,7 @@ func TestThanhMenu_NhanVien(t *testing.T) {
 			t.Errorf("nhân viên thấy %s", no)
 		}
 	}
-	for _, want := range []string{`<a href="/lists/categories">`, `<a href="/sales">Đơn hàng</a>`, `Nhân viên`, `action="/logout"`} {
+	for _, want := range []string{`<a href="/lists/categories">`, `<a href="/sales">Đơn hàng</a>`, `Thu ngân`, `action="/logout"`} {
 		if !strings.Contains(h, want) {
 			t.Errorf("thiếu %s", want)
 		}

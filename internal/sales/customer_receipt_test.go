@@ -238,7 +238,7 @@ func TestKH4_TraHangGiamNo(t *testing.T) {
 func TestKH4_HaiNguoiCungThu(t *testing.T) {
 	pool, staff, pid := isolatedSale(t)
 	ctx := context.Background()
-	owner, err := auth.CreateUser(ctx, pool, "chu_thu", "mat-khau-dai-2", auth.RoleOwner)
+	owner, err := auth.CreateUser(ctx, pool, "chu_thu", "mat-khau-dai-2", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}

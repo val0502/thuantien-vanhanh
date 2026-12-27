@@ -68,7 +68,7 @@ func isolatedSale(t *testing.T) (*pgxpool.Pool, *auth.User, int64) {
 	t.Helper()
 	pool := testkit.IsolatedPool(t)
 	ctx := context.Background()
-	staff, err := auth.CreateUser(ctx, pool, "nv_thu", "mat-khau-dai-1", auth.RoleStaff)
+	staff, err := auth.CreateUser(ctx, pool, "nv_thu", "mat-khau-dai-1", auth.RoleCashier)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func isolatedSale(t *testing.T) (*pgxpool.Pool, *auth.User, int64) {
 func TestUS6_HaiNguoiCungTraHang(t *testing.T) {
 	pool, staff, pid := isolatedSale(t)
 	ctx := context.Background()
-	owner, err := auth.CreateUser(ctx, pool, "chu_tra", "mat-khau-dai-2", auth.RoleOwner)
+	owner, err := auth.CreateUser(ctx, pool, "chu_tra", "mat-khau-dai-2", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func TestUS6_HaiNguoiCungTraHang(t *testing.T) {
 func TestUS6_HaiNguoiCungDoiTraDonNo(t *testing.T) {
 	pool, staff, pid := isolatedSale(t)
 	ctx := context.Background()
-	owner, err := auth.CreateUser(ctx, pool, "chu_tra", "mat-khau-dai-2", auth.RoleOwner)
+	owner, err := auth.CreateUser(ctx, pool, "chu_tra", "mat-khau-dai-2", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestUS6_HaiNguoiCungDoiTraDonNo(t *testing.T) {
 func TestUS6_TraHangKhiDangHuy(t *testing.T) {
 	pool, staff, pid := isolatedSale(t)
 	ctx := context.Background()
-	owner, err := auth.CreateUser(ctx, pool, "chu_tra", "mat-khau-dai-2", auth.RoleOwner)
+	owner, err := auth.CreateUser(ctx, pool, "chu_tra", "mat-khau-dai-2", auth.RoleDirector)
 	if err != nil {
 		t.Fatal(err)
 	}
