@@ -99,6 +99,30 @@ func Authenticate(ctx context.Context, c db.Conn, username, password string) (*U
 	return u, nil
 }
 
+// HashPassword kiểm luật mật khẩu của tài khoản username (CheckPassword) rồi băm bcrypt.
+func HashPassword(username, password string) (string, error) {
+	if err := CheckPassword(username, password); err != nil {
+		return "", err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	return string(hash), err
+}
+
+// PasswordMatches cho biết password có đúng mật khẩu đang dùng của tài khoản id không.
+func PasswordMatches(ctx context.Context, c db.Conn, id int64, password string) (bool, error) {
+	var hash string
+	if err := c.QueryRow(ctx, `SELECT password_hash FROM users WHERE id = $1`, id).Scan(&hash); err != nil {
+		return false, err
+	}
+	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil, nil
+}
+
+// ForgetDevices bỏ mọi máy quen của tài khoản userID (đặt lại mật khẩu, khóa: tiêu chí 6.10 của đặc tả 001).
+func ForgetDevices(ctx context.Context, c db.Conn, userID int64) error {
+	_, err := c.Exec(ctx, `DELETE FROM trusted_devices WHERE user_id = $1`, userID)
+	return err
+}
+
 // SetPassword đổi mật khẩu một tài khoản và hủy mọi phiên của nó (tiêu chí 6.4).
 func SetPassword(ctx context.Context, c db.Conn, username, password string) error {
 	if err := notSystem(username); err != nil {

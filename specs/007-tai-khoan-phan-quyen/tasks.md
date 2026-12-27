@@ -64,11 +64,15 @@ test đỏ, commit, push. Test cũ phải thay vì đổi hành vi theo đặc t
 
 **Kiểm độc lập**: spec câu chuyện 1.
 
-- [ ] T006 [US1] Gói `internal/access` phần tài khoản: `CreateUser`, `ResetPassword`, `Lock`, `Unlock`, `Users`,
+- [x] T006 [US1] Gói `internal/access` phần tài khoản: `CreateUser`, `ResetPassword`, `Lock`, `Unlock`, `Users`,
   `User`; tên đăng nhập duy nhất không phân biệt hoa thường, bỏ dấu cách đầu cuối; mật khẩu ≥ 10 ký tự; tạo, đặt
   lại bật `must_change_password` (data-model.md users.must_change_password); đặt lại, khóa xóa phiên và máy quen;
   không tự khóa chính mình; không khóa Giám đốc đang dùng cuối cùng (research R5); nhật ký không có mật khẩu. Test
   `TestQT1_*` từng ý trên, kể cả "LAN" trùng "lan", nối nhân viên đã có tài khoản bị chặn.
+  - Quyết định: chỉ Giám đốc đặt lại mật khẩu, khóa, mở khóa được tài khoản Giám đốc (không thì đặt lại mật khẩu rồi
+    đăng nhập thay). Gán vai trò khi tạo theo đề xuất 17 (vai trò có quyền người tạo không có thì chặn). Còn hở: người
+    có Sửa phân quyền đặt lại mật khẩu của người có quyền cao hơn (vd Quản lý có Xem giá vốn) rồi đăng nhập thay —
+    hỏi anh Dũng. "Giám đốc cuối cùng" chỉ xảy ra khi hai Giám đốc khóa nhau cùng lúc (test hai giao dịch).
 - [ ] T007 [US1] Web: `GET/POST /accounts`, `GET /accounts/{id}`, `POST /accounts/{id}/password|lock|unlock`
   (quyền `manage_access`), `GET/POST /account/password` (mọi tài khoản), lớp phải-đổi-mật-khẩu đưa mọi trang về
   `/account/password`; trang login không có đăng ký. Mẫu `account_list.html`, `account_view.html`,
