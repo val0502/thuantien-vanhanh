@@ -54,7 +54,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 ## Giai đoạn 6: hoàn tất
 
-- [ ] T015 Lệnh `thuantien reports rebuild [--check]`. Test: sửa tay một dòng report_sales → --check báo lệch;
+- [x] T015 Lệnh `thuantien reports rebuild [--check]`. Test: sửa tay một dòng report_sales → --check báo lệch;
   rebuild sửa lại.
 - [ ] T016 Đo SC-1002 (150.000 dòng giả, đổi lọc < 2 giây); giao-dien.md mục "Báo cáo, trang chính (bản vẽ 17)";
   ảnh chụp so bản vẽ 17; CHANGELOG 0.11.0 (chưa phát hành).
