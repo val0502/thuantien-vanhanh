@@ -339,6 +339,12 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Sao lưu tự động mỗi đêm một bản, giữ 30 bản, giữ ở cơ sở dữ liệu (28/12/2026). Chỗ lưu cụ thể: xem câu hỏi
   cuối mục này (đang hỏi lại).
 - [x] Xuất Excel: mọi danh sách có nút "Xuất Excel", xuất đúng các dòng đang lọc (28/12/2026).
+- [x] Sửa bản vẽ 17 (28/12/2026): "lời lỗ" đổi tên "Lợi nhuận", biểu đồ có cả doanh thu; xem theo khách, thầu có ô
+  tìm để xem từng người; bấm một dòng (vd món hàng) thì dòng sáng lên, biểu đồ chỉ hiện cái đó; bấm thêm cái khác thì
+  thêm vào, cái cũ vẫn còn; bấm lại lần nữa mới bỏ.
+- [x] Trang chính sau đăng nhập (28/12/2026): bỏ danh sách đường dẫn tạm; hiện các số quan trọng nhất (anh Dũng để Claude
+  chọn, xem bản vẽ 17 tab Trang chính). Người không có quyền xem thì vào thẳng trang khác (thu ngân: Bán hàng; soạn hàng:
+  Chờ giao).
 - [ ] Sao lưu "giữ ở cơ sở dữ liệu" (hỏi lại 28/12/2026): giữ thành bản chụp/nhánh trong cùng dự án Neon (đề xuất),
   hay thành bảng nằm trong chính cơ sở dữ liệu đang chạy (mất cơ sở dữ liệu là mất luôn bản sao lưu, và ăn vào
   dung lượng gói miễn phí)? Có cần thêm một bản tải về máy mỗi tuần không?
