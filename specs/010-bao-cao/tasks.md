@@ -22,7 +22,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 - [x] T006 [US2] Trang `/reports/profit`: ô lọc htmx, số tổng, bảng, JSON biểu đồ; `static/charts.js` (cột đôi, chú
   thích, rê chuột). Test web: lọc trên đường dẫn, "—" khi lọc khách; test trình duyệt: đổi "Gộp theo" → bảng, biểu đồ
   đổi không bấm nút; rê chuột hiện số.
-- [ ] T007 [US3] `reports.By`: theo khách (Khách lẻ), thầu ((không thầu)), món, nhóm, người bán, thời gian; số đo
+- [x] T007 [US3] `reports.By`: theo khách (Khách lẻ), thầu ((không thầu)), món, nhóm, người bán, thời gian; số đo
   doanh thu, lãi gộp, số đơn (đếm đơn khác nhau); tìm không dấu theo mã, tên, điện thoại; dòng chọn → đường theo kỳ;
   tối đa 8. Test theo Câu chuyện 3.1–3.8; dòng Cộng bằng Profit cùng lọc.
 - [ ] T008 [US3] Trang `/reports/by`: nút xem theo, số đo, ô tìm (`hx-trigger` gõ chờ 300 ms), dòng bấm thêm/bớt
