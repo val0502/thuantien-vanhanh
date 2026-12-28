@@ -8,7 +8,7 @@
 {{end}}
 
 {{define "rp-body"}}<div id="rp-body" class="rp-main">
-<div class="rp-head"><h1>Lợi nhuận</h1></div>
+<div class="rp-head"><h1>Lợi nhuận</h1>{{if not .Notice}}{{template "xlsx-btn" .XLSX}}{{end}}</div>
 {{template "rp-filter" .}}
 {{with .Profit}}{{$p := .}}
 <div class="rp-kpis">{{range $.ProfitKPIs}}{{template "rp-kpi" .}}{{end}}</div>

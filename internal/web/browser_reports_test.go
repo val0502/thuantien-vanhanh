@@ -72,9 +72,12 @@ func TestTrinhDuyet_BaoCao_AnhChup(t *testing.T) {
 		{"/reports/by" + q + "&theo=product", "3-ban-hang-theo-mon.png"},
 		{"/reports/by" + q + "&theo=product&sel=" + itoa(productID(t, b.s, "NANO9-394")) + ":0", "4-ban-hang-theo-mon-chon.png"},
 		{"/reports/by" + q, "5-ban-hang-theo-thoi-gian.png"},
+		{"/reports/expenses" + q, "6-chi-phi.png"},
+		{"/reports/cash" + q, "7-so-quy.png"},
+		{"/reports/debts", "8-cong-no.png"},
 	} {
 		b.open(p.path)
-		b.waitJS("biểu đồ", `document.querySelectorAll('.rp-svg rect.bar, .rp-svg rect.hbar, .rp-svg path.line').length > 0`)
+		b.waitJS("biểu đồ", `!!window.RPCharts`) // charts.js chạy sau khi trang tải xong: đã vẽ (trang có thể không có số)
 		shotTo(t, b, dir)(p.name)
 	}
 }
@@ -168,4 +171,24 @@ func TestTrinhDuyet_TrangChinh(t *testing.T) {
 	b.load(chromedp.Click(chromedp.CSS(`.seg2 a[href="/?k=month"]`)))
 	b.waitJS("tháng này", `location.search === '?k=month' && document.querySelector('[data-kpi="profit"]') &&
 		document.querySelector('.seg2 a.on').textContent === 'Tháng này'`)
+}
+
+// Biểu đồ nhận dữ liệu rỗng (Go gửi slice rỗng là null) không làm hỏng script: các biểu đồ khác trên trang vẫn vẽ.
+func TestTrinhDuyet_BieuDo_DuLieuRong(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	b.open("/reports/expenses")
+	b.waitJS("charts.js", `!!window.RPCharts`)
+	b.waitJS("vẽ dữ liệu null", `(function () {
+		var box = document.createElement('div');
+		box.className = 'rp-chart';
+		box.innerHTML = '<svg class="rp-svg" viewBox="0 0 1000 200"></svg><script type="application/json" data-chart>' +
+			'{"kind":"hbars","labels":null,"series":[{"name":"x","values":null}]}</' + 'script>';
+		var box2 = box.cloneNode(true);
+		box2.querySelector('script').textContent = '{"kind":"cols","labels":["a"],"series":null}';
+		var box3 = box.cloneNode(true);
+		box3.querySelector('script').textContent = '{"kind":"lines","labels":["a","b"],"series":[{"name":"y","values":[1,2]}]}';
+		document.body.append(box, box2, box3);
+		try { window.RPCharts.draw(document.body); } catch (e) { return false; }
+		return box3.querySelectorAll('path.line').length === 1;
+	})()`)
 }

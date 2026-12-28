@@ -39,9 +39,9 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 ## Giai đoạn 4: Câu chuyện 4, 5 (P2)
 
-- [ ] T011 [US4] `reports.Expenses` + trang `/reports/expenses` (thanh ngang, bấm loại mở danh sách phiếu chi). Test
+- [x] T011 [US4] `reports.Expenses` + trang `/reports/expenses` (thanh ngang, bấm loại mở danh sách phiếu chi). Test
   Câu chuyện 4.1–4.3.
-- [ ] T012 [US5] `reports.CashDaily`, `reports.DebtAging` + trang `/reports/cash`, `/reports/debts`. Test 5.1–5.2: số
+- [x] T012 [US5] `reports.CashDaily`, `reports.DebtAging` + trang `/reports/cash`, `/reports/debts`. Test 5.1–5.2: số
   khớp trang Sổ quỹ, Công nợ cùng dữ liệu; tất cả quỹ không tính chuyển quỹ.
 
 ## Giai đoạn 5: Câu chuyện 6 (P2)

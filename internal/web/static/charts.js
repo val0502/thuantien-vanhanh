@@ -142,8 +142,20 @@
       if (!svg) return;
       var d;
       try { d = JSON.parse(el.textContent); } catch (e) { return; }
+      // Go gửi slice rỗng là null: đổi thành mảng rỗng để trang không có số vẫn vẽ được (trục trống).
+      d.labels = d.labels || [];
+      d.series = (d.series || []).map(function (x) { x.values = x.values || []; return x; });
+      if (!d.series.length) d.series = [{ name: "", values: [] }];
       var draw = KINDS[d.kind];
-      if (draw) draw(svg, d);
+      if (!draw) return;
+      draw(svg, d);
+      // links: bấm kỳ i mở trang links[i] (vd sổ quỹ ngày đó, 010 câu chuyện 5.1).
+      if (d.links) [].forEach.call(svg.querySelectorAll(".hit"), function (r) {
+        var href = d.links[+r.getAttribute("data-i")];
+        if (!href) return;
+        r.style.cursor = "pointer";
+        r.addEventListener("click", function () { location.href = href; });
+      });
     });
   }
 

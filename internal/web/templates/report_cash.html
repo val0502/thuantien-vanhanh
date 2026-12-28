@@ -1,0 +1,46 @@
+{{define "content"}}
+{{/* Báo cáo Sổ quỹ (specs/010-bao-cao câu chuyện 5.1, bản vẽ 17 tab 4) [QT-03]. */}}
+{{with .Data}}<div class="rp-page" data-swap-errors>
+{{template "rp-nav" .}}
+{{template "rp-body" .}}
+</div>
+<script src="/static/charts.js" defer></script>{{end}}
+{{end}}
+
+{{define "rp-body"}}<div id="rp-body" class="rp-main">
+<div class="rp-head"><h1>Sổ quỹ</h1>{{if not .Notice}}{{template "xlsx-btn" .XLSX}}{{end}}</div>
+{{if .Notice}}<p class="warnline">{{.Notice}}</p>{{else}}
+<form id="rp-filter" class="rp-filter" action="/reports/cash" hx-get="/reports/cash" hx-trigger="change" hx-target="#rp-body" hx-swap="outerHTML" hx-push-url="true">
+  <label>Quỹ <select name="quy">{{range .Funds}}<option value="{{.Value}}"{{if .On}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <label>Từ ngày <input type="date" name="from" value="{{.From}}"></label>
+  <label>Đến ngày <input type="date" name="to" value="{{.To}}"></label>
+  <noscript><button class="btn">Xem</button></noscript>
+</form>
+{{with .Error}}<p class="err" role="alert">{{.}}</p>{{end}}
+{{with .Cash}}
+<div class="rp-kpis rp-kpis-4">
+  <div class="kpi" data-kpi="opening"><small>Tồn đầu kỳ</small><b>{{vnd .Opening}}</b></div>
+  <div class="kpi" data-kpi="in"><small>Thu</small><b>{{vnd .In}}</b></div>
+  <div class="kpi" data-kpi="out"><small>Chi</small><b>{{vnd .Out}}</b></div>
+  <div class="kpi" data-kpi="closing"><small>Tồn cuối kỳ</small><b>{{vnd .Closing}}</b></div>
+</div>
+{{if .All}}<p class="hint">Tất cả các quỹ: chuyển quỹ không tính là thu, chi (chỉ đổi chỗ để tiền).</p>{{end}}
+<div class="rp-chart"><h3>Thu, chi mỗi ngày</h3>
+  <div class="rp-legend"><span><i class="s1"></i>Thu</span><span><i class="s2"></i>Chi</span></div>
+  <svg class="rp-svg" viewBox="0 0 1000 230" role="img" aria-label="Biểu đồ thu chi mỗi ngày"></svg>
+  {{template "rp-chart" $}}
+  <p class="hint">Bấm một ngày để mở sổ quỹ ngày đó.</p>
+</div>
+<div class="rp-chart"><h3>Tồn cuối ngày</h3>
+  <svg class="rp-svg" viewBox="0 0 1000 260" role="img" aria-label="Biểu đồ tồn cuối ngày"></svg>
+  {{with $.Chart2}}<script type="application/json" data-chart>{{.}}</script>{{end}}
+</div>
+<div class="rp-table"><table class="pn-lines rp-tbl">
+  <thead><tr><th>Ngày</th><th class="num">Thu</th><th class="num">Chi</th><th class="num">Tồn cuối ngày</th></tr></thead>
+  <tbody>
+  {{range .Days}}<tr><td><a href="{{$.DayHref .}}">{{.Label}}</a></td><td class="num">{{vnd .In}}</td><td class="num">{{vnd .Out}}</td><td class="num">{{vnd .Closing}}</td></tr>{{end}}
+  <tr class="rp-sum"><td>Cộng</td><td class="num">{{vnd .In}}</td><td class="num">{{vnd .Out}}</td><td></td></tr>
+  </tbody>
+</table></div>
+{{end}}{{end}}
+</div>{{end}}

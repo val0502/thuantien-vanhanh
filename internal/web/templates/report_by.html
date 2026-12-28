@@ -8,7 +8,7 @@
 {{end}}
 
 {{define "rp-body"}}<div id="rp-body" class="rp-main">
-<div class="rp-head"><h1>Bán hàng theo…</h1></div>
+<div class="rp-head"><h1>Bán hàng theo…</h1>{{if not .Notice}}{{template "xlsx-btn" .XLSX}}{{end}}</div>
 {{template "rp-filter" .}}
 {{with .By}}{{$b := .}}
 <div class="rp-bar">

@@ -1,6 +1,7 @@
 package web
 
 import (
+	"time"
 	"errors"
 	"net/http"
 
@@ -17,13 +18,17 @@ func (s *Server) reportRoutes() {
 	})
 	s.route("GET /reports/profit", auth.PermViewReports, s.reportProfit)
 	s.route("GET /reports/by", auth.PermViewReports, s.reportBy)
+	s.route("GET /reports/expenses", auth.PermViewReports, s.reportExpenses)
+	s.route("GET /reports/cash", auth.PermViewReports, s.reportCash)
+	s.route("GET /reports/debts", auth.PermViewReports, s.reportDebts)
 }
 
 // chartData là dữ liệu biểu đồ cho static/charts.js (JSON trong trang).
 type chartData struct {
-	Kind   string        `json:"kind"` // "cols": cột theo kỳ, mỗi loại số một cột
+	Kind   string        `json:"kind"` // "cols": cột theo kỳ; "hbars": thanh ngang; "lines": đường theo kỳ
 	Labels []string      `json:"labels"`
 	Series []chartSeries `json:"series"`
+	Links  []string      `json:"links,omitempty"` // bấm kỳ i thì mở Links[i]
 }
 
 type chartSeries struct {
@@ -44,10 +49,24 @@ type reportView struct {
 	Chart    *chartData
 	Profit   *reports.ProfitReport
 	By       *reports.ByReport
+	Expenses *reports.ExpenseReport
+	Cash     *reports.CashReport
+	Chart2   *chartData // biểu đồ thứ hai (sổ quỹ: tồn cuối ngày)
+	Fund     string     // sổ quỹ: "" = tất cả, "cash", mã tài khoản
+	Funds    []fundOpt
+	Notice   string // thiếu quyền xem phần này
+	Debts    *reports.DebtReport
+	XLSX     string    // nút "Xuất Excel": đường dẫn hiện tại kèm format=xlsx
+	Now      time.Time // lúc xem (công nợ tính tới ngày này)
 	Hidden   []hiddenField // giữ trong ô lọc: xem theo, số đo, dòng chọn
 }
 
 type hiddenField struct{ Name, Value string }
+
+type fundOpt struct {
+	Value, Label string
+	On           bool
+}
 
 var grainUnit = map[reports.Grain]string{reports.Month: "Tháng", reports.Week: "Tuần", reports.Day: "Ngày"}
 
@@ -62,11 +81,25 @@ func (s *Server) reportFilter(r *http.Request, path string) (*reportView, int) {
 	}
 	v.From, v.To, v.Unit = f.From.Format("2006-01-02"), f.To.Format("2006-01-02"), grainUnit[f.Grain]
 	v.Query = f.Values().Encode()
+	v.XLSX, v.Now = xlsxHref(r), s.Now().In(vnZone)
 	return v, status
 }
 
 // reportRender vẽ trang báo cáo; htmx đổi lọc thì chỉ vẽ phần thân.
 func (s *Server) reportRender(w http.ResponseWriter, r *http.Request, status int, name, title string, v *reportView) {
+	if wantXLSX(r) {
+		if status != http.StatusOK || v.Error != "" || v.Notice != "" {
+			msg := v.Error
+			if msg == "" {
+				msg = v.Notice
+			}
+			http.Error(w, msg, http.StatusUnprocessableEntity)
+			return
+		}
+		sheet, file := reportSheets[name](v)
+		s.sendXLSX(w, r, file, sheet)
+		return
+	}
 	if isHX(r) {
 		s.renderBlock(w, r, status, name, "rp-hx", title, v)
 		return

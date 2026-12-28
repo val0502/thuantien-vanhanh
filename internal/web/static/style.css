@@ -1228,3 +1228,4 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .tag.bad { background: var(--c-danger-bg); color: var(--c-danger); }
 @media (max-width: 900px) { .home-cols, .home-mine { grid-template-columns: 1fr; } }
 .rp-kpis.rp-kpis-4 { grid-template-columns: repeat(4, 1fr); }
+.rp-head .xlsx-btn { margin-left: auto; }
