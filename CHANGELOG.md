@@ -3,6 +3,27 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.11.0] - chưa phát hành
+
+Báo cáo, trang chính, xuất Excel (đặc tả specs/010-bao-cao).
+
+### Thêm
+
+- Trang Báo cáo: Lợi nhuận (doanh thu, giá vốn, lãi gộp, chi phí, thu khác, lợi nhuận theo tháng, tuần, ngày), Bán
+  hàng theo thời gian, khách, thầu dẫn khách, món, nhóm, người bán (tìm, chọn tối đa 8 dòng để so), Chi phí theo loại,
+  Sổ quỹ theo ngày, Công nợ theo tuổi; lọc khách, thầu, nhóm, món, người bán đổi số ngay [QT-03]
+- Trang chính theo quyền: số hôm nay, tháng này, biểu đồ 14 ngày, hàng bán chạy, việc cần để ý, quỹ lúc này; bản rút
+  gọn cho nhân viên (đơn, tiền mình thu, két) [QT-03]
+- Sau đăng nhập vào trang theo quyền (thu ngân vào màn bán hàng) [QT-03]
+- Nút Xuất Excel ở báo cáo và các danh sách (đơn bán, đơn còn nợ, khách, thầu, chờ giao, phiếu nhập, nhà cung cấp,
+  kiểm kho, sổ quỹ, công nợ, nhân viên); trang Hàng hóa thêm "Xuất bảng đang xem" theo cột đang hiện [QT-05]
+- Quyền mới: Xem báo cáo (Giám đốc, Quản lý) [QT-03]
+- Lệnh `thuantien reports rebuild [-check]`: tính lại số liệu báo cáo từ chứng từ, hoặc chỉ báo chỗ lệch [QT-03]
+
+### Thay đổi
+
+- Bỏ trang chính tạm (danh sách đường dẫn); thiết lập vào bằng nút ⚙ [QT-03]
+
 ## [0.10.0] - chưa phát hành
 
 Sổ quỹ, tài khoản ngân hàng, công nợ (đặc tả specs/009-so-quy).

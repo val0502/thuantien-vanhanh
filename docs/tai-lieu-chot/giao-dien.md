@@ -401,6 +401,33 @@ Bản vẽ: [giao-dien/ban-ve-16-so-quy.html](giao-dien/ban-ve-16-so-quy.html) (
    tên, SĐT; sắp theo nợ lâu nhất hoặc tổng nợ; "Thu nợ" mở khung khách), tab Mình nợ nhà cung cấp ("Trả nợ" mở trang
    nhà cung cấp).
 
+## Báo cáo, trang chính, xuất Excel (bản vẽ 17, anh Dũng chốt 28/12/2026, bản 0.11.0)
+
+Bản vẽ: [giao-dien/ban-ve-17-bao-cao.html](giao-dien/ban-ve-17-bao-cao.html) (tab Quy tắc là luật). Tiêu chí: đặc tả 010.
+
+1. **Trang chính** (`/`): người có quyền Xem báo cáo thấy bản đầy đủ: nút Hôm nay / Tháng này, ô số (doanh thu có ▲▼
+   so cùng kỳ, lãi gộp và %, số đơn, lợi nhuận tạm tính khi xem tháng, khách nợ và phần quá 90 ngày, nợ nhà cung cấp),
+   biểu đồ cột doanh thu, lãi gộp 14 ngày, bảng hàng bán chạy, khung "Việc cần để ý" (mỗi dòng có nhãn và nút Mở),
+   khung "Quỹ lúc này" (người quản lý quỹ). Người khác thấy bản rút gọn: đơn mình bán hôm nay, tiền mặt, chuyển khoản
+   mình thu, két theo sổ (người lập phiếu thu chi), việc của mình.
+2. **Sau đăng nhập**: có Xem báo cáo → trang chính; có Bán hàng → màn bán hàng; còn lại → trang chính rút gọn.
+3. **Trang Báo cáo** (menu Báo cáo): cột trái 5 báo cáo (Lợi nhuận, Bán hàng theo…, Chi phí, Sổ quỹ, Công nợ); hàng ô
+   lọc một dòng (từ ngày, đến ngày, gộp theo, khách, thầu, nhóm, món, người bán, Bỏ lọc), đổi ô nào số đổi ngay (không
+   tải lại trang, địa chỉ giữ lọc); nút Xuất Excel góc phải tiêu đề.
+4. **Lợi nhuận**: ô số, biểu đồ cột doanh thu và lợi nhuận theo kỳ, bảng theo kỳ có dòng Cộng; đang lọc khách, thầu,
+   nhóm, món, người bán thì chỉ tới lãi gộp, ô chi phí "—", dòng ghi vì sao; dòng chưa có giá vốn có dòng ghi riêng.
+5. **Bán hàng theo…**: nút xem theo (thời gian, khách, thầu dẫn khách, món, nhóm, người bán) và so (doanh thu, lãi gộp,
+   số đơn); ô tìm khách, thầu, món; chưa chọn dòng → thanh ngang 10 cao nhất; bấm dòng → đường theo kỳ, mỗi dòng một màu
+   giữ tới khi bỏ chọn, tối đa 8.
+6. **Chi phí**: thanh ngang theo loại chi, bảng loại, số phiếu, tiền, tỷ lệ; bấm tên loại mở sổ quỹ lọc loại đó.
+7. **Sổ quỹ** (báo cáo): ô chọn quỹ (có "Tất cả các quỹ", không tính chuyển quỹ), cột thu, chi mỗi ngày (bấm cột mở sổ
+   quỹ ngày đó), đường tồn cuối ngày, bảng theo ngày.
+8. **Công nợ theo tuổi**: nút Khách / Thầu dẫn khách / Nhà cung cấp; cột 0–30, 31–60, 61–90, trên 90 ngày; nhãn đỏ
+   "quá 90 ngày".
+9. **Xuất Excel**: nút ở góc mỗi danh sách; file `<trang>-<ngày>.xlsx`, mọi dòng khớp lọc, cột như trang, tiền là số;
+   báo cáo có dòng ghi khoảng ngày, ô lọc ở đầu file. Trang Hàng hóa: nút "Xuất Excel" cũ (file để nhập lại) giữ nguyên,
+   thêm "Xuất bảng đang xem" (chờ anh Dũng chọn, ghi chú đặc tả 010 câu chuyện 6).
+
 ## Chưa chốt
 
 - Độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng: giữ như hiện nay, anh Dũng chưa yêu cầu
