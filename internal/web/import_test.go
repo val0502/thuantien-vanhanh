@@ -162,7 +162,7 @@ func TestXuatQuaWeb(t *testing.T) {
 		t.Fatalf("xuất: %d", rec.Code)
 	}
 	cd := rec.Header().Get("Content-Disposition")
-	if !regexp.MustCompile(`filename="DanhMucHangHoa_\d{8}-\d{4}\.xlsx"`).MatchString(cd) {
+	if !regexp.MustCompile(`filename="hang-hoa-\d{4}-\d{2}-\d{2}\.xlsx"`).MatchString(cd) { // 010 T12, câu chuyện 6
 		t.Fatalf("Content-Disposition %q", cd)
 	}
 	f, err := catalogfile.Read(bytes.NewReader(rec.Body.Bytes()))

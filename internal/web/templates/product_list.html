@@ -14,8 +14,7 @@
     <div class="bar-swap">
     <div class="bar-acts" data-bar-acts>{{if $.Can "edit_catalog"}}{{template "addmenu" (addmenu "/products/new?" "+ Thêm hàng")}}
     <a class="btn" href="/catalog/import" hx-get="/catalog/import" hx-target="#popup-body" hx-push-url="false" hx-replace-url="false">Nhập file</a>{{end}}
-    <a class="btn hide-phone" href="/catalog/export" data-export>Xuất Excel</a>
-    <a class="btn hide-phone" href="/products?format=xlsx" data-export-view download title="Cột đang hiện, mọi hàng khớp lọc">Xuất bảng đang xem</a></div>
+    <a class="btn hide-phone" href="/catalog/export" data-export>Xuất Excel</a></div>
     <div class="selbar" data-selbar hidden><span data-sel-count></span> <a href="#" data-sel-all></a> <a href="#" data-sel-none>Bỏ chọn</a>
       <span class="selbar-acts">{{if $.Can "edit_catalog"}}<button type="button" data-bulk="discontinue">Ngừng kinh doanh</button>
         <button type="button" class="danger" data-bulk="delete">Xóa</button>{{end}}

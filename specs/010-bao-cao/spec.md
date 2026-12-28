@@ -198,7 +198,8 @@ Chủ xem tiền chi theo loại trong khoảng ngày.
      Tồn, Giá vốn (bỏ khi thiếu quyền), Đang đặt, Kiểm lần cuối, Ngày thêm, Nhãn. Cột Ảnh không xuất.
    - Cột Đơn vị đang hiện: mỗi đơn vị quy đổi thêm một dòng cùng Mã hàng như mẫu (Đơn vị, Đơn vị lớn, N, Mã vạch
      đơn vị, Mã cũ đơn vị); cột Đơn vị tắt: mỗi hàng một dòng.
-   - Trên 50.000 dòng: báo như T12, không tải.
+   - Trên 50.000 dòng: báo như T12, không tải. Tên file theo T12: `hang-hoa-<yyyy-mm-dd>.xlsx` (trước:
+     `DanhMucHangHoa_<ngày-giờ>.xlsx`).
 
 ### Trường hợp biên
 

@@ -66,7 +66,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   bắt buộc + Giá lẻ: chỉ giá đổi; không có cột Đơn vị: đơn vị quy đổi giữ; không có Nguyên liệu: nguyên liệu giữ; cột
   Tồn, Giá vốn: bỏ qua, xem trước ghi "Các cột chỉ xem, không nhập". Sửa internal/catalogfile (read.go ghi cột có mặt),
   phần so sánh, ghi khi nhập.
-- [ ] T020 [US6] Một nút Xuất Excel ở trang Hàng hóa (FR-1011): test trước — cột như trang + 4 cột bắt buộc, tên cột
+- [x] T020 [US6] Một nút Xuất Excel ở trang Hàng hóa (FR-1011): test trước — cột như trang + 4 cột bắt buộc, tên cột
   mẫu, cột chỉ xem sau cùng; cột Đơn vị bật thì có dòng đơn vị; chọn hàng thì chỉ hàng đó; xuất rồi nhập lại 0 sửa với
   vài bộ cột; quá 50.000 dòng báo. Sửa internal/web/products_xlsx.go, product_list.html (bỏ nút "Xuất bảng đang xem"),
   /catalog/export dùng chung đường mới. Thay test của nút cũ, liệt kê trong commit.

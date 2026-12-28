@@ -1,76 +1,134 @@
 package web
 
 import (
+	"bytes"
 	"math/big"
 	"net/http"
 	"strings"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/catalog"
-	"thuantien/internal/xlsx"
+	"thuantien/internal/catalogfile"
 )
 
-// Xuất danh sách hàng theo cột đang hiện (specs/010-bao-cao câu chuyện 6.2, T12) [QT-05]: mọi hàng khớp lọc, mỗi hàng
-// một dòng; cột người xem không có quyền (giá vốn) không có trong file. Cột ảnh không xuất.
-func (s *Server) exportProducts(w http.ResponseWriter, r *http.Request, d productListData, t tableView) {
-	u := currentUser(r)
-	hits, err := catalog.Search(r.Context(), s.DB, d.query)
-	if err != nil {
-		s.serverError(w, "tìm hàng", err)
+// exportCatalog: GET, POST /catalog/export, nút "Xuất Excel" của trang Hàng hóa (specs/010-bao-cao câu chuyện 6, anh Dũng
+// chốt 28/12/2026; FR-1011) [QT-05]: hàng theo exportIDs (đã chọn, hoặc khớp lọc, hoặc cả danh mục), cột như bảng đang
+// xem của người xuất nhưng theo mẫu nhập: 4 cột bắt buộc luôn có, cột của mẫu mang tên cột mẫu, cột Đơn vị hiện thì có
+// dòng đơn vị; cột không thuộc mẫu (Nhãn, Tồn, Giá vốn…) là cột chỉ xem, ghi sau cùng; cột người xem không có quyền
+// không có. Cột Ảnh không xuất. File nhập lại được (cột vắng thì giữ nguyên, specs/001 câu chuyện 2).
+func (s *Server) exportCatalog(w http.ResponseWriter, r *http.Request) {
+	ids, all, bad, err := s.exportIDs(r)
+	if bad != nil {
+		http.Error(w, bad.Error(), http.StatusBadRequest)
 		return
 	}
-	if len(hits) > exportMax {
+	if err != nil {
+		s.serverError(w, "tìm hàng để xuất", err)
+		return
+	}
+	n := len(ids)
+	if all {
+		if err := s.DB.QueryRow(r.Context(), `SELECT count(*) FROM products WHERE deleted_at IS NULL`).Scan(&n); err != nil {
+			s.serverError(w, "đếm hàng", err)
+			return
+		}
+	}
+	if n > exportMax {
 		http.Error(w, tooManyRows, http.StatusUnprocessableEntity)
 		return
 	}
-	var cols []column
-	for _, c := range t.Cols {
-		if c.Key == "image" || c.Perm != "" && !auth.Can(u, c.Perm) {
-			continue
-		}
-		cols = append(cols, c)
+	var ps []*catalog.Product
+	if all {
+		ps, err = catalog.ListProducts(r.Context(), s.DB)
+	} else {
+		ps, err = catalog.ListProductsByID(r.Context(), s.DB, ids)
 	}
-	t.Cols = cols
-	rows := make([]catalog.ListRow, len(hits))
-	for i := range hits {
-		rows[i] = catalog.ListRow{Hit: &hits[i]}
-	}
-	if err := s.loadExtras(r.Context(), &t, rows); err != nil {
-		s.serverError(w, "dữ liệu cột", err)
+	if err != nil {
+		s.serverError(w, "đọc hàng để xuất", err)
 		return
 	}
-	sh := xlsx.Sheet{Name: "Hàng hóa", Cols: []xlsx.Col{{Label: "Mã hàng"}}}
-	if d.Q != "" {
-		sh.Notes = append(sh.Notes, "Tìm: "+d.Q)
+	t, _, err := s.tableLayout(r)
+	if err != nil {
+		s.serverError(w, "đọc cách bày bảng", err)
+		return
 	}
-	for _, c := range cols {
-		sh.Cols = append(sh.Cols, xlsx.Col{Label: c.Label, Kind: productColKind(c)})
-	}
-	for i := range hits {
-		h := &hits[i]
-		var e *catalog.RowExtra
-		if t.Extras != nil {
-			e = t.Extras[h.ID]
+	f := catalogfile.FromProducts(ps, s.baseURL(r))
+	f.PriceColumns = catalogfile.PriceColumns{}
+	f.Columns = map[string]bool{}
+	u := currentUser(r)
+	var view []column
+	for _, c := range t.Cols {
+		if c.Perm != "" && !auth.Can(u, c.Perm) {
+			continue
 		}
-		row := []any{h.Code}
-		for _, c := range cols {
-			row = append(row, productCell(c, h, e))
+		if tc, ok := templateCols[c.Key]; ok {
+			for _, x := range tc {
+				f.Columns[x] = true
+			}
+			continue
 		}
-		sh.Rows = append(sh.Rows, row)
+		if c.Key == "image" || c.Key == "name" || c.Key == "category" {
+			continue
+		}
+		view = append(view, c)
+		f.View = append(f.View, catalogfile.ViewCol{Label: c.Label, Kind: productViewKind(c)})
 	}
-	s.sendXLSX(w, r, "hang-hoa", sh)
+	if len(view) > 0 {
+		t.Cols = view
+		rows := make([]catalog.ListRow, len(ps))
+		hits := make([]catalog.Hit, len(ps))
+		for i, p := range ps {
+			hits[i] = catalog.Hit{ID: p.ID, Code: p.Code, Status: p.Status, MadeToOrder: p.MadeToOrder, Processed: len(p.Recipes) > 0}
+			rows[i] = catalog.ListRow{Hit: &hits[i]}
+		}
+		if err := s.loadExtras(r.Context(), &t, rows); err != nil {
+			s.serverError(w, "dữ liệu cột", err)
+			return
+		}
+		f.ViewCells = map[string][]any{}
+		for i := range hits {
+			h := &hits[i]
+			var e *catalog.RowExtra
+			if t.Extras != nil {
+				e = t.Extras[h.ID]
+			}
+			cells := make([]any, len(view))
+			for j, c := range view {
+				cells[j] = productCell(c, h, e)
+			}
+			f.ViewCells[h.Code] = cells
+		}
+	}
+	var buf bytes.Buffer
+	if err := catalogfile.Write(&buf, f); err != nil {
+		s.serverError(w, "ghi file Excel", err)
+		return
+	}
+	s.sendFile(w, "hang-hoa", buf.Bytes())
 }
 
-func productColKind(c column) xlsx.Kind {
+// templateCols: cột của bảng Hàng hóa → cột của mẫu nhập (specs/001 contracts/mau-nhap-danh-muc.md). Cột Đơn vị: các
+// cột của dòng đơn vị quy đổi (Đơn vị cơ bản là cột bắt buộc, luôn có).
+var templateCols = map[string][]string{
+	"unit":     {catalogfile.ColUnit, catalogfile.ColBigUnit, catalogfile.ColN, catalogfile.ColUnitBarcode, catalogfile.ColUnitOldCodes},
+	"brand":    {catalogfile.ColBrand},
+	"barcode":  {catalogfile.ColBarcode},
+	"old_code": {catalogfile.ColOldCodes},
+	"attrs":    {catalogfile.ColAttributes},
+	"weight":   {catalogfile.ColWeight},
+	"status":   {catalogfile.ColActive},
+}
+
+func productViewKind(c column) catalogfile.ViewKind {
 	switch c.Key {
 	case "created", "counted":
-		return xlsx.Date
+		return catalogfile.ViewDate
 	case "booked", "stock":
-		return xlsx.Qty
+		return catalogfile.ViewQty
 	case "cost":
-		return xlsx.Money
+		return catalogfile.ViewMoney
 	}
-	return xlsx.Text
+	return catalogfile.ViewText
 }
 
 func ratAny(r *big.Rat) any {

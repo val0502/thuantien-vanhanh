@@ -1,7 +1,6 @@
 package web
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -174,33 +173,6 @@ func triggerEvent(w http.ResponseWriter, name, msg string) {
 
 // vietnam là giờ Việt Nam (UTC+7, không đổi giờ), dùng đặt tên file.
 var vietnam = time.FixedZone("ICT", 7*3600)
-
-func (s *Server) exportCatalog(w http.ResponseWriter, r *http.Request) {
-	ids, all, bad, err := s.exportIDs(r)
-	if bad != nil {
-		http.Error(w, bad.Error(), http.StatusBadRequest)
-		return
-	}
-	if err != nil {
-		s.serverError(w, "tìm hàng để xuất", err)
-		return
-	}
-	var buf bytes.Buffer
-	if all {
-		err = catalogfile.ExportImages(r.Context(), s.DB, &buf, s.baseURL(r))
-	} else {
-		err = catalogfile.ExportProducts(r.Context(), s.DB, &buf, s.baseURL(r), ids)
-	}
-	if err != nil {
-		s.Log.Error("xuất danh mục", "err", err)
-		http.Error(w, "lỗi xuất danh mục", http.StatusInternalServerError)
-		return
-	}
-	name := fmt.Sprintf("DanhMucHangHoa_%s.xlsx", time.Now().In(vietnam).Format("20060102-1504"))
-	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
-	_, _ = w.Write(buf.Bytes())
-}
 
 // templateFile trả file mẫu để điền, có sẵn ví dụ (tiêu chí 2.10).
 func (s *Server) templateFile(w http.ResponseWriter, r *http.Request) {

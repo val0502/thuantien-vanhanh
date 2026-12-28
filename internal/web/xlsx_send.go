@@ -46,11 +46,16 @@ func (s *Server) sendXLSX(w http.ResponseWriter, r *http.Request, name string, s
 		s.serverError(w, "ghi file Excel", err)
 		return
 	}
+	s.sendFile(w, name, buf.Bytes())
+}
+
+// sendFile gửi file Excel tên `name-<yyyy-mm-dd>.xlsx` (T12).
+func (s *Server) sendFile(w http.ResponseWriter, name string, b []byte) {
 	file := name + "-" + s.Now().In(vnZone).Format("2006-01-02") + ".xlsx"
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	w.Header().Set("Content-Disposition", `attachment; filename="`+file+`"`)
-	w.Header().Set("Content-Length", strconv.Itoa(buf.Len()))
-	w.Write(buf.Bytes())
+	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+	w.Write(b)
 }
 
 // ratio là a/b cho cột tỷ lệ (0.163 = 16,3%); b = 0 thì ô trống.

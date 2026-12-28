@@ -356,7 +356,7 @@ window.N = {
 // Thanh menu khi hẹp, rộng (spec.md "Giao diện chung" tiêu chí 3; UI_DEMO_MENU cho đủ mục).
 func TestTrinhDuyet_MenuDonMuc(t *testing.T) {
 	b := newBrowser(t, 1600, 900, false, true)
-	b.open("/demo/bao-cao")
+	b.open("/reports/profit") // trang thật thay trang ảo /demo/bao-cao (010 T002)
 	b.exec(navJS)
 	total := evalJS[int](b, `N.items().length`)
 	b.waitJS("rộng 1600: đủ mục, không có Thêm", fmt.Sprintf(`N.shown() === %d && !N.more() && N.fits()`, total))
@@ -368,7 +368,7 @@ func TestTrinhDuyet_MenuDonMuc(t *testing.T) {
 		t.Error("chỉ dồn các mục cuối dãy")
 	}
 	// Trang đang mở (Báo cáo) bị dồn thì Thêm được đánh dấu; trong Thêm có link Báo cáo.
-	if !b.truthy(`N.more().classList.contains('on') && !!N.more().querySelector('.nav-menu a[href="/demo/bao-cao"]')`) {
+	if !b.truthy(`N.more().classList.contains('on') && !!N.more().querySelector('.nav-menu a[href="/reports/profit"]')`) {
 		t.Error("trang đang mở nằm trong Thêm thì Thêm phải được đánh dấu")
 	}
 	b.run(chromedp.Click(chromedp.CSS(`[data-nav-items] .nav-more > button`)))
