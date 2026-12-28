@@ -50,7 +50,7 @@ func siteMenu(demo bool) menuDef {
 			}},
 			// Chờ giao: thay bảng dán phiếu (đặc tả 004 tiêu chí 2.1), sau Đơn hàng.
 			{Label: "Chờ giao", Pages: []menuPage{
-				{Label: "Chờ giao", Path: "/deliveries", Prefix: "/deliveries/", Perm: auth.PermSell},
+				{Label: "Chờ giao", Path: "/deliveries", Prefix: "/deliveries/", Perm: auth.PermSell, Or: auth.PermView}, // Xem danh mục: chỉ xem (010 FR-1012)
 			}},
 			// Khách hàng, Thầu: một trang mỗi nhóm (đặc tả 003, giao-dien.md 24/12/2026). Prefix "/customers/" để
 			// khung chi tiết mở bằng địa chỉ riêng vẫn đánh dấu nhóm.

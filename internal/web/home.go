@@ -49,6 +49,8 @@ func landing(u *auth.User) string {
 		return "/"
 	case auth.Can(u, auth.PermSell):
 		return "/sell"
+	case auth.Can(u, auth.PermView): // thủ kho: Chờ giao chỉ xem (specs/010-bao-cao T11, FR-1012)
+		return "/deliveries"
 	}
 	return "/"
 }

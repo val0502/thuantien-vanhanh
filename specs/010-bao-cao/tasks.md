@@ -58,7 +58,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   rebuild sửa lại.
 - [x] T016 Đo SC-1002 (150.000 dòng giả, đổi lọc < 2 giây); giao-dien.md mục "Báo cáo, trang chính (bản vẽ 17)";
   ảnh chụp so bản vẽ 17; CHANGELOG 0.11.0 (chưa phát hành).
-- [ ] T018 [US1] Chờ giao chỉ xem (FR-1012, câu chuyện 1.7): test trước — tài khoản chỉ có "Xem hàng hóa" mở /deliveries
+- [x] T018 [US1] Chờ giao chỉ xem (FR-1012, câu chuyện 1.7): test trước — tài khoản chỉ có "Xem hàng hóa" mở /deliveries
   thấy thẻ, mở đơn, xuất Excel; không thấy nút gán, giao xong, chia chuyến; gửi thẳng các lệnh đó bị chặn; đăng nhập
   vào /deliveries; menu có Chờ giao. Sửa internal/web/deliveries.go (quyền xem tách quyền thao tác), templates
   deliveries.html, home.go (landing), menu. Test cũ đổi theo (liệt kê trong commit).

@@ -3,7 +3,7 @@
    một đơn của bản 0.5.0 (FR-317). deliveries.js hỏi /deliveries/board?v= mỗi 5 giây, thay bảng khi đổi, giữ khung
    đang mở. */}}
 {{define "content"}}
-<div class="deliv" data-deliv>
+<div class="deliv{{if .Data.RO}} deliv-ro{{end}}" data-deliv{{if .Data.RO}} data-deliv-ro{{end}}>
   <div class="deliv-bar"><h1>Chờ giao</h1><span class="hint" data-deliv-status>Tự làm mới khi máy khác đổi</span>{{template "xlsx-btn" "/deliveries?format=xlsx"}}</div>
   <div class="selbar" data-selbar hidden></div>
   {{template "deliv_board" .}}
@@ -28,7 +28,7 @@
 {{define "deliv_runbox"}}{{$b := .}}{{$r := $b.Run}}
 <div class="trip trip-{{$r.Color}}" data-run="{{$r.ID}}" data-run-v="{{$r.Version}}" data-run-step="{{$r.Step}}" data-run-no="{{$r.No}}" title="Bấm để xem chuyến, chọn người đi giao">
   <div class="th"><span><span class="dot"></span>Chuyến {{$r.No}} · {{template "deliv_runname" $r}} <small>{{$r.Driver}}{{if $b.Helpers}} · phụ {{$b.Helpers}}{{end}}</small></span><span class="who">{{len $b.Cards}} thẻ</span></div>
-  {{if eq $r.Step "prep"}}<div class="ta"><button type="button" class="btn primary" data-run-go{{if $b.NotReady}} disabled{{end}}>Xe đi</button>{{if $b.NotReady}}<span class="hint">còn {{$b.NotReady}} thẻ chưa soạn xong</span>{{end}}</div>{{end}}
+  {{if and (eq $r.Step "prep") (not $b.ReadOnly)}}<div class="ta"><button type="button" class="btn primary" data-run-go{{if $b.NotReady}} disabled{{end}}>Xe đi</button>{{if $b.NotReady}}<span class="hint">còn {{$b.NotReady}} thẻ chưa soạn xong</span>{{end}}</div>{{end}}
   {{range $b.Cards}}{{template "deliv_pcard" .}}{{end}}
 </div>
 {{end}}
@@ -37,7 +37,7 @@
 
 {{/* Thẻ một phần giao: mỗi thẻ chỉ việc chính; việc khác trong khung thẻ. */}}
 {{define "deliv_pcard"}}{{$pk := eq .Method "pickup"}}
-<article class="tk{{if .RunColor}} on-run trip-{{.RunColor}}{{end}}" data-part="{{.PartID}}" data-v="{{.Version}}" data-col="{{.Col}}" data-method="{{.Method}}"{{if .RunID}} data-on-run="{{.RunID}}"{{end}} tabindex="0"{{if or (eq .Col "order") (eq .Col "prep")}} draggable="true"{{end}}>
+<article class="tk{{if .RunColor}} on-run trip-{{.RunColor}}{{end}}" data-part="{{.PartID}}" data-v="{{.Version}}" data-col="{{.Col}}" data-method="{{.Method}}"{{if .RunID}} data-on-run="{{.RunID}}"{{end}} tabindex="0"{{if and (not .ReadOnly) (or (eq .Col "order") (eq .Col "prep"))}} draggable="true"{{end}}>
   <div class="top"><span>{{.Code}}{{if .PartLabel}} <span class="tag part">{{.PartLabel}}</span>{{end}}{{if $pk}} <span class="tag">khách lấy</span>{{end}}{{if eq .Method "outside"}} <span class="tag">xe ngoài</span>{{end}}</span>
     {{if .ShowDate}}<span class="{{if .Late}}late{{else}}who{{end}}">{{if $pk}}hẹn{{else}}giao{{end}} {{vnday .ShipDate}}{{if .Late}} · trễ{{end}}</span>{{end}}</div>
   {{if .Address}}<div><b>{{.Address}}</b></div>{{end}}
@@ -47,13 +47,13 @@
   {{if .HasChange}}<div><span class="tag warn">có đổi trả</span></div>{{end}}
   {{if and (eq .Col "prep") .Ready}}<div><span class="tag ok">✓ soạn xong</span></div>{{end}}
   {{if and (eq .Col "done") (not $pk)}}<div>{{if .Signed}}<span class="tag ok">đã nhận liên ký</span>{{else}}<span class="tag warn">chưa nhận liên ký</span>{{end}}</div>{{end}}
-  <div class="acts">
+  {{if not .ReadOnly}}<div class="acts">
     {{if eq .Col "order"}}<button type="button" class="btn primary" data-act="move" data-to="prep">Soạn cả đơn</button>{{end}}
     {{if eq .Col "prep"}}{{if $pk}}<button type="button" class="btn primary" data-act="pickup">Khách đã lấy</button>{{else if not .Ready}}<button type="button" class="btn primary" data-act="ready">Soạn xong</button>{{end}}
       {{if and (not .RunID) (not $pk)}}<label class="pick"><input type="checkbox" data-pick>chọn</label>{{end}}{{end}}
     {{if eq .Col "road"}}<button type="button" class="btn primary" data-act="deliver">Giao xong</button>{{end}}
     {{if and (eq .Col "done") (not $pk) (not .Signed)}}<button type="button" class="btn" data-act="sign">Đã nhận liên ký</button>{{end}}
-  </div>
+  </div>{{end}}
 </article>
 {{end}}
 
@@ -74,7 +74,7 @@
     {{range .Lines}}<tr>{{if $v.Edit}}<td><input type="checkbox" checked data-row="{{.ID}}" aria-label="Chọn {{.Name}}"></td>{{end}}<td>{{.Name}}</td><td class="r">{{.Qty}} {{.Unit}}</td>
       {{if $v.Edit}}<td class="r"><input type="number" name="q[{{.ID}}]" min="0" max="{{.Max}}" step="any" value="{{.Input}}" data-max="{{.Max}}" aria-label="Số {{.Name}}"></td>{{end}}</tr>{{end}}
     </table></form>
-    {{if ne $p.Col "done"}}<div class="secacts"><span class="muted">Món đã chọn:</span>
+    {{if and (ne $p.Col "done") (not $v.RO)}}<div class="secacts"><span class="muted">Món đã chọn:</span>
       {{if eq $p.Col "order"}}<button type="button" class="btn" data-sub="move" data-to="prep">Đưa món đã chọn sang Soạn hàng</button>{{end}}
       {{if eq $p.Col "prep"}}{{if $pk}}<button type="button" class="btn" data-sub="pickup">Khách đã lấy số đã chọn</button>{{else if not $p.RunID}}<button type="button" class="btn" data-sub="run" data-run="new">Lên xe mới</button>{{range .OpenRuns}}<button type="button" class="btn trip-{{.Color}} tinted" data-sub="run" data-run="{{.ID}}">Lên chuyến {{.No}}</button>{{end}}{{end}}
         <button type="button" class="btn" data-sub="moveback">Món bỏ chọn về Đơn đặt</button>{{end}}
@@ -90,7 +90,7 @@
   {{with .M}}<section class="s" data-sec="money"><div class="t">Tiền · đơn đặt {{$b.Code}}</div>
     <div>Cả đơn <b>{{vnd .Total}}</b> · đã giao <b>{{vnd .Delivered}}</b> · đã trả <b>{{vnd .Paid}}</b></div>
     <div>{{if gt $v.Owe 0}}<span class="owe">Còn nợ {{vnd $v.Owe}}</span> <span class="muted">(tính tới hết phần này)</span>{{else if gt .PrepaidLeft 0}}<span class="ok">Trả trước còn {{vnd .PrepaidLeft}}</span> <span class="muted">(trừ dần khi giao)</span>{{else}}<span class="ok">Đã trả đủ</span>{{end}}</div>
-    {{if and (gt $v.Due 0) (eq $b.Status "open")}}<form class="pay-row" method="post" action="/deliveries/booking/{{$b.ID}}/pay" data-sub-form>
+    {{if and (gt $v.Due 0) (eq $b.Status "open") (not $v.RO)}}<form class="pay-row" method="post" action="/deliveries/booking/{{$b.ID}}/pay" data-sub-form>
       <input type="hidden" name="v" value="{{$b.Version}}"><input type="hidden" name="part" value="{{$p.ID}}">
       <input name="amount" value="{{if gt $v.Owe 0}}{{vnd $v.Owe}}{{else}}{{vnd $v.Due}}{{end}}" inputmode="numeric" aria-label="Số tiền thu">
       <select name="method" aria-label="Hình thức"><option value="cash">Tiền mặt</option><option value="transfer">Chuyển khoản</option></select> {{template "acct_pick" (acctPick "bank_account" "Vào tài khoản" "method" 0 nil)}}
@@ -98,7 +98,7 @@
     <div class="hint">Người giao đưa tiền mặt, hoặc chụp chuyển khoản; về kiểm rồi lập phiếu thu. Phiếu thu ghi vào đơn đặt, tự trừ vào các phần đã giao, cũ trước.</div>
     {{if .Payments}}<div class="rows">{{range .Payments}}<div><time>{{vntime .CreatedAt}}</time><span>{{.Code}} · {{if eq .Method "transfer"}}Chuyển khoản{{else}}Tiền mặt{{end}}{{if .Note}} · {{.Note}}{{end}}</span><span class="r{{if eq .Kind "out"}} owe{{end}}">{{if eq .Kind "out"}}−{{end}}{{vnd .Amount}}</span></div>{{end}}</div>{{end}}
   </section>{{end}}
-  <section class="s" data-sec="return"><div class="t">Đổi trả</div>
+  {{if not $v.RO}}<section class="s" data-sec="return"><div class="t">Đổi trả</div>
     <div class="secacts">{{range .Invoices}}<a class="btn" href="/sales/{{.SaleOrderID}}/return">Trả hàng đã giao… ({{.Label}})</a>{{end}}
       {{if or (eq $p.Col "order") (eq $p.Col "prep")}}<button type="button" class="btn" data-toggle="reduce">Bớt hàng chưa giao…</button>{{end}}</div>
     {{if or (eq $p.Col "order") (eq $p.Col "prep")}}<form class="subform" method="post" action="/deliveries/part/{{$p.ID}}/reduce" data-sub-form data-box="reduce"{{if ne .Open "reduce"}} hidden{{end}}>
@@ -112,8 +112,8 @@
       <p class="acts"><button type="button" class="btn" data-toggle="reduce">Thôi</button> <button type="submit" class="btn primary">Bớt hàng</button></p>
     </form>{{end}}
     <div class="hint">Trả hàng đã giao: lập phiếu đổi trả trên hóa đơn phần như hiện nay.{{if or (eq $p.Col "order") (eq $p.Col "prep")}} Bớt hàng chưa giao: đơn đặt bớt, tiền đã trả dư thì giữ làm trả trước hoặc hoàn khách.{{end}}</div>
-  </section>
-  {{if and (eq $b.Status "open") (or (eq $p.Col "order") (eq $p.Col "prep"))}}<form class="s subform" method="post" action="/deliveries/booking/{{$b.ID}}/notake" data-sub-form data-box="notake"{{if ne .Open "notake"}} hidden{{end}}>
+  </section>{{end}}
+  {{if and (eq $b.Status "open") (or (eq $p.Col "order") (eq $p.Col "prep")) (not $v.RO)}}<form class="s subform" method="post" action="/deliveries/booking/{{$b.ID}}/notake" data-sub-form data-box="notake"{{if ne .Open "notake"}} hidden{{end}}>
     <div class="t">Khách không lấy · {{$b.Code}}</div>
     <input type="hidden" name="v" value="{{$b.Version}}"><input type="hidden" name="part" value="{{$p.ID}}">
     <p>Bớt hết hàng chưa giao của đơn đặt (mọi thẻ ở Đơn đặt, Soạn hàng). Đã trả {{vnd .M.Paid}}.</p>
@@ -127,17 +127,17 @@
   <ul class="log">{{range .Log}}<li><time>{{vntime .At}}</time><span>{{.Text}} · {{.By}}</span></li>{{end}}</ul></section>
   </div>
   <div class="sh-foot" data-sheet-foot>
-    {{if eq $p.Col "order"}}<button type="button" class="btn primary" data-act="move" data-to="prep">Soạn cả đơn</button>{{end}}
+    {{if not $v.RO}}{{if eq $p.Col "order"}}<button type="button" class="btn primary" data-act="move" data-to="prep">Soạn cả đơn</button>{{end}}
     {{if eq $p.Col "prep"}}{{if $pk}}<button type="button" class="btn primary" data-act="pickup">Khách đã lấy</button>{{else if not $p.Ready}}<button type="button" class="btn primary" data-act="ready">Soạn xong</button>{{end}}{{end}}
     {{if eq $p.Col "road"}}<button type="button" class="btn primary" data-act="deliver">Giao xong</button>{{end}}
     {{if and (eq $p.Col "done") (not $pk) (not $p.Signed)}}<button type="button" class="btn primary" data-act="sign">Đã nhận liên ký</button>{{end}}
     {{if or (eq $p.Col "prep") (eq $p.Col "done")}}<button type="button" class="btn" data-act="back" title="Bấm nhầm">↶ Lùi</button>{{end}}
-    {{if and (eq $b.Status "open") (or (eq $p.Col "order") (eq $p.Col "prep"))}}<button type="button" class="btn danger" data-toggle="notake">Khách không lấy</button>{{end}}
+    {{if and (eq $b.Status "open") (or (eq $p.Col "order") (eq $p.Col "prep"))}}<button type="button" class="btn danger" data-toggle="notake">Khách không lấy</button>{{end}}{{end}}
     <span class="grow"></span>
     <details class="more"><summary class="btn" title="Việc khác">⋯</summary><div class="menu">
       {{if $p.SaleOrderID}}<a href="/sales/{{$p.SaleOrderID}}/print" target="_blank">In hóa đơn phần này</a>{{end}}
       <a href="/print/booking/{{$b.ID}}" target="_blank">In phiếu đơn đặt</a>
-      {{if and $p.RunID (eq $p.Col "prep")}}<button type="button" data-act="unrun">Rút khỏi xe</button>{{end}}
+      {{if and $p.RunID (eq $p.Col "prep") (not $v.RO)}}<button type="button" data-act="unrun">Rút khỏi xe</button>{{end}}
     </div></details>
     <button type="button" class="btn" data-close title="Đóng khung (như dấu ✕)">Xong</button>
   </div>
@@ -145,7 +145,7 @@
 {{end}}{{end}}
 
 {{/* Khung chuyến: người đi giao (đổi là lưu, như 0.5.0), các thẻ trên xe; Xe đi, Lùi chuyến, Bỏ xếp. */}}
-{{define "deliv_run"}}{{with .Data}}{{$r := .R}}{{$v := .Crew}}
+{{define "deliv_run"}}{{with .Data}}{{$r := .R}}{{$v := .Crew}}{{$ro := .RO}}
 <div class="back" data-back></div>
 <aside class="sheet" data-run-detail="{{$r.ID}}" data-v="{{$r.Version}}" data-step="{{$r.Step}}" role="dialog" aria-label="Chuyến {{$r.No}}">
   <div class="sh-head"><span class="dot trip-{{$r.Color}}"></span><h2>Chuyến {{$r.No}}</h2><span class="badge">{{.Badge}}</span><span class="grow"></span><button type="button" class="btn" data-close aria-label="Đóng">✕</button></div>
@@ -157,7 +157,7 @@
     {{if $v.Error}}<div class="doc-msg error" role="alert" data-crew-error>{{$v.Error}}</div>{{end}}
     <form method="post" action="/deliveries/run/{{$r.ID}}/crew" data-crew-form data-method="{{$v.Method}}">
       <input type="hidden" name="v" value="{{$r.Version}}">
-      <fieldset{{if $v.Done}} disabled{{end}}>
+      <fieldset{{if or $v.Done $ro}} disabled{{end}}>
       <div class="seg" role="radiogroup" aria-label="Cách giao">
         <label><input type="radio" name="method" value="own"{{if ne $v.Method "outside"}} checked{{end}}>Xe nhà</label>
         <label><input type="radio" name="method" value="outside"{{if eq $v.Method "outside"}} checked{{end}}>Xe ngoài</label>
@@ -180,12 +180,12 @@
   </section>
   </div>
   <div class="sh-foot" data-sheet-foot>
-    {{if eq $r.Step "prep"}}<button type="button" class="btn primary" data-run-act="go"{{if .NotReady}} disabled{{end}}>Xe đi</button>{{if .NotReady}}<span class="muted">còn {{.NotReady}} thẻ chưa soạn xong</span>{{end}}{{end}}
-    {{if eq $r.Step "road"}}<button type="button" class="btn" data-run-act="back">↶ Lùi chuyến</button>{{end}}
+    {{if not $ro}}{{if eq $r.Step "prep"}}<button type="button" class="btn primary" data-run-act="go"{{if .NotReady}} disabled{{end}}>Xe đi</button>{{if .NotReady}}<span class="muted">còn {{.NotReady}} thẻ chưa soạn xong</span>{{end}}{{end}}
+    {{if eq $r.Step "road"}}<button type="button" class="btn" data-run-act="back">↶ Lùi chuyến</button>{{end}}{{end}}
     <span class="grow"></span>
     <details class="more"><summary class="btn" title="Việc khác">⋯</summary><div class="menu">
       <a href="/print/run/{{$r.ID}}" target="_blank">In bảng kê chuyến</a>
-      {{if eq $r.Step "prep"}}<button type="button" class="danger" data-run-act="break">Bỏ xếp (các thẻ về lại Soạn hàng)</button>{{end}}
+      {{if and (eq $r.Step "prep") (not $ro)}}<button type="button" class="danger" data-run-act="break">Bỏ xếp (các thẻ về lại Soạn hàng)</button>{{end}}
     </div></details>
     <button type="button" class="btn" data-close title="Đóng khung (như dấu ✕); đã lưu khi chọn">Xong</button>
   </div>
@@ -206,11 +206,11 @@
   {{if gt .Debt 0}}<div class="owe">Còn nợ {{vnd .Debt}}</div>{{end}}
   {{if .HasReturn}}<div><span class="tag warn">có đổi trả</span></div>{{end}}
   {{if or .NotSigned .NeedFee}}<div>{{if .NotSigned}}<span class="tag warn">chưa nhận liên ký</span> {{end}}{{if .NeedFee}}<span class="tag warn">chưa ghi xe thu</span>{{end}}</div>{{end}}
-  <div class="acts">{{template "deliv_next" .}}
+  {{if not .ReadOnly}}<div class="acts">{{template "deliv_next" .}}
     {{if ne .Step "waiting"}}<button type="button" class="btn" data-undo title="Bấm nhầm">↶ Lùi</button>{{end}}
     <button type="button" class="btn" data-edit title="Sửa thông tin giao">{{if eq .Step "delivered"}}Sửa ghi chú{{else}}Sửa{{end}}</button>
     {{if or (eq .Step "waiting") (eq .Step "prepared")}}<button type="button" class="btn" data-notake title="Khách không lấy nữa: trả hết hàng">Khách không lấy</button>{{end}}
-  </div>
+  </div>{{end}}
 </article>
 {{end}}
 

@@ -19,8 +19,9 @@ import (
 // Mọi thao tác trả lại bảng (htmx) để deliveries.js thay bảng; form thường thì về /deliveries.
 
 func (s *Server) deliveryRoutes() {
-	s.route("GET /deliveries", auth.PermSell, s.deliveriesPage)
-	s.route("GET /deliveries/board", auth.PermSell, s.deliveriesBoard)
+	// Xem: Bán hàng, hoặc Xem danh mục (thủ kho) chỉ xem (specs/010-bao-cao FR-1012); thao tác: Bán hàng.
+	s.routeAny("GET /deliveries", boardViewPerms, s.deliveriesPage)
+	s.routeAny("GET /deliveries/board", boardViewPerms, s.deliveriesBoard)
 	s.route("GET /deliveries/{trip}", auth.PermSell, s.tripDetail)
 	s.route("POST /deliveries/{trip}/step", auth.PermSell, s.tripStep)
 	s.route("POST /deliveries/{trip}/undo", auth.PermSell, s.tripUndo)
@@ -31,7 +32,14 @@ func (s *Server) deliveryRoutes() {
 	s.bookingBoardRoutes()
 }
 
+// boardViewPerms: xem bảng Chờ giao, khung thẻ, khung chuyến.
+var boardViewPerms = []auth.Perm{auth.PermSell, auth.PermView}
+
+// boardReadOnly: người xem không có Bán hàng thì chỉ xem.
+func boardReadOnly(r *http.Request) bool { return !auth.Can(currentUser(r), auth.PermSell) }
+
 type boardData struct {
+	RO    bool
 	B     *booking.Board
 	V     string
 	Error string
@@ -42,11 +50,34 @@ func (s *Server) boardData(r *http.Request, msg string) (*boardData, error) {
 	if err != nil {
 		return nil, err
 	}
+	ro := boardReadOnly(r)
+	if ro {
+		markReadOnly(b)
+	}
 	v, err := boardVersion(b)
 	if err != nil {
 		return nil, err
 	}
-	return &boardData{B: b, V: v, Error: msg}, nil
+	return &boardData{RO: ro, B: b, V: v, Error: msg}, nil
+}
+
+// markReadOnly đánh dấu mọi thẻ, khung chuyến chỉ xem (mẫu bỏ nút, bỏ kéo thả).
+func markReadOnly(b *booking.Board) {
+	mark := func(cs []booking.Card) {
+		for i := range cs {
+			cs[i].ReadOnly = true
+			if cs[i].Legacy != nil {
+				cs[i].Legacy.ReadOnly = true
+			}
+		}
+	}
+	for i := range b.Cols {
+		mark(b.Cols[i].Cards)
+		for j := range b.Cols[i].Runs {
+			b.Cols[i].Runs[j].ReadOnly = true
+			mark(b.Cols[i].Runs[j].Cards)
+		}
+	}
 }
 
 func (s *Server) deliveriesPage(w http.ResponseWriter, r *http.Request) {

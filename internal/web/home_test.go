@@ -36,8 +36,8 @@ func TestQT10_Web_TrangChinh(t *testing.T) {
 	}
 }
 
-// T11, câu chuyện 1.6, 1.7: sau đăng nhập có "Xem báo cáo" → Trang chính; có "Bán hàng" → /sell; còn lại → Chờ giao nếu
-// mở được, không thì Trang chính rút gọn (ghi khi làm 28/12/2026).
+// T11, câu chuyện 1.6, 1.7: sau đăng nhập có "Xem báo cáo" → Trang chính; có "Bán hàng" → /sell; có "Xem danh mục"
+// → Chờ giao chỉ xem (anh Dũng chốt 28/12/2026); còn lại → Trang chính rút gọn.
 func TestQT10_Web_VaoSauDangNhap(t *testing.T) {
 	s, _, _ := newTestServer(t)
 	ctx := context.Background()
@@ -48,14 +48,14 @@ func TestQT10_Web_VaoSauDangNhap(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ user, pass, want string }{
-		{"chu", "mat-khau-chu-1", "/"}, {"thungan", "mat-khau-tn-1", "/sell"}, {"thukho", "mat-khau-tk-1", "/"},
+		{"chu", "mat-khau-chu-1", "/"}, {"thungan", "mat-khau-tn-1", "/sell"}, {"thukho", "mat-khau-tk-1", "/deliveries"},
 	} {
 		anon := &client{t: t, srv: s}
 		rec := anon.do("POST", "/login", url.Values{"username": {c.user}, "password": {c.pass}})
 		if rec.Code != http.StatusSeeOther || rec.Header().Get("Location") != c.want {
 			t.Errorf("%s đăng nhập: %d → %q, muốn %q", c.user, rec.Code, rec.Header().Get("Location"), c.want)
 		}
-		if c.user == "thukho" {
+		if c.user == "thukho" /* bấm logo vẫn ra bản rút gọn */ {
 			if _, body := get(anon, "/", nil); !strings.Contains(body, "Việc cần để ý") && !strings.Contains(body, "Chưa có việc") {
 				t.Errorf("thủ kho thấy bản rút gọn:\n%s", mainPart(body))
 			}
