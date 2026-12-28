@@ -25,7 +25,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 - [x] T007 [US3] `reports.By`: theo khách (Khách lẻ), thầu ((không thầu)), món, nhóm, người bán, thời gian; số đo
   doanh thu, lãi gộp, số đơn (đếm đơn khác nhau); tìm không dấu theo mã, tên, điện thoại; dòng chọn → đường theo kỳ;
   tối đa 8. Test theo Câu chuyện 3.1–3.8; dòng Cộng bằng Profit cùng lọc.
-- [ ] T008 [US3] Trang `/reports/by`: nút xem theo, số đo, ô tìm (`hx-trigger` gõ chờ 300 ms), dòng bấm thêm/bớt
+- [x] T008 [US3] Trang `/reports/by`: nút xem theo, số đo, ô tìm (`hx-trigger` gõ chờ 300 ms), dòng bấm thêm/bớt
   `sel`, màu theo thứ tự chọn (8 màu bản vẽ), thanh ngang 10 cao nhất, đường theo kỳ. Test trình duyệt: bấm 2 dòng →
   2 đường, bấm lại → 1; đổi xem theo → bỏ chọn; dòng 9 → báo.
 

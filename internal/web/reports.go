@@ -16,6 +16,7 @@ func (s *Server) reportRoutes() {
 		http.Redirect(w, r, "/reports/profit", http.StatusSeeOther)
 	})
 	s.route("GET /reports/profit", auth.PermViewReports, s.reportProfit)
+	s.route("GET /reports/by", auth.PermViewReports, s.reportBy)
 }
 
 // chartData là dữ liệu biểu đồ cho static/charts.js (JSON trong trang).
@@ -27,6 +28,7 @@ type chartData struct {
 
 type chartSeries struct {
 	Name   string  `json:"name"`
+	Color  int     `json:"color"` // ô màu 0–7 (--s1…--s8)
 	Values []int64 `json:"values"`
 }
 
@@ -41,7 +43,11 @@ type reportView struct {
 	Unit     string // "Tháng", "Tuần", "Ngày"
 	Chart    *chartData
 	Profit   *reports.ProfitReport
+	By       *reports.ByReport
+	Hidden   []hiddenField // giữ trong ô lọc: xem theo, số đo, dòng chọn
 }
+
+type hiddenField struct{ Name, Value string }
 
 var grainUnit = map[reports.Grain]string{reports.Month: "Tháng", reports.Week: "Tuần", reports.Day: "Ngày"}
 
@@ -84,7 +90,7 @@ func (s *Server) reportProfit(w http.ResponseWriter, r *http.Request) {
 	if v.Profit.Narrowed {
 		second = "Lãi gộp"
 	}
-	c := &chartData{Kind: "cols", Series: []chartSeries{{Name: "Doanh thu"}, {Name: second}}}
+	c := &chartData{Kind: "cols", Series: []chartSeries{{Name: "Doanh thu"}, {Name: second, Color: 1}}}
 	for _, x := range v.Profit.Rows {
 		c.Labels = append(c.Labels, x.Label)
 		c.Series[0].Values = append(c.Series[0].Values, x.Revenue)

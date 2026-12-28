@@ -68,9 +68,12 @@ func TestTrinhDuyet_BaoCao_AnhChup(t *testing.T) {
 	for _, p := range []struct{ path, name string }{
 		{"/reports/profit" + q, "1-loi-nhuan.png"},
 		{"/reports/profit" + q + "&kh=le", "2-loi-nhuan-loc-khach.png"},
+		{"/reports/by" + q + "&theo=product", "3-ban-hang-theo-mon.png"},
+		{"/reports/by" + q + "&theo=product&sel=" + itoa(productID(t, b.s, "NANO9-394")) + ":0", "4-ban-hang-theo-mon-chon.png"},
+		{"/reports/by" + q, "5-ban-hang-theo-thoi-gian.png"},
 	} {
 		b.open(p.path)
-		b.waitJS("biểu đồ", `document.querySelectorAll('.rp-svg rect.bar').length > 0`)
+		b.waitJS("biểu đồ", `document.querySelectorAll('.rp-svg rect.bar, .rp-svg rect.hbar, .rp-svg path.line').length > 0`)
 		buf, err := chromedp.Run(b.ctx, chromedp.CaptureScreenshot())
 		if err != nil {
 			t.Fatal(err)
@@ -79,4 +82,56 @@ func TestTrinhDuyet_BaoCao_AnhChup(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+}
+
+// specs/010-bao-cao câu chuyện 3.4–3.7, T8 [QT-03]: chưa chọn → thanh ngang; bấm 2 dòng → 2 đường, dòng sáng; bấm lại
+// dòng đầu → còn 1 đường, giữ màu; chọn đủ 8, bấm dòng 9 → "Chọn tối đa 8"; đổi xem theo → bỏ chọn.
+func TestTrinhDuyet_BaoCao_ChonDong(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	b.locked(func() {
+		ctx, u := context.Background(), chuUser(t, b.s)
+		rows, err := b.s.DB.Query(ctx, `SELECT id FROM products WHERE status = 'active' ORDER BY id LIMIT 9`)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []int64
+		for rows.Next() {
+			var id int64
+			if err := rows.Scan(&id); err != nil {
+				t.Fatal(err)
+			}
+			ids = append(ids, id)
+		}
+		rows.Close()
+		for i, id := range ids {
+			p := int64(100000 + 10000*i)
+			if _, err := sales.Create(ctx, b.s.DB, u, time.Now().Add(-time.Duration(i)*time.Hour), sales.OrderInput{Cash: p,
+				Lines: []sales.LineInput{{ProductID: id, Qty: units.MustDecimal("1"), Price: &p}}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+	today := time.Now().In(vnZone)
+	b.open("/reports/by?theo=product&by=day&from=" + today.AddDate(0, 0, -6).Format("2006-01-02") + "&to=" + today.Format("2006-01-02"))
+	b.waitJS("thanh ngang 9 món", `document.querySelectorAll('.rp-svg rect.hbar').length === 9`)
+	pick := func(i int) {
+		b.exec(`window.K = window.K || []; var r = document.querySelectorAll('tr.pick')[` + itoa(int64(i)) + `]; K.push(r.dataset.key); r.click()`)
+	}
+	lines := `document.querySelectorAll('.rp-svg path.line').length`
+	pick(0)
+	b.waitJS("1 đường, dòng sáng", lines+` === 1 && document.querySelectorAll('tr.pick.on').length === 1 && location.search.indexOf('sel=') >= 0`)
+	pick(1)
+	b.waitJS("2 đường", lines+` === 2 && document.querySelectorAll('tr.pick.on').length === 2`)
+	b.exec(`document.querySelector('tr.pick[data-key="' + K[0] + '"]').click()`)
+	b.waitJS("bỏ dòng đầu: 1 đường, dòng còn lại giữ màu 2", lines+` === 1 && document.querySelector('tr.pick[data-key="' + K[1] + '"] .sw-1') && document.querySelectorAll('tr.pick.on').length === 1`)
+	for want := 2; want <= 8; want++ {
+		b.exec(`var r = [].filter.call(document.querySelectorAll('tr.pick'), function (x) { return !x.classList.contains('on'); })[0]; r.click()`)
+		b.waitJS("chọn thêm", `document.querySelectorAll('tr.pick.on').length === `+itoa(int64(want)))
+	}
+	b.exec(`[].filter.call(document.querySelectorAll('tr.pick'), function (x) { return !x.classList.contains('on'); })[0].click()`)
+	b.waitJS("dòng 9: báo, vẫn 8", `(function () { var a = document.querySelector('#rp-body [role=alert]');
+		return a && a.textContent.indexOf('Chọn tối đa 8') >= 0 && document.querySelectorAll('tr.pick.on').length === 8 && `+lines+` === 8; })()`)
+	b.exec(`[].filter.call(document.querySelectorAll('.seg2 a'), function (a) { return a.textContent === 'Khách'; })[0].click()`)
+	b.waitJS("đổi xem theo: bỏ chọn", `location.search.indexOf('theo=customer') >= 0 && location.search.indexOf('sel=') < 0 &&
+		document.querySelectorAll('tr.pick.on').length === 0 && document.querySelectorAll('.rp-svg rect.hbar').length >= 1`)
 }

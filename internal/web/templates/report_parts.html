@@ -20,6 +20,7 @@
     {{range .Opts.Products}}<option value="{{.ID}}"{{if eq .ID $f.Product}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
   <label>Người bán<select name="nb"><option value="">Tất cả</option>
     {{range .Opts.Sellers}}<option value="{{.ID}}"{{if eq .ID $f.Seller}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  {{range .Hidden}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
   <a class="rp-clear" href="{{.Path}}">Bỏ lọc</a>
   <noscript><button class="btn" type="submit">Xem</button></noscript>
 </form>

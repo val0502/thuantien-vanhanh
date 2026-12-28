@@ -68,7 +68,7 @@
       d.series.forEach(function (ser, j) {
         var v = ser.values[i] || 0, x = L + slot * i + (slot - bw * per - 2 * (per - 1)) / 2 + j * (bw + 2);
         var top = Math.min(y(0), y(v)), h = Math.max(1, Math.abs(y(v) - y(0)));
-        s += '<rect class="bar" x="' + x + '" y="' + top + '" width="' + bw + '" height="' + h + '" rx="3" style="fill:' + color(j) + '"/>';
+        s += '<rect class="bar" x="' + x + '" y="' + top + '" width="' + bw + '" height="' + h + '" rx="3" style="fill:' + color(ser.color) + '"/>';
       });
       s += '<rect class="hit" data-i="' + i + '" x="' + (L + slot * i) + '" y="0" width="' + slot + '" height="' + H + '" fill="transparent"/>';
       if (i % every === 0) {
@@ -81,7 +81,60 @@
     });
   }
 
-  var KINDS = { cols: cols };
+  // hbars: thanh ngang (10 cao nhất), nhãn tên bên trái, số ở đầu thanh; một loại số.
+  function hbars(svg, d) {
+    var W = 1000, rowH = 24, L = 260, vals = d.series[0].values, n = d.labels.length;
+    var H = Math.max(40, n * rowH + 8), max = Math.max.apply(null, vals.concat([1])), s = "";
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    d.labels.forEach(function (label, i) {
+      var v = vals[i] || 0, w = Math.max(2, Math.max(v, 0) / max * (W - L - 110)), yy = 4 + i * rowH;
+      var name = label.length > 38 ? label.slice(0, 37) + "…" : label;
+      s += '<text x="' + (L - 8) + '" y="' + (yy + 16) + '" text-anchor="end" font-size="12" fill="#1d2433">' + esc(name) + '</text>' +
+        '<rect class="hbar" x="' + L + '" y="' + (yy + 4) + '" width="' + w + '" height="' + (rowH - 8) + '" rx="3" style="fill:' + color(0) + '"/>' +
+        '<text x="' + (L + w + 6) + '" y="' + (yy + 16) + '" font-size="12" fill="#667">' + short(v) + '</text>' +
+        '<rect class="hit" data-i="' + i + '" x="0" y="' + yy + '" width="' + W + '" height="' + rowH + '" fill="transparent"/>';
+    });
+    svg.innerHTML = s;
+    hover(svg, function (i) { return "<b>" + esc(d.labels[i]) + "</b><br>" + esc(d.series[0].name) + " " + vnd(vals[i] || 0); });
+  }
+
+  // lines: đường theo kỳ cho các dòng đang chọn, một trục; màu theo ô màu của dòng (giữ tới khi bỏ chọn).
+  function lines(svg, d) {
+    var W = 1000, H = 260, L = 56, B = 24, T = 10, vals = [0];
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    d.series.forEach(function (x) { x.values.forEach(function (v) { vals.push(v); }); });
+    var max = Math.max.apply(null, vals), min = Math.min.apply(null, vals);
+    if (max === min) max = min + 1;
+    var y = function (v) { return T + (max - v) / (max - min) * (H - T - B); }, n = d.labels.length, step = n > 1 ? (W - L - 70) / (n - 1) : 0;
+    var x = function (i) { return n > 1 ? L + 35 + step * i : (W + L) / 2; }, s = "", every = Math.ceil(n / 14);
+    for (var k = 0; k <= 4; k++) {
+      var v = min + (max - min) * k / 4, yy = y(v);
+      s += '<line x1="' + L + '" x2="' + W + '" y1="' + yy + '" y2="' + yy + '" stroke="#f0f1f4"/>' +
+        '<text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#667">' + short(v) + '</text>';
+    }
+    d.labels.forEach(function (label, i) {
+      if (i % every === 0) s += '<text x="' + x(i) + '" y="' + (H - 7) + '" text-anchor="middle" font-size="11" fill="#667">' + esc(label) + '</text>';
+    });
+    d.series.forEach(function (ser) {
+      var pts = ser.values.map(function (v, i) { return x(i) + "," + y(v); }).join(" ");
+      s += '<path class="line" d="M' + pts.replace(/ /g, " L") + '" fill="none" stroke-width="2" style="stroke:' + color(ser.color) + '"/>';
+      ser.values.forEach(function (v, i) {
+        s += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="4" stroke="#fff" stroke-width="2" style="fill:' + color(ser.color) + '"/>';
+      });
+    });
+    var slot = n > 1 ? step : W - L;
+    d.labels.forEach(function (label, i) {
+      s += '<rect class="hit" data-i="' + i + '" x="' + (x(i) - slot / 2) + '" y="0" width="' + slot + '" height="' + H + '" fill="transparent"/>';
+    });
+    svg.innerHTML = s;
+    hover(svg, function (i) {
+      return "<b>" + esc(d.labels[i]) + "</b>" + d.series.map(function (ser) {
+        return '<br><i class="tip-sw" style="background:' + color(ser.color) + '"></i>' + esc(ser.name) + " " + vnd(ser.values[i] || 0);
+      }).join("");
+    });
+  }
+
+  var KINDS = { cols: cols, hbars: hbars, lines: lines };
 
   function drawAll(root) {
     [].forEach.call((root || document).querySelectorAll("script[data-chart]"), function (el) {
