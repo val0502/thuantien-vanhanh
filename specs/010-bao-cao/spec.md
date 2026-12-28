@@ -4,7 +4,7 @@
 
 **Ngày tạo**: 2026-12-28
 
-**Trạng thái**: Chờ anh Dũng duyệt. Bản vẽ đã duyệt 28/12/2026 ("tạm thời vậy thôi, bắt đầu làm đi").
+**Trạng thái**: Anh Dũng duyệt 28/12/2026 ("duyệt đặc tả, bắt đầu làm đi"), gồm T1–T13. Bản vẽ duyệt cùng ngày.
 
 **Mã yêu cầu**: QT-03 (báo cáo bán hàng, lãi gộp), QT-05 (phần xuất Excel mọi danh sách; sao lưu tự động dời
 sang giai đoạn sau). Bản 0.11.0.
@@ -34,7 +34,7 @@ bình quân lúc bán trên từng dòng (từ 0.7.0); sổ quỹ, phiếu chi t
 9. Mọi danh sách có nút "Xuất Excel", xuất đúng các dòng đang lọc.
 10. Sao lưu tự động: để giai đoạn sau.
 
-## Quyết định tự chọn (chờ anh duyệt)
+## Quyết định tự chọn (anh Dũng duyệt 28/12/2026)
 
 - T1. Quyền mới "Xem báo cáo" cho Giám đốc, Quản lý (mục Báo cáo, trang chính đầy đủ). Ô quỹ trên trang chính cần
   thêm quyền "Quản lý quỹ"; ô công nợ cần "Xem công nợ" (quyền đã có từ 009). Ai có quyền riêng khác chức vụ thì
