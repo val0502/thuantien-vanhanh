@@ -70,6 +70,7 @@ func (s *Server) checkStaff(r *http.Request, in staff.Input, errs staff.FieldErr
 
 type staffListData struct {
 	Off      bool
+	XLSX     string // nút "Xuất Excel" (010 câu chuyện 6)
 	Rows     []staff.Row
 	On, OffN int
 	Jobs     []staff.Job
@@ -100,6 +101,11 @@ func (s *Server) renderStaffList(w http.ResponseWriter, r *http.Request, status 
 		s.serverError(w, "đọc chức vụ", err)
 		return
 	}
+	if wantXLSX(r) && status == http.StatusOK {
+		s.exportStaff(w, r, d)
+		return
+	}
+	d.XLSX = xlsxHref(r)
 	s.render(w, r, status, "staff_list", "Nhân viên", d)
 }
 

@@ -78,6 +78,7 @@ type cashRow struct {
 }
 
 type cashData struct {
+	XLSX       string // nút "Xuất Excel" (010 câu chuyện 6)
 	Sum        *cashbook.Summary
 	Book       *cashbook.Book
 	Rows       []cashRow
@@ -168,6 +169,11 @@ func (s *Server) cashPage(w http.ResponseWriter, r *http.Request) {
 		d.Rows = append(d.Rows, cashRow{E: e, Label: cashKindLabel(e), Href: cashEntryHref(e)})
 	}
 	d.FundName = fundName(sum, fund)
+	if wantXLSX(r) {
+		s.exportCash(w, r, d)
+		return
+	}
+	d.XLSX = xlsxHref(r)
 	s.render(w, r, status, "cash", "Sổ quỹ", d)
 }
 

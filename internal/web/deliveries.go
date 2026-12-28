@@ -55,6 +55,10 @@ func (s *Server) deliveriesPage(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "đọc bảng Chờ giao", err)
 		return
 	}
+	if wantXLSX(r) {
+		s.exportBoard(w, r, d.B)
+		return
+	}
 	s.render(w, r, http.StatusOK, "deliveries", "Chờ giao", d)
 }
 

@@ -26,6 +26,7 @@
 {{end}}
 
 {{define "cust_rows"}}{{with .Data}}{{$d := .}}<div id="cust-rows">
+<div class="list-acts">{{template "xlsx-btn" .XLSX}}</div>
 <table class="tbl cust-tbl">
   {{if .Thau}}<thead><tr><th>Mã</th><th>Tên</th><th>Điện thoại</th><th class="num">Đơn đã dẫn</th><th class="num">Nợ của khách đã dẫn</th><th class="num">Tự nợ (kêu đồ)</th></tr></thead>
   <tbody>{{range .P.Rows}}{{$l := index $d.Led .ID}}<tr class="r" data-detail="/customers/{{.ID}}" tabindex="0"><td><code>{{.Code}}</code></td><td>{{.Name}}</td><td>{{.Phone}}</td>

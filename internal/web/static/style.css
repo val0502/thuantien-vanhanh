@@ -1229,3 +1229,4 @@ main:has(> .sell) { padding: 0; max-width: none; }
 @media (max-width: 900px) { .home-cols, .home-mine { grid-template-columns: 1fr; } }
 .rp-kpis.rp-kpis-4 { grid-template-columns: repeat(4, 1fr); }
 .rp-head .xlsx-btn { margin-left: auto; }
+.list-acts { display: flex; justify-content: flex-end; margin: 0 0 6px; }

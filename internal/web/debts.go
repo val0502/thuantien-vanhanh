@@ -28,6 +28,7 @@ type supDebtRow struct {
 
 type debtBookData struct {
 	Tab       string // "customers" hoặc "suppliers"
+	XLSX      string // nút "Xuất Excel" (010 câu chuyện 6)
 	Q, Sort   string
 	Customers []debtorRow
 	Suppliers []supDebtRow
@@ -72,5 +73,10 @@ func (s *Server) debtsPage(w http.ResponseWriter, r *http.Request) {
 			d.Total += x.Debt
 		}
 	}
+	if wantXLSX(r) {
+		s.exportDebtBook(w, r, d)
+		return
+	}
+	d.XLSX = xlsxHref(r)
 	s.render(w, r, http.StatusOK, "debts", "Công nợ", d)
 }

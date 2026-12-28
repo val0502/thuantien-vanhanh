@@ -4,7 +4,7 @@
    đang mở. */}}
 {{define "content"}}
 <div class="deliv" data-deliv>
-  <div class="deliv-bar"><h1>Chờ giao</h1><span class="hint" data-deliv-status>Tự làm mới khi máy khác đổi</span></div>
+  <div class="deliv-bar"><h1>Chờ giao</h1><span class="hint" data-deliv-status>Tự làm mới khi máy khác đổi</span>{{template "xlsx-btn" "/deliveries?format=xlsx"}}</div>
   <div class="selbar" data-selbar hidden></div>
   {{template "deliv_board" .}}
   <div data-deliv-layer></div>

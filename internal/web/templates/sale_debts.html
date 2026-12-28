@@ -1,5 +1,5 @@
 {{define "content"}}
-<h1>Đơn còn nợ</h1>
+<h1>Đơn còn nợ</h1>{{with .Data}}{{if .XLSX}}<div class="list-acts">{{template "xlsx-btn" .XLSX}}</div>{{end}}{{end}}
 <p class="note">Trang tạm để kiểm (câu chuyện 4). Thu thêm: nhập số tiền ở dòng của đơn.</p>
 {{with .Data}}
 {{if .Error}}<div class="error">{{.Error}}</div>{{end}}

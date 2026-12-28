@@ -19,6 +19,7 @@ type pnListData struct {
 	Status     string
 	Q          string
 	Rows       []purchasing.PurchaseRow
+	XLSX       string // nút "Xuất Excel" (010 câu chuyện 6)
 }
 
 func (s *Server) purchaseList(w http.ResponseWriter, r *http.Request) {
@@ -34,7 +35,11 @@ func (s *Server) purchaseList(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "đọc phiếu nhập", err)
 		return
 	}
-	d.Rows = rows
+	if wantXLSX(r) {
+		s.exportPurchases(w, r, rows, d)
+		return
+	}
+	d.Rows, d.XLSX = rows, xlsxHref(r)
 	if r.Header.Get("HX-Request") != "" {
 		s.renderBlock(w, r, http.StatusOK, "purchase_list", "pnl_rows", "", d)
 		return

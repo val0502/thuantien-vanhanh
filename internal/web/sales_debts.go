@@ -18,6 +18,7 @@ import (
 type debtsData struct {
 	From, To string // chữ đã gõ (YYYY-MM-DD)
 	List     *sales.DebtList
+	XLSX     string // nút "Xuất Excel" (010 câu chuyện 6)
 	Error    string
 }
 
@@ -54,7 +55,11 @@ func (s *Server) renderDebts(w http.ResponseWriter, r *http.Request, status int,
 		s.serverError(w, "đọc đơn còn nợ", err)
 		return
 	}
-	d.List = list
+	if wantXLSX(r) {
+		s.exportSaleDebts(w, r, list, fromS, toS)
+		return
+	}
+	d.List, d.XLSX = list, xlsxHref(r)
 	s.render(w, r, status, "sale_debts", "Đơn còn nợ", d)
 }
 
