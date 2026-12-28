@@ -12,7 +12,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   có; Thu ngân không; menu không hiện với thu ngân; `/reports/*` thu ngân → 403 (TestQT3 sổ đường dẫn thêm dòng).
 - [x] T003 Gói `reports`: Filter (ParseFilter, Values, kỳ tháng/tuần/ngày theo giờ Việt Nam, tuần từ thứ hai), kiểm
   từ ≤ đến. Test bảng: tháng này mặc định; tuần chứa 3/1 bắt đầu 29/12; đến < từ → lỗi.
-- [ ] T004 Gói `xlsx`: Sheet, Col kinds, Write (StreamWriter), ghi chú lọc ở đầu. Test: đọc lại file: tiền là số,
+- [x] T004 Gói `xlsx`: Sheet, Col kinds, Write (StreamWriter), ghi chú lọc ở đầu. Test: đọc lại file: tiền là số,
   ngày là ngày, tiếng Việt đúng, 50.000 dòng ghi được.
 
 ## Giai đoạn 2: Câu chuyện 2, 3 (P1)
