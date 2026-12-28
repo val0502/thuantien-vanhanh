@@ -158,20 +158,20 @@ func TestMenu_CheDoThu(t *testing.T) {
 	s.EnableDemoMenu()
 	_, body = get(owner, "/products", nil)
 	h := header(t, body)
-	for _, want := range []string{`href="/demo/don-dat"`, `href="/demo/bao-cao"`, `href="/account/password"`} {
+	for _, want := range []string{`href="/demo/don-dat"`, `href="/demo/bang-gia"`, `href="/account/password"`} {
 		if !strings.Contains(h, want) {
 			t.Errorf("bật thử menu: thiếu %s", want)
 		}
 	}
-	// Sổ quỹ, Công nợ đã có trang thật (009): thử bằng trang ảo Báo cáo.
-	if strings.Contains(h, "/demo/cong-no") || strings.Contains(h, "/demo/so-quy") {
-		t.Error("còn trang ảo Sổ quỹ, Công nợ")
+	// Sổ quỹ, Công nợ (009), Báo cáo (010) đã có trang thật: thử bằng trang ảo Bảng giá.
+	if strings.Contains(h, "/demo/cong-no") || strings.Contains(h, "/demo/so-quy") || strings.Contains(h, "/demo/bao-cao") {
+		t.Error("còn trang ảo Sổ quỹ, Công nợ, Báo cáo")
 	}
-	code, page := get(owner, "/demo/bao-cao", nil)
-	if code != http.StatusOK || !strings.Contains(page, "Trang ảo để thử menu") || !strings.Contains(page, "Báo cáo") {
+	code, page := get(owner, "/demo/bang-gia", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Trang ảo để thử menu") || !strings.Contains(page, "Bảng giá") {
 		t.Fatalf("trang ảo: %d", code)
 	}
-	if !strings.Contains(header(t, page), `<a href="/demo/bao-cao" aria-current="page">`) {
+	if !strings.Contains(header(t, page), `<a href="/demo/bang-gia" class="on" aria-current="page">`) {
 		t.Error("trang ảo đang mở phải được đánh dấu trong menu")
 	}
 	for _, l := range regexp.MustCompile(`href="(/demo/[^"]*)"`).FindAllStringSubmatch(h, -1) {
@@ -190,7 +190,7 @@ func TestMenu_CheDoThu_BoTrangAoDaCoThat(t *testing.T) {
 	s.EnableDemoMenu()
 	_, body := get(owner, "/products", nil)
 	h := header(t, body)
-	for _, gone := range []string{"/demo/ban-hang", "/demo/don-ban", "Bán hàng (trang ảo)", "Đơn bán<", "làm tròn giá"} {
+	for _, gone := range []string{"/demo/ban-hang", "/demo/don-ban", "/demo/bao-cao", "Bán hàng (trang ảo)", "Đơn bán<", "làm tròn giá"} {
 		if strings.Contains(h, gone) {
 			t.Errorf("còn trang ảo đã có trang thật: %s", gone)
 		}
@@ -200,7 +200,7 @@ func TestMenu_CheDoThu_BoTrangAoDaCoThat(t *testing.T) {
 			}
 		}
 	}
-	for _, keep := range []string{`href="/demo/don-dat"`, `href="/demo/bang-gia"`, `href="/demo/cham-cong"`, `href="/demo/mau-in">Mẫu in<`, `href="/demo/bao-cao"`} {
+	for _, keep := range []string{`href="/demo/don-dat"`, `href="/demo/bang-gia"`, `href="/demo/cham-cong"`, `href="/demo/mau-in">Mẫu in<`} {
 		if !strings.Contains(h, keep) {
 			t.Errorf("thiếu trang ảo chưa có trang thật: %s", keep)
 		}

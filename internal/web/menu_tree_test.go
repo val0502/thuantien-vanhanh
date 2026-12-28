@@ -136,7 +136,8 @@ func TestMenu_BanHangDonHang(t *testing.T) {
 			labels = append(labels, it.Label)
 		}
 		// Sổ quỹ, Công nợ sau Nhà cung cấp (009 câu chuyện 2, 6; Thu ngân có Lập phiếu thu chi, không có Xem công nợ).
-		want := []string{"Bán hàng", "Đơn hàng", "Chờ giao", "Khách hàng", "Thầu", "Hàng hóa", "Nhập hàng", "Nhà cung cấp", "Sổ quỹ", "Công nợ", "Kiểm kho", "Nhân sự"}
+		// Báo cáo cuối cùng (010, bản vẽ 17; Thu ngân không có Xem báo cáo).
+		want := []string{"Bán hàng", "Đơn hàng", "Chờ giao", "Khách hàng", "Thầu", "Hàng hóa", "Nhập hàng", "Nhà cung cấp", "Sổ quỹ", "Công nợ", "Kiểm kho", "Nhân sự", "Báo cáo"}
 		if u == staffUser { // Thu ngân không có Lập phiếu nhập, Lập phiếu kiểm, Quản lý nhân viên (007 FR-504)
 			want = append(want[:6:6], "Sổ quỹ")
 		}

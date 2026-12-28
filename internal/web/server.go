@@ -100,6 +100,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.cashTransferRoutes()
 	s.cashCloseRoutes()
 	s.debtRoutes()
+	s.reportRoutes()
 	s.productBookedRoutes()
 	s.deliveryRoutes()
 	s.deliveryEditRoutes()

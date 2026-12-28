@@ -8,7 +8,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   view_reports). Test: bán đơn 2 dòng (có giảm giá đơn) → 2 dòng report_sales, doanh thu trừ phần giảm; trả 1 dòng →
   thêm dòng âm ngày trả; hủy đơn → mất hết dòng của đơn; đơn đặt phần giao → có dòng; dòng chưa giá vốn → cost NULL;
   đơn có thu khác → report_charges; `report_rebuild()` cho cùng kết quả.
-- [ ] T002 Quyền `view_reports` trong `auth.Perms` nhóm "Báo cáo"; menu Báo cáo theo quyền. Test: Quản lý, Giám đốc
+- [x] T002 Quyền `view_reports` trong `auth.Perms` nhóm "Báo cáo"; menu Báo cáo theo quyền. Test: Quản lý, Giám đốc
   có; Thu ngân không; menu không hiện với thu ngân; `/reports/*` thu ngân → 403 (TestQT3 sổ đường dẫn thêm dòng).
 - [ ] T003 Gói `reports`: Filter (ParseFilter, Values, kỳ tháng/tuần/ngày theo giờ Việt Nam, tuần từ thứ hai), kiểm
   từ ≤ đến. Test bảng: tháng này mặc định; tuần chứa 3/1 bắt đầu 29/12; đến < từ → lỗi.

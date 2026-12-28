@@ -86,6 +86,10 @@ func siteMenu(demo bool) menuDef {
 			{Label: "Nhân sự", Pages: []menuPage{
 				{Label: "Nhân viên", Path: "/staff", Prefix: "/staff/", Perm: auth.PermManageStaff},
 			}},
+			// Báo cáo (specs/010-bao-cao): chủ, quản lý.
+			{Label: "Báo cáo", Pages: []menuPage{
+				{Label: "Báo cáo", Path: "/reports/profit", Prefix: "/reports/", Perm: auth.PermViewReports},
+			}},
 		},
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
@@ -201,10 +205,7 @@ func withDemo(m menuDef) menuDef {
 		}
 		groups = append(groups, g)
 	}
-	// Không có nhóm ảo "Khách hàng", "Kho": các trang đó đã có thật (003, 006), nhóm ảo trùng tên làm thanh menu tràn.
-	groups = append(groups,
-		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
-	)
+	// Không có nhóm ảo "Khách hàng", "Kho", "Báo cáo": các trang đó đã có thật (003, 006, 010).
 	m.Groups = groups
 	m.Settings = append([]menuPage{demoPage("Mẫu in", "mau-in")}, m.Settings...)
 	m.Account = append(m.Account, demoPage("Thông tin của tôi, ảnh đại diện", "thong-tin-cua-toi"))
