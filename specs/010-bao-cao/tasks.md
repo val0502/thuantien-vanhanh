@@ -31,7 +31,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 ## Giai đoạn 3: Câu chuyện 1 (P1)
 
-- [ ] T009 [US1] `reports.Home`: số hôm nay/tháng này và so sánh, quỹ, công nợ, 14 ngày, bán chạy, việc cần để ý
+- [x] T009 [US1] `reports.Home`: số hôm nay/tháng này và so sánh, quỹ, công nợ, 14 ngày, bán chạy, việc cần để ý
   theo quyền; bản rút gọn. Test theo Câu chuyện 1.1–1.5.
 - [ ] T010 [US1] Trang chính `/` (đầy đủ, rút gọn), chuyển trang sau đăng nhập theo quyền, bỏ trang tạm. Test web
   1.6–1.7 (thu ngân → /sell, thủ kho → /deliveries, không thấy chữ lãi); thay các test cũ dựa vào trang chính tạm
