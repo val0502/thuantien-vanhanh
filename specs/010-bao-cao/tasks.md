@@ -62,7 +62,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   thấy thẻ, mở đơn, xuất Excel; không thấy nút gán, giao xong, chia chuyến; gửi thẳng các lệnh đó bị chặn; đăng nhập
   vào /deliveries; menu có Chờ giao. Sửa internal/web/deliveries.go (quyền xem tách quyền thao tác), templates
   deliveries.html, home.go (landing), menu. Test cũ đổi theo (liệt kê trong commit).
-- [ ] T019 [US6] Nhập file thiếu cột thì giữ nguyên (FR-1011, đặc tả 001 tiêu chí 16): test trước — file chỉ 4 cột
+- [x] T019 [US6] Nhập file thiếu cột thì giữ nguyên (FR-1011, đặc tả 001 tiêu chí 16): test trước — file chỉ 4 cột
   bắt buộc + Giá lẻ: chỉ giá đổi; không có cột Đơn vị: đơn vị quy đổi giữ; không có Nguyên liệu: nguyên liệu giữ; cột
   Tồn, Giá vốn: bỏ qua, xem trước ghi "Các cột chỉ xem, không nhập". Sửa internal/catalogfile (read.go ghi cột có mặt),
   phần so sánh, ghi khi nhập.

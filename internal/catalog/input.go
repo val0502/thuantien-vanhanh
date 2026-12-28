@@ -32,6 +32,96 @@ type ProductInput struct {
 	// Prices: giá trong file nhập (specs/002-ban-hang-tai-quay contracts/mau-nhap-gia.md). nil = không
 	// đụng tới giá (màn hình sửa hàng, file không có cột giá).
 	Prices *PriceInput
+	// Keep: trường lấy lại từ hàng đang có khi nhập (file không có cột đó; specs/001 câu chuyện 2 mục đổi từ 010).
+	Keep map[Keep]bool
+}
+
+// Keep là một trường có thể giữ nguyên khi nhập file thiếu cột.
+type Keep string
+
+const (
+	KeepBrand        Keep = "brand"
+	KeepBarcode      Keep = "barcode"
+	KeepWeight       Keep = "weight"
+	KeepAttributes   Keep = "attributes"
+	KeepFamily       Keep = "family"
+	KeepMaterials    Keep = "materials"
+	KeepMadeToOrder  Keep = "made_to_order"
+	KeepActive       Keep = "active"
+	KeepDescription  Keep = "description"
+	KeepOldCodes     Keep = "old_codes"
+	KeepUnits        Keep = "units"          // cả đơn vị quy đổi (file không có cột Đơn vị), kèm giá các đơn vị đó
+	KeepUnitBarcode  Keep = "unit_barcode"   // mã vạch của đơn vị cùng tên
+	KeepUnitOldCodes Keep = "unit_old_codes" // mã cũ của đơn vị cùng tên
+)
+
+// KeepFrom trả in với các trường in.Keep lấy từ old (bản đang có của cùng hàng).
+func (in ProductInput) KeepFrom(old ProductInput) ProductInput {
+	k := in.Keep
+	if k[KeepBrand] {
+		in.Brand = old.Brand
+	}
+	if k[KeepBarcode] {
+		in.Barcode = old.Barcode
+	}
+	if k[KeepWeight] {
+		in.WeightKg = old.WeightKg
+	}
+	if k[KeepAttributes] {
+		in.Attributes = old.Attributes
+	}
+	if k[KeepFamily] {
+		in.FamilyCode = old.FamilyCode
+	}
+	if k[KeepMaterials] {
+		in.Materials = old.Materials
+	}
+	if k[KeepMadeToOrder] {
+		in.MadeToOrder = old.MadeToOrder
+	}
+	if k[KeepActive] {
+		in.Active = old.Active
+	}
+	if k[KeepDescription] {
+		in.Description = old.Description
+	}
+	if k[KeepOldCodes] {
+		in.OldCodes = old.OldCodes
+	}
+	if k[KeepUnits] {
+		in.Units = old.Units
+		if in.Prices != nil && old.Prices != nil {
+			units := map[string]PriceCell{}
+			for u, c := range in.Prices.Units {
+				units[u] = c
+			}
+			for _, u := range old.Units {
+				if _, ok := units[u.Unit]; !ok {
+					units[u.Unit] = old.Prices.Units[u.Unit]
+				}
+			}
+			in.Prices.Units = units
+		}
+	} else if k[KeepUnitBarcode] || k[KeepUnitOldCodes] {
+		was := map[string]UnitInput{}
+		for _, u := range old.Units {
+			was[u.Unit] = u
+		}
+		units := append([]UnitInput(nil), in.Units...)
+		for i, u := range units {
+			if o, ok := was[u.Unit]; ok {
+				if k[KeepUnitBarcode] {
+					units[i].Barcode = o.Barcode
+				}
+				if k[KeepUnitOldCodes] {
+					units[i].OldCodes = o.OldCodes
+				}
+			}
+		}
+		in.Units = units
+	}
+	in.Keep = nil
+	return in
 }
 
 // PriceCell là giá lẻ, giá sàn của một đơn vị bán (nil = chưa có giá / không giới hạn).

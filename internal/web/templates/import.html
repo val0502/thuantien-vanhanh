@@ -17,7 +17,7 @@
 <div class="dlg-body">
 {{if $err}}<p class="error">{{$err}}</p>{{end}}
 <p>Thêm mới: {{len .Added}} · Sửa: {{len .Updated}} · Không đổi: {{.Unchanged}}{{if .BadProducts}} · <span class="error">Hàng lỗi: {{.BadProducts}}</span>{{end}}{{if .ImageWarnings}} · Ảnh không tải được: {{len .ImageWarnings}}{{end}}</p>
-{{if .ExtraColumns}}<p class="note">Cột không thuộc mẫu, bỏ qua: {{join .ExtraColumns ", "}}</p>{{end}}
+{{if .ExtraColumns}}<p class="note">Các cột chỉ xem, không nhập: {{join .ExtraColumns ", "}}</p>{{end}}
 {{if .Errors}}
 <p><label><input type="checkbox" name="skip_errors" value="1"> Bỏ qua các dòng lỗi, nhập phần còn lại</label></p>
 <h2>Dòng lỗi ({{len .Errors}})</h2>

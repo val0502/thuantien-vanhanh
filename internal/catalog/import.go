@@ -98,6 +98,10 @@ func PlanImport(ctx context.Context, c db.Conn, inputs []ProductInput) (*ImportP
 	plan := &ImportPlan{}
 	inFile := map[string]*ImportItem{}
 	for _, in := range inputs {
+		if ex := byCode[in.Code]; ex != nil && len(in.Keep) > 0 {
+			in = in.KeepFrom(ex.Input())
+		}
+		in.Keep = nil
 		in.Normalize()
 		it := &ImportItem{Input: in, Existing: byCode[in.Code]}
 		plan.Items = append(plan.Items, it)
