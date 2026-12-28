@@ -187,6 +187,11 @@ Chủ xem tiền chi theo loại trong khoảng ngày.
 5. Danh sách có nút: hàng hóa, khách hàng, thầu, đơn bán, đơn đặt, chờ giao, phiếu nhập, nhà cung cấp, kiểm kho,
    sổ quỹ, công nợ, nhân sự, các báo cáo.
 
+   **Ghi chú khi làm (28/12/2026), chờ anh Dũng chọn:** trang Hàng hóa đã có nút "Xuất Excel" từ 0.1.0, ra file theo
+   mẫu để sửa rồi nhập lại (đủ cột của mẫu, không theo cột đang hiện). Tạm thời giữ nguyên nút đó và thêm nút "Xuất bảng
+   đang xem" theo T12 (cột đang hiện, bỏ giá vốn khi thiếu quyền). Cách khác: (a) giữ như vậy; (b) nút "Xuất Excel" ra
+   bảng đang xem, nút cũ đổi tên "Xuất file để nhập lại"; (c) bỏ nút cũ.
+
 ### Trường hợp biên
 
 - Khoảng ngày không có đơn: bảng "Chưa có số liệu", biểu đồ trống, số tổng 0, không lỗi.
