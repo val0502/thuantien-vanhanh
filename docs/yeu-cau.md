@@ -262,7 +262,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | QT-02 | Nhật ký sửa (ai, gì, lúc nào); không xóa cứng dữ liệu | 1 |
 | QT-03 | Báo cáo bán hàng, lãi gộp theo ngày, tháng, nhóm hàng, người bán (thay file phân tích xuất tay) | 1 |
 | QT-04 | Nhập lịch sử hóa đơn KiotViet cũ để tra cứu và so sánh. Chốt 12/12/2026: nhập toàn bộ hóa đơn cũ, không mất lịch sử; hệ thống mới dùng các thông tin dùng được của hóa đơn cũ (vd công nợ theo đơn); công nợ lệch thì sửa bằng phiếu thu trên hệ thống mới; thay cho nhập số dư đầu kỳ | 1 |
-| QT-05 | Sao lưu tự động, xuất Excel mọi danh sách | 1 |
+| QT-05 | Sao lưu tự động (dời sang GĐ sau, anh Dũng 28/12/2026), xuất Excel mọi danh sách | 1 |
 | QT-06 | Báo cáo ngày gửi Zalo: đơn, chuyến, tiền, cảnh báo | 2 |
 | QT-07 | Màn hình thiết lập cho quản trị viên (bảng giá, làm tròn, mẫu in, quyền…); mỗi thiết lập có giá trị mặc định; đổi thiết lập có nhật ký (ai, từ giá trị nào sang giá trị nào, lúc nào) | 1 |
 | QT-08 | Quyền chi tiết bật/tắt theo chức vụ và quyền riêng từng tài khoản: xem giá vốn, xem lãi, xem lương và hồ sơ, giảm giá vượt mức, cho nợ, điều chỉnh tồn, sửa thiết lập. Kiểm quyền ở máy chủ | 1 |
@@ -336,8 +336,8 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Ai xem: chủ và quản lý (28/12/2026).
 - [x] Số liệu báo cáo tính sẵn trong cơ sở dữ liệu; máy chủ chỉ lấy ra, trình bày cho đẹp (lúc xem, lúc xuất)
   (28/12/2026).
-- [x] Sao lưu tự động mỗi đêm một bản, giữ 30 bản, giữ ở cơ sở dữ liệu (28/12/2026). Chỗ lưu cụ thể: xem câu hỏi
-  cuối mục này (đang hỏi lại).
+- [x] Sao lưu tự động: anh Dũng 28/12/2026 "để giai đoạn sau" (ý đã nói: mỗi đêm một bản, giữ 30 bản, giữ ở cơ sở
+  dữ liệu; chỗ lưu cụ thể hỏi lại khi làm).
 - [x] Xuất Excel: mọi danh sách có nút "Xuất Excel", xuất đúng các dòng đang lọc (28/12/2026).
 - [x] Sửa bản vẽ 17 (28/12/2026): "lời lỗ" đổi tên "Lợi nhuận", biểu đồ có cả doanh thu; xem theo khách, thầu có ô
   tìm để xem từng người; bấm một dòng (vd món hàng) thì dòng sáng lên, biểu đồ chỉ hiện cái đó; bấm thêm cái khác thì
@@ -345,7 +345,7 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Trang chính sau đăng nhập (28/12/2026): bỏ danh sách đường dẫn tạm; hiện các số quan trọng nhất (anh Dũng để Claude
   chọn, xem bản vẽ 17 tab Trang chính). Người không có quyền xem thì vào thẳng trang khác (thu ngân: Bán hàng; soạn hàng:
   Chờ giao).
-- [ ] Sao lưu "giữ ở cơ sở dữ liệu" (hỏi lại 28/12/2026): giữ thành bản chụp/nhánh trong cùng dự án Neon (đề xuất),
+- [ ] (Giai đoạn sau) Sao lưu "giữ ở cơ sở dữ liệu" (hỏi lại 28/12/2026): giữ thành bản chụp/nhánh trong cùng dự án Neon (đề xuất),
   hay thành bảng nằm trong chính cơ sở dữ liệu đang chạy (mất cơ sở dữ liệu là mất luôn bản sao lưu, và ăn vào
   dung lượng gói miễn phí)? Có cần thêm một bản tải về máy mỗi tuần không?
 

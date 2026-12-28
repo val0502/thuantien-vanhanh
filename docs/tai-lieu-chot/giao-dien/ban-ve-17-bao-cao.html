@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Bản vẽ 17 - Báo cáo, xuất Excel, sao lưu</title>
+<title>Bản vẽ 17 - Báo cáo, trang chính, xuất Excel</title>
 <style>
 :root {
   --font: system-ui, "Segoe UI", Roboto, sans-serif;
@@ -93,10 +93,10 @@ tr.on .sw { border-color: transparent; }
 <body>
 <div class="page">
 <div class="intro">
-  <h1>Bản vẽ 17 · Báo cáo, xuất Excel, sao lưu (QT-03, QT-05)</h1>
+  <h1>Bản vẽ 17 · Báo cáo, trang chính, xuất Excel (QT-03, QT-05)</h1>
   <p>Anh Dũng 28/12/2026: báo cáo xem theo thầu, khách, món hàng, thời gian, mỗi kiểu một công thức; đổi ô lọc thì
     bảng và biểu đồ tự tính lại; báo cáo hay xem: lợi nhuận, chi phí theo loại, sổ quỹ, công nợ; chủ và quản lý xem;
-    số liệu tính sẵn trong cơ sở dữ liệu. Mọi danh sách có nút Xuất Excel. Sao lưu mỗi đêm, giữ 30 bản. Sửa 28/12/2026: "lời lỗ" đổi tên "Lợi nhuận", biểu đồ có cả doanh thu; xem theo khách, thầu có ô tìm; bấm dòng để đưa vào biểu đồ, bấm lại để bỏ; thêm trang chính sau đăng nhập.
+    số liệu tính sẵn trong cơ sở dữ liệu. Mọi danh sách có nút Xuất Excel. Sao lưu tự động dời sang giai đoạn sau. Sửa 28/12/2026: "lời lỗ" đổi tên "Lợi nhuận", biểu đồ có cả doanh thu; xem theo khách, thầu có ô tìm; bấm dòng để đưa vào biểu đồ, bấm lại để bỏ; thêm trang chính sau đăng nhập.
     <b>Số liệu, mã khách, mã thầu trong bản vẽ là giả.</b> Bấm các tab, đổi ô lọc, rê chuột lên biểu đồ.</p>
 </div>
 <div class="tabs">
@@ -106,7 +106,7 @@ tr.on .sw { border-color: transparent; }
   <button data-tab="ex">3. Chi phí</button>
   <button data-tab="cash">4. Sổ quỹ</button>
   <button data-tab="debt">5. Công nợ</button>
-  <button data-tab="xl">6. Xuất Excel, sao lưu</button>
+  <button data-tab="xl">6. Xuất Excel</button>
   <button data-tab="rule">7. Quy tắc</button>
 </div>
 <div class="app">
@@ -138,7 +138,6 @@ tr.on .sw { border-color: transparent; }
           <div><span class="tag warn2">kho</span>4 hàng âm kho (bán nhiều hơn số đã nhập)<a>Xem hàng</a></div>
           <div><span class="tag warn2">kiểm kho</span>1 phiếu kiểm chờ duyệt<a>Duyệt</a></div>
           <div><span class="tag bad">nợ</span>3 khách nợ quá 90 ngày, tổng 9.500.000<a>Công nợ</a></div>
-          <div><span class="tag ok">sao lưu</span>Đêm qua 02:00 xong</div>
         </div>
         <div class="todo"><h3>Quỹ lúc này</h3>
           <div>Tiền mặt (két)<b style="margin-left:auto">18.450.000</b></div>
@@ -240,12 +239,8 @@ tr.on .sw { border-color: transparent; }
   <p class="hint">Nút "Xuất Excel" ở góc mỗi danh sách (hàng hóa, khách, đơn, phiếu nhập, sổ quỹ, công nợ, báo cáo…): xuất đúng các dòng
     đang lọc, đủ cột đang hiện, số là số (cộng được trong Excel), tên file có tên trang và ngày (vd hang-hoa-2026-12-28.xlsx).
     Ai xem được danh sách thì xuất được danh sách đó.</p>
-  <h2 style="margin:18px 0 8px">Thiết lập · Sao lưu <span class="tag">chỉ chủ</span></h2>
-  <div class="tblbox" style="max-height:260px"><table class="tbl">
-    <thead><tr><th>Bản sao lưu</th><th>Lúc</th><th class="n">Dung lượng</th><th>Trạng thái</th><th></th></tr></thead>
-    <tbody id="bk"></tbody></table></div>
-  <p class="hint">Mỗi đêm 02:00 tự sao một bản toàn bộ dữ liệu; giữ 30 bản mới nhất, bản cũ hơn tự xóa. Lần sao lưu hỏng thì trang
-    chủ báo cho chủ. Khôi phục: làm theo hướng dẫn kỹ thuật (không có nút khôi phục trên web để tránh bấm nhầm).</p>
+  <p class="box2">Sao lưu tự động: dời sang giai đoạn sau (anh Dũng 28/12/2026). Hiện cơ sở dữ liệu (Neon) đã tự giữ lịch sử
+    6 giờ gần nhất để khôi phục khi cần.</p>
 </div>
 
 <div data-pane="rule" class="hide wrap rules">
@@ -480,12 +475,6 @@ function renderDebt() {
   $("d-tbl").innerHTML = '<thead><tr><th>' + { cust: "Khách", thau: "Thầu (khách do thầu dẫn)", sup: "Nhà cung cấp" }[who] + '</th><th class="n">Số đơn nợ</th><th class="n">Tổng nợ</th><th class="n">Nợ lâu nhất</th></tr></thead><tbody>' +
     rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="n">' + r[1] + '</td><td class="n">' + vnd(r[2]) + '</td><td class="n">' + r[3] + ' ngày' + (r[3] > 90 ? ' <span class="tag bad">quá 90 ngày</span>' : '') + '</td></tr>'; }).join("") + '</tbody>';
 }
-(function () {
-  var s = ""; for (var i = 0; i < 30; i++) { var d = new Date(2026, 11, 28 - i), ds = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-    s += '<tr><td>sao-luu-' + ds + '</td><td>' + d.getDate() + '/' + (d.getMonth() + 1) + ' 02:00</td><td class="n">' + (41.2 - i * .1).toFixed(1).replace(".", ",") + ' MB</td><td>' +
-      (i === 9 ? '<span class="tag bad">lần đầu hỏng · thử lại 02:30 xong</span>' : '<span class="tag ok">xong</span>') + '</td><td><a>Tải về</a></td></tr>'; }
-  $("bk").innerHTML = s;
-})();
 function all() { renderPL(); renderBy(); renderEx(); }
 document.querySelectorAll(".filters input, .filters select").forEach(function (el) { el.onchange = all; });
 $("f-clear").onclick = function () { F.forEach(function (k) { $("f-" + k).value = ""; }); all(); };
