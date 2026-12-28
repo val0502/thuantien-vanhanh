@@ -94,6 +94,10 @@ thấy đủ số, thu ngân không thấy lãi.
 6. **Cho** thu ngân đăng nhập, **thì** vào màn Bán hàng; bấm logo thấy bản rút gọn: đơn mình bán hôm nay, tiền mình
    thu; không có chữ "lãi", không có công nợ tổng. Mở thẳng /reports → bị chặn.
 7. **Cho** thủ kho (không có quyền Bán hàng, Xem báo cáo) đăng nhập, **thì** vào Chờ giao.
+   *Ghi khi làm (28/12/2026, chờ anh Dũng quyết)*: trang Chờ giao cần quyền "Bán hàng" (004, 007) mà vai trò Thủ kho
+   không có, nên vào Chờ giao sẽ bị chặn. Tạm thời: người không mở được Chờ giao vào Trang chính rút gọn (có hàng âm
+   kho, phiếu kiểm đang làm nếu có quyền Kiểm kho). Anh chọn: (a) giữ như tạm; (b) cho người có quyền "Xem hàng hóa"
+   xem Chờ giao (không thao tác); (c) thêm quyền "Bán hàng" cho vai trò Thủ kho.
 
 ---
 
