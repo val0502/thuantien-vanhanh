@@ -147,3 +147,23 @@ func TestQT10_1_TrangChinh_RutGon(t *testing.T) {
 		t.Errorf("việc của mình: %q", got)
 	}
 }
+
+// Câu chuyện 1.7 (ghi khi làm 28/12/2026): thủ kho (Kiểm kho, không Bán hàng) thấy bản rút gọn có hàng âm kho và phiếu
+// kiểm đang làm; không có việc bán hàng, không có két.
+func TestQT10_1_TrangChinh_ThuKho(t *testing.T) {
+	f := newFx(t)
+	if _, err := f.tx.Exec(f.ctx, `UPDATE product_stock SET qty = -3 WHERE product_id = $1`, f.pb); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.tx.Exec(f.ctx, `INSERT INTO stock_counts (code, scope, created_by) VALUES ('KK000901', 'Kệ sắt', $1)`, f.owner.ID); err != nil {
+		t.Fatal(err)
+	}
+	tk := &auth.User{ID: f.cashier.ID, Username: "tk", Active: true, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermCount: true}}
+	h := f.home(tk, "day")
+	if got := todoKeys(h); got != "negative>/products?stock=neg counts_open>/counts" || h.Mine.Drawer != nil {
+		t.Errorf("thủ kho: %q, két %v", got, h.Mine.Drawer)
+	}
+	if got := todoKeys(f.home(f.cashier, "day")); strings.Contains(got, "negative") || strings.Contains(got, "counts") {
+		t.Errorf("thu ngân không có việc kho: %q", got)
+	}
+}

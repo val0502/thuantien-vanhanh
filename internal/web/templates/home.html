@@ -1,17 +1,55 @@
 {{define "content"}}
-<h1>Chào {{.User.Username}}</h1>
-<ul>
-  <li><a href="/products">Hàng hóa</a></li>
-  <li><a href="/catalog/export">Xuất danh mục ra Excel</a></li>
-  {{if .Can "edit_catalog"}}<li><a href="/catalog/import">Nhập danh mục từ file</a></li>{{end}}
-</ul>
-{{if .Can "sell"}}
-<h2>Bán hàng (trang tạm để kiểm)</h2>
-<ul>
-  <li><a href="/settings/sales">Thiết lập bán hàng</a></li>
-  <li><a href="/drafts">Đơn nháp, thanh toán</a></li>
-  <li><a href="/sales">Đơn bán, tìm đơn</a></li>
-  <li><a href="/sales/debts">Đơn còn nợ, thu thêm</a></li>
-</ul>
+{{/* Trang chính (specs/010-bao-cao câu chuyện 1, T10, T11, bản vẽ 17 tab 0) [QT-03]. */}}
+{{with .Data}}{{$h := .H}}<div class="pn-page home-page">
+<div class="rp-head"><h1>Chào {{$.User.Username}} · {{.DayText}}</h1>
+{{if $h.Full}}<span class="seg2"><a href="/"{{if eq $h.Period "day"}} class="on"{{end}}>Hôm nay</a><a href="/?k=month"{{if eq $h.Period "month"}} class="on"{{end}}>Tháng này</a></span>
+  {{with $h.CompareLabel}}<span class="hint">{{.}}</span>{{end}}{{end}}
+</div>
+{{if $h.Full}}
+<div class="rp-kpis">
+  <div class="kpi" data-kpi="revenue"><small>Doanh thu</small><b>{{vnd $h.Now.Revenue}}</b>{{with $h.Change}} <small class="kpi-x {{if ge $h.Now.Revenue $h.Prev.Revenue}}up{{else}}down{{end}}">{{.}}</small>{{end}}</div>
+  <div class="kpi" data-kpi="gross"><small>Lãi gộp</small><b{{if lt $h.Now.Gross 0}} class="neg"{{end}}>{{vnd $h.Now.Gross}}</b>{{if ne $h.Now.GrossPct "—"}} <small class="kpi-x">{{$h.Now.GrossPct}}</small>{{end}}</div>
+  <div class="kpi" data-kpi="orders"><small>Số đơn</small><b>{{$h.Now.Orders}}</b></div>
+  {{if $h.ShowProfit}}<div class="kpi" data-kpi="profit"><small>Lợi nhuận tạm tính</small><b{{if lt $h.Profit 0}} class="neg"{{end}}>{{vnd $h.Profit}}</b></div>{{end}}
+  {{with $h.Debts}}<div class="kpi" data-kpi="cust-debt"><small>Khách nợ</small><b>{{vnd .Customers}}</b>{{if .Over90Count}} <small class="kpi-x down">quá 90 ngày {{vnd .Over90}}</small>{{end}}</div>
+  <div class="kpi" data-kpi="sup-debt"><small>Nợ nhà cung cấp</small><b>{{vnd .Suppliers}}</b></div>{{end}}
+</div>
+<div class="home-cols">
+  <div>
+    <div class="rp-chart"><h3>Doanh thu, lãi gộp 14 ngày gần nhất</h3>
+      <div class="rp-legend"><span><i class="s1"></i>Doanh thu</span><span><i class="s2"></i>Lãi gộp</span></div>
+      <svg class="rp-svg" viewBox="0 0 620 260" role="img" aria-label="Biểu đồ doanh thu 14 ngày"></svg>
+      {{with .Chart}}<script type="application/json" data-chart>{{.}}</script>{{end}}
+    </div>
+    <div class="rp-table"><table class="pn-lines rp-tbl">
+      <thead><tr><th>Hàng bán chạy {{if eq $h.Period "month"}}tháng này{{else}}hôm nay{{end}}</th><th class="num">Số lượng</th><th class="num">Doanh thu</th></tr></thead>
+      <tbody>{{range $h.Top}}<tr><td>{{.Label}}</td><td class="num">{{.Qty}} {{.Unit}}</td><td class="num">{{vnd .Revenue}}</td></tr>
+      {{else}}<tr><td colspan="3" class="hint">Chưa bán món nào.</td></tr>{{end}}</tbody>
+    </table></div>
+    <p class="hint"><a href="/reports/profit">Xem báo cáo lợi nhuận</a> · <a href="/reports/by?theo=product">Bán hàng theo món</a></p>
+  </div>
+  <div>
+    {{template "home-todos" $h}}
+    {{with $h.Funds}}<div class="todo"><h3>Quỹ lúc này</h3>
+      {{range .Funds}}<div>{{.Name}}{{if not .Active}} (thôi dùng){{end}}<b>{{vnd .Amount}}</b></div>{{end}}
+      <div>Cộng<b>{{vnd .Total}}</b></div>
+    </div>{{end}}
+  </div>
+</div>
+<script src="/static/charts.js" defer></script>
+{{else}}{{with $h.Mine}}
+<div class="rp-kpis home-mine">
+  <div class="kpi"><small>Đơn bạn bán hôm nay</small><b>{{.Orders}}</b>{{if .Deliveries}} <small class="kpi-x">{{.Deliveries}} đơn giao</small>{{end}}</div>
+  <div class="kpi"><small>Bạn thu tiền mặt</small><b>{{vnd .Cash}}</b></div>
+  <div class="kpi"><small>Bạn thu chuyển khoản</small><b>{{vnd .Transfer}}</b></div>
+  {{with .Drawer}}<div class="kpi"><small>Két theo sổ</small><b>{{vnd .}}</b></div>{{end}}
+</div>
+<div class="home-narrow">{{template "home-todos" $h}}</div>
+{{end}}{{end}}
+</div>{{end}}
 {{end}}
-{{end}}
+
+{{define "home-todos"}}<div class="todo"><h3>Việc cần để ý</h3>
+  {{range .Todos}}<div data-todo="{{.Key}}"><span class="tag{{if .Bad}} bad{{else}} warn2{{end}}">{{.Tag}}</span>{{.Text}}<a href="{{.Href}}">Mở</a></div>
+  {{else}}<div class="hint">Chưa có việc gì cần để ý.</div>{{end}}
+</div>{{end}}

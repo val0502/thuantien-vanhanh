@@ -60,9 +60,13 @@ func TestUS8_AC1_TrangThietLap(t *testing.T) {
 	if strings.Contains(staff.do("GET", "/settings/sales", nil).Body.String(), "Lưu thiết lập") {
 		t.Error("nhân viên không được có nút lưu")
 	}
-	// Trang chính có link tới thiết lập bán hàng (trang tạm, menu làm ở đợt giao diện).
-	if !strings.Contains(owner.do("GET", "/", nil).Body.String(), `href="/settings/sales"`) {
-		t.Error("trang chính thiếu link thiết lập bán hàng")
+	// Từ trang chính tới thiết lập bán hàng: ⚙ → Thiết lập cửa hàng → tab Bán hàng. 010 FR-1010 bỏ trang chính tạm
+	// (danh sách đường dẫn) nên không còn link thẳng trên trang chính.
+	if !strings.Contains(owner.do("GET", "/", nil).Body.String(), `href="/settings/store"`) {
+		t.Error("trang chính (menu ⚙) thiếu link Thiết lập cửa hàng")
+	}
+	if !strings.Contains(owner.do("GET", "/settings/store", nil).Body.String(), `href="/settings/sales"`) {
+		t.Error("Thiết lập cửa hàng thiếu tab Bán hàng")
 	}
 }
 

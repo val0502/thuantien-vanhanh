@@ -66,6 +66,7 @@
   /* Màu loạt số của biểu đồ báo cáo (bản vẽ 17, T8: 8 màu theo thứ tự chọn) */
   --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
   --c-tip: #1d2433;
+  --c-danger-bg: #fde8e8;
 }
 * { box-sizing: border-box; }
 body { font-family: var(--font); margin: 0; font-size: var(--fs-base); color: var(--c-text); background: var(--c-bg); }
@@ -1212,3 +1213,18 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .sw-0 { background: var(--s1); } .sw-1 { background: var(--s2); } .sw-2 { background: var(--s3); } .sw-3 { background: var(--s4); }
 .sw-4 { background: var(--s5); } .sw-5 { background: var(--s6); } .sw-6 { background: var(--s7); } .sw-7 { background: var(--s8); }
 .rp-tip .tip-sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
+/* Trang chính (specs/010-bao-cao câu chuyện 1, bản vẽ 17 tab 0). */
+.home-page .rp-head { flex-wrap: wrap; }
+.home-cols { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; }
+.home-narrow { max-width: 640px; }
+.home-mine { grid-template-columns: repeat(4, 1fr); }
+.rp-kpis .kpi .up { color: var(--c-ok); } .rp-kpis .kpi .down { color: var(--c-danger); }
+.todo { border: 1px solid var(--c-line); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
+.todo h3 { margin: 0 0 4px; font-size: var(--fs-md); }
+.todo > div { padding: 6px 0; border-bottom: 1px solid var(--c-line-soft); font-size: var(--fs-md); display: flex; gap: 8px; align-items: baseline; }
+.todo > div:last-child { border-bottom: 0; }
+.todo > div > a, .todo > div > b { margin-left: auto; white-space: nowrap; }
+.tag.warn2 { background: var(--c-warn); color: var(--c-warn-fg); }
+.tag.bad { background: var(--c-danger-bg); color: var(--c-danger); }
+@media (max-width: 900px) { .home-cols, .home-mine { grid-template-columns: 1fr; } }
+.rp-kpis.rp-kpis-4 { grid-template-columns: repeat(4, 1fr); }

@@ -408,6 +408,3 @@ func (s *Server) renderBlock(w http.ResponseWriter, r *http.Request, status int,
 	_, _ = w.Write([]byte(buf.String()))
 }
 
-func (s *Server) home(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "home", "Trang chính", nil)
-}

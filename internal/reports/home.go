@@ -216,12 +216,8 @@ func loadTodos(ctx context.Context, c db.Conn, u *auth.User, now time.Time, h *H
 		}
 	}
 	if auth.Can(u, auth.PermView) {
-		var n int
-		if err := c.QueryRow(ctx, `SELECT count(*) FROM product_stock s JOIN products p ON p.id = s.product_id WHERE s.qty < 0 AND p.deleted_at IS NULL`).Scan(&n); err != nil {
+		if err := negativeTodo(ctx, c, h); err != nil {
 			return err
-		}
-		if n > 0 {
-			h.Todos = append(h.Todos, Todo{Key: "negative", Tag: "kho", Text: fmt.Sprintf("%d hàng âm kho (bán nhiều hơn số đã nhập)", n), Href: "/products?stock=neg"})
 		}
 	}
 	if auth.Can(u, auth.PermApproveCount) {
@@ -290,6 +286,18 @@ func loadMine(ctx context.Context, c db.Conn, u *auth.User, now time.Time, h *Ho
 			h.Todos = append(h.Todos, Todo{Key: "mine_deliveries", Tag: "giao", Text: fmt.Sprintf("%d đơn của bạn chờ giao hôm nay", n), Href: "/deliveries"})
 		}
 	}
+	if auth.Can(u, auth.PermCount) { // thủ kho (ghi khi làm câu chuyện 1.7)
+		if err := negativeTodo(ctx, c, h); err != nil {
+			return err
+		}
+		var n int
+		if err := c.QueryRow(ctx, `SELECT count(*) FROM stock_counts WHERE status = 'open'`).Scan(&n); err != nil {
+			return err
+		}
+		if n > 0 {
+			h.Todos = append(h.Todos, Todo{Key: "counts_open", Tag: "kiểm kho", Text: fmt.Sprintf("%d phiếu kiểm đang làm", n), Href: "/counts"})
+		}
+	}
 	if canCash {
 		closed, err := cashbook.TodayClosing(ctx, c, now)
 		if err != nil {
@@ -298,6 +306,18 @@ func loadMine(ctx context.Context, c db.Conn, u *auth.User, now time.Time, h *Ho
 		if closed == nil {
 			h.Todos = append(h.Todos, Todo{Key: "close_today", Tag: "quỹ", Text: "Cuối ngày nhớ chốt quỹ tiền mặt", Href: "/cash/close"})
 		}
+	}
+	return nil
+}
+
+// negativeTodo: dòng "hàng âm kho" khi có.
+func negativeTodo(ctx context.Context, c db.Conn, h *Home) error {
+	var n int
+	if err := c.QueryRow(ctx, `SELECT count(*) FROM product_stock s JOIN products p ON p.id = s.product_id WHERE s.qty < 0 AND p.deleted_at IS NULL`).Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		h.Todos = append(h.Todos, Todo{Key: "negative", Tag: "kho", Text: fmt.Sprintf("%d hàng âm kho (bán nhiều hơn số đã nhập)", n), Href: "/products?stock=neg"})
 	}
 	return nil
 }

@@ -54,8 +54,8 @@ func TestTrinhDuyet_BaoCao_LoiNhuan(t *testing.T) {
 		t.textContent.indexOf('`+today.AddDate(0, 0, -1).Format("2/1")+`') === 0; })()`)
 }
 
-// Ảnh chụp các trang báo cáo để so với bản vẽ 17 (specs/010-bao-cao T016). Chỉ chạy khi có biến SHOT_DIR; không kiểm
-// gì, chỉ chụp.
+// Ảnh chụp các trang báo cáo, trang chính để so với bản vẽ 17 (specs/010-bao-cao T016). Chỉ chạy khi có biến
+// SHOT_DIR; không kiểm gì, chỉ chụp.
 func TestTrinhDuyet_BaoCao_AnhChup(t *testing.T) {
 	dir := os.Getenv("SHOT_DIR")
 	if dir == "" {
@@ -66,6 +66,7 @@ func TestTrinhDuyet_BaoCao_AnhChup(t *testing.T) {
 	today := time.Now().In(vnZone)
 	q := "?by=day&from=" + today.AddDate(0, 0, -13).Format("2006-01-02") + "&to=" + today.Format("2006-01-02")
 	for _, p := range []struct{ path, name string }{
+		{"/", "0-trang-chinh.png"},
 		{"/reports/profit" + q, "1-loi-nhuan.png"},
 		{"/reports/profit" + q + "&kh=le", "2-loi-nhuan-loc-khach.png"},
 		{"/reports/by" + q + "&theo=product", "3-ban-hang-theo-mon.png"},
@@ -74,11 +75,29 @@ func TestTrinhDuyet_BaoCao_AnhChup(t *testing.T) {
 	} {
 		b.open(p.path)
 		b.waitJS("biểu đồ", `document.querySelectorAll('.rp-svg rect.bar, .rp-svg rect.hbar, .rp-svg path.line').length > 0`)
+		shotTo(t, b, dir)(p.name)
+	}
+}
+
+// Ảnh trang chính bản rút gọn của thu ngân (chỉ khi có SHOT_DIR).
+func TestTrinhDuyet_TrangChinh_AnhChupThuNgan(t *testing.T) {
+	dir := os.Getenv("SHOT_DIR")
+	if dir == "" {
+		t.Skip("đặt SHOT_DIR để chụp ảnh")
+	}
+	b := newStaffBrowser(t)
+	b.open("/")
+	shotTo(t, b, dir)("0-trang-chinh-thu-ngan.png")
+}
+
+// shotTo chụp màn hình trình duyệt b vào dir/name.
+func shotTo(t *testing.T, b *browser, dir string) func(string) {
+	return func(name string) {
 		buf, err := chromedp.Run(b.ctx, chromedp.CaptureScreenshot())
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(filepath.Join(dir, p.name), buf, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, name), buf, 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -134,4 +153,19 @@ func TestTrinhDuyet_BaoCao_ChonDong(t *testing.T) {
 	b.exec(`[].filter.call(document.querySelectorAll('.seg2 a'), function (a) { return a.textContent === 'Khách'; })[0].click()`)
 	b.waitJS("đổi xem theo: bỏ chọn", `location.search.indexOf('theo=customer') >= 0 && location.search.indexOf('sel=') < 0 &&
 		document.querySelectorAll('tr.pick.on').length === 0 && document.querySelectorAll('.rp-svg rect.hbar').length >= 1`)
+}
+
+// specs/010-bao-cao câu chuyện 1.1, 1.3 [QT-03]: trang chính có biểu đồ 14 ngày (2 cột mỗi ngày); bấm "Tháng này" thì
+// số đổi sang tháng, có lợi nhuận tạm tính.
+func TestTrinhDuyet_TrangChinh(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	reportBrowserData(t, b)
+	b.open("/")
+	b.waitJS("biểu đồ 14 ngày", `document.querySelectorAll('.rp-svg rect.bar').length === 28`)
+	if b.truthy(`document.body.textContent.indexOf('Lợi nhuận tạm tính') >= 0`) {
+		t.Error("hôm nay không có lợi nhuận tạm tính")
+	}
+	b.load(chromedp.Click(chromedp.CSS(`.seg2 a[href="/?k=month"]`)))
+	b.waitJS("tháng này", `location.search === '?k=month' && document.querySelector('[data-kpi="profit"]') &&
+		document.querySelector('.seg2 a.on').textContent === 'Tháng này'`)
 }
