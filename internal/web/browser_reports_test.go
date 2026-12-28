@@ -1,0 +1,82 @@
+package web
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/chromedp/chromedp"
+
+	"thuantien/internal/sales"
+	"thuantien/internal/units"
+)
+
+// reportBrowserData: hai đơn, hôm qua 500.000 và hôm nay 300.000.
+func reportBrowserData(t *testing.T, b *browser) {
+	t.Helper()
+	b.locked(func() {
+		ctx, u := context.Background(), chuUser(t, b.s)
+		for _, x := range []struct {
+			at  time.Time
+			amt int64
+		}{{time.Now().Add(-24 * time.Hour), 500000}, {time.Now(), 300000}} {
+			p := x.amt
+			if _, err := sales.Create(ctx, b.s.DB, u, x.at, sales.OrderInput{Cash: p,
+				Lines: []sales.LineInput{{ProductID: productID(t, b.s, "NANO9-394"), Qty: units.MustDecimal("1"), Price: &p}}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	})
+}
+
+// specs/010-bao-cao câu chuyện 2.6, 2.7, FR-1003, FR-1005 [QT-03]: đổi "Gộp theo" thì bảng, biểu đồ đổi ngay không bấm
+// nút, đường dẫn mang lọc; biểu đồ hai cột mỗi kỳ; rê chuột hiện số của kỳ đó.
+func TestTrinhDuyet_BaoCao_LoiNhuan(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	reportBrowserData(t, b)
+	today := time.Now().In(vnZone)
+	from := today.AddDate(0, 0, -6).Format("2006-01-02")
+	b.open("/reports/profit?by=month&from=" + from + "&to=" + today.Format("2006-01-02"))
+	bars := `document.querySelectorAll('.rp-svg rect.bar').length`
+	b.waitJS("biểu đồ theo tháng: 1 hoặc 2 tháng, mỗi tháng 2 cột", bars+` >= 2 && `+bars+` <= 4 && `+bars+` % 2 === 0`)
+
+	b.exec(`var s = document.querySelector('#rp-filter select[name=by]'); s.value = 'day'; s.dispatchEvent(new Event('change', {bubbles: true}))`)
+	b.waitJS("đổi theo ngày: 7 ngày × 2 cột, đường dẫn có by=day",
+		bars+` === 14 && location.search.indexOf('by=day') >= 0 && document.querySelectorAll('.rp-tbl tbody tr').length === 8`)
+
+	// Rê chuột lên ngày hôm qua (vùng thứ 6 trong 7): hiện tên kỳ và doanh thu 500.000.
+	b.exec(`var h = document.querySelectorAll('.rp-svg .hit')[5], r = h.getBoundingClientRect();
+		h.dispatchEvent(new MouseEvent('mousemove', {bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + 20}))`)
+	b.waitJS("chú thích số khi rê chuột", `(function () { var t = document.querySelector('.rp-tip');
+		return t && t.style.display !== 'none' && t.textContent.indexOf('Doanh thu 500.000') >= 0 &&
+		t.textContent.indexOf('`+today.AddDate(0, 0, -1).Format("2/1")+`') === 0; })()`)
+}
+
+// Ảnh chụp các trang báo cáo để so với bản vẽ 17 (specs/010-bao-cao T016). Chỉ chạy khi có biến SHOT_DIR; không kiểm
+// gì, chỉ chụp.
+func TestTrinhDuyet_BaoCao_AnhChup(t *testing.T) {
+	dir := os.Getenv("SHOT_DIR")
+	if dir == "" {
+		t.Skip("đặt SHOT_DIR để chụp ảnh")
+	}
+	b := newBrowser(t, 1366, 900, true, false)
+	reportBrowserData(t, b)
+	today := time.Now().In(vnZone)
+	q := "?by=day&from=" + today.AddDate(0, 0, -13).Format("2006-01-02") + "&to=" + today.Format("2006-01-02")
+	for _, p := range []struct{ path, name string }{
+		{"/reports/profit" + q, "1-loi-nhuan.png"},
+		{"/reports/profit" + q + "&kh=le", "2-loi-nhuan-loc-khach.png"},
+	} {
+		b.open(p.path)
+		b.waitJS("biểu đồ", `document.querySelectorAll('.rp-svg rect.bar').length > 0`)
+		buf, err := chromedp.Run(b.ctx, chromedp.CaptureScreenshot())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, p.name), buf, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

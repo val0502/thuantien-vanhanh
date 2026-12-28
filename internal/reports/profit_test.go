@@ -3,6 +3,7 @@ package reports_test
 import (
 	"net/url"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -189,3 +190,37 @@ func TestQT10_2_LocKhachChuaGiaVon(t *testing.T) {
 }
 
 func itoa(v int64) string { return strconv.FormatInt(v, 10) }
+
+// FR-1003, T6: các ô lọc chỉ liệt kê khách, thầu, nhóm, món, người bán có bán trong kỳ (đủ ngắn để chọn), cộng
+// "Khách lẻ", "(không thầu)"; món đang chọn vẫn có dù kỳ không bán.
+func TestQT10_3_DanhSachLoc(t *testing.T) {
+	f := newFx(t)
+	f.sell(day(5, 9, 0), sales.OrderInput{Lines: []sales.LineInput{{ProductID: f.pa, Qty: units.MustDecimal("1"), Price: price(100000)}},
+		CustomerID: f.cust, ContractorID: f.thau, Cash: 100000})
+	flt, _ := reports.ParseFilter(url.Values{"from": {"2026-12-01"}, "to": {"2026-12-28"}, "mon": {itoa(f.pb)}}, day(28, 12, 0))
+	o, err := reports.FilterOptions(f.ctx, f.tx, flt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	has := func(list []reports.Option, id int64, sub string) bool {
+		for _, x := range list {
+			if x.ID == id && strings.Contains(x.Label, sub) {
+				return true
+			}
+		}
+		return false
+	}
+	if len(o.Customers) != 1 || !has(o.Customers, f.cust, "KH") || len(o.Contractors) != 1 || !has(o.Contractors, f.thau, "") {
+		t.Errorf("khách, thầu: %+v %+v", o.Customers, o.Contractors)
+	}
+	if !has(o.Products, f.pa, "SH-2X4-12") || !has(o.Products, f.pb, "SH-3X6-12") || len(o.Products) != 2 {
+		t.Errorf("món: %+v (phải có món bán và món đang chọn)", o.Products)
+	}
+	if len(o.Categories) != 1 || !has(o.Sellers, f.owner.ID, "chu_bc") || len(o.Sellers) != 1 {
+		t.Errorf("nhóm %+v, người bán %+v", o.Categories, o.Sellers)
+	}
+	flt, _ = reports.ParseFilter(url.Values{"from": {"2026-11-01"}, "to": {"2026-11-30"}}, day(28, 12, 0))
+	if o, _ := reports.FilterOptions(f.ctx, f.tx, flt); len(o.Customers)+len(o.Products)+len(o.Sellers) != 0 {
+		t.Errorf("tháng 11 không bán gì: %+v", o)
+	}
+}

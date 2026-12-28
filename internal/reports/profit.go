@@ -24,6 +24,9 @@ type ProfitRow struct {
 	Profit        int64 // lãi gộp − chi phí + thu khác + thu khác trên đơn; 0 khi đang lọc
 }
 
+// AllOtherIn là thu khác cộng thu khác trên đơn (cột "Thu khác" của bảng).
+func (r ProfitRow) AllOtherIn() int64 { return r.OtherIn + r.Charges }
+
 // GrossPct là % lãi trên doanh thu có giá vốn, dạng "16,3%"; "—" khi doanh thu đó bằng 0.
 func (r ProfitRow) GrossPct() string { return Pct(r.Gross, r.Revenue-r.NoCostRevenue) }
 

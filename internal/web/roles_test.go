@@ -41,8 +41,9 @@ func TestQT2_Web_VaiTro(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("GET /roles: %d", code)
 	}
+	// 22 quyền từ 010 (thêm "Xem báo cáo"): Thu ngân có 3/22.
 	tn := roleIDWeb(t, s, "Thu ngân")
-	for _, want := range []string{"Giám đốc", "luôn đủ mọi quyền", "Thu ngân", "3/21", `href="/roles/` + tn + `"`, "+ Vai trò"} {
+	for _, want := range []string{"Giám đốc", "luôn đủ mọi quyền", "Thu ngân", "3/22", `href="/roles/` + tn + `"`, "+ Vai trò"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("trang Vai trò thiếu %q", want)
 		}

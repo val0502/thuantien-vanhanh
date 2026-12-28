@@ -19,7 +19,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 - [x] T005 [US2] `reports.Profit`: theo kỳ, cộng, chi phí, thu khác, thu khác trên đơn, lợi nhuận; đang lọc → chỉ
   lãi gộp; dòng chưa giá vốn tách riêng. Test theo Câu chuyện 2.1–2.5 (số đúng ví dụ trong đặc tả).
-- [ ] T006 [US2] Trang `/reports/profit`: ô lọc htmx, số tổng, bảng, JSON biểu đồ; `static/charts.js` (cột đôi, chú
+- [x] T006 [US2] Trang `/reports/profit`: ô lọc htmx, số tổng, bảng, JSON biểu đồ; `static/charts.js` (cột đôi, chú
   thích, rê chuột). Test web: lọc trên đường dẫn, "—" khi lọc khách; test trình duyệt: đổi "Gộp theo" → bảng, biểu đồ
   đổi không bấm nút; rê chuột hiện số.
 - [ ] T007 [US3] `reports.By`: theo khách (Khách lẻ), thầu ((không thầu)), món, nhóm, người bán, thời gian; số đo

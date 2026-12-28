@@ -366,12 +366,15 @@ func (s *Server) loadTemplates() error {
 	}
 	for _, e := range entries {
 		name := strings.TrimSuffix(e.Name(), ".html")
-		if name == "layout" || name == "print_parts" {
+		if name == "layout" || name == "print_parts" || name == "report_parts" {
 			continue
 		}
 		files := []string{"templates/layout.html", "templates/" + e.Name()}
 		if strings.HasPrefix(name, "print_") { // trang in: phần dùng chung (print_parts.html)
 			files = append(files, "templates/print_parts.html")
+		}
+		if strings.HasPrefix(name, "report_") { // trang báo cáo: khung, ô lọc chung (report_parts.html)
+			files = append(files, "templates/report_parts.html")
 		}
 		t, err := template.New("layout.html").Funcs(fm).ParseFS(templateFS, files...)
 		if err != nil {
