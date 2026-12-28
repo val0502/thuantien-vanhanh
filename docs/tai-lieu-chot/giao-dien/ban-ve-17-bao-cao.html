@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bản vẽ 17 - Báo cáo, xuất Excel, sao lưu</title>
+<style>
+:root {
+  --font: system-ui, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 12px; --fs-sm: 12.8px; --fs-md: 13.6px; --fs-base: 14.5px; --fs-lg: 16.8px; --fs-xl: 20.8px;
+  --c-nav: #22605e; --c-primary: #22605e; --c-link: #1d6b67; --c-tint: #e6f2f1; --c-tint-line: #bcdcd8;
+  --c-text: #1d2433; --c-muted: #667; --c-bg-soft: #f7f8fa; --c-line: #e3e6ec; --c-line-soft: #f0f1f4; --c-input: #cfd5df;
+  --c-danger: #c62828; --c-ok: #1d6b1d; --c-tag: #eef0f4;
+  --c-warn: #fff1d6; --c-warn-fg: #8a5a00; --c-warn-line: #e0a040;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecf1; font-family: var(--font); color: var(--c-text); font-size: var(--fs-base); }
+.page { max-width: 1360px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 24px; margin: 0 0 6px; }
+.intro p, .intro li { font-size: 15px; color: #444; line-height: 1.5; }
+.tabs { display: flex; gap: 6px; margin: 16px 0 0; }
+.tabs button { border: 0; padding: 9px 16px; border-radius: 8px 8px 0 0; background: #d5dbe3; cursor: pointer; font: inherit; }
+.tabs button.on { background: #fff; font-weight: 600; }
+.app { background: #fff; border-radius: 0 10px 10px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); overflow: hidden; }
+.nav { display: flex; height: 48px; background: var(--c-nav); color: #d5ebe8; align-items: stretch; }
+.nav .logo { display: flex; align-items: center; padding: 0 18px; font-weight: 700; color: #fff; }
+.nav .it { display: flex; align-items: center; padding: 0 14px; }
+.nav .it.on { color: #fff; box-shadow: inset 0 -3px 0 #8fdccf; }
+button { font: inherit; }
+a { color: var(--c-link); text-decoration: none; cursor: pointer; }
+.note { background: #fffbe6; border-left: 4px solid #e0c060; padding: 8px 12px; margin: 12px; font-size: var(--fs-md); color: #5a4a00; }
+.hide { display: none !important; }
+:root { --s1: #257de0; --s2: #f47230; }
+.wrap { padding: 16px 20px; }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.bar h2 { margin: 0 12px 0 0; font-size: var(--fs-xl); }
+.bar .sp { flex: 1; }
+.filters { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; background: var(--c-bg-soft); border: 1px solid var(--c-line); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px; }
+.filters label { display: flex; flex-direction: column; font-size: var(--fs-sm); color: var(--c-muted); gap: 3px; }
+.filters select, .filters input, .inp { border: 1px solid var(--c-input); border-radius: 6px; padding: 5px 7px; font: inherit; font-size: var(--fs-md); background: #fff; min-width: 110px; }
+.filters .clear { align-self: center; font-size: var(--fs-sm); }
+.btn { border: 1px solid var(--c-input); background: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.seg2 { display: inline-flex; border: 1px solid var(--c-input); border-radius: 8px; overflow: hidden; }
+.seg2 button { border: 0; border-right: 1px solid var(--c-line); background: #fff; padding: 6px 12px; cursor: pointer; }
+.seg2 button:last-child { border-right: 0; }
+.seg2 button.on { background: var(--c-primary); color: #fff; font-weight: 600; }
+.kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 12px; }
+.kpi { border: 1px solid var(--c-line); border-radius: 8px; padding: 8px 12px; }
+.kpi small { color: var(--c-muted); display: block; }
+.kpi b { font-size: var(--fs-lg); }
+.kpi .neg { color: var(--c-danger); }
+.chart { border: 1px solid var(--c-line); border-radius: 8px; padding: 8px 10px 4px; margin-bottom: 12px; }
+.chart h3 { margin: 0 0 4px; font-size: var(--fs-md); font-weight: 600; }
+.chart svg { display: block; width: 100%; height: auto; }
+.legend { display: flex; gap: 14px; font-size: var(--fs-sm); color: var(--c-muted); margin: 2px 0 4px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.tip { position: absolute; pointer-events: none; background: #1d2433; color: #fff; font-size: var(--fs-sm); padding: 5px 8px; border-radius: 6px; white-space: nowrap; z-index: 9; line-height: 1.45; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.tbl th, .tbl td { text-align: left; padding: 6px; border-bottom: 1px solid var(--c-line-soft); }
+.tbl th { color: var(--c-muted); font-weight: 500; position: sticky; top: 0; background: #fff; }
+.tbl .n { text-align: right; white-space: nowrap; }
+.tbl tr.sum td { font-weight: 700; border-top: 2px solid var(--c-line); }
+.tbl .neg { color: var(--c-danger); }
+.tbl tbody tr:hover td { background: var(--c-tint); }
+.tblbox { max-height: 340px; overflow: auto; border: 1px solid var(--c-line); border-radius: 8px; }
+.hint { font-size: var(--fs-sm); color: var(--c-muted); }
+.tag { display: inline-block; background: var(--c-tag); border-radius: 10px; padding: 1px 8px; font-size: var(--fs-xs); color: var(--c-muted); }
+.tag.ok { background: #e6f4e6; color: var(--c-ok); }
+.tag.bad { background: #fde8e8; color: var(--c-danger); }
+.warnline { background: var(--c-warn); color: var(--c-warn-fg); border: 1px solid var(--c-warn-line); border-radius: 6px; padding: 5px 10px; font-size: var(--fs-sm); margin-bottom: 10px; }
+.side { display: grid; grid-template-columns: 200px 1fr; min-height: 560px; }
+.side nav { border-right: 1px solid var(--c-line); padding: 12px; background: var(--c-bg-soft); }
+.side nav a { display: block; padding: 6px 8px; border-radius: 6px; color: var(--c-text); }
+.side nav a.on { background: var(--c-tint); color: var(--c-primary); font-weight: 600; }
+.side nav small { display: block; color: var(--c-muted); margin: 10px 8px 4px; font-size: 11px; }
+.rules li { margin: 6px 0; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="intro">
+  <h1>Bản vẽ 17 · Báo cáo, xuất Excel, sao lưu (QT-03, QT-05)</h1>
+  <p>Anh Dũng 28/12/2026: báo cáo xem theo thầu, khách, món hàng, thời gian, mỗi kiểu một công thức; đổi ô lọc thì
+    bảng và biểu đồ tự tính lại; báo cáo hay xem: lời lỗ, chi phí theo loại, sổ quỹ, công nợ; chủ và quản lý xem;
+    số liệu tính sẵn trong cơ sở dữ liệu. Mọi danh sách có nút Xuất Excel. Sao lưu mỗi đêm, giữ 30 bản.
+    <b>Số liệu, mã khách, mã thầu trong bản vẽ là giả.</b> Bấm các tab, đổi ô lọc, rê chuột lên biểu đồ.</p>
+</div>
+<div class="tabs">
+  <button data-tab="pl" class="on">1. Lời lỗ</button>
+  <button data-tab="by">2. Bán hàng theo…</button>
+  <button data-tab="ex">3. Chi phí</button>
+  <button data-tab="cash">4. Sổ quỹ</button>
+  <button data-tab="debt">5. Công nợ</button>
+  <button data-tab="xl">6. Xuất Excel, sao lưu</button>
+  <button data-tab="rule">7. Quy tắc</button>
+</div>
+<div class="app">
+<div class="nav"><span class="logo">Thuận Tiến</span><span class="it">Bán hàng</span><span class="it">Đơn hàng</span><span class="it">Khách hàng</span><span class="it">Sổ quỹ</span><span class="it">Công nợ</span><span class="it on">Báo cáo</span></div>
+<div class="side">
+<nav>
+  <a data-go="pl" class="on">Lời lỗ</a><a data-go="by">Bán hàng theo…</a><a data-go="ex">Chi phí</a><a data-go="cash">Sổ quỹ</a><a data-go="debt">Công nợ</a>
+  <small>Chỉ chủ, quản lý thấy mục này</small>
+</nav>
+<div>
+
+<div class="wrap" id="fwrap">
+  <div class="bar"><h2 id="title">Lời lỗ</h2><span class="sp"></span><span class="hint">Số liệu tính tới 28/12/2026 10:42</span><button class="btn">Xuất Excel</button></div>
+  <div class="filters">
+    <label>Từ ngày<input type="date" id="f-from" value="2026-10-01"></label>
+    <label>Đến ngày<input type="date" id="f-to" value="2026-12-27"></label>
+    <label>Gộp theo<select id="f-grain"><option value="month">Tháng</option><option value="week">Tuần</option><option value="day">Ngày</option></select></label>
+    <label>Khách<select id="f-cust"></select></label>
+    <label>Thầu<select id="f-thau"></select></label>
+    <label>Nhóm hàng<select id="f-group"></select></label>
+    <label>Món hàng<select id="f-item"></select></label>
+    <label>Người bán<select id="f-seller"></select></label>
+    <a class="clear" id="f-clear">Bỏ lọc</a>
+  </div>
+
+  <div data-pane="pl">
+    <div class="kpis" id="pl-kpis"></div>
+    <div class="warnline hide" id="pl-warn">Đang lọc theo khách, thầu, nhóm, món hoặc người bán: chi phí chung (lương, xăng, điện…) không chia
+      được cho từng khách, món, nên báo cáo chỉ tính tới <b>lãi gộp</b>. Bỏ lọc để xem lời lỗ cả cửa hàng.</div>
+    <div class="chart"><h3 id="pl-ch-t"></h3><svg id="pl-ch" viewBox="0 0 1000 230"></svg></div>
+    <div class="tblbox"><table class="tbl" id="pl-tbl"></table></div>
+  </div>
+
+  <div data-pane="by" class="hide">
+    <div class="bar" style="margin-bottom:8px"><span class="hint">Xem theo</span>
+      <span class="seg2" id="by-dim"><button data-d="time" class="on">Thời gian</button><button data-d="cust">Khách</button><button data-d="thau">Thầu</button><button data-d="item">Món hàng</button><button data-d="group">Nhóm hàng</button><button data-d="seller">Người bán</button></span>
+      <span class="hint" style="margin-left:12px">Số đo</span>
+      <span class="seg2" id="by-m"><button data-m="rev" class="on">Doanh thu</button><button data-m="gp">Lãi gộp</button><button data-m="n">Số đơn</button></span>
+    </div>
+    <div class="chart"><h3 id="by-ch-t"></h3><svg id="by-ch" viewBox="0 0 1000 260"></svg></div>
+    <div class="tblbox"><table class="tbl" id="by-tbl"></table></div>
+    <p class="hint">Bấm một dòng (vd một khách) là đưa vào ô lọc tương ứng: các tab Lời lỗ, Bán hàng tính lại theo khách đó.</p>
+  </div>
+
+  <div data-pane="ex" class="hide">
+    <div class="kpis" id="ex-kpis" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="chart"><h3>Chi phí theo loại</h3><svg id="ex-ch" viewBox="0 0 1000 200"></svg></div>
+    <div class="tblbox"><table class="tbl" id="ex-tbl"></table></div>
+    <p class="hint">Chi phí lấy từ phiếu chi theo loại (sổ quỹ). Trả nhà cung cấp, tiền xe nhập không phải chi phí: đã nằm trong giá vốn hàng.
+      Ô lọc khách, thầu, món không áp cho chi phí (chi phí không thuộc khách, món nào). Bấm một loại mở danh sách phiếu chi loại đó.</p>
+  </div>
+</div>
+
+<div data-pane="cash" class="hide wrap">
+  <div class="bar"><h2>Sổ quỹ: thu, chi theo ngày</h2>
+    <select class="inp"><option>Tiền mặt</option><option>Vietcombank · 0000 1111 2222</option><option>Tất cả các quỹ</option></select>
+    <input class="inp" type="date" value="2026-12-01"> – <input class="inp" type="date" value="2026-12-27">
+    <span class="sp"></span><button class="btn">Xuất Excel</button></div>
+  <div class="chart"><h3>Thu, chi mỗi ngày</h3><div class="legend"><span><i style="background:var(--s1)"></i>Thu</span><span><i style="background:var(--s2)"></i>Chi</span></div><svg id="c-ch" viewBox="0 0 1000 230"></svg></div>
+  <div class="chart"><h3>Tồn quỹ cuối ngày</h3><svg id="c-ch2" viewBox="0 0 1000 170"></svg></div>
+  <p class="hint">Cùng số với trang Sổ quỹ; bấm một cột mở sổ quỹ ngày đó. Chuyển quỹ không tính là thu, chi khi xem "Tất cả các quỹ".</p>
+</div>
+
+<div data-pane="debt" class="hide wrap">
+  <div class="bar"><h2>Công nợ: nợ bao lâu</h2><span class="seg2" id="d-who"><button class="on" data-w="cust">Khách</button><button data-w="thau">Theo thầu dẫn khách</button><button data-w="sup">Nhà cung cấp</button></span><span class="sp"></span><button class="btn">Xuất Excel</button></div>
+  <div class="chart"><h3>Tiền nợ theo tuổi nợ (tính từ ngày đơn)</h3><svg id="d-ch" viewBox="0 0 1000 200"></svg></div>
+  <div class="tblbox"><table class="tbl" id="d-tbl"></table></div>
+</div>
+
+<div data-pane="xl" class="hide wrap">
+  <h2 style="margin:0 0 8px">Xuất Excel (mọi danh sách)</h2>
+  <div class="bar" style="border:1px solid var(--c-line);border-radius:8px;padding:8px"><b>Hàng hóa</b><input class="inp" value="tôn"><span class="tag">Nhóm: Tôn</span><span class="sp"></span><span class="hint">128 dòng</span><button class="btn">Xuất Excel</button></div>
+  <p class="hint">Nút "Xuất Excel" ở góc mỗi danh sách (hàng hóa, khách, đơn, phiếu nhập, sổ quỹ, công nợ, báo cáo…): xuất đúng các dòng
+    đang lọc, đủ cột đang hiện, số là số (cộng được trong Excel), tên file có tên trang và ngày (vd hang-hoa-2026-12-28.xlsx).
+    Ai xem được danh sách thì xuất được danh sách đó.</p>
+  <h2 style="margin:18px 0 8px">Thiết lập · Sao lưu <span class="tag">chỉ chủ</span></h2>
+  <div class="tblbox" style="max-height:260px"><table class="tbl">
+    <thead><tr><th>Bản sao lưu</th><th>Lúc</th><th class="n">Dung lượng</th><th>Trạng thái</th><th></th></tr></thead>
+    <tbody id="bk"></tbody></table></div>
+  <p class="hint">Mỗi đêm 02:00 tự sao một bản toàn bộ dữ liệu; giữ 30 bản mới nhất, bản cũ hơn tự xóa. Lần sao lưu hỏng thì trang
+    chủ báo cho chủ. Khôi phục: làm theo hướng dẫn kỹ thuật (không có nút khôi phục trên web để tránh bấm nhầm).</p>
+</div>
+
+<div data-pane="rule" class="hide wrap rules">
+  <h2 style="margin:0">Quy tắc tính</h2>
+  <ul>
+    <li><b>Doanh thu</b> = tiền hàng đơn bán đã lưu − giảm giá − tiền hàng khách trả lại (tính vào ngày phiếu đổi trả). Đơn hủy không
+      tính. Thu khác trên đơn (phụ xe, cắt…) là dòng riêng "Thu khác trên đơn". Đơn đặt tính khi lập hóa đơn phần giao.</li>
+    <li><b>Giá vốn</b> = số lượng × giá vốn bình quân lúc bán (đã lưu trên từng dòng đơn); hàng trả lại trừ ngược giá vốn đó. Dòng chưa có
+      giá vốn: báo "n dòng chưa có giá vốn", không coi là lãi 100%.</li>
+    <li><b>Lãi gộp</b> = doanh thu − giá vốn; <b>% lãi</b> = lãi gộp ÷ doanh thu.</li>
+    <li><b>Chi phí</b> = phiếu chi chưa hủy theo loại (xăng, sửa xe, lương, điện nước…), theo ngày lập phiếu. Không gồm trả nhà cung cấp,
+      tiền xe nhập (đã vào giá vốn), chuyển quỹ.</li>
+    <li><b>Thu khác</b> = phiếu thu khác chưa hủy (bán phế liệu…).</li>
+    <li><b>Lời (lỗ)</b> = lãi gộp − chi phí + thu khác + thu khác trên đơn. Chỉ có khi không lọc theo khách, thầu, nhóm, món, người bán.</li>
+    <li><b>Theo thầu</b>: đơn có thầu dẫn khách; <b>theo khách</b>: khách lẻ gộp một dòng "Khách lẻ"; <b>theo món</b>: từng hàng (đơn vị
+      gốc); <b>theo nhóm</b>: nhóm hàng; <b>theo người bán</b>: người lập đơn.</li>
+    <li><b>Lọc</b>: đổi ô nào thì bảng, số tổng, biểu đồ tính lại ngay (không cần bấm Xem); ô lọc nằm trên đường dẫn để mở lại, gửi nhau.</li>
+    <li><b>Tính sẵn</b>: mỗi lần lưu, hủy chứng từ thì bảng tổng hợp theo ngày × món × khách × thầu × người bán cập nhật cùng lúc; trang báo
+      cáo chỉ cộng bảng này nên mở nhanh. Có lệnh tính lại toàn bộ để đối chiếu.</li>
+    <li><b>Công nợ theo tuổi</b>: 0–30, 31–60, 61–90, trên 90 ngày, tính từ ngày đơn (khách), ngày phiếu nhập (nhà cung cấp); khớp trang Công nợ.</li>
+    <li><b>Ai xem</b>: chủ, quản lý (quyền mới "Xem báo cáo"). Thu ngân không thấy mục Báo cáo.</li>
+  </ul>
+</div>
+
+</div></div></div>
+</div>
+<script>
+// Dữ liệu giả, cố định (cùng hạt giống), để thử lọc.
+var R = (function () { var s = 7; return function () { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; })();
+var CUST = ["Khách lẻ", "KH000112", "KH000245", "KH000318", "KH000407", "KH000533", "KH000621", "KH000709", "KH000815", "KH000902"];
+var THAU = ["(không thầu)", "TH000011", "TH000027", "TH000035", "TH000048"];
+var ITEMS = [["Tôn lạnh 4 dem 5", "Tôn"], ["Tôn kẽm 3 dem", "Tôn"], ["Sắt hộp 20x40", "Sắt"], ["Sắt hộp 40x80", "Sắt"], ["Thép phi 10", "Sắt"],
+  ["Xi măng Hà Tiên", "Xi măng, cát đá"], ["Cát chấm 4", "Xi măng, cát đá"], ["Đá 1x2", "Xi măng, cát đá"], ["Gạch ống 8x18", "Gạch"], ["Tấm ốp nano 9mm", "Trang trí"], ["Sơn nước 18L", "Sơn"]];
+var SELLER = ["Thu ngân A", "Thu ngân B", "Quản lý"];
+var sales = [], exps = [], start = new Date(2026, 9, 1);
+for (var d = 0; d < 88; d++) {
+  var day = new Date(start.getTime() + d * 864e5), n = 8 + Math.floor(R() * 10);
+  for (var i = 0; i < n; i++) {
+    var it = ITEMS[Math.floor(R() * ITEMS.length)], c = Math.floor(R() * CUST.length), t = c === 0 ? 0 : Math.floor(R() * THAU.length);
+    var rev = Math.round((200 + R() * 6000) * (it[1] === "Sắt" ? 1.6 : 1)) * 1000, m = it[1] === "Sắt" ? .07 : it[1] === "Trang trí" ? .28 : .16;
+    sales.push({ d: day, cust: CUST[c], thau: THAU[t], item: it[0], group: it[1], seller: SELLER[Math.floor(R() * 3)], rev: rev, cost: Math.round(rev * (1 - m - R() * .05) / 1000) * 1000 });
+  }
+  if (day.getDate() === 5) exps.push({ d: day, cat: "Lương", v: 38000000 });
+  if (R() < .5) exps.push({ d: day, cat: "Xăng", v: Math.round(300 + R() * 900) * 1000 });
+  if (R() < .06) exps.push({ d: day, cat: "Sửa xe", v: Math.round(500 + R() * 4500) * 1000 });
+  if (day.getDate() === 15) exps.push({ d: day, cat: "Điện nước", v: 2400000 });
+  if (R() < .3) exps.push({ d: day, cat: "Ăn uống", v: Math.round(50 + R() * 250) * 1000 });
+  if (R() < .1) exps.push({ d: day, cat: "Hoa hồng", v: Math.round(300 + R() * 2000) * 1000 });
+  if (R() < .1) exps.push({ d: day, cat: "Khác", v: Math.round(50 + R() * 600) * 1000 });
+}
+function $(i) { return document.getElementById(i); }
+function vnd(x) { return (x < 0 ? "−" : "") + Math.abs(Math.round(x)).toLocaleString("vi-VN"); }
+function short(x) { var a = Math.abs(x); return (x < 0 ? "−" : "") + (a >= 1e9 ? (a / 1e9).toFixed(1).replace(".", ",") + " tỷ" : a >= 1e6 ? Math.round(a / 1e6) + " tr" : a >= 1e3 ? Math.round(a / 1e3) + " k" : Math.round(a)); }
+function pct(a, b) { return b ? (a / b * 100).toFixed(1).replace(".", ",") + "%" : "0%"; }
+function fill(id, list) { $(id).innerHTML = '<option value="">Tất cả</option>' + list.map(function (x) { return '<option>' + x + '</option>'; }).join(""); }
+fill("f-cust", CUST); fill("f-thau", THAU); fill("f-group", ["Tôn", "Sắt", "Xi măng, cát đá", "Gạch", "Trang trí", "Sơn"]);
+fill("f-item", ITEMS.map(function (x) { return x[0]; })); fill("f-seller", SELLER);
+var F = ["cust", "thau", "group", "item", "seller"];
+function inRange(d) { var a = new Date($("f-from").value + "T00:00"), b = new Date($("f-to").value + "T00:00"); b.setDate(b.getDate() + 1); return d >= a && d < b; }
+function filtered() { return sales.filter(function (s) { return inRange(s.d) && F.every(function (k) { var v = $("f-" + k).value; return !v || s[k] === v; }); }); }
+function narrowed() { return F.some(function (k) { return $("f-" + k).value; }); }
+function key(d) { var g = $("f-grain").value; if (g === "month") return "Tháng " + (d.getMonth() + 1) + "/" + d.getFullYear();
+  if (g === "week") { var m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return "Tuần " + m.getDate() + "/" + (m.getMonth() + 1); }
+  return d.getDate() + "/" + (d.getMonth() + 1); }
+function group(list, kf) { var o = {}, order = []; list.forEach(function (x) { var k = kf(x); if (!o[k]) { o[k] = []; order.push(k); } o[k].push(x); }); return order.map(function (k) { return [k, o[k]]; }); }
+function sum(l, f) { return l.reduce(function (a, x) { return a + f(x); }, 0); }
+
+var tip = document.createElement("div"); tip.className = "tip"; tip.style.display = "none"; document.body.appendChild(tip);
+function hover(svg, bars, fmt) {
+  [].forEach.call(svg.querySelectorAll(".hit"), function (r) {
+    r.onmousemove = function (e) { tip.innerHTML = fmt(bars[+r.dataset.i]); tip.style.display = ""; tip.style.left = (e.pageX + 12) + "px"; tip.style.top = (e.pageY - 30) + "px"; r.setAttribute("fill", "rgba(34,96,94,.07)"); };
+    r.onmouseleave = function () { tip.style.display = "none"; r.setAttribute("fill", "transparent"); };
+  });
+}
+// Cột dọc, một trục. bars[i] = {label, v} hoặc {label, vs:[..], colors:[..]}.
+function cols(svg, bars, fmt) {
+  var W = 1000, H = +svg.getAttribute("viewBox").split(" ")[3], L = 56, B = 24, T = 8;
+  var vals = [0]; bars.forEach(function (b) { (b.vs || [b.v]).forEach(function (v) { vals.push(v); }); });
+  var max = Math.max.apply(null, vals), min = Math.min.apply(null, vals); if (max === min) max = min + 1;
+  var y = function (v) { return T + (max - v) / (max - min) * (H - T - B); }, s = "";
+  for (var k = 0; k <= 4; k++) { var v = min + (max - min) * k / 4, yy = y(v);
+    s += '<line x1="' + L + '" x2="' + W + '" y1="' + yy + '" y2="' + yy + '" stroke="#f0f1f4"/><text x="' + (L - 6) + '" y="' + (yy + 4) + '" text-anchor="end" font-size="11" fill="#667">' + short(v) + '</text>'; }
+  s += '<line x1="' + L + '" x2="' + W + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#b8bfca"/>';
+  var n = bars.length, slot = (W - L) / n, per = (bars[0] && bars[0].vs) ? bars[0].vs.length : 1, bw = Math.max(3, Math.min(46, slot * .7 / per)), every = Math.ceil(n / 14);
+  bars.forEach(function (b, i) {
+    (b.vs || [b.v]).forEach(function (v, j) {
+      var x = L + slot * i + (slot - bw * per - 2 * (per - 1)) / 2 + j * (bw + 2), top = Math.min(y(0), y(v)), h = Math.max(1, Math.abs(y(v) - y(0)));
+      s += '<rect x="' + x + '" y="' + top + '" width="' + bw + '" height="' + h + '" rx="3" fill="' + (b.colors ? b.colors[j] : v < 0 ? "var(--c-danger)" : "var(--s1)") + '"/>';
+    });
+    s += '<rect class="hit" data-i="' + i + '" x="' + (L + slot * i) + '" y="0" width="' + slot + '" height="' + H + '" fill="transparent"/>';
+    if (i % every === 0) s += '<text x="' + (L + slot * i + slot / 2) + '" y="' + (H - 7) + '" text-anchor="middle" font-size="11" fill="#667">' + b.label + '</text>';
+  });
+  svg.innerHTML = s; hover(svg, bars, fmt);
+}
+// Thanh ngang, có nhãn tên và số ở đầu thanh.
+function hbars(svg, bars, fmt, num) {
+  var W = 1000, rowH = 24, L = 180, H = Math.max(40, bars.length * rowH + 8), max = Math.max.apply(null, bars.map(function (b) { return b.v; }).concat([1])), s = "";
+  svg.setAttribute("viewBox", "0 0 1000 " + H);
+  bars.forEach(function (b, i) {
+    var w = Math.max(2, b.v / max * (W - L - 110)), yy = 4 + i * rowH;
+    s += '<text x="' + (L - 8) + '" y="' + (yy + 16) + '" text-anchor="end" font-size="12" fill="#1d2433">' + b.label + '</text>';
+    s += '<rect x="' + L + '" y="' + (yy + 4) + '" width="' + w + '" height="' + (rowH - 8) + '" rx="3" fill="var(--s1)"/>';
+    s += '<text x="' + (L + w + 6) + '" y="' + (yy + 16) + '" font-size="12" fill="#667">' + (num ? b.v : short(b.v)) + '</text>';
+    s += '<rect class="hit" data-i="' + i + '" x="0" y="' + yy + '" width="' + W + '" height="' + rowH + '" fill="transparent"/>';
+  });
+  svg.innerHTML = s; hover(svg, bars, fmt);
+}
+function kpi(label, v, extra) { return '<div class="kpi"><small>' + label + '</small><b class="' + (v < 0 ? "neg" : "") + '">' + vnd(v) + '</b>' + (extra ? ' <small style="display:inline">' + extra + '</small>' : '') + '</div>'; }
+function dash(label) { return '<div class="kpi"><small>' + label + '</small><b>—</b></div>'; }
+function expIn() { return exps.filter(function (e) { return inRange(e.d); }); }
+var UNIT = { month: "tháng", week: "tuần", day: "ngày" };
+
+function renderPL() {
+  var l = filtered(), nar = narrowed(), ex = expIn(), other = nar ? 0 : 1850000;
+  var rev = sum(l, function (s) { return s.rev; }), cost = sum(l, function (s) { return s.cost; }), gp = rev - cost, exT = nar ? 0 : sum(ex, function (e) { return e.v; });
+  $("pl-warn").classList.toggle("hide", !nar);
+  $("pl-kpis").innerHTML = kpi("Doanh thu", rev) + kpi("Giá vốn", cost) + kpi("Lãi gộp", gp, pct(gp, rev)) +
+    (nar ? dash("Chi phí") + dash("Thu khác") + dash("Lời (lỗ)") : kpi("Chi phí", exT) + kpi("Thu khác", other) + kpi("Lời (lỗ)", gp - exT + other));
+  var rows = group(l, function (s) { return key(s.d); }).map(function (p) {
+    var r = sum(p[1], function (s) { return s.rev; }), c = sum(p[1], function (s) { return s.cost; });
+    var e = nar ? 0 : sum(ex.filter(function (x) { return key(x.d) === p[0]; }), function (x) { return x.v; });
+    return { label: p[0], rev: r, cost: c, gp: r - c, ex: e, v: r - c - e };
+  });
+  var unit = UNIT[$("f-grain").value];
+  $("pl-ch-t").textContent = (nar ? "Lãi gộp theo " + unit + " (đang lọc)" : "Lời (lỗ) theo " + unit);
+  cols($("pl-ch"), rows, function (b) { return '<b>' + b.label + '</b><br>Doanh thu ' + vnd(b.rev) + '<br>Lãi gộp ' + vnd(b.gp) + (nar ? '' : '<br>Chi phí ' + vnd(b.ex) + '<br>Lời (lỗ) ' + vnd(b.v)); });
+  var td = function (v, neg) { return '<td class="n' + (neg && v < 0 ? ' neg' : '') + '">' + vnd(v) + '</td>'; };
+  $("pl-tbl").innerHTML = '<thead><tr><th>' + unit[0].toUpperCase() + unit.slice(1) + '</th><th class="n">Doanh thu</th><th class="n">Giá vốn</th><th class="n">Lãi gộp</th><th class="n">% lãi</th>' +
+    (nar ? '' : '<th class="n">Chi phí</th><th class="n">Lời (lỗ)</th>') + '</tr></thead><tbody>' + rows.map(function (r) {
+      return '<tr><td>' + r.label + '</td>' + td(r.rev) + td(r.cost) + td(r.gp) + '<td class="n">' + pct(r.gp, r.rev) + '</td>' + (nar ? '' : td(r.ex) + td(r.v, true)) + '</tr>'; }).join("") +
+    '<tr class="sum"><td>Cộng</td>' + td(rev) + td(cost) + td(gp) + '<td class="n">' + pct(gp, rev) + '</td>' + (nar ? '' : td(exT) + td(gp - exT + other, true)) + '</tr></tbody>';
+}
+var dim = "time", met = "rev";
+var DIMNAME = { time: "Thời gian", cust: "Khách", thau: "Thầu", item: "Món hàng", group: "Nhóm hàng", seller: "Người bán" }, METNAME = { rev: "Doanh thu", gp: "Lãi gộp", n: "Số đơn" };
+function renderBy() {
+  var rows = group(filtered(), function (s) { return dim === "time" ? key(s.d) : s[dim]; }).map(function (p) {
+    var r = sum(p[1], function (s) { return s.rev; }), c = sum(p[1], function (s) { return s.cost; }); return { label: p[0], rev: r, cost: c, gp: r - c, n: p[1].length }; });
+  rows.forEach(function (r) { r.v = r[met]; });
+  if (dim !== "time") rows.sort(function (a, b) { return b.v - a.v; });
+  var fmt = function (b) { return '<b>' + b.label + '</b><br>Doanh thu ' + vnd(b.rev) + '<br>Lãi gộp ' + vnd(b.gp) + ' (' + pct(b.gp, b.rev) + ')<br>Số đơn ' + b.n; };
+  if (dim === "time") { $("by-ch").setAttribute("viewBox", "0 0 1000 260"); $("by-ch-t").textContent = METNAME[met] + " theo " + UNIT[$("f-grain").value]; cols($("by-ch"), rows, fmt); }
+  else { $("by-ch-t").textContent = METNAME[met] + " theo " + DIMNAME[dim].toLowerCase() + (rows.length > 10 ? " (10 cao nhất)" : ""); hbars($("by-ch"), rows.slice(0, 10), fmt, met === "n"); }
+  var T = { rev: sum(rows, function (r) { return r.rev; }), cost: sum(rows, function (r) { return r.cost; }), n: sum(rows, function (r) { return r.n; }) };
+  $("by-tbl").innerHTML = '<thead><tr><th>' + DIMNAME[dim] + '</th><th class="n">Số đơn</th><th class="n">Doanh thu</th><th class="n">Giá vốn</th><th class="n">Lãi gộp</th><th class="n">% lãi</th></tr></thead><tbody>' +
+    rows.map(function (r) { return '<tr data-v="' + r.label + '"' + (dim === "time" ? '' : ' style="cursor:pointer"') + '><td>' + r.label + '</td><td class="n">' + r.n + '</td><td class="n">' + vnd(r.rev) + '</td><td class="n">' + vnd(r.cost) + '</td><td class="n">' + vnd(r.gp) + '</td><td class="n">' + pct(r.gp, r.rev) + '</td></tr>'; }).join("") +
+    '<tr class="sum"><td>Cộng</td><td class="n">' + T.n + '</td><td class="n">' + vnd(T.rev) + '</td><td class="n">' + vnd(T.cost) + '</td><td class="n">' + vnd(T.rev - T.cost) + '</td><td class="n">' + pct(T.rev - T.cost, T.rev) + '</td></tr></tbody>';
+  [].forEach.call($("by-tbl").querySelectorAll("tr[data-v]"), function (tr) { tr.onclick = function () { if (dim !== "time") { $("f-" + dim).value = tr.dataset.v; all(); } }; });
+}
+function renderEx() {
+  var g = group(expIn(), function (e) { return e.cat; }).map(function (p) { return { label: p[0], v: sum(p[1], function (e) { return e.v; }), n: p[1].length }; }).sort(function (a, b) { return b.v - a.v; });
+  var T = sum(g, function (x) { return x.v; }), rev = sum(sales.filter(function (s) { return inRange(s.d); }), function (s) { return s.rev; });
+  $("ex-kpis").innerHTML = kpi("Tổng chi phí", T) + '<div class="kpi"><small>Số phiếu chi</small><b>' + sum(g, function (x) { return x.n; }) + '</b></div>' +
+    kpi("Lớn nhất: " + (g[0] ? g[0].label : ""), g[0] ? g[0].v : 0) + '<div class="kpi"><small>Chi phí so doanh thu</small><b>' + pct(T, rev) + '</b></div>';
+  hbars($("ex-ch"), g, function (b) { return '<b>' + b.label + '</b><br>' + vnd(b.v) + ' · ' + b.n + ' phiếu<br>' + pct(b.v, T) + ' tổng chi phí'; });
+  $("ex-tbl").innerHTML = '<thead><tr><th>Loại chi</th><th class="n">Số phiếu</th><th class="n">Số tiền</th><th class="n">Tỷ lệ</th></tr></thead><tbody>' + g.map(function (x) {
+    return '<tr><td><a>' + x.label + '</a></td><td class="n">' + x.n + '</td><td class="n">' + vnd(x.v) + '</td><td class="n">' + pct(x.v, T) + '</td></tr>'; }).join("") +
+    '<tr class="sum"><td>Cộng</td><td class="n">' + sum(g, function (x) { return x.n; }) + '</td><td class="n">' + vnd(T) + '</td><td class="n">100%</td></tr></tbody>';
+}
+function renderCash() {
+  var days = [], bal = 12500000;
+  for (var d = 1; d <= 27; d++) { var i = Math.round((8 + R() * 18) * 100) * 1e4, o = Math.round((2 + R() * 14) * 100) * 1e4; if (d % 3 === 0) o += 15e6; bal += i - o;
+    days.push({ label: d + "/12", vs: [i, o], colors: ["var(--s1)", "var(--s2)"], i: i, o: o, b: bal }); }
+  cols($("c-ch"), days, function (b) { return '<b>' + b.label + '</b><br>Thu ' + vnd(b.i) + '<br>Chi ' + vnd(b.o) + '<br>Tồn cuối ngày ' + vnd(b.b); });
+  cols($("c-ch2"), days.map(function (x) { return { label: x.label, v: x.b }; }), function (b) { return '<b>' + b.label + '</b><br>Tồn cuối ngày ' + vnd(b.v); });
+}
+var who = "cust";
+function renderDebt() {
+  var B = ["0–30 ngày", "31–60 ngày", "61–90 ngày", "Trên 90 ngày"], data = { cust: [86e6, 41e6, 18e6, 9.5e6], thau: [52e6, 30e6, 11e6, 6e6], sup: [120e6, 35e6, 0, 0] }[who];
+  cols($("d-ch"), B.map(function (b, i) { return { label: b, v: data[i] }; }), function (b) { return '<b>' + b.label + '</b><br>' + vnd(b.v); });
+  var rows = who === "sup" ? [["NCC000003", 2, 95e6, 20], ["NCC000007", 1, 60e6, 41]] : (who === "thau" ? THAU.slice(1) : CUST.slice(1, 8)).map(function (c, i) { return [c, 1 + (i * 3) % 5, (60 - i * 7) * 1e6, [95, 72, 48, 33, 21, 12, 5][i]]; });
+  $("d-tbl").innerHTML = '<thead><tr><th>' + { cust: "Khách", thau: "Thầu (khách do thầu dẫn)", sup: "Nhà cung cấp" }[who] + '</th><th class="n">Số đơn nợ</th><th class="n">Tổng nợ</th><th class="n">Nợ lâu nhất</th></tr></thead><tbody>' +
+    rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td class="n">' + r[1] + '</td><td class="n">' + vnd(r[2]) + '</td><td class="n">' + r[3] + ' ngày' + (r[3] > 90 ? ' <span class="tag bad">quá 90 ngày</span>' : '') + '</td></tr>'; }).join("") + '</tbody>';
+}
+(function () {
+  var s = ""; for (var i = 0; i < 30; i++) { var d = new Date(2026, 11, 28 - i), ds = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    s += '<tr><td>sao-luu-' + ds + '</td><td>' + d.getDate() + '/' + (d.getMonth() + 1) + ' 02:00</td><td class="n">' + (41.2 - i * .1).toFixed(1).replace(".", ",") + ' MB</td><td>' +
+      (i === 9 ? '<span class="tag bad">lần đầu hỏng · thử lại 02:30 xong</span>' : '<span class="tag ok">xong</span>') + '</td><td><a>Tải về</a></td></tr>'; }
+  $("bk").innerHTML = s;
+})();
+function all() { renderPL(); renderBy(); renderEx(); }
+document.querySelectorAll(".filters input, .filters select").forEach(function (el) { el.onchange = all; });
+$("f-clear").onclick = function () { F.forEach(function (k) { $("f-" + k).value = ""; }); all(); };
+function seg(id, fn) { $(id).onclick = function (e) { var b = e.target.closest("button"); if (!b) return; [].forEach.call(this.children, function (x) { x.classList.toggle("on", x === b); }); fn(b); }; }
+seg("by-dim", function (b) { dim = b.dataset.d; renderBy(); });
+seg("by-m", function (b) { met = b.dataset.m; renderBy(); });
+seg("d-who", function (b) { who = b.dataset.w; renderDebt(); });
+var TITLES = { pl: "Lời lỗ", by: "Bán hàng theo…", ex: "Chi phí" };
+function go(t) {
+  document.querySelectorAll(".tabs button").forEach(function (x) { x.classList.toggle("on", x.dataset.tab === t); });
+  document.querySelectorAll(".side nav a").forEach(function (x) { x.classList.toggle("on", x.dataset.go === t); });
+  document.querySelectorAll("[data-pane]").forEach(function (p) { p.classList.toggle("hide", p.dataset.pane !== t); });
+  $("fwrap").classList.toggle("hide", !TITLES[t]); if (TITLES[t]) $("title").textContent = TITLES[t];
+}
+document.querySelectorAll(".tabs button").forEach(function (b) { b.onclick = function () { go(b.dataset.tab); }; });
+document.querySelectorAll(".side nav a").forEach(function (a) { a.onclick = function () { go(a.dataset.go); }; });
+all(); renderCash(); renderDebt();
+</script>
+</body>
+</html>
