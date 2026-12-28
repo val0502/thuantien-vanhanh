@@ -6,11 +6,8 @@ Lỗi nhỏ của từng đặc tả cũ còn ghi ở mục ghi chú cuối `spe
 
 ## Đang mở
 
-- **0.10.0 · Quỹ tài khoản đã thôi dùng còn tiền không chuyển đi được** (review 28/12/2026, TC-01; CHỜ anh
-  Dũng). Đặc tả trường hợp biên nói thẻ quỹ thôi dùng "hiện mờ tới khi tồn về 0, để chuyển quỹ đi", nhưng câu
-  chuyện 4.2 nói "quỹ đã thôi dùng → báo"; code chặn cả quỹ đi lẫn quỹ đến, nên tồn của tài khoản thôi dùng nằm
-  mãi trên thẻ và trong "Tổng các quỹ". Quỹ "chưa rõ tài khoản" (chuyển khoản cũ trước 0.10.0) cũng không chuyển
-  đi được. Gợi ý: cho làm quỹ đi, chặn làm quỹ đến (sửa đặc tả 4.2, test `transfer_test.go`).
+- ~~**0.10.0 · Quỹ tài khoản đã thôi dùng còn tiền không chuyển đi được**~~ Anh Dũng chốt 28/12/2026: chuyển
+  đi được, không chuyển vào được (đặc tả 009 câu chuyện 4.4); đã sửa ở nhánh 009.
 - ~~**0.10.0 · Test chập chờn ô chọn ngân hàng** (CI run 52149193206 … 52176726436, 28/12/2026).~~ Nguyên nhân
   thật: Enter chọn ngân hàng còn gửi luôn biểu mẫu thêm tài khoản (trang tải lại, trên CI tải chậm đè chữ đang
   gõ). Đã sửa ở nhánh 009 (bank_pick.js nuốt phím Enter đó; test `EnterChonNganHangKhongGui`).

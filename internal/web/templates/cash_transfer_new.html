@@ -4,7 +4,7 @@
 <div class="pn-head"><h1>Chuyển quỹ</h1><a href="/cash">← Sổ quỹ</a></div>
 <form class="pn-card slip-form" method="post" action="/cash/transfers">
   {{with .Error}}<p class="field-error" role="alert">{{.}}</p>{{end}}
-  <label>Từ quỹ * <select name="from">{{range .Funds}}<option value="{{.Key}}"{{if eq .Key ($d.Val "from")}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+  <label>Từ quỹ * <select name="from">{{range .From}}<option value="{{.Key}}"{{if eq .Key ($d.Val "from")}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
   <label>Sang quỹ * <select name="to">{{range .Funds}}<option value="{{.Key}}"{{if eq .Key ($d.Val "to")}} selected{{end}}>{{.Name}}</option>{{end}}</select></label>
   <label>Số tiền * <input name="amount" value="{{.Val "amount"}}" inputmode="numeric" required autocomplete="off"></label>
   <label>Ghi chú <input name="note" value="{{.Val "note"}}" maxlength="300" placeholder="vd nộp tiền bán hàng"></label>

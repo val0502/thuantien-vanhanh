@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"thuantien/internal/auth"
+	"thuantien/internal/bankacct"
 	"thuantien/internal/cashbook"
 )
 
@@ -274,5 +275,31 @@ func TestTC9_Web_ChotQuy(t *testing.T) {
 	mustHave(t, "lịch sử chốt", body, "Lịch sử chốt", "20/12/2026", "1.450.000", "chu", "19/12/2026", "chưa chốt")
 	if code, _ := get(f.cashier, "/cash/closings", nil); code != http.StatusForbidden {
 		t.Errorf("thu ngân xem lịch sử: %d", code)
+	}
+}
+
+// specs/009-so-quy câu chuyện 4.4 [TC-01]: khung chuyển quỹ: "Từ quỹ" có thêm tài khoản đã thôi dùng còn tiền (và
+// quỹ chưa rõ tài khoản còn tiền); "Sang quỹ" không có; chuyển đi được.
+func TestTC9_Web_ChuyenDiTuQuyThoiDung(t *testing.T) {
+	f := newCashFx(t)
+	b := addBank(t, f.s, "VBA", "000033334444", "Agribank chợ")
+	if _, err := cashbook.Transfer(context.Background(), f.s.DB, chuUser(t, f.s), f.now, cashbook.TransferInput{From: cashbook.Cash,
+		To: cashbook.Account(b.ID), Amount: 700000}); err != nil {
+		t.Fatal(err)
+	}
+	if err := bankacct.Deactivate(context.Background(), f.s.DB, chuUser(t, f.s), b.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, body := get(f.owner, "/cash/transfers/new", nil)
+	sel := func(name string) string {
+		return regexp.MustCompile(`(?s)<select name="`+name+`">.*?</select>`).FindString(body)
+	}
+	key := cashbook.Account(b.ID).Key()
+	if !strings.Contains(sel("from"), `value="`+key+`"`) || strings.Contains(sel("to"), `value="`+key+`"`) {
+		t.Errorf("ô Từ quỹ phải có, Sang quỹ không có tài khoản thôi dùng còn tiền:\nfrom %s\nto %s", sel("from"), sel("to"))
+	}
+	rec := f.owner.do("POST", "/cash/transfers", url.Values{"from": {key}, "to": {cashbook.Account(f.acct).Key()}, "amount": {"700.000"}})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("chuyển đi: %d %s", rec.Code, rec.Body.String())
 	}
 }

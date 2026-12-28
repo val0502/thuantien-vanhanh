@@ -69,12 +69,14 @@ CREATE TABLE fund_transfers (
     id              BIGSERIAL PRIMARY KEY,
     code            TEXT NOT NULL UNIQUE CHECK (code ~ '^CQ[0-9]{6,}$'),
     from_account_id BIGINT REFERENCES bank_accounts (id),
+    -- Chuyển đi từ quỹ "chuyển khoản chưa rõ tài khoản" (câu chuyện 4.4): from_account_id trống nhưng không phải két.
+    from_unknown    BOOLEAN NOT NULL DEFAULT false CHECK (NOT from_unknown OR from_account_id IS NULL),
     to_account_id   BIGINT REFERENCES bank_accounts (id),
     amount          BIGINT NOT NULL CHECK (amount > 0),
     note            TEXT NOT NULL DEFAULT '' CHECK (char_length(note) <= 300),
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     created_by      BIGINT NOT NULL REFERENCES users (id),
-    CHECK (from_account_id IS DISTINCT FROM to_account_id)
+    CHECK (from_unknown OR from_account_id IS DISTINCT FROM to_account_id)
 );
 CREATE INDEX fund_transfers_created_idx ON fund_transfers (created_at);
 
@@ -218,7 +220,7 @@ SELECT x.created_at, x.bank_account_id, x.method = 'cash', x.amount, 'other_in',
        EXISTS (SELECT 1 FROM cash_voids v WHERE v.doc_type = 'other_receipt' AND v.doc_id = x.id)
   FROM other_receipts x
 UNION ALL
-SELECT t.created_at, t.from_account_id, t.from_account_id IS NULL, -t.amount, 'transfer_out', 'fund_transfer', t.id, t.code, NULL,
+SELECT t.created_at, t.from_account_id, t.from_account_id IS NULL AND NOT t.from_unknown, -t.amount, 'transfer_out', 'fund_transfer', t.id, t.code, NULL,
        t.note, t.created_by, EXISTS (SELECT 1 FROM cash_voids v WHERE v.doc_type = 'fund_transfer' AND v.doc_id = t.id)
   FROM fund_transfers t
 UNION ALL

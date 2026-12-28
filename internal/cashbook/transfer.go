@@ -60,6 +60,20 @@ func fundUsable(ctx context.Context, c db.Conn, f Fund) error {
 	return nil
 }
 
+// fundSource kiểm quỹ đi của chuyển quỹ (4.4): tiền mặt, tài khoản có trong máy (kể cả đã thôi dùng, để chuyển hết
+// tiền đi) hoặc quỹ "chưa rõ tài khoản".
+func fundSource(ctx context.Context, c db.Conn, f Fund) error {
+	if f.Cash || f == Unknown {
+		return nil
+	}
+	if _, err := bankacct.Get(ctx, c, f.AccountID); errors.Is(err, bankacct.ErrNotFound) {
+		return inputErr("Quỹ tài khoản ngân hàng này không có")
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
 func fundAcct(f Fund) *int64 {
 	if f.Cash {
 		return nil
@@ -72,7 +86,7 @@ func Transfer(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, i
 	if err := auth.Require(actor, auth.PermManageCash, "chuyển quỹ"); err != nil {
 		return nil, err
 	}
-	if err := fundUsable(ctx, c, in.From); err != nil {
+	if err := fundSource(ctx, c, in.From); err != nil {
 		return nil, err
 	}
 	if err := fundUsable(ctx, c, in.To); err != nil {
@@ -95,8 +109,13 @@ func Transfer(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, i
 			return err
 		}
 		var id int64
-		if err := tx.QueryRow(ctx, `INSERT INTO fund_transfers (code, from_account_id, to_account_id, amount, note, created_at, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, code, fundAcct(in.From), fundAcct(in.To), in.Amount, in.Note, now, actor.ID).Scan(&id); err != nil {
+		fromAcct := fundAcct(in.From)
+		if in.From == Unknown {
+			fromAcct = nil
+		}
+		if err := tx.QueryRow(ctx, `INSERT INTO fund_transfers (code, from_account_id, from_unknown, to_account_id, amount, note, created_at, created_by)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, code, fromAcct, in.From == Unknown, fundAcct(in.To), in.Amount, in.Note, now,
+			actor.ID).Scan(&id); err != nil {
 			return err
 		}
 		return audit.Record(ctx, tx, audit.Entry{ActorID: actor.ID, Action: audit.Create, EntityType: audit.FundTransfer, EntityID: id,
@@ -127,12 +146,13 @@ func fundLabel(ctx context.Context, c db.Conn, f Fund) string {
 func GetTransfer(ctx context.Context, c db.Conn, code string) (*FundTransfer, error) {
 	t := &FundTransfer{}
 	var from, to *int64
-	err := c.QueryRow(ctx, `SELECT t.id, t.code, t.from_account_id, t.to_account_id, t.amount, t.note, t.created_at, u.username,
+	var fromUnknown bool
+	err := c.QueryRow(ctx, `SELECT t.id, t.code, t.from_account_id, t.from_unknown, t.to_account_id, t.amount, t.note, t.created_at, u.username,
 			x.reason IS NOT NULL, coalesce(x.reason, ''), coalesce(xu.username, ''), x.voided_at
 		FROM fund_transfers t JOIN users u ON u.id = t.created_by
 		LEFT JOIN cash_voids x ON x.doc_type = 'fund_transfer' AND x.doc_id = t.id
 		LEFT JOIN users xu ON xu.id = x.voided_by
-		WHERE t.code = $1`, strings.ToUpper(strings.TrimSpace(code))).Scan(&t.ID, &t.Code, &from, &to, &t.Amount, &t.Note,
+		WHERE t.code = $1`, strings.ToUpper(strings.TrimSpace(code))).Scan(&t.ID, &t.Code, &from, &fromUnknown, &to, &t.Amount, &t.Note,
 		&t.CreatedAt, &t.CreatedBy, &t.Voided, &t.VoidReason, &t.VoidedBy, &t.VoidedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
@@ -143,6 +163,8 @@ func GetTransfer(ctx context.Context, c db.Conn, code string) (*FundTransfer, er
 	t.From, t.To = Cash, Cash
 	if from != nil {
 		t.From = Account(*from)
+	} else if fromUnknown {
+		t.From = Unknown
 	}
 	if to != nil {
 		t.To = Account(*to)

@@ -20,7 +20,8 @@ func (s *Server) cashTransferRoutes() {
 }
 
 type transferForm struct {
-	Funds []fundPick
+	Funds []fundPick // quỹ đến: tiền mặt, tài khoản đang dùng
+	From  []fundPick // quỹ đi: thêm tài khoản thôi dùng, quỹ chưa rõ tài khoản còn tiền (câu chuyện 4.4)
 	Form  url.Values
 	Error string
 }
@@ -36,6 +37,21 @@ func (s *Server) renderTransferForm(w http.ResponseWriter, r *http.Request, stat
 	d := transferForm{Funds: []fundPick{{"cash", "Tiền mặt (két)"}}, Form: form, Error: msg}
 	for _, a := range accts {
 		d.Funds = append(d.Funds, fundPick{cashbook.Account(a.ID).Key(), a.Display()})
+	}
+	d.From = append([]fundPick(nil), d.Funds...)
+	bal, err := cashbook.Balances(r.Context(), s.DB, currentUser(r))
+	if err != nil {
+		s.serverError(w, "đọc tồn quỹ", err)
+		return
+	}
+	for _, x := range bal.Funds {
+		if x.Amount != 0 && (!x.Active || x.Fund == cashbook.Unknown) {
+			state := "thôi dùng, "
+			if x.Fund == cashbook.Unknown {
+				state = ""
+			}
+			d.From = append(d.From, fundPick{x.Fund.Key(), x.Name + " (" + state + "còn " + formatMoney(x.Amount) + ")"})
+		}
 	}
 	if d.Form == nil {
 		d.Form = url.Values{"from": {"cash"}}
