@@ -328,6 +328,18 @@ Những điều này quyết định nhân viên có chịu dùng hay không, v�
 
 Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳng dưới từng câu hoặc bình luận vào đây.
 
+**Đặc tả 010: báo cáo, sao lưu, xuất Excel (QT-03, QT-05; hỏi và trả lời 28/12/2026)**
+
+- [x] Báo cáo xem theo thầu, theo khách, theo món hàng, theo thời gian; mỗi kiểu một công thức. Có ô lọc, ô chọn:
+  đổi lọc thì bảng báo cáo đang hiện tự tính lại. Có biểu đồ; biểu đồ cũng đổi theo lọc đang chọn (28/12/2026).
+- [x] Báo cáo hay xem: lời lỗ; chi phí và các loại chi phí; sổ quỹ; công nợ (28/12/2026).
+- [x] Ai xem: chủ và quản lý (28/12/2026).
+- [x] Số liệu báo cáo tính sẵn trong cơ sở dữ liệu; máy chủ chỉ lấy ra, trình bày cho đẹp (lúc xem, lúc xuất)
+  (28/12/2026).
+- [x] Sao lưu tự động mỗi đêm một bản, giữ 30 bản, giữ ở cơ sở dữ liệu (28/12/2026). Chỗ lưu cụ thể: xem câu hỏi
+  về sao lưu bên dưới (đang hỏi lại).
+- [x] Xuất Excel: mọi danh sách có nút "Xuất Excel", xuất đúng các dòng đang lọc (28/12/2026).
+
 **Đặc tả 009: sổ quỹ, công nợ (TC-01, TC-02, TC-03; hỏi và trả lời 27/12/2026)**
 
 Anh Dũng 27/12/2026: "các việc bạn nói ra, có vẻ ổn" (đồng ý các đề xuất 1–11; câu 12 để sau).
