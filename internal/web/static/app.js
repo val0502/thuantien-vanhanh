@@ -728,6 +728,22 @@
       a.setAttribute("href", "/catalog/export" + (qs ? "?" + qs : ""));
     });
   }
+  // Xuất bảng đang xem (010 câu chuyện 6.2, T12): cột đang hiện, mọi hàng khớp bộ lọc và ô tìm lấy từ địa chỉ trang
+  // lúc bấm (thanh nút không vẽ lại khi đổi lọc). Không theo hàng đã chọn.
+  function exportViewHref() {
+    var q = new URLSearchParams();
+    new URLSearchParams(location.search).forEach(function (v, k) {
+      if (k !== "page" && k !== "size" && k !== "part" && k !== "format") { q.append(k, v); }
+    });
+    q.set("format", "xlsx");
+    return "/products?" + q.toString();
+  }
+  ["mousedown", "focusin", "click"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      var a = e.target.closest && e.target.closest("a[data-export-view]");
+      if (a) { a.setAttribute("href", exportViewHref()); }
+    });
+  });
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a[data-export]");
     if (!a) { return; }

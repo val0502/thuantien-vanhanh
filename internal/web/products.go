@@ -246,6 +246,10 @@ func (s *Server) productList(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "cách bày bảng", err)
 		return
 	}
+	if wantXLSX(r) {
+		s.exportProducts(w, r, d, table)
+		return
+	}
 	d.Table = table
 	if d.Size == "" {
 		d.Size = saved

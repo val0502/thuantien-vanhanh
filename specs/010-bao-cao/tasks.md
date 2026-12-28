@@ -46,7 +46,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 ## Giai đoạn 5: Câu chuyện 6 (P2)
 
-- [ ] T013 [US6] `web.sendXLSX`, mảnh nút "Xuất Excel", `?format=xlsx` cho các báo cáo và danh sách hàng (dùng
+- [x] T013 [US6] `web.sendXLSX`, mảnh nút "Xuất Excel", `?format=xlsx` cho các báo cáo và danh sách hàng (dùng
   cột đang hiện; bỏ giá vốn khi thiếu quyền). Test 6.2–6.4.
 - [ ] T014 [US6] `?format=xlsx` cho khách hàng, thầu, đơn bán, đơn còn nợ, đơn đặt, chờ giao, phiếu nhập, nhà cung
   cấp, kiểm kho, sổ quỹ, công nợ, nhân sự (cột riêng chỉ khi có quyền). Test 6.1 (230 đơn, trang 50 → file 230 dòng)

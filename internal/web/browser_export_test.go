@@ -88,3 +88,18 @@ func TestTrinhDuyet_XuatTheoChon(t *testing.T) {
 }
 
 func itoaJS(i int) string { return string(rune('0' + i)) }
+
+// specs/010-bao-cao câu chuyện 6.2 [QT-05]: nút "Xuất bảng đang xem" mang bộ lọc và ô tìm đang dùng (lấy lúc bấm,
+// sau khi htmx đổi lọc), bỏ trang và số dòng.
+func TestTrinhDuyet_XuatBangDangXem(t *testing.T) {
+	b := newBrowser(t, 1280, 900, true, false)
+	b.open("/products?size=20&page=2&q=ton")
+	b.waitJS("nút", `!!document.querySelector('a[data-export-view]')`)
+	b.waitJS("href theo lọc", `(function () {
+		var a = document.querySelector('a[data-export-view]');
+		a.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+		var u = new URL(a.href);
+		return u.pathname === '/products' && u.searchParams.get('q') === 'ton' && u.searchParams.get('format') === 'xlsx' &&
+			!u.searchParams.has('page') && !u.searchParams.has('size');
+	})()`)
+}
