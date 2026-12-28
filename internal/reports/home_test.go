@@ -167,3 +167,29 @@ func TestQT10_1_TrangChinh_ThuKho(t *testing.T) {
 		t.Errorf("thu ngân không có việc kho: %q", got)
 	}
 }
+
+// Review 010: ô "quá 90 ngày" của trang chính tính theo từng đơn, khớp cột "Trên 90 ngày" của báo cáo Công nợ theo tuổi
+// (một khách có đơn nợ 120 ngày và đơn nợ 10 ngày: chỉ đơn 120 ngày là quá 90 ngày).
+func TestQT10_1_TrangChinh_NoQua90KhopBaoCao(t *testing.T) {
+	f := newFx(t)
+	owe := func(at time.Time, amount int64) {
+		t.Helper()
+		if _, err := sales.Create(f.ctx, f.tx, f.owner, at, sales.OrderInput{CustomerID: f.cust,
+			Lines: []sales.LineInput{{ProductID: f.pa, Qty: units.MustDecimal("1"), Price: price(amount)}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	owe(homeNow.AddDate(0, 0, -120), 300000)
+	owe(homeNow.AddDate(0, 0, -10), 200000)
+	h, err := reports.LoadHome(f.ctx, f.tx, f.owner, homeNow, "day")
+	if err != nil {
+		t.Fatal(err)
+	}
+	aging, err := reports.DebtAging(f.ctx, f.tx, homeNow, reports.DebtByCustomer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h.Debts == nil || h.Debts.Customers != 500000 || h.Debts.Over90 != 300000 || h.Debts.Over90 != aging.Total.Over {
+		t.Errorf("trang chính %+v, báo cáo trên 90 ngày %d", h.Debts, aging.Total.Over)
+	}
+}

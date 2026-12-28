@@ -162,11 +162,17 @@ func loadDebts(ctx context.Context, c db.Conn, now time.Time) (*HomeDebts, error
 	if err != nil {
 		return nil, err
 	}
-	limit := Today(now).AddDate(0, 0, -90)
 	for _, x := range list {
 		d.Customers += x.Debt
-		if Today(x.OldestAt).Before(limit) {
-			d.Over90 += x.Debt
+	}
+	// Quá 90 ngày tính theo từng đơn, cùng cách với báo cáo Công nợ theo tuổi (khớp cột "Trên 90 ngày").
+	aging, err := DebtAging(ctx, c, now, DebtByCustomer)
+	if err != nil {
+		return nil, err
+	}
+	d.Over90 = aging.Total.Over
+	for _, r := range aging.Rows {
+		if r.Over > 0 {
 			d.Over90Count++
 		}
 	}

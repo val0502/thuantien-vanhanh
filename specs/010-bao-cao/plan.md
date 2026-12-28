@@ -64,3 +64,5 @@ viện biểu đồ phổ biến nặng hàng trăm KB, cần ít kiểu, và m�
   TestQT10_KhopChungTu so báo cáo với tính tay.
 - Báo cáo 3 năm chậm: chỉ mục (ngày), (ngày, món), (ngày, khách); đo với 150.000 dòng giả (SC-1002).
 - Xuất Excel 50.000 dòng tốn bộ nhớ: excelize ghi luồng (StreamWriter).
+- Trigger số liệu báo cáo dựa vào việc đơn, dòng đơn, phiếu trả không sửa được (chỉ thêm, hủy). Làm "Sửa đơn" sau này
+  thì phải sửa trigger; `thuantien reports rebuild -check` báo chỗ lệch (review 28/12/2026).

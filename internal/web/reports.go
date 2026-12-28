@@ -1,9 +1,9 @@
 package web
 
 import (
-	"time"
 	"errors"
 	"net/http"
+	"time"
 
 	"thuantien/internal/auth"
 	"thuantien/internal/reports"
@@ -56,8 +56,8 @@ type reportView struct {
 	Funds    []fundOpt
 	Notice   string // thiếu quyền xem phần này
 	Debts    *reports.DebtReport
-	XLSX     string    // nút "Xuất Excel": đường dẫn hiện tại kèm format=xlsx
-	Now      time.Time // lúc xem (công nợ tính tới ngày này)
+	XLSX     string        // nút "Xuất Excel": đường dẫn hiện tại kèm format=xlsx
+	Now      time.Time     // lúc xem (công nợ tính tới ngày này)
 	Hidden   []hiddenField // giữ trong ô lọc: xem theo, số đo, dòng chọn
 }
 

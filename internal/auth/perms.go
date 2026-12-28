@@ -35,10 +35,10 @@ type PermInfo struct {
 
 // Nhóm quyền, theo thứ tự hiện.
 const (
-	GroupGoods  = "Hàng hóa"
-	GroupSales  = "Bán hàng, khách"
-	GroupStock  = "Kho"
-	GroupSystem = "Nhân sự, hệ thống"
+	GroupGoods   = "Hàng hóa"
+	GroupSales   = "Bán hàng, khách"
+	GroupStock   = "Kho"
+	GroupSystem  = "Nhân sự, hệ thống"
 	GroupCash    = "Quỹ, công nợ"
 	GroupReports = "Báo cáo"
 )
