@@ -361,6 +361,16 @@ lúc về sau.
 
 **Kiểm độc lập**: nhập file do công cụ tạo vào hệ thống trống; xuất ra; nhập lại.
 
+**Đổi từ đặc tả 010 (anh Dũng chốt 28/12/2026, bản 0.11.0)**: nút "Xuất Excel" ở trang Hàng hóa ra **bảng đang
+xem** (cột đang hiện, luôn kèm 4 cột bắt buộc; luật đủ ở specs/010-bao-cao/spec.md câu chuyện 6), không còn xuất
+đủ cột mẫu. Muốn sửa trường nào thì thêm cột đó vào file (tên cột xem ở file mẫu, tiêu chí 10). Nhập file:
+- Cột không bắt buộc **không có trong file** thì trường đó của mọi hàng trong file **giữ nguyên** (trước: cột giá
+  đã vậy; nay mọi cột). Cột có trong file mà ô trống thì vẫn như cũ: trường đó thành trống.
+- Không có cột Đơn vị thì đơn vị quy đổi của hàng giữ nguyên; có cột Đơn vị thì như cũ (đơn vị theo các dòng).
+- Cột chỉ xem do file xuất thêm vào (Tồn, Giá vốn, Đang đặt, Kiểm lần cuối, Ngày thêm, Nhãn) bỏ qua, xem trước ghi
+  một dòng "Các cột chỉ xem, không nhập: …".
+- Tiêu chí 3 hiểu là: xuất với bất kỳ bộ cột nào rồi nhập lại chính file đó → 0 thêm, 0 sửa. Thêm tiêu chí 16.
+
 **Tiêu chí nghiệm thu**:
 
 1. **Khi** nhập file do công cụ tạo từ file mẫu vào hệ thống chưa có hàng, **thì** xem trước báo
@@ -407,6 +417,9 @@ lúc về sau.
     Số lượng 0.2, **thì** hàng nhập vào có 2 nguyên liệu (một trong đó là hàng chế biến); xuất rồi
     nhập lại thì 0 sửa. **Khi** hai hàng trong file làm nguyên liệu của nhau, **thì** xem trước báo lỗi
     vòng ở cả hai dòng (thêm 15/12/2026).
+16. *(010)* **Khi** tắt hết cột tùy chọn, xuất danh mục, thêm cột `Giá lẻ` vào file và sửa giá `SH-2X4-12` rồi
+    nhập, **thì** xem trước báo đúng 1 hàng sửa (chỉ Giá lẻ); thương hiệu, thuộc tính, trọng lượng, mô tả, ảnh, đơn
+    vị quy đổi của mọi hàng giữ nguyên; xem trước ghi các cột chỉ xem nếu file có.
 
 ---
 

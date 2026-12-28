@@ -425,8 +425,10 @@ Bản vẽ: [giao-dien/ban-ve-17-bao-cao.html](giao-dien/ban-ve-17-bao-cao.html)
 8. **Công nợ theo tuổi**: nút Khách / Thầu dẫn khách / Nhà cung cấp; cột 0–30, 31–60, 61–90, trên 90 ngày; nhãn đỏ
    "quá 90 ngày".
 9. **Xuất Excel**: nút ở góc mỗi danh sách; file `<trang>-<ngày>.xlsx`, mọi dòng khớp lọc, cột như trang, tiền là số;
-   báo cáo có dòng ghi khoảng ngày, ô lọc ở đầu file. Trang Hàng hóa: nút "Xuất Excel" cũ (file để nhập lại) giữ nguyên,
-   thêm "Xuất bảng đang xem" (chờ anh Dũng chọn, ghi chú đặc tả 010 câu chuyện 6).
+   báo cáo có dòng ghi khoảng ngày, ô lọc ở đầu file. Trang Hàng hóa: một nút "Xuất Excel" ra bảng đang xem, kèm 4
+   cột bắt buộc, nhập lại được; muốn sửa thêm trường thì thêm cột theo file mẫu (khung Nhập file). Chốt 28/12/2026.
+10. **Chờ giao chỉ xem**: người có "Xem hàng hóa" không có "Bán hàng" (Thủ kho) vào Chờ giao sau đăng nhập, thấy
+   thẻ, mở đơn, không có nút thao tác.
 
 ## Chưa chốt
 

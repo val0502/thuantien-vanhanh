@@ -58,6 +58,18 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   rebuild sửa lại.
 - [x] T016 Đo SC-1002 (150.000 dòng giả, đổi lọc < 2 giây); giao-dien.md mục "Báo cáo, trang chính (bản vẽ 17)";
   ảnh chụp so bản vẽ 17; CHANGELOG 0.11.0 (chưa phát hành).
+- [ ] T018 [US1] Chờ giao chỉ xem (FR-1012, câu chuyện 1.7): test trước — tài khoản chỉ có "Xem hàng hóa" mở /deliveries
+  thấy thẻ, mở đơn, xuất Excel; không thấy nút gán, giao xong, chia chuyến; gửi thẳng các lệnh đó bị chặn; đăng nhập
+  vào /deliveries; menu có Chờ giao. Sửa internal/web/deliveries.go (quyền xem tách quyền thao tác), templates
+  deliveries.html, home.go (landing), menu. Test cũ đổi theo (liệt kê trong commit).
+- [ ] T019 [US6] Nhập file thiếu cột thì giữ nguyên (FR-1011, đặc tả 001 tiêu chí 16): test trước — file chỉ 4 cột
+  bắt buộc + Giá lẻ: chỉ giá đổi; không có cột Đơn vị: đơn vị quy đổi giữ; không có Nguyên liệu: nguyên liệu giữ; cột
+  Tồn, Giá vốn: bỏ qua, xem trước ghi "Các cột chỉ xem, không nhập". Sửa internal/catalogfile (read.go ghi cột có mặt),
+  phần so sánh, ghi khi nhập.
+- [ ] T020 [US6] Một nút Xuất Excel ở trang Hàng hóa (FR-1011): test trước — cột như trang + 4 cột bắt buộc, tên cột
+  mẫu, cột chỉ xem sau cùng; cột Đơn vị bật thì có dòng đơn vị; chọn hàng thì chỉ hàng đó; xuất rồi nhập lại 0 sửa với
+  vài bộ cột; quá 50.000 dòng báo. Sửa internal/web/products_xlsx.go, product_list.html (bỏ nút "Xuất bảng đang xem"),
+  /catalog/export dùng chung đường mới. Thay test của nút cũ, liệt kê trong commit.
 - [ ] T017 Review toàn nhánh (đặc tả trước, chất lượng sau), sửa theo review; cả bộ CI; anh Dũng thử trên máy thử.
 
 ## Phụ thuộc

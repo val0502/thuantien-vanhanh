@@ -59,8 +59,8 @@ bình quân lúc bán trên từng dòng (từ 0.7.0); sổ quỹ, phiếu chi t
   số đơn, tiền các quỹ, khách nợ (kèm quá 90 ngày), nợ nhà cung cấp; biểu đồ doanh thu, lãi gộp 14 ngày; 5 hàng bán
   chạy; "Việc cần để ý": đơn chờ giao hôm nay và chưa xếp xe, đơn đặt hẹn giao ngày mai, hôm qua chưa chốt quỹ, hàng
   âm kho, phiếu kiểm chờ duyệt, khách nợ quá 90 ngày. Chỉ hiện việc đang có và người đó có quyền làm.
-- T11. Vào đâu sau đăng nhập: có "Xem báo cáo" → Trang chính; không có mà có "Bán hàng" → màn Bán hàng; còn lại → Chờ
-  giao. Bấm logo về Trang chính; người không có "Xem báo cáo" thấy bản rút gọn: đơn mình bán hôm nay, tiền mình thu
+- T11. Vào đâu sau đăng nhập: có "Xem báo cáo" → Trang chính; không có mà có "Bán hàng" → màn Bán hàng; không có hai
+  quyền đó mà có "Xem hàng hóa" → Chờ giao, chỉ xem (chốt 28/12/2026, câu chuyện 1.7); còn lại → Trang chính rút gọn. Bấm logo về Trang chính; người không có "Xem báo cáo" thấy bản rút gọn: đơn mình bán hôm nay, tiền mình thu
   (tiền mặt, chuyển khoản), két theo sổ (nếu có quyền "Lập phiếu thu chi"), việc của mình (nháp dở, đơn chờ giao,
   chốt quỹ). Không có lãi, không có công nợ tổng.
 - T12. Xuất Excel: file .xlsx, tên `<tên-trang>-<yyyy-mm-dd>.xlsx`; xuất mọi dòng khớp lọc (không chỉ trang đang
@@ -94,10 +94,11 @@ thấy đủ số, thu ngân không thấy lãi.
 6. **Cho** thu ngân đăng nhập, **thì** vào màn Bán hàng; bấm logo thấy bản rút gọn: đơn mình bán hôm nay, tiền mình
    thu; không có chữ "lãi", không có công nợ tổng. Mở thẳng /reports → bị chặn.
 7. **Cho** thủ kho (không có quyền Bán hàng, Xem báo cáo) đăng nhập, **thì** vào Chờ giao.
-   *Ghi khi làm (28/12/2026, chờ anh Dũng quyết)*: trang Chờ giao cần quyền "Bán hàng" (004, 007) mà vai trò Thủ kho
-   không có, nên vào Chờ giao sẽ bị chặn. Tạm thời: người không mở được Chờ giao vào Trang chính rút gọn (có hàng âm
-   kho, phiếu kiểm đang làm nếu có quyền Kiểm kho). Anh chọn: (a) giữ như tạm; (b) cho người có quyền "Xem hàng hóa"
-   xem Chờ giao (không thao tác); (c) thêm quyền "Bán hàng" cho vai trò Thủ kho.
+   *Anh Dũng chốt 28/12/2026 (cách b)*: người có quyền "Xem hàng hóa" mà không có "Bán hàng" mở được Chờ giao, **chỉ
+   xem**: thấy mọi thẻ, bấm mở đơn xem được, xuất Excel được; không thấy nút gán xe, tài xế, giao xong, chia chuyến,
+   sửa (máy chủ cũng chặn các lệnh đó). Menu có mục Chờ giao. Sau đăng nhập: có Xem báo cáo → Trang chính; có Bán hàng
+   → màn bán hàng; có Xem hàng hóa → Chờ giao; còn lại → Trang chính rút gọn. Thủ kho cần tự bấm "đã soạn" thì làm
+   đặc tả sau.
 
 ---
 
@@ -187,10 +188,17 @@ Chủ xem tiền chi theo loại trong khoảng ngày.
 5. Danh sách có nút: hàng hóa, khách hàng, thầu, đơn bán, đơn đặt, chờ giao, phiếu nhập, nhà cung cấp, kiểm kho,
    sổ quỹ, công nợ, nhân sự, các báo cáo.
 
-   **Ghi chú khi làm (28/12/2026), chờ anh Dũng chọn:** trang Hàng hóa đã có nút "Xuất Excel" từ 0.1.0, ra file theo
-   mẫu để sửa rồi nhập lại (đủ cột của mẫu, không theo cột đang hiện). Tạm thời giữ nguyên nút đó và thêm nút "Xuất bảng
-   đang xem" theo T12 (cột đang hiện, bỏ giá vốn khi thiếu quyền). Cách khác: (a) giữ như vậy; (b) nút "Xuất Excel" ra
-   bảng đang xem, nút cũ đổi tên "Xuất file để nhập lại"; (c) bỏ nút cũ.
+   **Anh Dũng chốt 28/12/2026: trang Hàng hóa chỉ một nút "Xuất Excel"**, ra bảng đang xem và nhập lại được (thay
+   cách xuất đủ cột mẫu của 0.1.0; đổi đặc tả 001 câu chuyện 2, ghi ở đó). Muốn biết có những cột nào để thêm vào sửa
+   thì tải file mẫu ở khung Nhập file (giữ nguyên).
+   - Không chọn hàng: mọi hàng khớp lọc và ô tìm; có chọn: đúng các hàng đã chọn (như 001 đợt C).
+   - Luôn có 4 cột bắt buộc của mẫu ở đầu, dù đang tắt trên trang: Mã hàng, Tên hàng, Nhóm hàng, Đơn vị cơ bản.
+   - Cột đang hiện mà mẫu có thì mang đúng tên cột mẫu và cách ghi của mẫu (Thương hiệu, Mã vạch, Mã cũ, Thuộc
+     tính, Trọng lượng (kg); Trạng thái → "Đang kinh doanh"). Cột mẫu không có là **cột chỉ xem**, xếp sau cùng:
+     Tồn, Giá vốn (bỏ khi thiếu quyền), Đang đặt, Kiểm lần cuối, Ngày thêm, Nhãn. Cột Ảnh không xuất.
+   - Cột Đơn vị đang hiện: mỗi đơn vị quy đổi thêm một dòng cùng Mã hàng như mẫu (Đơn vị, Đơn vị lớn, N, Mã vạch
+     đơn vị, Mã cũ đơn vị); cột Đơn vị tắt: mỗi hàng một dòng.
+   - Trên 50.000 dòng: báo như T12, không tải.
 
 ### Trường hợp biên
 
@@ -217,6 +225,9 @@ Chủ xem tiền chi theo loại trong khoảng ngày.
 - FR-1008: Mọi danh sách có "Xuất Excel" theo T12; báo cáo xuất kèm dòng ghi lọc.
 - FR-1009: Kiểm quyền ở máy chủ cho mọi trang báo cáo, trang chính, mọi đường xuất; thiếu quyền → chặn (như 007).
 - FR-1010: Bỏ trang chính tạm (danh sách đường dẫn).
+- FR-1011: Trang Hàng hóa một nút "Xuất Excel" ra bảng đang xem, nhập lại được (câu chuyện 6, ghi chú chốt 28/12/2026);
+  nhập file thiếu cột không bắt buộc thì giữ nguyên trường đó, cột chỉ xem bỏ qua (đặc tả 001 câu chuyện 2, mục đổi).
+- FR-1012: Người có "Xem hàng hóa" không có "Bán hàng" xem được Chờ giao, không thao tác (câu chuyện 1.7).
 
 ### Thực thể
 
