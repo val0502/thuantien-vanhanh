@@ -337,8 +337,11 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Số liệu báo cáo tính sẵn trong cơ sở dữ liệu; máy chủ chỉ lấy ra, trình bày cho đẹp (lúc xem, lúc xuất)
   (28/12/2026).
 - [x] Sao lưu tự động mỗi đêm một bản, giữ 30 bản, giữ ở cơ sở dữ liệu (28/12/2026). Chỗ lưu cụ thể: xem câu hỏi
-  về sao lưu bên dưới (đang hỏi lại).
+  cuối mục này (đang hỏi lại).
 - [x] Xuất Excel: mọi danh sách có nút "Xuất Excel", xuất đúng các dòng đang lọc (28/12/2026).
+- [ ] Sao lưu "giữ ở cơ sở dữ liệu" (hỏi lại 28/12/2026): giữ thành bản chụp/nhánh trong cùng dự án Neon (đề xuất),
+  hay thành bảng nằm trong chính cơ sở dữ liệu đang chạy (mất cơ sở dữ liệu là mất luôn bản sao lưu, và ăn vào
+  dung lượng gói miễn phí)? Có cần thêm một bản tải về máy mỗi tuần không?
 
 **Đặc tả 009: sổ quỹ, công nợ (TC-01, TC-02, TC-03; hỏi và trả lời 27/12/2026)**
 
