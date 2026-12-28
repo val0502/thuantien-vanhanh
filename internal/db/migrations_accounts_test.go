@@ -49,7 +49,7 @@ func TestMigrations_VaiTroMacDinh(t *testing.T) {
 	want := map[string]string{
 		"Giám đốc": "",
 		"Quản lý": "approve_count,cancel_purchase,cancel_sale,count,edit_catalog,edit_price,manage_customers," +
-			"manage_staff,purchase,return_any,sell,sell_below_floor,view,view_cost,cash_slip,manage_cash,view_debts",
+			"manage_staff,purchase,return_any,sell,sell_below_floor,view,view_cost,cash_slip,manage_cash,view_debts,view_reports",
 		"Thu ngân":          "sell,view,cash_slip",
 		"Thủ kho":           "count,edit_catalog,purchase,view",
 		"Quản trị hệ thống": "admin,manage_access,view,view_audit",

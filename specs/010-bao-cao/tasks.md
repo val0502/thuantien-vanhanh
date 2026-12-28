@@ -4,7 +4,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 ## Giai đoạn 1: nền
 
-- [ ] T001 Migration 00033 theo data-model.md (report_sales, report_charges, hàm, trigger, report_rebuild, quyền
+- [x] T001 Migration 00033 theo data-model.md (report_sales, report_charges, hàm, trigger, report_rebuild, quyền
   view_reports). Test: bán đơn 2 dòng (có giảm giá đơn) → 2 dòng report_sales, doanh thu trừ phần giảm; trả 1 dòng →
   thêm dòng âm ngày trả; hủy đơn → mất hết dòng của đơn; đơn đặt phần giao → có dòng; dòng chưa giá vốn → cost NULL;
   đơn có thu khác → report_charges; `report_rebuild()` cho cùng kết quả.

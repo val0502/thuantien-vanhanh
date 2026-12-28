@@ -22,11 +22,12 @@ viện biểu đồ phổ biến nặng hàng trăm KB, cần ít kiểu, và m�
    gốc × phần trả (`return_lines.amount` là tiền trả của khách, dùng thẳng). Giá vốn = `sale_lines.cost` (NULL = chưa
    có giá vốn, T5) × phần trả. Ngày = ngày giờ Việt Nam của `sale_orders.created_at` (lúc bán; đơn lùi ngày đã có
    created_at ngày cũ) hoặc `sale_returns.created_at`.
-2. **Giữ đúng bằng trigger** (FR-1007, T13): hàm `report_refresh_order(order_id)` xóa rồi chèn lại dòng của đơn đó
-   (cả dòng trả của đơn); đơn hủy thì chỉ xóa. Gọi từ constraint trigger DEFERRABLE INITIALLY DEFERRED trên
-   `sale_lines` (insert), `sale_orders` (update status), `return_lines` (insert): chạy lúc commit, cùng giao dịch,
-   mọi đường ghi (bán, đơn đặt phần giao, đổi trả, hủy, sau này nhập KiotViet) đều đúng mà không sửa gói sales.
-   Thu khác trên đơn: bảng `report_charges` (một dòng mỗi đơn, ngày, khách, thầu, người bán, tiền) cùng hàm.
+2. **Giữ đúng bằng trigger** (FR-1007, T13): đơn, dòng đơn, phiếu trả không sửa được (chỉ hủy đơn), nên trigger
+   AFTER INSERT chạy ngay trên `sale_lines`, `return_lines`, `sale_orders`, `sale_returns` thêm dòng số liệu, và
+   AFTER UPDATE OF status trên `sale_orders` (hủy) xóa dòng của đơn. Cùng giao dịch, mọi đường ghi (bán, đơn đặt
+   phần giao, đổi trả, hủy, sau này nhập KiotViet) đều đúng mà không sửa gói sales. (Lúc lập kế hoạch định dùng
+   trigger hoãn tới commit; đổi sang chạy ngay để test trong giao dịch đọc được số và không phải tính lại cả đơn.)
+   Thu khác trên đơn: `report_charges` (phí, làm tròn của đơn; phí trả hàng và làm tròn của phiếu trả).
 3. **Tính lại**: `thuantien reports rebuild [--check]`: tính lại toàn bộ vào bảng tạm, so với bảng đang có, in chỗ
    lệch; không `--check` thì thay. Hàm SQL `report_rebuild()` dùng chung với test.
 4. **Gói `reports`**: `Filter` (từ, đến, gộp, khách, thầu, nhóm, món, người bán; `ParseFilter(url.Values)`,

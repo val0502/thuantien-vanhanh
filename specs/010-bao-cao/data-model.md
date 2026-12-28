@@ -25,16 +25,17 @@ Chỉ mục: (day), (day, product_id), (day, customer_id), (day, contractor_id),
 
 | Cột | Kiểu | Ghi chú |
 | --- | --- | --- |
-| order_id | BIGINT PK → sale_orders | đơn còn hiệu lực có charges_total > 0 |
+| order_id | BIGINT → sale_orders | |
+| return_id | BIGINT → sale_returns | NULL = của đơn; có = của phiếu trả; UNIQUE (order_id, return_id) |
 | day, customer_id, contractor_id, seller_id | như report_sales | |
-| amount | BIGINT NOT NULL CHECK (> 0) | sale_orders.charges_total |
+| amount | BIGINT NOT NULL CHECK (<> 0) | đơn: charges_total + rounding_adj; phiếu trả: fee_amount − rounding_adj + extra_rounding_adj |
 
 ## Hàm, trigger
 
 - `report_refresh_order(p_order BIGINT)`: DELETE dòng của đơn ở hai bảng; nếu đơn `completed` thì INSERT lại dòng
   bán, dòng trả (mọi phiếu trả của đơn), dòng thu khác.
-- Constraint trigger DEFERRABLE INITIALLY DEFERRED, FOR EACH ROW: `sale_lines` AFTER INSERT; `sale_orders` AFTER
-  UPDATE OF status; `return_lines` AFTER INSERT (tìm đơn qua sale_line_id). Đều gọi `report_refresh_order`.
+- Trigger FOR EACH ROW chạy ngay: `sale_lines`, `return_lines` AFTER INSERT thêm một dòng; `sale_orders` AFTER
+  INSERT, `sale_returns` AFTER INSERT thêm dòng thu khác; `sale_orders` AFTER UPDATE OF status (hủy) xóa dòng đơn.
 - `report_rebuild()`: xóa hết, gọi `report_refresh_order` cho mọi đơn. Lần chạy migration gọi một lần (dữ liệu có
   sẵn từ 0.2–0.10).
 
