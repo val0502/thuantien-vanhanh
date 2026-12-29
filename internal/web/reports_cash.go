@@ -18,8 +18,9 @@ func (s *Server) reportCash(w http.ResponseWriter, r *http.Request) {
 	v.Fund = r.URL.Query().Get("quy")
 	v.Hidden = nil
 	if !auth.Can(u, auth.PermManageCash) {
-		v.Notice = "Cần quyền \"Quản lý quỹ\" để xem sổ quỹ nhiều ngày."
-		s.reportRender(w, r, status, "report_cash", "Sổ quỹ", v)
+		// Thiếu quyền thì chỉ báo cần quyền, bỏ lỗi ô lọc (trang không có bảng để lọc).
+		v.Notice, v.Error = "Cần quyền \"Quản lý quỹ\" để xem sổ quỹ nhiều ngày.", ""
+		s.reportRender(w, r, http.StatusOK, "report_cash", "Sổ quỹ", v)
 		return
 	}
 	var err error

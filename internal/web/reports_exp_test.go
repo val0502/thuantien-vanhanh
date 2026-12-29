@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strings"
@@ -44,5 +45,25 @@ func TestQT10_Web_SoQuyCongNo(t *testing.T) {
 	mustHave(t, "công nợ", body, "0–30 ngày", "31–60 ngày", "61–90 ngày", "Trên 90 ngày", "Khách", "Thầu", "Nhà cung cấp")
 	if code, _ := get(f.cashier, "/reports/debts", nil); code != http.StatusForbidden {
 		t.Errorf("thu ngân: %d", code)
+	}
+}
+
+// Review 010 [QT-03]: người xem báo cáo thiếu "Quản lý quỹ" chỉ thấy câu cần quyền, kể cả khi ô lọc sai: trang trả
+// 200 (không 422 với câu báo lỗi bị che), file Excel bị chặn bằng câu cần quyền.
+func TestQT10_Web_SoQuy_CanQuyenTruocLoiLoc(t *testing.T) {
+	f := newReportFx(t)
+	if _, err := f.s.DB.Exec(context.Background(), `INSERT INTO roles (name) VALUES ('Chỉ xem báo cáo');
+		INSERT INTO role_perms (role_id, perm) SELECT id, 'view_reports' FROM roles WHERE name = 'Chỉ xem báo cáo'`); err != nil {
+		t.Fatal(err)
+	}
+	viewer := loginRole(t, f.s, "xembaocao", "Chỉ xem báo cáo")
+	bad := url.Values{"from": {"2026-12-11"}, "to": {"2026-12-10"}}
+	code, body := get(viewer, "/reports/cash", bad)
+	if code != http.StatusOK || !strings.Contains(body, "Quản lý quỹ") || strings.Contains(body, "Đến ngày trước từ ngày") {
+		t.Errorf("ô lọc sai, thiếu quyền: %d, muốn 200 chỉ có câu cần quyền", code)
+	}
+	bad.Set("format", "xlsx")
+	if code, body := get(viewer, "/reports/cash", bad); code != http.StatusUnprocessableEntity || !strings.Contains(body, "Quản lý quỹ") {
+		t.Errorf("xuất Excel thiếu quyền: %d %q", code, body)
 	}
 }

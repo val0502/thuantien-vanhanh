@@ -192,3 +192,24 @@ func TestTrinhDuyet_BieuDo_DuLieuRong(t *testing.T) {
 		return box3.querySelectorAll('path.line').length === 1;
 	})()`)
 }
+
+// Review 010 [QT-03]: swap htmx ở chỗ khác không vẽ lại biểu đồ đang có; biểu đồ có dữ liệu mới thì vẽ lại.
+func TestTrinhDuyet_BieuDo_KhongVeLaiKhiSwapKhac(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	reportBrowserData(t, b)
+	b.open("/")
+	b.waitJS("biểu đồ 14 ngày", `document.querySelectorAll('.rp-svg rect.bar').length === 28`)
+	b.waitJS("swap chỗ khác giữ nguyên hình", `(function () {
+		document.querySelector('.rp-svg rect.bar').setAttribute('data-giu', '1');
+		document.body.dispatchEvent(new CustomEvent('htmx:afterSettle', { bubbles: true }));
+		return !!document.querySelector('.rp-svg rect.bar[data-giu]');
+	})()`)
+	b.waitJS("dữ liệu mới thì vẽ lại", `(function () {
+		var el = document.querySelector('script[data-chart]'), d = JSON.parse(el.textContent);
+		d.labels = d.labels.slice(0, 1);
+		d.series.forEach(function (s) { s.values = s.values.slice(0, 1); });
+		el.textContent = JSON.stringify(d);
+		document.body.dispatchEvent(new CustomEvent('htmx:afterSettle', { bubbles: true }));
+		return !document.querySelector('.rp-svg rect.bar[data-giu]') && el.closest('.rp-chart').querySelectorAll('rect.bar').length === 2;
+	})()`)
+}

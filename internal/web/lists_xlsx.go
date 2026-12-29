@@ -22,16 +22,28 @@ import (
 
 const whenFmt = "02/01/2006 15:04"
 
+// searchDocs là sales.SearchDocs; test thay để đếm số đơn đã nạp.
+var searchDocs = sales.SearchDocs
+
 // exportOrders: danh sách Đơn bán (trang Đơn hàng).
 func (s *Server) exportOrders(w http.ResponseWriter, r *http.Request, dq sales.DocQuery, feeCol bool) {
-	dq.Page, dq.PageSize = 1, exportMax+1
-	list, err := sales.SearchDocs(r.Context(), s.DB, dq, s.Now())
+	// Đếm trước bằng một trang một dòng, quá giới hạn thì chặn trước khi nạp cả danh sách.
+	dq.Page, dq.PageSize = 1, 1
+	list, err := searchDocs(r.Context(), s.DB, dq, s.Now())
+	if err == nil && list.Count <= exportMax {
+		dq.PageSize = max(list.Count, 1)
+		list, err = searchDocs(r.Context(), s.DB, dq, s.Now())
+	}
 	var ie *sales.InputError
 	if errors.As(err, &ie) {
 		http.Error(w, ie.Msg, http.StatusUnprocessableEntity)
 		return
 	} else if err != nil {
 		s.serverError(w, "tìm đơn", err)
+		return
+	}
+	if list.Count > exportMax {
+		http.Error(w, tooManyRows, http.StatusUnprocessableEntity)
 		return
 	}
 	sh := xlsx.Sheet{Name: "Đơn bán", Cols: []xlsx.Col{{Label: "Mã đơn"}, {Label: "Lúc"}, {Label: "Mã khách"}, {Label: "Khách"},

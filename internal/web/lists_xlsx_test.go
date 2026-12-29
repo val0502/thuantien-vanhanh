@@ -9,6 +9,7 @@ import (
 
 	"thuantien/internal/booking"
 	"thuantien/internal/customers"
+	"thuantien/internal/db"
 	"thuantien/internal/purchasing"
 	"thuantien/internal/sales"
 	"thuantien/internal/units"
@@ -184,5 +185,36 @@ func TestQT10_Web_XuatExcel_ConLai(t *testing.T) {
 	// Thu ngân xem két hôm nay: xuất được két hôm nay; ngày khác thì không (cùng quyền với trang).
 	if code, _ := get(f.cashier, "/cash?fund=cash&from=2026-12-10&to=2026-12-10&format=xlsx", nil); code == 200 {
 		t.Error("thu ngân xuất được sổ quỹ ngày khác")
+	}
+}
+
+// Review 010 [QT-05]: Đơn bán quá giới hạn dòng bị chặn trước khi nạp: không lần tìm nào đọc đủ mọi đơn khớp lọc.
+func TestQT10_Web_XuatExcel_DonBan_QuaNhieuChanSom(t *testing.T) {
+	f := newReportFx(t) // đã có 1 đơn 10/12 của chu
+	ctx, u := context.Background(), chuUser(t, f.s)
+	p := int64(50000)
+	for i := 0; i < 2; i++ {
+		if _, err := sales.Create(ctx, f.s.DB, u, time.Date(2026, 12, 2+i, 8, 0, 0, 0, vnZone), sales.OrderInput{Cash: p,
+			Lines: []sales.LineInput{{ProductID: f.pa, Qty: units.MustDecimal("1"), Price: &p}}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	oldMax, oldSearch := exportMax, searchDocs
+	t.Cleanup(func() { exportMax, searchDocs = oldMax, oldSearch })
+	exportMax = 2
+	most := 0
+	searchDocs = func(ctx context.Context, c db.Conn, q sales.DocQuery, now time.Time) (*sales.DocList, error) {
+		l, err := oldSearch(ctx, c, q, now)
+		if err == nil {
+			most = max(most, len(l.Rows))
+		}
+		return l, err
+	}
+	code, body := get(f.owner, "/sales?time=month&seller=chu&kind=sale&format=xlsx", nil)
+	if code != 422 || !strings.Contains(body, tooManyRows) {
+		t.Fatalf("%d %q, muốn 422 kèm câu báo", code, body)
+	}
+	if most > exportMax {
+		t.Errorf("đã nạp %d đơn trước khi chặn, muốn không quá %d", most, exportMax)
 	}
 }

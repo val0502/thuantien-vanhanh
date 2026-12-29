@@ -140,6 +140,8 @@
     [].forEach.call((root || document).querySelectorAll("script[data-chart]"), function (el) {
       var box = el.closest(".rp-chart"), svg = box && box.querySelector("svg.rp-svg");
       if (!svg) return;
+      // Đã vẽ đúng dữ liệu này (swap htmx ở chỗ khác) thì giữ nguyên hình, khỏi vẽ lại.
+      if (svg.__chartSrc === el.textContent) return;
       var d;
       try { d = JSON.parse(el.textContent); } catch (e) { return; }
       // Go gửi slice rỗng là null: đổi thành mảng rỗng để trang không có số vẫn vẽ được (trục trống).
@@ -149,6 +151,7 @@
       var draw = KINDS[d.kind];
       if (!draw) return;
       draw(svg, d);
+      svg.__chartSrc = el.textContent;
       // links: bấm kỳ i mở trang links[i] (vd sổ quỹ ngày đó, 010 câu chuyện 5.1).
       if (d.links) [].forEach.call(svg.querySelectorAll(".hit"), function (r) {
         var href = d.links[+r.getAttribute("data-i")];
