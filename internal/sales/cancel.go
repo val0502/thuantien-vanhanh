@@ -19,6 +19,8 @@ import (
 type CancelInput struct {
 	Reason       string
 	RefundMethod string // MethodCash, MethodTransfer; chỉ cần khi đơn đã thu tiền
+	// RefundAccountID: tài khoản chi hoàn chuyển khoản (009 FR-903); nil = tài khoản đơn đã thu, không có thì mặc định.
+	RefundAccountID *int64
 }
 
 // Cancel hủy đơn id (câu chuyện 7): chỉ người có quyền cancel_sale, phải có lý do, đơn chưa hủy và chưa có
@@ -68,9 +70,24 @@ func Cancel(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 			}
 			method = &in.RefundMethod
 		}
+		pick := in.RefundAccountID
+		if pick == nil { // mặc định là tài khoản đơn đã thu (trường hợp biên của 009), nếu còn dùng
+			if err := tx.QueryRow(ctx, `SELECT a.id FROM sale_orders o JOIN bank_accounts a ON a.id = o.bank_account_id AND a.active
+				WHERE o.id = $1`, id).Scan(&pick); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+		}
+		var xfer int64
+		if method != nil && *method == MethodTransfer {
+			xfer = refund
+		}
+		acct, err := resolveAcct(ctx, tx, pick, xfer)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE sale_orders SET status = 'cancelled', cancelled_at = $2, cancelled_by = $3,
-			cancel_reason = $4, cancel_refund = $5, cancel_refund_method = $6 WHERE id = $1`,
-			id, now, actor.ID, reason, refund, method); err != nil {
+			cancel_reason = $4, cancel_refund = $5, cancel_refund_method = $6, cancel_refund_account_id = $7 WHERE id = $1`,
+			id, now, actor.ID, reason, refund, method, acct); err != nil {
 			return err
 		}
 		if err := restockOrder(ctx, tx, actor.ID, id); err != nil {

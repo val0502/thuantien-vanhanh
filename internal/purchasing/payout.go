@@ -2,6 +2,7 @@ package purchasing
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"thuantien/internal/audit"
+	"thuantien/internal/bankacct"
 	"thuantien/internal/auth"
 	"thuantien/internal/db"
 	"thuantien/internal/money"
@@ -23,6 +25,8 @@ type PayInput struct {
 	Amount     int64
 	Method     string
 	Note       string
+	// BankAccountID: tài khoản chi khi chuyển khoản (009 FR-903); nil = mặc định.
+	BankAccountID *int64
 }
 
 // Allocation là phần phiếu chi trừ vào một phiếu nhập.
@@ -132,7 +136,7 @@ func Pay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in Pay
 			}
 		}
 		id, code, err := insertPayout(ctx, tx, actor.ID, now, payout{kind: "supplier", supplierID: in.SupplierID,
-			amount: in.Amount, method: in.Method, note: in.Note})
+			amount: in.Amount, method: in.Method, note: in.Note, acct: in.BankAccountID})
 		if err != nil {
 			return err
 		}
@@ -160,10 +164,23 @@ type payout struct {
 	amount     int64
 	method     string
 	note       string
+	acct       *int64 // tài khoản chi chuyển khoản đã chọn; nil = mặc định
 }
 
 // insertPayout ghi phiếu chi mã PC (research R6) và nhật ký; phần chia vào phiếu nhập do nơi gọi ghi.
 func insertPayout(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, p payout) (int64, string, error) {
+	var xfer int64
+	if p.method == MethodTransfer {
+		xfer = p.amount
+	}
+	acct, err := bankacct.Resolve(ctx, tx, p.acct, xfer)
+	var ie *bankacct.InputError
+	if errors.As(err, &ie) {
+		return 0, "", inputErr("%s", ie.Msg)
+	}
+	if err != nil {
+		return 0, "", err
+	}
 	code, err := sales.NextCode(ctx, tx, "PC")
 	if err != nil {
 		return 0, "", err
@@ -176,9 +193,9 @@ func insertPayout(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, p 
 		pur = &p.purchaseID
 	}
 	var id int64
-	if err := tx.QueryRow(ctx, `INSERT INTO payouts (code, kind, supplier_id, purchase_id, payee, amount, method, note, created_at, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
-		code, p.kind, sup, pur, strings.TrimSpace(p.payee), p.amount, p.method, strings.TrimSpace(p.note), now, actor).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO payouts (code, kind, supplier_id, purchase_id, payee, amount, method, note, created_at, created_by, bank_account_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+		code, p.kind, sup, pur, strings.TrimSpace(p.payee), p.amount, p.method, strings.TrimSpace(p.note), now, actor, acct).Scan(&id); err != nil {
 		return 0, "", err
 	}
 	what := "trả nhà cung cấp"

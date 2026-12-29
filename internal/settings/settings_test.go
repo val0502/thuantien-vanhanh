@@ -2,6 +2,7 @@ package settings_test
 
 import (
 	"context"
+	"errors"
 	"math/big"
 	"strings"
 	"testing"
@@ -61,8 +62,39 @@ func TestUS8_AC1_MacDinh(t *testing.T) {
 	if s.BackdateDays != 30 {
 		t.Errorf("số ngày được lùi ngày bán mặc định = %d, muốn 30", s.BackdateDays)
 	}
-	if len(settings.Keys()) != 16 {
-		t.Errorf("có %d thiết lập, muốn 16 (FR-030, FR-108)", len(settings.Keys()))
+	// 17 từ 28/12/2026: hạn mức phiếu chi (009 câu chuyện 3.4, mặc định tắt; anh Dũng chốt 27/12).
+	if s.CashSlipLimit != 0 {
+		t.Errorf("hạn mức phiếu chi mặc định = %d, muốn 0 (tắt)", s.CashSlipLimit)
+	}
+	if len(settings.Keys()) != 17 {
+		t.Errorf("có %d thiết lập, muốn 17 (FR-030, FR-108, 009 3.4)", len(settings.Keys()))
+	}
+}
+
+// specs/009-so-quy câu chuyện 3.4 [TC-01]: hạn mức phiếu chi: gõ "2.000.000" lưu 2000000; trống hoặc 0 là tắt
+// ("Không giới hạn"); chữ sai báo, không đổi.
+func TestTC9_3_HanMucPhieuChi(t *testing.T) {
+	tx := testkit.Tx(t)
+	ctx := context.Background()
+	owner, _ := users(t, tx)
+	if err := settings.Set(ctx, tx, owner, settings.KeyCashSlipLimit, "2.000.000"); err != nil {
+		t.Fatal(err)
+	}
+	if s, _ := settings.Sales(ctx, tx); s.CashSlipLimit != 2000000 {
+		t.Errorf("hạn mức = %d, muốn 2000000", s.CashSlipLimit)
+	}
+	var ve *settings.ValidationError
+	if err := settings.Set(ctx, tx, owner, settings.KeyCashSlipLimit, "abc"); !errors.As(err, &ve) {
+		t.Errorf("hạn mức sai: %v", err)
+	}
+	if err := settings.Set(ctx, tx, owner, settings.KeyCashSlipLimit, " "); err != nil {
+		t.Fatal(err)
+	}
+	items, _ := settings.Items(ctx, tx)
+	for _, it := range items {
+		if it.Key == settings.KeyCashSlipLimit && (it.Value != "0" || it.Text != "Không giới hạn") {
+			t.Errorf("hạn mức trống: %+v", it)
+		}
 	}
 }
 

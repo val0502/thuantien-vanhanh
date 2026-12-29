@@ -16,24 +16,13 @@ const (
 	serviceAcct = "QRIBFTTA" // chuyển khoản nhanh tới số tài khoản
 )
 
-// banks: mã BIN theo tên ngân hàng trong thiết lập (chữ thường, bỏ khoảng trắng).
-var banks = map[string]string{
-	"sacombank":   "970403",
-	"agribank":    "970405",
-	"vietcombank": "970436",
-	"vietinbank":  "970415",
-	"bidv":        "970418",
-	"acb":         "970416",
-	"techcombank": "970407",
-	"mbbank":      "970422",
-	"mb":          "970422",
-}
-
-// BIN trả mã BIN của ngân hàng theo tên (không phân biệt hoa thường, khoảng trắng).
+// BIN trả mã BIN của ngân hàng theo tên gõ tay (Match), chỉ khi ngân hàng tạo được QR.
 func BIN(bankName string) (string, bool) {
-	key := strings.ToLower(strings.Join(strings.Fields(bankName), ""))
-	bin, ok := banks[key]
-	return bin, ok
+	b, ok := Match(bankName)
+	if !ok || !b.QR {
+		return "", false
+	}
+	return b.BIN, true
 }
 
 // tlv: độ dài tính theo byte, 2 chữ số (tối đa 99). Giá trị ở đây là chữ ASCII (BIN, số tài khoản,

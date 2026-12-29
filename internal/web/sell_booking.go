@@ -33,7 +33,7 @@ func (s *Server) draftBook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	b, err := booking.Book(r.Context(), s.DB, currentUser(r), s.Now(), id, booking.BookInput{Cash: p.Cash,
-		Transfer: p.Transfer, Revision: p.Revision, Day: p.Day, AmountDue: p.AmountDue})
+		Transfer: p.Transfer, Revision: p.Revision, Day: p.Day, AmountDue: p.AmountDue, BankAccountID: p.BankAccountID})
 	if errors.Is(err, sales.ErrDraftChanged) && isHX(r) {
 		s.draftPayChanged(w, r, id, p)
 		return

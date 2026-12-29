@@ -158,16 +158,20 @@ func TestMenu_CheDoThu(t *testing.T) {
 	s.EnableDemoMenu()
 	_, body = get(owner, "/products", nil)
 	h := header(t, body)
-	for _, want := range []string{`href="/demo/don-dat"`, `>Sổ quỹ, công nợ <span class="caret">▾</span>`, `href="/demo/so-quy"`, `href="/account/password"`} {
+	for _, want := range []string{`href="/demo/don-dat"`, `href="/demo/bao-cao"`, `href="/account/password"`} {
 		if !strings.Contains(h, want) {
 			t.Errorf("bật thử menu: thiếu %s", want)
 		}
 	}
-	code, page := get(owner, "/demo/so-quy", nil)
-	if code != http.StatusOK || !strings.Contains(page, "Trang ảo để thử menu") || !strings.Contains(page, "Sổ quỹ") {
+	// Sổ quỹ, Công nợ đã có trang thật (009): thử bằng trang ảo Báo cáo.
+	if strings.Contains(h, "/demo/cong-no") || strings.Contains(h, "/demo/so-quy") {
+		t.Error("còn trang ảo Sổ quỹ, Công nợ")
+	}
+	code, page := get(owner, "/demo/bao-cao", nil)
+	if code != http.StatusOK || !strings.Contains(page, "Trang ảo để thử menu") || !strings.Contains(page, "Báo cáo") {
 		t.Fatalf("trang ảo: %d", code)
 	}
-	if !strings.Contains(header(t, page), `<a href="/demo/so-quy" class="on" aria-current="page">`) {
+	if !strings.Contains(header(t, page), `<a href="/demo/bao-cao" aria-current="page">`) {
 		t.Error("trang ảo đang mở phải được đánh dấu trong menu")
 	}
 	for _, l := range regexp.MustCompile(`href="(/demo/[^"]*)"`).FindAllStringSubmatch(h, -1) {

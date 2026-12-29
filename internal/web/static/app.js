@@ -1021,3 +1021,80 @@ document.addEventListener("keydown", function (e) {
   var btn = box.querySelector("button[hx-post]");
   if (btn) btn.click();
 });
+
+// Ô chọn tài khoản ngân hàng (mảnh acct_pick, specs/009-so-quy câu chuyện 1.8): chỉ hiện khi biểu mẫu trả bằng
+// chuyển khoản: data-acct-for là tên các ô cách trả (ô chọn, ô tròn: "transfer"; ô số: có số khác 0).
+(function () {
+  function wants(form, name) {
+    var els = form.querySelectorAll('[name="' + name + '"]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.type === "radio" || el.type === "checkbox") {
+        if (el.checked && el.value === "transfer") return true;
+      } else if (el.tagName === "SELECT") {
+        if (el.value === "transfer") return true;
+      } else {
+        var v = (el.value || "").replace(/[.\s]/g, "");
+        if (v && v !== "0") return true;
+      }
+    }
+    return false;
+  }
+  function apply(root) {
+    [].forEach.call((root || document).querySelectorAll("[data-acct-for]"), function (box) {
+      var form = box.closest("form") || document;
+      box.hidden = !box.dataset.acctFor.split(",").some(function (n) { return wants(form, n.trim()); });
+    });
+  }
+  function near(e) { return (e.target && e.target.form) || document; }
+  document.addEventListener("change", function (e) { apply(near(e)); });
+  document.addEventListener("input", function (e) { apply(near(e)); });
+  document.addEventListener("htmx:afterSwap", function () { apply(); });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { apply(); });
+  } else {
+    apply();
+  }
+  window.AcctPick = { apply: apply };
+})();
+
+// Khung phiếu chi (specs/009-so-quy 3.1): ô xe, nhân viên, thầu chỉ hiện khi loại đang chọn cần nó.
+(function () {
+  function apply(form) {
+    var cat = form.querySelector('[data-slip-cat]');
+    var opt = cat && cat.options[cat.selectedIndex];
+    var need = opt ? opt.getAttribute('data-needs') || '' : '';
+    form.querySelectorAll('[data-need]').forEach(function (el) {
+      var on = el.getAttribute('data-need') === need;
+      el.hidden = !on;
+      var sel = el.querySelector('select');
+      if (sel) sel.required = on;
+    });
+  }
+  function init() {
+    document.querySelectorAll('[data-slip-form]').forEach(function (form) {
+      apply(form);
+      form.addEventListener('change', function (e) {
+        if (e.target.matches('[data-slip-cat]')) apply(form);
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+// Khung chốt quỹ (specs/009-so-quy 5.1): gõ số đếm được thì hiện lệch (thừa +, thiếu −).
+(function () {
+  function fmt(n) {
+    var s = Math.abs(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (n > 0 ? '+' : n < 0 ? '-' : '') + s;
+  }
+  document.addEventListener('input', function (e) {
+    if (!e.target.matches('[data-close-count]')) return;
+    var sheet = e.target.closest('[data-close-book]');
+    var out = sheet && sheet.querySelector('[data-close-diff]');
+    if (!out) return;
+    var digits = e.target.value.replace(/\D/g, '');
+    out.textContent = digits === '' ? '' : fmt(parseInt(digits, 10) - parseInt(sheet.getAttribute('data-close-book'), 10));
+  });
+})();

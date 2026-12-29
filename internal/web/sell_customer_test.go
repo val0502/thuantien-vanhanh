@@ -13,7 +13,6 @@ import (
 	"thuantien/internal/auth"
 	"thuantien/internal/customers"
 	"thuantien/internal/sales"
-	"thuantien/internal/settings"
 	"thuantien/internal/units"
 )
 
@@ -225,7 +224,7 @@ func TestKH3_Web_XemTruocVaHoanThanh(t *testing.T) {
 		t.Errorf("QR không theo số chuyển khoản: %s", body)
 	}
 	// Chưa có số tài khoản: không QR, có lời nhắc.
-	setSetting(t, s, settings.KeyBankAccount, "")
+	clearBank(t, s)
 	_, body = func() (int, string) {
 		r := staff.do("POST", path+"/preview", url.Values{"transfer": {"50.000"}}, hxSell...)
 		return r.Code, r.Body.String()

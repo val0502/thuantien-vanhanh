@@ -1,0 +1,61 @@
+{{define "content"}}
+{{/* ⚙ Thiết lập cửa hàng, tab Sổ quỹ (specs/009-so-quy câu chuyện 2.7, T4) [TC-01]. */}}
+{{with .Data}}<div class="pn-page acc-page">
+<div class="pn-head"><h1>Thiết lập cửa hàng</h1></div>
+{{template "settings_tabs" "cash"}}
+{{if .Saved}}<p class="note ok" role="status">Đã lưu.</p>{{end}}
+<div class="pn-card"><h3>Số dư đầu</h3>
+<p class="note">Số tiền mỗi quỹ có lúc bắt đầu dùng sổ quỹ. Sổ chỉ tính các khoản từ ngày đó; sửa lại được, mỗi lần ghi nhật ký.</p>
+<table class="pn-lines">
+  <thead><tr><th>Quỹ</th><th>Số dư đầu</th><th>Tính từ ngày</th><th></th></tr></thead>
+  <tbody>
+  {{range .Openings}}<tr data-opening="{{.Fund.Key}}">
+    <td><b>{{.Name}}</b>{{if not .Set}}<br><small class="muted">chưa nhập</small>{{end}}</td>
+    <td colspan="3"><form class="cash-open" method="post" action="/settings/cash/opening">
+      <input type="hidden" name="fund" value="{{.Fund.Key}}">
+      <input name="amount" value="{{.AmountTxt}}" inputmode="numeric" aria-label="Số dư đầu {{.Name}}" placeholder="0">
+      <input type="date" name="as_of" value="{{.AsOf}}" aria-label="Tính từ ngày">
+      <button class="btn" type="submit">Lưu</button>
+      {{with .Error}}<span class="field-error" role="alert">{{.}}</span>{{end}}
+    </form></td>
+  </tr>{{end}}
+  </tbody>
+</table>
+</div>
+<div class="pn-card"><h3>Hạn mức phiếu chi</h3>
+<form class="cash-open" method="post" action="/settings/cash/limit">
+  <label>{{.Limit.Label}} <input name="cash.slip_limit" value="{{.Limit.Value}}" inputmode="numeric" placeholder="để trống: không giới hạn"></label>
+  <button class="btn" type="submit">Lưu</button>
+  <span class="muted">Hiện: {{.Limit.Text}}</span>
+  {{with .LimitError}}<span class="field-error" role="alert">{{.}}</span>{{end}}
+</form>
+<p class="note">Người không có quyền Quản lý quỹ không lập được phiếu chi lớn hơn hạn mức. Phiếu thu khác không có hạn mức.</p>
+</div>
+<div class="pn-card" id="loai"><h3>Loại thu chi</h3>
+{{with .Failed.CatError}}<p class="field-error" role="alert">{{.}}</p>{{end}}
+{{$d := .}}{{range $g := .Groups}}
+<h4>{{$g.Title}}</h4>
+<table class="pn-lines cash-cats">
+  <tbody>
+  {{range $g.Cats}}<tr data-cat="{{.ID}}"{{if not .Active}} class="off"{{end}}>
+    <td><form class="cash-open" method="post" action="/settings/cash/categories/{{.ID}}">
+      <input name="name" value="{{if eq .ID $d.Failed.CatID}}{{$d.Failed.CatName}}{{else}}{{.Name}}{{end}}" maxlength="60" aria-label="Tên loại" required>
+      <button class="btn" type="submit">Đổi tên</button></form></td>
+    <td>{{index $d.NeedsLabel .Needs}}</td>
+    <td>{{if .Active}}<form method="post" action="/settings/cash/categories/{{.ID}}/active"><input type="hidden" name="active" value="0"><button class="btn" type="submit">Thôi dùng</button></form>
+      {{else}}<span class="muted">thôi dùng</span> <form method="post" action="/settings/cash/categories/{{.ID}}/active"><input type="hidden" name="active" value="1"><button class="btn" type="submit">Dùng lại</button></form>{{end}}</td>
+  </tr>{{end}}
+  </tbody>
+</table>
+{{end}}
+<form class="cash-open" method="post" action="/settings/cash/categories">
+  <b>+ Thêm loại</b>
+  <select name="kind" aria-label="Thu hay chi"><option value="out">Chi</option><option value="in"{{if eq .Failed.NewCat.Kind "in"}} selected{{end}}>Thu</option></select>
+  <input name="name" value="{{.Failed.NewCat.Name}}" maxlength="60" placeholder="tên loại" aria-label="Tên loại mới" required>
+  <select name="needs" aria-label="Cần chọn">{{range $k := .NeedsKeys}}<option value="{{$k}}"{{if eq $k $d.Failed.NewCat.Needs}} selected{{end}}>{{with index $d.NeedsLabel $k}}{{.}}{{else}}không cần chọn gì{{end}}</option>{{end}}</select>
+  <button class="btn" type="submit">Thêm</button>
+</form>
+<p class="note">Loại thôi dùng không chọn được ở phiếu mới; phiếu cũ giữ tên.</p>
+</div>
+</div>{{end}}
+{{end}}

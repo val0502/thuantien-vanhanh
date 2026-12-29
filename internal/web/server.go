@@ -25,6 +25,7 @@ import (
 	"thuantien/internal/images"
 	"thuantien/internal/money"
 	"thuantien/internal/units"
+	"thuantien/internal/vietqr"
 )
 
 //go:embed templates/*.html
@@ -93,6 +94,12 @@ func New(conn db.Conn) (*Server, error) {
 	s.deliverySetupRoutes()
 	s.shippingRoutes()
 	s.addressRoutes()
+	s.bankRoutes()
+	s.cashRoutes()
+	s.cashSlipRoutes()
+	s.cashTransferRoutes()
+	s.cashCloseRoutes()
+	s.debtRoutes()
 	s.productBookedRoutes()
 	s.deliveryRoutes()
 	s.deliveryEditRoutes()
@@ -265,6 +272,8 @@ func (p page) Can(perm string) bool { return auth.Can(p.User, auth.Perm(perm)) }
 
 var funcs = template.FuncMap{
 	"join": strings.Join,
+	// bankFormFor: biểu mẫu sửa tài khoản a (nil: biểu mẫu thêm trống), settings_banks.html.
+	"bankFormFor": bankFormForAccount,
 	// addmenu: dữ liệu menu "+ Thêm hàng ▾" chọn loại hàng (template "addmenu" ở layout.html).
 	"addmenu": addMenu,
 	// lower: chữ thường, cho "Chọn độ dày" từ tên thuộc tính "ĐỘ DÀY".
@@ -279,6 +288,9 @@ var funcs = template.FuncMap{
 	"num": formatInt,
 	// vndate: ngày theo giờ Việt Nam: 03/02/2026.
 	"vndate": func(t time.Time) string { return t.In(vnZone).Format("02/01/2006") },
+	// bankPick, banks: ô chọn ngân hàng dùng chung (specs/009-so-quy câu chuyện 7, define "bank_pick", "bank_list").
+	"bankPick": bankPick,
+	"banks":    vietqr.Banks,
 	// vnday: ngày tháng theo giờ Việt Nam: 03/02.
 	"vnday": func(t time.Time) string { return t.In(vnZone).Format("02/01") },
 	"rowv":  func(r catalog.ListRow, t tableView) rowView { return rowView{Row: r, T: t} },
@@ -343,6 +355,10 @@ var funcs = template.FuncMap{
 // "content"; trang có thể định nghĩa thêm mảnh để htmx lấy riêng).
 func (s *Server) loadTemplates() error {
 	s.pages = map[string]*template.Template{}
+	fm := template.FuncMap{"acctPick": s.acctPick} // hàm cần cơ sở dữ liệu của máy chủ này (acct_pick.go)
+	for k, v := range funcs {
+		fm[k] = v
+	}
 	entries, err := fs.ReadDir(templateFS, "templates")
 	if err != nil {
 		return err
@@ -356,7 +372,7 @@ func (s *Server) loadTemplates() error {
 		if strings.HasPrefix(name, "print_") { // trang in: phần dùng chung (print_parts.html)
 			files = append(files, "templates/print_parts.html")
 		}
-		t, err := template.New("layout.html").Funcs(funcs).ParseFS(templateFS, files...)
+		t, err := template.New("layout.html").Funcs(fm).ParseFS(templateFS, files...)
 		if err != nil {
 			return fmt.Errorf("template %s: %w", e.Name(), err)
 		}

@@ -63,8 +63,8 @@ func (s *Server) settingsPage(w http.ResponseWriter, r *http.Request) {
 func buildSettingsFields(items []settings.Item, form map[string][]string, errs map[string]string, store bool) []settingsField {
 	var fields []settingsField
 	for _, it := range items {
-		if storeTab(it.Key) != store {
-			continue
+		if storeTab(it.Key) != store || strings.HasPrefix(it.Key, "bank.") || strings.HasPrefix(it.Key, "cash.") {
+			continue // bank.*: thay bằng tab Tài khoản ngân hàng (009 plan mục 9), chỉ còn để chuyển một lần; cash.*: tab Sổ quỹ
 		}
 		if v, ok := form[it.Key]; ok && len(v) > 0 {
 			it.Value = v[0]
@@ -88,7 +88,7 @@ func (s *Server) settingsSave(w http.ResponseWriter, r *http.Request) {
 	errs := map[string]string{}
 	err := db.WithTx(r.Context(), s.DB, func(tx pgx.Tx) error {
 		for _, k := range settings.Keys() {
-			if _, ok := r.PostForm[k]; !ok || storeTab(k) != store {
+			if _, ok := r.PostForm[k]; !ok || storeTab(k) != store || strings.HasPrefix(k, "cash.") {
 				continue // ô của tab khác: bỏ qua
 			}
 			if err := settings.Set(r.Context(), tx, u, k, r.PostForm.Get(k)); err != nil {

@@ -35,6 +35,7 @@ type supPayForm struct {
 	Purchase int64
 	Method   string
 	Note     string
+	Account  *int64 // tài khoản chi chuyển khoản đã chọn (009 câu chuyện 1.8)
 	Error    string
 }
 
@@ -110,7 +111,7 @@ func (s *Server) supplierPay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := r.PostForm
-	form := supPayForm{Amount: f.Get("amount"), Method: f.Get("method"), Note: f.Get("note")}
+	form := supPayForm{Amount: f.Get("amount"), Method: f.Get("method"), Note: f.Get("note"), Account: formAcct(f, "bank_account")}
 	form.Purchase, _ = strconv.ParseInt(f.Get("purchase"), 10, 64)
 	amount, err := parseMoney(form.Amount)
 	if err != nil {
@@ -123,7 +124,7 @@ func (s *Server) supplierPay(w http.ResponseWriter, r *http.Request) {
 		a = *amount
 	}
 	po, err := purchasing.Pay(r.Context(), s.DB, currentUser(r), s.Now(), purchasing.PayInput{SupplierID: id, PurchaseID: form.Purchase,
-		Amount: a, Method: form.Method, Note: form.Note})
+		Amount: a, Method: form.Method, Note: form.Note, BankAccountID: form.Account})
 	var ie *purchasing.InputError
 	if errors.As(err, &ie) {
 		form.Error = ie.Msg
@@ -144,7 +145,8 @@ func (s *Server) supplierUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := r.PostForm
-	in := purchasing.SupplierInput{Name: f.Get("name"), Phone: f.Get("phone"), Address: f.Get("address"), Note: f.Get("note")}
+	in := purchasing.SupplierInput{Name: f.Get("name"), Phone: f.Get("phone"), Address: f.Get("address"), Note: f.Get("note"),
+		BankCode: f.Get("bank_code"), BankAccount: f.Get("bank_account"), BankHolder: f.Get("bank_holder")}
 	_, err = purchasing.UpdateSupplier(r.Context(), s.DB, currentUser(r), s.Now(), id, in)
 	var ie *purchasing.InputError
 	switch {

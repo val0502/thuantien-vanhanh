@@ -332,7 +332,8 @@ func TestQT1_5_KhongLayTaiKhoanQuyenCaoHon(t *testing.T) {
 	f := newFx(t)
 	lan := f.user("lan", auth.RoleCashier) // sell, view
 	xem := f.user("xem", auth.RoleCashier)
-	if _, err := f.tx.Exec(f.ctx, `INSERT INTO user_perms (user_id, perm, allow) VALUES ($1, 'sell', false)`, xem.ID); err != nil {
+	// Bỏ cả cash_slip (Thu ngân có từ 009 T6): "xem" chỉ còn quyền xem, quản trị cũng có.
+	if _, err := f.tx.Exec(f.ctx, `INSERT INTO user_perms (user_id, perm, allow) VALUES ($1, 'sell', false), ($1, 'cash_slip', false)`, xem.ID); err != nil {
 		t.Fatal(err)
 	}
 	var ie *access.InputError

@@ -1,0 +1,42 @@
+{{define "content"}}
+{{/* Công nợ (specs/009-so-quy câu chuyện 6, bản vẽ 16 tab 6) [TC-01]. */}}
+{{with .Data}}<div class="pn-page cash-page">
+<div class="pn-head"><h1>Công nợ</h1>
+  <nav class="tabs debt-tabs"><a href="/debts"{{if eq .Tab "customers"}} class="on" aria-current="page"{{end}}>Khách nợ mình</a><a href="/debts?tab=suppliers"{{if eq .Tab "suppliers"}} class="on" aria-current="page"{{end}}>Mình nợ nhà cung cấp</a></nav>
+  {{if eq .Tab "customers"}}<form class="cash-filter" method="get" action="/debts">
+    <input name="q" value="{{.Q}}" placeholder="tìm mã, tên, SĐT" aria-label="Tìm khách">
+    <select name="sort" aria-label="Sắp theo"><option value="">Nợ lâu nhất trước</option><option value="total"{{if eq .Sort "total"}} selected{{end}}>Tổng nợ lớn trước</option></select>
+    <button class="btn" type="submit">Xem</button>
+  </form>{{end}}
+</div>
+<div class="pn-card">
+{{if eq .Tab "customers"}}<table class="pn-lines debt-table">
+  <thead><tr><th>Khách</th><th class="num">Số đơn nợ</th><th class="num">Tổng nợ</th><th>Đơn cũ nhất</th><th></th></tr></thead>
+  <tbody>
+  {{range .Customers}}<tr data-debtor="{{.ID}}">
+    <td><b>{{.Code}}</b> · {{.Name}}{{if .IsContractor}} · <span class="role">thầu</span>{{end}}{{with .Phone}}<br><small class="muted">{{.}}</small>{{end}}</td>
+    <td class="num">{{.Orders}}</td>
+    <td class="num out">{{vnd .Debt}}</td>
+    <td><a href="/sales/{{.OldestID}}">{{.OldestCode}}</a> · {{vndate .OldestAt}} · <b{{if ge .Days 30}} class="out"{{end}}>{{.Days}} ngày</b></td>
+    <td class="num"><a class="btn" href="/customers?xem={{.ID}}">Thu nợ</a></td>
+  </tr>{{else}}<tr><td colspan="5" class="muted">Không có khách nào còn nợ{{if .Q}} khớp "{{.Q}}"{{end}}.</td></tr>{{end}}
+  <tr class="cash-sum"><td colspan="2"><b>Tổng</b></td><td class="num"><b>{{vnd .Total}}</b></td><td colspan="2"></td></tr>
+  </tbody>
+</table>
+{{else}}<table class="pn-lines debt-table">
+  <thead><tr><th>Nhà cung cấp</th><th class="num">Phiếu nhập còn nợ</th><th class="num">Tổng nợ</th><th>Phiếu cũ nhất</th><th></th></tr></thead>
+  <tbody>
+  {{range .Suppliers}}<tr data-supplier-debt="{{.ID}}">
+    <td><b>{{.Code}}</b> · {{.Name}}</td>
+    <td class="num">{{.Purchases}}</td>
+    <td class="num out">{{vnd .Debt}}</td>
+    <td><a href="/purchases/{{.OldestID}}">{{.OldestCode}}</a> · {{vndate .OldestOn}} · {{.Days}} ngày</td>
+    <td class="num"><a class="btn" href="/suppliers/{{.ID}}">Trả nợ</a></td>
+  </tr>{{else}}<tr><td colspan="5" class="muted">Không nợ nhà cung cấp nào.</td></tr>{{end}}
+  <tr class="cash-sum"><td colspan="2"><b>Tổng</b></td><td class="num"><b>{{vnd .Total}}</b></td><td colspan="2"></td></tr>
+  </tbody>
+</table>{{end}}
+</div>
+<p class="hint">Khách nợ theo đơn; số khớp với trang Khách. "Thu nợ" mở trang khách ở ô thu nợ; "Trả nợ" mở trang nhà cung cấp.</p>
+</div>{{end}}
+{{end}}

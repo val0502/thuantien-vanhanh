@@ -1,6 +1,7 @@
 package web
 
 import (
+	"cmp"
 	"errors"
 	"net/http"
 	"strconv"
@@ -241,7 +242,7 @@ func (s *Server) staffPrivate(w http.ResponseWriter, r *http.Request) {
 	errs := staff.FieldErrors{}
 	p := staff.PrivateInfo{IDNo: r.PostFormValue("id_no"), IDIssuedOn: formDate(r, "id_issued_on", errs), IDIssuedBy: r.PostFormValue("id_issued_by"),
 		AddressHome: r.PostFormValue("address_home"), TaxNo: r.PostFormValue("tax_no"), InsuranceNo: r.PostFormValue("insurance_no"),
-		BankName: r.PostFormValue("bank_name"), BankAccount: r.PostFormValue("bank_account"), BankHolder: r.PostFormValue("bank_holder")}
+		BankName: cmp.Or(r.PostFormValue("bank_name"), r.PostFormValue("bank_legacy")), BankAccount: r.PostFormValue("bank_account"), BankHolder: r.PostFormValue("bank_holder")}
 	var err error
 	if len(errs) == 0 {
 		if err = staff.SetPrivate(r.Context(), s.DB, currentUser(r), id, p); err == nil {

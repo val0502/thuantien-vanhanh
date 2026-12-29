@@ -262,7 +262,7 @@ Toàn bộ nhu cầu đã biết, cột GĐ là đề xuất để anh Dũng s�
 | QT-02 | Nhật ký sửa (ai, gì, lúc nào); không xóa cứng dữ liệu | 1 |
 | QT-03 | Báo cáo bán hàng, lãi gộp theo ngày, tháng, nhóm hàng, người bán (thay file phân tích xuất tay) | 1 |
 | QT-04 | Nhập lịch sử hóa đơn KiotViet cũ để tra cứu và so sánh. Chốt 12/12/2026: nhập toàn bộ hóa đơn cũ, không mất lịch sử; hệ thống mới dùng các thông tin dùng được của hóa đơn cũ (vd công nợ theo đơn); công nợ lệch thì sửa bằng phiếu thu trên hệ thống mới; thay cho nhập số dư đầu kỳ | 1 |
-| QT-05 | Sao lưu tự động, xuất Excel mọi danh sách | 1 |
+| QT-05 | Sao lưu tự động (dời sang GĐ sau, anh Dũng 28/12/2026), xuất Excel mọi danh sách | 1 |
 | QT-06 | Báo cáo ngày gửi Zalo: đơn, chuyến, tiền, cảnh báo | 2 |
 | QT-07 | Màn hình thiết lập cho quản trị viên (bảng giá, làm tròn, mẫu in, quyền…); mỗi thiết lập có giá trị mặc định; đổi thiết lập có nhật ký (ai, từ giá trị nào sang giá trị nào, lúc nào) | 1 |
 | QT-08 | Quyền chi tiết bật/tắt theo chức vụ và quyền riêng từng tài khoản: xem giá vốn, xem lãi, xem lương và hồ sơ, giảm giá vượt mức, cho nợ, điều chỉnh tồn, sửa thiết lập. Kiểm quyền ở máy chủ | 1 |
@@ -327,6 +327,69 @@ Những điều này quyết định nhân viên có chịu dùng hay không, v�
 ## Câu hỏi mở cho anh Dũng
 
 Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳng dưới từng câu hoặc bình luận vào đây.
+
+**Đặc tả 010: báo cáo, sao lưu, xuất Excel (QT-03, QT-05; hỏi và trả lời 28/12/2026)**
+
+- [x] Báo cáo xem theo thầu, theo khách, theo món hàng, theo thời gian; mỗi kiểu một công thức. Có ô lọc, ô chọn:
+  đổi lọc thì bảng báo cáo đang hiện tự tính lại. Có biểu đồ; biểu đồ cũng đổi theo lọc đang chọn (28/12/2026).
+- [x] Báo cáo hay xem: lời lỗ; chi phí và các loại chi phí; sổ quỹ; công nợ (28/12/2026).
+- [x] Ai xem: chủ và quản lý (28/12/2026).
+- [x] Số liệu báo cáo tính sẵn trong cơ sở dữ liệu; máy chủ chỉ lấy ra, trình bày cho đẹp (lúc xem, lúc xuất)
+  (28/12/2026).
+- [x] Sao lưu tự động: anh Dũng 28/12/2026 "để giai đoạn sau" (ý đã nói: mỗi đêm một bản, giữ 30 bản, giữ ở cơ sở
+  dữ liệu; chỗ lưu cụ thể hỏi lại khi làm).
+- [x] Xuất Excel: mọi danh sách có nút "Xuất Excel", xuất đúng các dòng đang lọc (28/12/2026).
+- [x] Sửa bản vẽ 17 (28/12/2026): "lời lỗ" đổi tên "Lợi nhuận", biểu đồ có cả doanh thu; xem theo khách, thầu có ô
+  tìm để xem từng người; bấm một dòng (vd món hàng) thì dòng sáng lên, biểu đồ chỉ hiện cái đó; bấm thêm cái khác thì
+  thêm vào, cái cũ vẫn còn; bấm lại lần nữa mới bỏ.
+- [x] Trang chính sau đăng nhập (28/12/2026): bỏ danh sách đường dẫn tạm; hiện các số quan trọng nhất (anh Dũng để Claude
+  chọn, xem bản vẽ 17 tab Trang chính). Người không có quyền xem thì vào thẳng trang khác (thu ngân: Bán hàng; soạn hàng:
+  Chờ giao).
+- [ ] (Giai đoạn sau) Sao lưu "giữ ở cơ sở dữ liệu" (hỏi lại 28/12/2026): giữ thành bản chụp/nhánh trong cùng dự án Neon (đề xuất),
+  hay thành bảng nằm trong chính cơ sở dữ liệu đang chạy (mất cơ sở dữ liệu là mất luôn bản sao lưu, và ăn vào
+  dung lượng gói miễn phí)? Có cần thêm một bản tải về máy mỗi tuần không?
+
+**Đặc tả 009: sổ quỹ, công nợ (TC-01, TC-02, TC-03; hỏi và trả lời 27/12/2026)**
+
+Anh Dũng 27/12/2026: "các việc bạn nói ra, có vẻ ổn" (đồng ý các đề xuất 1–11; câu 12 để sau).
+
+- [x] Quỹ: một quỹ tiền mặt (két quầy), mỗi tài khoản ngân hàng một quỹ. Thêm nhiều tài khoản ngân hàng được;
+  thêm, sửa tài khoản ở Thiết lập, không nằm ở màn bán hàng. Lúc thanh toán có chuyển khoản, người bán chọn tài
+  khoản nhận ở ô chọn (dropdown).
+- [x] Số dư đầu: ngày bắt đầu dùng nhập số thật một lần (đếm két, số dư ngân hàng); sau đó máy tự cộng trừ.
+- [x] Loại chi: xăng (chọn xe), sửa xe (chọn xe), lương, tạm ứng lương (chọn nhân viên), hoa hồng (chọn thầu),
+  trả nhà cung cấp, tiền xe nhập, điện nước, ăn uống, khác. Thu khác: bán phế liệu, khác. Chủ thêm, bớt loại ở
+  thiết lập.
+- [x] Phiếu chi: thu ngân lập được, vào sổ ngay, không chờ duyệt; chủ xem nhật ký. Hạn mức: là thiết lập, mặc định
+  để trống (không giới hạn); có số thì phiếu chi vượt số đó chỉ chủ, quản lý lập (chốt 27/12/2026).
+- [x] Chốt quỹ cuối ngày: đếm két, nhập số thật; lệch so với sổ thì ghi lý do; chủ xem lịch sử chốt. Mỗi ngày
+  chốt một lần, không bàn giao ca (chốt 27/12/2026).
+- [x] Nộp tiền mặt vào ngân hàng, rút ra: phiếu chuyển quỹ, không tính thu chi.
+- [x] Lương, tạm ứng, hoa hồng GĐ1: chỉ ghi phiếu chi đúng loại kèm người nhận; bảng lương, hoa hồng tự tính
+  (GĐ2) đọc lại các phiếu này.
+- [x] Phiếu không sửa, chỉ hủy kèm lý do; chủ, quản lý hủy.
+- [x] Xem: chủ, quản lý xem đủ các quỹ, mọi ngày; thu ngân chỉ thấy quỹ tiền mặt hôm nay (để chốt két).
+- [x] In phiếu chi, phiếu thu khác theo khổ hóa đơn hiện có, có chỗ ký người nhận; ảnh chứng từ để GĐ2.
+- [x] Trang Công nợ tổng: khách nợ mình (số đơn, tổng, đơn cũ nhất bao nhiêu ngày), mình nợ nhà cung cấp, nút sang
+  thu hoặc trả.
+- [ ] Xuất sổ quỹ KiotViet (vài tuần) để làm danh sách loại thu chi cho sát: để sau (anh Dũng 27/12/2026).
+- [x] Mã QR chuyển khoản (anh Dũng 27/12/2026 hỏi vì chưa thấy QR khi chọn chuyển khoản): làm trong đặc tả 009,
+  xem ghi chú dưới mục này.
+
+- [x] Danh sách ngân hàng (chốt 27/12/2026): dùng đủ danh sách thành viên NAPAS do VietQR công bố (78 ngân hàng,
+  ví; 50 cái tạo được QR), nằm sẵn trong phần mềm, cập nhật bằng lệnh; ô chọn có tìm (tên viết tắt, mã, tên đầy
+  đủ). Dùng chung cho tài khoản cửa hàng, hồ sơ nhân viên, nhà cung cấp (thêm ô ngân hàng cho nhà cung cấp). Tài
+  khoản cửa hàng chọn ngân hàng không tạo được QR thì vẫn lưu, máy báo. Tên ngân hàng gõ tay cũ: máy tự khớp,
+  không khớp thì giữ chữ cũ, gắn nhãn "chọn lại ngân hàng".
+- [x] Làm đặc tả 009 khi anh vắng (27/12/2026): anh chọn "làm hết, duyệt sau": em vẽ bản vẽ 16, viết đặc tả, kế
+  hoạch, việc, làm code theo các câu đã chốt; chỗ tự quyết ghi trong đặc tả; anh xem lại, chưa release 0.10.0 khi
+  anh chưa duyệt.
+
+Ghi chú mã QR (xem 27/12/2026): QR hiện ở khung xem trước sau F9 và trên hóa đơn in còn nợ, không hiện lúc chọn
+Chuyển khoản ở ô trả tiền. Máy thử chưa ghi tên ngân hàng và số tài khoản nên chỉ hiện "Chưa có thông tin tài
+khoản để tạo mã QR". Tên ngân hàng hiện gõ tay, phải đúng một trong 9 tên máy biết (Vietcombank, BIDV…), gõ khác
+thì không có QR mà không báo rõ. Đặc tả 009 đề xuất: tài khoản thêm ở Thiết lập, ngân hàng chọn trong danh sách;
+chọn chuyển khoản ở ô trả tiền thì hiện ngay QR của tài khoản đã chọn với số tiền chuyển.
 
 **Đặc tả #7: nhập hàng, nhà cung cấp, kiểm kho (NH-01, 02, 04; KH-04; ghi 26/12/2026)**
 

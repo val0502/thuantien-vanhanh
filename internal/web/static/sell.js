@@ -116,6 +116,7 @@
     if (doc && tab) retype(tab, doc);
     work.dataset.key = tab ? tabKey(tab) : '';
     applyPay();
+    if (window.AcctPick) window.AcctPick.apply(work);
     if (shipOpen[work.dataset.key]) shipUnfold(false);
     renderTabs();
     renderSteps();
@@ -1287,6 +1288,35 @@
 
   // Tab trả tiền chọn theo từng tab chứng từ; vẽ lại mảnh (sau mỗi lần lưu) không đưa về Tiền mặt.
   var payKinds = {};
+  var payAccts = {}; // tài khoản nhận đã chọn theo nháp (009 câu chuyện 1.6), giữ qua lần vẽ lại
+  var qrTimer = 0, qrSeq = 0;
+
+  // payQR vẽ mã QR ngay ở ô trả tiền (009 câu chuyện 1.6): số chuyển khoản đã gõ (tab Chuyển khoản trống: cả số
+  // khách cần trả), tài khoản đang chọn; chờ 250 ms sau lần gõ cuối. Tiền mặt: ẩn.
+  function payQR(doc, kind) {
+    var box = doc.querySelector('[data-pay-qr]');
+    if (!box) return;
+    clearTimeout(qrTimer);
+    var amount = '';
+    if (kind !== 'cash') {
+      amount = doc.querySelector('input[name=transfer]').value.replace(/[.\s]/g, '');
+      if (!amount && kind === 'transfer') amount = doc.dataset.due || '';
+    }
+    if (!amount || amount === '0') { box.hidden = true; box.innerHTML = ''; box.dataset.q = ''; return; }
+    var acct = doc.querySelector('[data-pay-acct] [name=bank_account]');
+    var q = 'amount=' + encodeURIComponent(amount) + (acct ? '&account=' + encodeURIComponent(acct.value) : '');
+    if (box.dataset.q === q) { box.hidden = !box.innerHTML.trim(); return; }
+    var url = doc.querySelector('[data-pay-form]').getAttribute('action').replace(/\/pay$/, '/qr') + '?' + q;
+    var seq = ++qrSeq;
+    qrTimer = setTimeout(function () {
+      req('GET', url).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
+        if (seq !== qrSeq || !box.isConnected) return;
+        box.innerHTML = html;
+        box.dataset.q = q;
+        box.hidden = !html.trim();
+      });
+    }, 250);
+  }
 
   function payTab(kind) {
     payKinds[work.dataset.key] = kind;
@@ -1301,6 +1331,14 @@
     [].forEach.call(doc.querySelectorAll('[data-paytab]'), function (b) { b.classList.toggle('on', b.dataset.paytab === kind); });
     doc.querySelector('[data-pay="cash"]').hidden = kind === 'transfer';
     doc.querySelector('[data-pay="transfer"]').hidden = kind === 'cash';
+    var acctRow = doc.querySelector('[data-pay-acct]');
+    if (acctRow) {
+      acctRow.hidden = kind === 'cash';
+      var sel = acctRow.querySelector('select[name=bank_account]');
+      var keep = payAccts[work.dataset.key];
+      if (sel && keep && sel.querySelector('option[value="' + keep + '"]')) sel.value = keep;
+    }
+    payQR(doc, kind);
     var due = +doc.dataset.due || 0;
     var paid = 0, typed = false;
     [].forEach.call(doc.querySelectorAll('[data-pay]:not([hidden]) input'), function (el) {
@@ -1556,6 +1594,11 @@
 
   work.addEventListener('input', function (e) {
     if (e.target.closest && e.target.closest('[data-pay]')) applyPay();
+  });
+  work.addEventListener('change', function (e) {
+    if (e.target.name !== 'bank_account' || !e.target.closest('[data-pay-acct]')) return;
+    payAccts[work.dataset.key] = e.target.value;
+    applyPay();
   });
 
   function addCharge() {

@@ -490,7 +490,8 @@ func (s *Server) partAct(w http.ResponseWriter, r *http.Request) {
 			err = booking.Unrun(ctx, s.DB, u, now, id, ver)
 		case "reduce":
 			open = "reduce"
-			in := booking.ReduceInput{Qty: q, Reason: strings.TrimSpace(f.Get("reason")), RefundMethod: f.Get("refund_method")}
+			in := booking.ReduceInput{Qty: q, Reason: strings.TrimSpace(f.Get("reason")), RefundMethod: f.Get("refund_method"),
+				RefundAccountID: formAcct(f, "bank_account")}
 			if in.Refund, err = refundOf(f.Get("refund")); err == nil {
 				err = booking.Reduce(ctx, s.DB, u, now, id, ver, in)
 			}
@@ -784,7 +785,7 @@ func (s *Server) bookingAct(w http.ResponseWriter, r *http.Request) {
 	var err error
 	switch r.PathValue("act") {
 	case "pay":
-		in := booking.PayInput{Method: f.Get("method"), Note: strings.TrimSpace(f.Get("note"))}
+		in := booking.PayInput{Method: f.Get("method"), Note: strings.TrimSpace(f.Get("note")), BankAccountID: formAcct(f, "bank_account")}
 		var amt *int64
 		if amt, err = parseMoney(f.Get("amount")); err != nil {
 			err = &booking.InputError{Msg: "Số tiền: " + err.Error()}
@@ -802,7 +803,8 @@ func (s *Server) bookingAct(w http.ResponseWriter, r *http.Request) {
 		}
 	case "notake":
 		open = "notake"
-		in := booking.NoTakeInput{Reason: strings.TrimSpace(f.Get("reason")), RefundMethod: f.Get("refund_method")}
+		in := booking.NoTakeInput{Reason: strings.TrimSpace(f.Get("reason")), RefundMethod: f.Get("refund_method"),
+			RefundAccountID: formAcct(f, "bank_account")}
 		if in.Refund, err = refundOf(f.Get("refund")); err == nil {
 			err = booking.NoTake(ctx, s.DB, u, now, id, ver, in)
 		}

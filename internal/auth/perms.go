@@ -16,6 +16,12 @@ const (
 	PermManageAccess Perm = "manage_access"
 	// PermViewAudit: "Xem nhật ký".
 	PermViewAudit Perm = "view_audit"
+	// PermCashSlip: "Lập phiếu thu chi": phiếu chi, phiếu thu khác, chốt quỹ, xem quỹ tiền mặt hôm nay (009 T6).
+	PermCashSlip Perm = "cash_slip"
+	// PermManageCash: "Quản lý quỹ": xem đủ quỹ, mọi ngày; hủy phiếu; chuyển quỹ; chốt lại; lịch sử chốt.
+	PermManageCash Perm = "manage_cash"
+	// PermViewDebts: "Xem công nợ": trang Công nợ.
+	PermViewDebts Perm = "view_debts"
 )
 
 // PermInfo là một quyền của danh sách: mã, tên hiện trên màn hình, nhóm (bản vẽ 14).
@@ -31,6 +37,7 @@ const (
 	GroupSales  = "Bán hàng, khách"
 	GroupStock  = "Kho"
 	GroupSystem = "Nhân sự, hệ thống"
+	GroupCash   = "Quỹ, công nợ"
 )
 
 // Perms là danh sách quyền duy nhất (FR-503), theo thứ tự hiện. Thêm quyền: thêm ở đây (test đường dẫn, giao diện
@@ -54,6 +61,9 @@ var Perms = []PermInfo{
 	{PermManageAccess, "Sửa phân quyền", GroupSystem},
 	{PermAdmin, "Sửa thiết lập", GroupSystem},
 	{PermViewAudit, "Xem nhật ký", GroupSystem},
+	{PermCashSlip, "Lập phiếu thu chi", GroupCash},
+	{PermManageCash, "Quản lý quỹ", GroupCash},
+	{PermViewDebts, "Xem công nợ", GroupCash},
 }
 
 var permIndex = func() map[Perm]PermInfo {

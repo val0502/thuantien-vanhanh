@@ -101,7 +101,7 @@ func (s *Server) saleCancel(w http.ResponseWriter, r *http.Request) {
 	}
 	fromSell := r.PostForm.Get("back") == "sell" // từ tab hóa đơn ở màn hình bán hàng: trả mảnh (AC 11.10)
 	_, err := sales.Cancel(r.Context(), s.DB, currentUser(r), s.Now(), id, sales.CancelInput{
-		Reason: r.PostForm.Get("reason"), RefundMethod: r.PostForm.Get("refund_method")})
+		Reason: r.PostForm.Get("reason"), RefundMethod: r.PostForm.Get("refund_method"), RefundAccountID: formAcct(r.PostForm, "bank_account")})
 	var ie *sales.InputError
 	var fe *auth.ForbiddenError
 	switch {

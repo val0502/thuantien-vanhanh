@@ -1090,3 +1090,71 @@ main:has(> .sell) { padding: 0; max-width: none; }
 .acc-page .settings-form table { width: 100%; }
 .acc-page .settings-form th { width: 280px; text-align: left; font-weight: normal; color: var(--c-muted); text-transform: none; }
 .acc-page .settings-form input, .acc-page .settings-form select { width: 100%; max-width: 420px; }
+
+/* Tài khoản ngân hàng, ô chọn ngân hàng (specs/009-so-quy, bản vẽ 16 tab 1). */
+.bank-list td { vertical-align: top; }
+.bank-list tr.off td { color: var(--c-disabled); }
+.bank-list .acts form.inline { display: inline; }
+.bank-form { display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 6px 14px; max-width: 760px; }
+.bank-form label { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-md, 13.6px); }
+.bank-form label.check { flex-direction: row; align-items: center; gap: 6px; }
+.bank-form .acts, .bank-form .field-error { grid-column: 1 / -1; }
+.bank-form .acts { display: flex; gap: 6px; justify-content: flex-end; margin: 4px 0 0; }
+.bank-pick { position: relative; display: block; }
+.bank-pick input[data-bank-q] { width: 100%; }
+.bank-drop { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 8px;
+  box-shadow: var(--shadow-menu); max-height: 260px; overflow: auto; }
+.bank-drop .o { padding: 6px 10px; border-bottom: 1px solid var(--c-line-soft); cursor: pointer; }
+.bank-drop .o:hover, .bank-drop .o.cur { background: var(--c-tint); }
+.bank-drop .o.on b { color: var(--c-primary); }
+.bank-drop small, .bank-note { color: var(--c-muted); }
+.bank-drop .empty { padding: 8px 10px; color: var(--c-muted); }
+.bank-note.legacy { color: var(--c-warn-fg); background: var(--c-warn); border-radius: 6px; padding: 0 6px; }
+.warn-box { background: var(--c-warn); color: var(--c-warn-fg); border: 1px solid var(--c-warn-line); border-radius: 6px; padding: 6px 10px; }
+
+/* Ô chọn tài khoản ngân hàng, QR ở ô trả tiền (specs/009-so-quy câu chuyện 1.6–1.8) */
+.acct-pick { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.acct-pick[hidden], .pay-qr[hidden] { display: none; }
+.row:has(> .acct-pick[hidden]:only-child) { display: none; } /* dòng chỉ có ô tài khoản đang ẩn: không để dòng trống */
+.acct-pick select { max-width: 260px; }
+.pay-qr .qr { display: flex; gap: 10px; align-items: center; margin: 6px 0; font-size: var(--fs-md); }
+.pay-qr .qr svg { width: 132px; height: 132px; flex: none; }
+
+/* Sổ quỹ (specs/009-so-quy câu chuyện 2, bản vẽ 16 tab 3) */
+.cash-filter { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-left: 12px; }
+.cash-funds { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.cash-fund { display: flex; flex-direction: column; min-width: 170px; padding: 8px 12px; border: 1px solid var(--c-line); border-radius: 8px;
+  background: var(--c-bg); color: var(--c-text); text-decoration: none; }
+.cash-fund b { font-size: var(--fs-lg); }
+.cash-fund small { color: var(--c-muted); font-size: var(--fs-xs); }
+.cash-fund.on { border-color: var(--c-primary); background: var(--c-tint); }
+.cash-fund.off { opacity: .6; }
+.cash-fund.total { background: var(--c-bg-soft); }
+.cash-book .num { text-align: right; white-space: nowrap; }
+.cash-book .in { color: var(--c-ok); }
+.cash-book .out { color: var(--c-danger); }
+.cash-book tr.void td { text-decoration: line-through; color: var(--c-muted); }
+.cash-book tr.cash-sum td { background: var(--c-bg-soft); }
+.cash-open { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+/* Phiếu chi, phiếu thu khác (specs/009-so-quy câu chuyện 3). */
+.cash-acts { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.cash-page .pn-head { flex-wrap: wrap; }
+.cash-page .pn-head h1, .cash-acts .btn { white-space: nowrap; }
+.cash-filter { flex-wrap: nowrap; }
+.slip-form { display: grid; grid-template-columns: repeat(2, minmax(220px, 1fr)); gap: 6px 14px; max-width: 760px; }
+.slip-form label { display: flex; flex-direction: column; gap: 3px; }
+.slip-form label[hidden] { display: none; }
+.slip-form label.check { flex-direction: row; align-items: center; gap: 6px; }
+.slip-form .acts, .slip-form .field-error, .slip-form .note, .slip-form .hint { grid-column: 1 / -1; }
+.slip-form .acts { display: flex; gap: 6px; justify-content: flex-end; margin: 4px 0 0; }
+.slip-void { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; max-width: 760px; }
+.slip-void h3, .slip-void .field-error { flex-basis: 100%; margin: 0; }
+.slip-void label { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.cash-cats form { display: inline-flex; gap: 6px; margin: 0; }
+.cash-cats tr.off td { color: var(--c-muted); }
+.close-grid { display: grid; grid-template-columns: 180px 160px; gap: 4px 12px; margin-bottom: 10px; }
+.close-diff { font-weight: bold; }
+.debt-tabs { margin: 0; border-bottom: none; }
+.debt-tabs a { padding: .4rem 0; color: var(--c-text-2); text-decoration: none; white-space: nowrap; }
+.debt-tabs a.on { color: var(--c-primary); border-bottom: 2px solid var(--c-primary); font-weight: 600; }

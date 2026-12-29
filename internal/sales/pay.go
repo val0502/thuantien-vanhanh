@@ -18,7 +18,9 @@ import (
 type Payment struct {
 	Cash     int64
 	Transfer int64
-	Revision *int
+	// BankAccountID: tài khoản nhận chuyển khoản đã chọn ở ô trả tiền (009 FR-903); nil = mặc định.
+	BankAccountID *int64
+	Revision      *int
 	// Day (YYYY-MM-DD), AmountDue: ngày bán, số khách cần trả khung xem trước đã hiện; khác lúc lưu (qua nửa
 	// đêm, chủ đổi làm tròn) thì ErrDraftChanged (tiêu chí 3.10 của 003). Trống/nil: không kiểm.
 	Day       string

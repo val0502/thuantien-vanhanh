@@ -260,7 +260,7 @@ func (s *Server) customerDelete(w http.ResponseWriter, r *http.Request) {
 // receiptForm đọc số tiền, hình thức, các đơn đã tick của khung thu nợ theo khách.
 func receiptForm(r *http.Request) (sales.CustomerReceiptInput, custDetailData, error) {
 	d := custDetailData{Amount: strings.TrimSpace(r.PostForm.Get("amount")), Method: r.PostForm.Get("method"), Picked: map[int64]bool{}}
-	in := sales.CustomerReceiptInput{Method: d.Method, Expect: r.PostForm.Get("plan")}
+	in := sales.CustomerReceiptInput{Method: d.Method, Expect: r.PostForm.Get("plan"), BankAccountID: formAcct(r.PostForm, "bank_account")}
 	for _, v := range r.PostForm["order"] {
 		id, err := strconv.ParseInt(v, 10, 64)
 		if err != nil {

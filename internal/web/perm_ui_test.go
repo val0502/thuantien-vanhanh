@@ -108,6 +108,9 @@ func TestQT3_GiaoDien_MoiQuyen(t *testing.T) {
 		auth.PermManageAccess:     {page: "/account/password", marker: `href="/accounts"`},
 		auth.PermViewStaffPrivate: {page: fmt.Sprintf("/staff/%d", emp), marker: `name="id_no"`},
 		auth.PermViewAudit:        {page: "/account/password", marker: `href="/audit"`},
+		auth.PermCashSlip:         {page: "/cash", marker: `href="/cash/slips/new?kind=out"`}, // nút lập phiếu (009 T6, 3.1)
+		auth.PermManageCash:       {page: "/cash", marker: `name="from"`}, // chọn ngày, quỹ khác (009 câu chuyện 2.6)
+		auth.PermViewDebts:        {page: "/sales", marker: `href="/debts"`}, // mục Công nợ (009 6.5)
 		// Bán dưới giá sàn: nháp của chính người đó có dòng 90.000 < sàn 100.000, thanh toán.
 		auth.PermSellBelowFloor: {call: func(t *testing.T, c *client) int {
 			d := newDraftWeb(t, c)

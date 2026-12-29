@@ -37,16 +37,21 @@ func TestUS8_AC1_TrangThietLap(t *testing.T) {
 		}
 		// Hai tab Bán hàng, Cửa hàng (đặc tả 007 câu chuyện 7.1): đủ thiết lập trên cả hai tab.
 		body := rec.Body.String() + c.do("GET", "/settings/store", nil).Body.String()
-		for _, want := range []string{"Làm tròn khách cần trả tới", "Khổ giấy in", "A4", "Tên tài khoản", "Số tài khoản",
-			"Tên cửa hàng"} {
+		// Ba ô bank.* chuyển sang tab Tài khoản ngân hàng (specs/009-so-quy, plan mục 9).
+		for _, want := range []string{"Làm tròn khách cần trả tới", "Khổ giấy in", "A4", "Tên cửa hàng"} {
 			if !strings.Contains(body, want) {
 				t.Errorf("trang thiết lập thiếu %q", want)
 			}
 		}
 	}
 	// Chủ có ô sửa cho mọi thiết lập.
-	body := owner.do("GET", "/settings/sales", nil).Body.String() + owner.do("GET", "/settings/store", nil).Body.String()
+	// Hạn mức phiếu chi ở tab Sổ quỹ (specs/009-so-quy bản vẽ 16 tab 1).
+	body := owner.do("GET", "/settings/sales", nil).Body.String() + owner.do("GET", "/settings/store", nil).Body.String() +
+		owner.do("GET", "/settings/cash", nil).Body.String()
 	for _, k := range settings.Keys() {
+		if strings.HasPrefix(k, "bank.") { // 009: thiết lập cũ, chỉ để chuyển sang tài khoản ngân hàng
+			continue
+		}
 		if !strings.Contains(body, `name="`+k+`"`) {
 			t.Errorf("trang của chủ thiếu ô %s", k)
 		}

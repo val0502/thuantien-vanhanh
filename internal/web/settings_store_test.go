@@ -24,8 +24,9 @@ func TestQT7_Web_ThietLapCuaHang(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("GET /settings/store: %d", code)
 	}
-	for _, want := range []string{`href="/settings/sales"`, `name="` + settings.KeyStorePhone + `"`, `name="` + settings.KeyBankAccount + `"`,
-		`name="` + settings.KeyBankHolder + `"`, `name="` + settings.KeyStoreAddress + `"`} {
+	// Ô ngân hàng chuyển sang tab Tài khoản ngân hàng (009 plan mục 9).
+	for _, want := range []string{`href="/settings/sales"`, `name="` + settings.KeyStorePhone + `"`, `href="/settings/banks"`,
+		`name="` + settings.KeyStoreAddress + `"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("tab Cửa hàng thiếu %s", want)
 		}

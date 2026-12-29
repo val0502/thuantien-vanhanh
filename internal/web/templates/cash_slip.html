@@ -1,0 +1,26 @@
+{{define "content"}}
+{{/* Xem phiếu chi, phiếu thu khác; chủ, quản lý hủy kèm lý do (specs/009-so-quy câu chuyện 3.7) [TC-01]. */}}
+{{with .Data}}{{$s := .S}}<div class="pn-page cash-page">
+<div class="pn-head"><h1>{{$s.Title}} {{$s.Code}}</h1><a href="/cash">← Sổ quỹ</a></div>
+{{if $s.Voided}}<p class="note warn" data-voided>Đã hủy lúc {{vntime $s.VoidedAt}} ({{$s.VoidedBy}}): {{$s.VoidReason}}. Sổ quỹ không tính phiếu này.</p>{{end}}
+<div class="pn-card"><table class="kv">
+  <tr><th>Loại</th><td>{{$s.Category}}</td></tr>
+  {{with $s.Vehicle}}<tr><th>Xe</th><td>{{.}}</td></tr>{{end}}
+  {{with $s.Employee}}<tr><th>Nhân viên</th><td>{{.}}</td></tr>{{end}}
+  {{with $s.Contractor}}<tr><th>Thầu</th><td>{{.}}</td></tr>{{end}}
+  <tr><th>Số tiền</th><td><b>{{vnd $s.Amount}}</b></td></tr>
+  <tr><th>{{if eq $s.Kind "in"}}Vào quỹ{{else}}Chi từ quỹ{{end}}</th><td>{{$s.FundName}}</td></tr>
+  {{with $s.Party}}<tr><th>{{if eq $s.Kind "in"}}Người nộp{{else}}Người nhận{{end}}</th><td>{{.}}</td></tr>{{end}}
+  {{with $s.Note}}<tr><th>Ghi chú</th><td>{{.}}</td></tr>{{end}}
+  <tr><th>Lập lúc</th><td>{{vntime $s.CreatedAt}} · {{$s.CreatedBy}}</td></tr>
+</table>
+<p class="acts"><a class="btn" href="/cash/slips/{{$s.Code}}/print" target="_blank">In phiếu</a></p>
+</div>
+{{if .CanVoid}}<form class="pn-card slip-void" method="post" action="/cash/slips/{{$s.Code}}/void">
+  <h3>Hủy phiếu</h3>
+  {{with .VoidError}}<p class="field-error" role="alert">{{.}}</p>{{end}}
+  <label>Lý do * <input name="reason" value="{{.Reason}}" maxlength="300" required></label>
+  <button class="btn danger" type="submit">Hủy phiếu</button>
+</form>{{end}}
+</div>{{end}}
+{{end}}

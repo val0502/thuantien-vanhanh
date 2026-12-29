@@ -27,6 +27,7 @@ import (
 	"thuantien/internal/applog"
 	"thuantien/internal/auth"
 	"thuantien/internal/config"
+	"thuantien/internal/bankacct"
 	"thuantien/internal/db"
 	"thuantien/internal/images"
 	"thuantien/internal/web"
@@ -104,6 +105,12 @@ func serve(ctx context.Context, url string, args []string) {
 		log.Fatal(err)
 	}
 	defer pool.Close()
+	// Thiết lập tài khoản ngân hàng cũ (bank.*) thành tài khoản đầu tiên, một lần (specs/009-so-quy T11).
+	if added, err := bankacct.ImportLegacy(ctx, pool); err != nil {
+		log.Fatal(err)
+	} else if added {
+		log.Print("Đã chuyển tài khoản ngân hàng trong thiết lập cũ thành tài khoản mặc định")
+	}
 	s, err := web.New(pool)
 	if err != nil {
 		log.Fatal(err)

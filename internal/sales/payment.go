@@ -81,6 +81,8 @@ type ReceiptInput struct {
 	Method string // MethodCash, MethodTransfer
 	Amount int64  // > 0, ≤ còn nợ
 	TripID *int64 // chuyến giao của đơn khi thu từ trang Chờ giao (004 R7: biết người giao); nil = không
+	// BankAccountID: tài khoản nhận khi chuyển khoản (009 FR-903); nil = mặc định.
+	BankAccountID *int64
 }
 
 // AddReceipt lập phiếu thu cho đơn orderID (FR-027): khóa đơn rồi mới đọc còn nợ (R7), nên nhiều người thu
@@ -126,11 +128,19 @@ func AddReceipt(ctx context.Context, c db.Conn, actor *auth.User, now time.Time,
 				return inputErr("Phiếu thu ghi chuyến của đơn khác, không lập được")
 			}
 		}
+		var xfer int64
+		if in.Method == MethodTransfer {
+			xfer = in.Amount
+		}
+		acct, err := resolveAcct(ctx, tx, in.BankAccountID, xfer)
+		if err != nil {
+			return err
+		}
 		if r.Code, err = nextCode(ctx, tx, "TN"); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, `INSERT INTO receipts (code, order_id, method, amount, created_at, created_by, trip_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, r.Code, orderID, in.Method, in.Amount, now, actor.ID, in.TripID).Scan(&r.ID); err != nil {
+		if err := tx.QueryRow(ctx, `INSERT INTO receipts (code, order_id, method, amount, created_at, created_by, trip_id, bank_account_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, r.Code, orderID, in.Method, in.Amount, now, actor.ID, in.TripID, acct).Scan(&r.ID); err != nil {
 			return err
 		}
 		text := fmt.Sprintf("%s thu %s cho đơn %s (%s), còn nợ %s", r.Code, money.Format(in.Amount), code,

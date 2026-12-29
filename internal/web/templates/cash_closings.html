@@ -1,0 +1,22 @@
+{{define "content"}}
+{{/* Lịch sử chốt quỹ tiền mặt (specs/009-so-quy câu chuyện 5.4) [TC-01]. */}}
+{{with .Data}}{{$d := .}}<div class="pn-page cash-page">
+<div class="pn-head"><h1>Lịch sử chốt quỹ tiền mặt</h1>
+  <form class="cash-filter" method="get" action="/cash/closings">
+    <input type="date" name="from" value="{{.From}}" aria-label="Từ ngày"> – <input type="date" name="to" value="{{.To}}" aria-label="Đến ngày">
+    <button class="btn" type="submit">Xem</button>
+  </form><a href="/cash">← Sổ quỹ</a></div>
+{{with .Error}}<p class="field-error" role="alert">{{.}}</p>{{end}}
+<div class="pn-card"><table class="pn-lines cash-book">
+  <thead><tr><th>Ngày</th><th class="num">Tồn sổ</th><th class="num">Đếm được</th><th class="num">Lệch</th><th>Lý do</th><th>Người chốt</th></tr></thead>
+  <tbody>
+  {{range .Days}}<tr data-day="{{vndate .Day}}">
+    <td>{{vndate .Day}}</td>
+    {{with .Closing}}<td class="num">{{vnd .Book}}</td><td class="num">{{vnd .Counted}}</td>
+      <td class="num{{if lt .Diff 0}} out{{else if gt .Diff 0}} in{{end}}">{{call $d.SignedDiff .Diff}}</td><td>{{.Reason}}</td><td>{{.ClosedBy}} · {{vnclock .ClosedAt}}</td>
+    {{else}}<td colspan="5" class="muted">chưa chốt</td>{{end}}
+  </tr>{{end}}
+  </tbody>
+</table></div>
+</div>{{end}}
+{{end}}

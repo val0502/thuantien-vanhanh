@@ -8,7 +8,7 @@ import (
 
 var (
 	ownerUser = &auth.User{ID: 1, Username: "chu", Role: auth.RoleDirector, Director: true, Active: true}
-	staffUser = &auth.User{ID: 2, Username: "thungan", Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true}, Active: true}
+	staffUser = &auth.User{ID: 2, Username: "thungan", Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true, auth.PermCashSlip: true}, Active: true}
 )
 
 func groupByLabel(t *testing.T, n nav, label string) navItem {
@@ -135,9 +135,10 @@ func TestMenu_BanHangDonHang(t *testing.T) {
 		for _, it := range n.Items {
 			labels = append(labels, it.Label)
 		}
-		want := []string{"Bán hàng", "Đơn hàng", "Chờ giao", "Khách hàng", "Thầu", "Hàng hóa", "Nhập hàng", "Nhà cung cấp", "Kiểm kho", "Nhân sự"}
+		// Sổ quỹ, Công nợ sau Nhà cung cấp (009 câu chuyện 2, 6; Thu ngân có Lập phiếu thu chi, không có Xem công nợ).
+		want := []string{"Bán hàng", "Đơn hàng", "Chờ giao", "Khách hàng", "Thầu", "Hàng hóa", "Nhập hàng", "Nhà cung cấp", "Sổ quỹ", "Công nợ", "Kiểm kho", "Nhân sự"}
 		if u == staffUser { // Thu ngân không có Lập phiếu nhập, Lập phiếu kiểm, Quản lý nhân viên (007 FR-504)
-			want = want[:6]
+			want = append(want[:6:6], "Sổ quỹ")
 		}
 		if !sameList(labels, want) {
 			t.Fatalf("%s: thứ tự nhóm %v, muốn %v", u.Username, labels, want)

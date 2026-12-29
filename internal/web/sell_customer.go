@@ -10,7 +10,6 @@ import (
 	"thuantien/internal/auth"
 	"thuantien/internal/customers"
 	"thuantien/internal/sales"
-	"thuantien/internal/settings"
 )
 
 // Ô Khách, ô Thầu, khung Khách mới, khung xem trước trên màn hình bán hàng (specs/003-khach-hang câu chuyện
@@ -201,6 +200,7 @@ func payForm(r *http.Request) (sales.Payment, error) {
 	if transfer != nil {
 		p.Transfer = *transfer
 	}
+	p.BankAccountID = formAcct(r.PostForm, "bank_account")
 	if v := strings.TrimSpace(r.PostForm.Get("revision")); v != "" {
 		n, err := strconv.Atoi(v)
 		if err != nil {
@@ -228,6 +228,7 @@ type sellPreviewData struct {
 	QR      *printQR
 	NoBank  bool // có số tiền QR nhưng thiếu thông tin tài khoản
 	Notice  string
+	Account *int64 // tài khoản chọn ở ô trả tiền, giữ khi Hoàn thành (009 câu chuyện 1.10)
 }
 
 // Prepaid là số khách trả lúc đặt (đơn đặt, 005): tiền mặt tính vào đơn và chuyển khoản.
@@ -262,14 +263,9 @@ func (s *Server) renderPreview(w http.ResponseWriter, r *http.Request, status in
 		s.renderSellBooking(w, r, http.StatusOK, pv.PaidBookingID, "")
 		return
 	}
-	data := sellPreviewData{DraftID: id, P: pv, Cash: p.Cash, Notice: notice}
+	data := sellPreviewData{DraftID: id, P: pv, Cash: p.Cash, Notice: notice, Account: p.BankAccountID}
 	if pv.QRAmount > 0 {
-		cfg, err := settings.Sales(r.Context(), s.DB)
-		if err != nil {
-			s.serverError(w, "đọc thiết lập", err)
-			return
-		}
-		if data.QR, err = saleQR(cfg, pv.QRAmount, pv.Order.Code); err != nil {
+		if data.QR, _, err = s.saleQR(r.Context(), p.BankAccountID, pv.QRAmount, pv.Order.Code); err != nil {
 			s.serverError(w, "dựng mã QR", err)
 			return
 		}

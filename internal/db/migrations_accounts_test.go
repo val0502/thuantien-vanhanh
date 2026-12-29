@@ -38,6 +38,7 @@ func sortedCSV(s string) string {
 }
 
 // FR-504: quyền mặc định của 5 vai trò; Giám đốc không có dòng role_perms (luôn đủ quyền, research R1).
+// 009 T6 (migration 00032) thêm cash_slip cho Thu ngân; cash_slip, manage_cash, view_debts cho Quản lý.
 func TestMigrations_VaiTroMacDinh(t *testing.T) {
 	tx := testkit.Tx(t)
 	ctx := context.Background()
@@ -48,8 +49,8 @@ func TestMigrations_VaiTroMacDinh(t *testing.T) {
 	want := map[string]string{
 		"Giám đốc": "",
 		"Quản lý": "approve_count,cancel_purchase,cancel_sale,count,edit_catalog,edit_price,manage_customers," +
-			"manage_staff,purchase,return_any,sell,sell_below_floor,view,view_cost",
-		"Thu ngân":          "sell,view",
+			"manage_staff,purchase,return_any,sell,sell_below_floor,view,view_cost,cash_slip,manage_cash,view_debts",
+		"Thu ngân":          "sell,view,cash_slip",
 		"Thủ kho":           "count,edit_catalog,purchase,view",
 		"Quản trị hệ thống": "admin,manage_access,view,view_audit",
 	}

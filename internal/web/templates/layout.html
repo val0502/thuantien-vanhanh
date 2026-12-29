@@ -77,3 +77,11 @@
 {{define "addmenu"}}<details class="addmenu"><summary class="btn primary">{{.Label}} ▾</summary>
 <div class="addmenu-items">{{$b := .Base}}{{range .Kinds}}<a href="{{$b}}kind={{.Value}}" hx-get="{{$b}}kind={{.Value}}" hx-target="#popup-body" hx-push-url="false" hx-replace-url="false">{{.Label}}</a>{{end}}</div>
 </details>{{end}}
+
+{{/* Các tab của ⚙ Thiết lập cửa hàng (007 câu chuyện 7; 009 thêm Tài khoản ngân hàng, Sổ quỹ). Tham số: tab đang mở. */}}
+{{/* acct_pick: ô chọn tài khoản ngân hàng ở biểu mẫu thu, chi chuyển khoản (009 câu chuyện 1.6–1.8); dữ liệu acctPick. */}}
+{{define "acct_pick"}}<span class="acct-pick"{{if .For}} data-acct-for="{{.For}}"{{end}}>{{if not .Accounts}}Chưa có tài khoản ngân hàng: {{if .Admin}}<a href="/settings/banks">vào Thiết lập để thêm</a>{{else}}vào Thiết lập để thêm{{end}}{{else if eq (len .Accounts) 1}}{{with index .Accounts 0}}{{$.Label}} <b>{{.Display}}</b><input type="hidden" name="{{$.Name}}" value="{{.ID}}">{{end}}{{else}}<label>{{.Label}} <select name="{{.Name}}">{{range .Accounts}}<option value="{{.ID}}"{{if eq .ID $.Sel}} selected{{end}}>{{.Display}}</option>{{end}}</select></label>{{end}}</span>{{end}}
+{{define "settings_tabs"}}<nav class="acc-tabs"><a href="/settings/store"{{if eq . "store"}} class="on"{{end}}>Cửa hàng</a><a href="/settings/sales"{{if eq . "sales"}} class="on"{{end}}>Bán hàng</a><a href="/settings/banks"{{if eq . "banks"}} class="on"{{end}}>Tài khoản ngân hàng</a><a href="/settings/cash"{{if eq . "cash"}} class="on"{{end}}>Sổ quỹ</a></nav>{{end}}
+{{/* Ô chọn ngân hàng có tìm (specs/009-so-quy câu chuyện 7): dữ liệu bankPick; trang có ô này thêm "bank_list". */}}
+{{define "bank_pick"}}<span class="bank-pick" data-bank-pick{{with .Legacy}} data-legacy="{{.}}"{{end}}><input type="hidden" name="{{.Name}}" value="{{.Code}}"><input type="text" data-bank-q placeholder="gõ tên, tên viết tắt hoặc mã: vcb, agri, mb…" autocomplete="off" aria-label="Ngân hàng"></span>{{end}}
+{{define "bank_list"}}<script type="application/json" id="bank-list">{{banks}}</script><script src="/static/bank_pick.js"></script>{{end}}

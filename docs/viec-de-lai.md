@@ -6,6 +6,23 @@ Lỗi nhỏ của từng đặc tả cũ còn ghi ở mục ghi chú cuối `spe
 
 ## Đang mở
 
+- ~~**0.10.0 · Quỹ tài khoản đã thôi dùng còn tiền không chuyển đi được**~~ Anh Dũng chốt 28/12/2026: chuyển
+  đi được, không chuyển vào được (đặc tả 009 câu chuyện 4.4); đã sửa ở nhánh 009.
+- ~~**0.10.0 · Test chập chờn ô chọn ngân hàng** (CI run 52149193206 … 52176726436, 28/12/2026).~~ Nguyên nhân
+  thật: Enter chọn ngân hàng còn gửi luôn biểu mẫu thêm tài khoản (trang tải lại, trên CI tải chậm đè chữ đang
+  gõ). Đã sửa ở nhánh 009 (bank_pick.js nuốt phím Enter đó; test `EnterChonNganHangKhongGui`).
+- **0.10.0 · Điểm nhỏ từ review** (28/12/2026, TC-01):
+  chốt quỹ tính lại sổ lúc lưu (có bán chen giữa lúc mở và lúc lưu thì lệch lưu khác lệch đã thấy; gợi ý gửi kèm
+  số sổ đã thấy, đổi thì báo "sổ vừa đổi");
+  kiểm quỹ tiền mặt sắp âm ở phiếu chi không khóa, hai phiếu cùng lúc có thể cùng qua (chỉ là cảnh báo);
+  chuyển quỹ từ tiền mặt chưa cảnh báo âm như phiếu chi;
+  trang Thiết lập, tab Tài khoản ngân hàng mở được với quyền Bán hàng (chỉ xem; sửa cần quyền chủ);
+  thu ngân mở được phiếu chi, thu khác của mọi ngày qua đường dẫn mã phiếu;
+  ô chọn tài khoản nuốt lỗi cơ sở dữ liệu (hiện "Chưa có tài khoản");
+  bấm Lưu hai lần ở phiếu chi, chuyển quỹ tạo hai phiếu (như các biểu mẫu cũ);
+  hoàn tiền đơn đặt (bớt hàng, khách không lấy) chọn sẵn tài khoản mặc định, không phải tài khoản đã thu;
+  "Thu nợ" ở trang Công nợ cần quyền xem khách.
+
 - **0.9.0 · Sổ địa chỉ giao: hai lần ghi cùng lúc** (review 27/12/2026, GH-08). Thêm địa chỉ từ khung chọn
   đúng lúc một đơn giao cùng địa chỉ đó của cùng khách vừa lưu xong: lần thêm gặp trùng khóa, khung chọn báo
   "Không lưu được (lỗi 500)" thay vì "đã chọn". Hai đơn hoàn thành cùng lúc khi sổ có 99 dòng có thể làm sổ

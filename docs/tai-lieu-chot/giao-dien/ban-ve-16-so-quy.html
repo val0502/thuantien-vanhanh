@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Bản vẽ 16 - Sổ quỹ, tài khoản ngân hàng, công nợ</title>
+<style>
+:root {
+  --font: system-ui, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 12px; --fs-sm: 12.8px; --fs-md: 13.6px; --fs-base: 14.5px; --fs-lg: 16.8px; --fs-xl: 20.8px;
+  --c-nav: #22605e; --c-primary: #22605e; --c-link: #1d6b67; --c-tint: #e6f2f1; --c-tint-line: #bcdcd8;
+  --c-text: #1d2433; --c-muted: #667; --c-bg-soft: #f7f8fa; --c-line: #e3e6ec; --c-line-soft: #f0f1f4; --c-input: #cfd5df;
+  --c-danger: #c62828; --c-ok: #1d6b1d; --c-tag: #eef0f4;
+  --c-warn: #fff1d6; --c-warn-fg: #8a5a00; --c-warn-line: #e0a040;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #e9ecf1; font-family: var(--font); color: var(--c-text); font-size: var(--fs-base); }
+.page { max-width: 1360px; margin: 0 auto; padding: 24px; }
+h1 { font-size: 24px; margin: 0 0 6px; }
+.intro p, .intro li { font-size: 15px; color: #444; line-height: 1.5; }
+.tabs { display: flex; gap: 6px; margin: 16px 0 0; }
+.tabs button { border: 0; padding: 9px 16px; border-radius: 8px 8px 0 0; background: #d5dbe3; cursor: pointer; font: inherit; }
+.tabs button.on { background: #fff; font-weight: 600; }
+.app { background: #fff; border-radius: 0 10px 10px 10px; box-shadow: 0 2px 10px rgba(0,0,0,.08); overflow: hidden; }
+.nav { display: flex; height: 48px; background: var(--c-nav); color: #d5ebe8; align-items: stretch; }
+.nav .logo { display: flex; align-items: center; padding: 0 18px; font-weight: 700; color: #fff; }
+.nav .it { display: flex; align-items: center; padding: 0 14px; }
+.nav .it.on { color: #fff; box-shadow: inset 0 -3px 0 #8fdccf; }
+button { font: inherit; }
+a { color: var(--c-link); text-decoration: none; cursor: pointer; }
+.note { background: #fffbe6; border-left: 4px solid #e0c060; padding: 8px 12px; margin: 12px; font-size: var(--fs-md); color: #5a4a00; }
+.hide { display: none !important; }
+
+/* Màn bán hàng (bản vẽ 5): chỉ vẽ cột phải */
+.sell { display: flex; min-height: 720px; }
+.sell .lines { flex: 1; padding: 14px; border-right: 1px solid var(--c-line); color: var(--c-muted); }
+.sell .lines table { width: 100%; border-collapse: collapse; color: var(--c-text); }
+.sell .lines td, .sell .lines th { border-bottom: 1px solid var(--c-line-soft); padding: 7px 6px; text-align: left; }
+.sell .lines td.n, .sell .lines th.n { text-align: right; }
+.right { width: 400px; flex: none; padding: 12px 14px; background: var(--c-bg-soft); display: flex; flex-direction: column; gap: 10px; }
+.box { background: #fff; border: 1px solid var(--c-line); border-radius: 8px; padding: 10px 12px; }
+.lbl { font-size: var(--fs-sm); color: var(--c-muted); margin-bottom: 4px; }
+.card { background: var(--c-tint); border: 1px solid var(--c-tint-line); border-radius: 7px; padding: 7px 9px; }
+.card small { color: var(--c-muted); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--c-input); border-radius: 8px; overflow: hidden; }
+.seg label { text-align: center; padding: 7px 4px; cursor: pointer; border-right: 1px solid var(--c-line); position: relative; }
+.seg label:last-child { border-right: 0; }
+.seg input { position: absolute; opacity: 0; }
+.seg label:has(input:checked) { background: var(--c-primary); color: #fff; font-weight: 600; }
+.fld { display: grid; grid-template-columns: 96px 1fr; gap: 6px; align-items: center; margin-top: 7px; }
+.fld span { font-size: var(--fs-md); color: var(--c-muted); }
+input.t, select.t { width: 100%; min-width: 0; border: 1px solid var(--c-input); border-radius: 6px; padding: 6px 8px; font: inherit; background: #fff; }
+.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 6px; }
+.two input.t { padding: 6px 5px; }
+.sug { position: relative; }
+.drop { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--c-line); border-radius: 8px; box-shadow: 0 10px 30px rgba(20,30,50,.18); z-index: 5; }
+.drop div { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--c-line-soft); }
+.drop div:hover { background: var(--c-tint); }
+.drop small { color: var(--c-muted); }
+.req { color: var(--c-danger); font-weight: 700; }
+input.t:disabled { background: #eef0f4; color: #9aa3b2; border-color: #dde1e8; }
+
+
+.btn { border: 1px solid var(--c-input); background: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.btn.primary { background: var(--c-primary); color: #fff; border-color: var(--c-primary); }
+.btn.danger { color: var(--c-danger); border-color: #e7b4b4; }
+.hint { font-size: var(--fs-sm); color: var(--c-muted); }
+.err { color: var(--c-danger); font-size: var(--fs-sm); margin-top: 4px; }
+.warn { background: var(--c-warn); color: var(--c-warn-fg); border: 1px solid var(--c-warn-line); border-radius: 6px; padding: 4px 8px; font-size: var(--fs-sm); }
+table.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.tbl th, .tbl td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--c-line-soft); vertical-align: top; }
+.tbl th { color: var(--c-muted); font-weight: 500; }
+.tbl .n { text-align: right; white-space: nowrap; }
+.tbl .in { color: var(--c-ok); } .tbl .out { color: var(--c-danger); }
+.tbl tr.void td { color: #9aa3b2; text-decoration: line-through; }
+.tag { display: inline-block; background: var(--c-tag); border-radius: 10px; padding: 1px 8px; font-size: var(--fs-xs); color: var(--c-muted); }
+.tag.def { background: var(--c-tint); color: var(--c-primary); }
+.wrap { padding: 16px 20px; }
+.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.bar h2 { margin: 0 12px 0 0; font-size: var(--fs-xl); }
+.bar .sp { flex: 1; }
+.funds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.fund { border: 1px solid var(--c-line); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
+.fund.on { border-color: var(--c-primary); background: var(--c-tint); }
+.fund b { display: block; font-size: var(--fs-lg); margin-top: 2px; }
+.fund small { color: var(--c-muted); }
+.sheet { max-width: 620px; margin: 18px auto; background: #fff; border: 1px solid var(--c-line); border-radius: 10px; padding: 16px 20px; }
+.sheet h2 { margin: 0 0 10px; font-size: var(--fs-xl); }
+.sheet .fld { grid-template-columns: 130px 1fr; }
+.acts { display: flex; gap: 6px; justify-content: flex-end; margin-top: 12px; }
+.qr { display: flex; gap: 10px; align-items: center; margin-top: 8px; border: 1px dashed var(--c-tint-line); border-radius: 8px; padding: 8px; background: #fff; }
+.qr .code { width: 92px; height: 92px; background: repeating-conic-gradient(#1d2433 0 25%, #fff 0 50%) 0 0/12px 12px; border: 4px solid #fff; outline: 1px solid var(--c-line); flex: none; }
+.qr small { color: var(--c-muted); display: block; }
+.bankpick { position: relative; }
+.bankpick .drop { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid var(--c-line); border-radius: 8px; box-shadow: 0 10px 30px rgba(20,30,50,.18); z-index: 5; max-height: 220px; overflow: auto; }
+.bankpick .drop div { padding: 6px 10px; border-bottom: 1px solid var(--c-line-soft); cursor: pointer; }
+.bankpick .drop div:hover { background: var(--c-tint); }
+.bankpick .drop small { color: var(--c-muted); }
+.paytabs { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--c-input); border-radius: 8px; overflow: hidden; margin: 6px 0; }
+.paytabs button { border: 0; border-right: 1px solid var(--c-line); background: #fff; padding: 7px 4px; cursor: pointer; }
+.paytabs button:last-child { border-right: 0; }
+.paytabs button.on { background: var(--c-tint); font-weight: 600; }
+.row2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+.row2 input.t, .row2 select.t { width: 150px; }
+.close-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: var(--fs-md); }
+.close-grid span:nth-child(odd) { color: var(--c-muted); }
+.diff { font-weight: 700; color: var(--c-danger); }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="intro">
+  <h1>Bản vẽ 16 · Sổ quỹ, tài khoản ngân hàng, mã QR, công nợ (TC-01, TC-02, TC-03)</h1>
+  <p>Anh Dũng 27/12/2026: một quỹ tiền mặt, mỗi tài khoản ngân hàng một quỹ; thêm nhiều tài khoản ở Thiết lập; lúc
+    thanh toán có chuyển khoản thì chọn tài khoản nhận; mọi khoản chi có phiếu và loại; chốt quỹ tiền mặt cuối ngày;
+    trang Công nợ tổng. Danh sách ngân hàng đủ theo NAPAS/VietQR. Bấm thử các tab, nút trong bản vẽ. Số tài khoản
+    trong bản vẽ là số giả.</p>
+</div>
+<div class="tabs">
+  <button class="on" data-tab="acc">1. Thiết lập: tài khoản ngân hàng</button>
+  <button data-tab="pay">2. Bán hàng: trả tiền, QR</button>
+  <button data-tab="book">3. Sổ quỹ</button>
+  <button data-tab="slip">4. Phiếu chi, thu khác, chuyển quỹ</button>
+  <button data-tab="close">5. Chốt quỹ cuối ngày</button>
+  <button data-tab="debt">6. Công nợ</button>
+  <button data-tab="rule">7. Quy tắc</button>
+</div>
+<div class="app">
+  <div class="nav"><div class="logo">Thuận Tiến</div><div class="it">Bán hàng</div><div class="it">Đơn hàng</div><div class="it">Chờ giao</div><div class="it">Khách hàng</div><div class="it on" id="navq">Sổ quỹ</div><div class="it">Công nợ</div></div>
+
+  <!-- 1. Thiết lập tài khoản -->
+  <div data-pane="acc" class="wrap">
+    <div class="bar"><h2>Thiết lập cửa hàng</h2><span class="tag">Cửa hàng</span><span class="tag">Bán hàng</span><span class="tag def">Tài khoản ngân hàng</span><span class="tag">Sổ quỹ</span></div>
+    <table class="tbl">
+      <thead><tr><th>Ngân hàng</th><th>Số tài khoản</th><th>Chủ tài khoản</th><th>Tên gọi</th><th>QR</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><b>Vietcombank</b><br><small class="hint">Ngân hàng TMCP Ngoại Thương Việt Nam</small></td><td>0000 1234 5678</td><td>CÔNG TY TNHH THUẬN TIẾN</td><td>VCB công ty <span class="tag def">mặc định</span></td><td class="in">có</td><td class="n"><a>Sửa</a> · <a>Thôi dùng</a></td></tr>
+        <tr><td><b>Agribank</b><br><small class="hint">Ngân hàng Nông nghiệp và Phát triển Nông thôn Việt Nam</small></td><td>0000 8765 4321</td><td>NGUYỄN VĂN A</td><td>Agribank anh Dũng</td><td class="in">có</td><td class="n"><a>Sửa</a> · <a>Đặt mặc định</a> · <a>Thôi dùng</a></td></tr>
+      </tbody>
+    </table>
+    <div class="sheet" style="margin:14px 0;max-width:640px">
+      <h2>+ Thêm tài khoản</h2>
+      <div class="fld"><span>Ngân hàng <b class="req">*</b></span><div class="bankpick"><input class="t" id="bq" value="vietcom" placeholder="gõ tên, tên viết tắt hoặc mã: vcb, agri, mb…">
+        <div class="drop" id="bdrop"><div><b>Vietcombank</b> · 970436 <small>Ngân hàng TMCP Ngoại Thương Việt Nam</small></div><div><b>CBBank</b> · 970444 <small>Vietcombank Neo (tạo được QR)</small></div></div></div></div>
+      <div class="fld"><span>Số tài khoản <b class="req">*</b></span><input class="t" value=""></div>
+      <div class="fld"><span>Chủ tài khoản <b class="req">*</b></span><input class="t" placeholder="viết hoa không dấu như trên thẻ"></div>
+      <div class="fld"><span>Tên gọi</span><input class="t" placeholder="vd VCB công ty (hiện ở ô chọn lúc bán)"></div>
+      <div class="fld"><span></span><label><input type="checkbox"> Mặc định khi bán chuyển khoản</label></div>
+      <p class="warn" style="margin-top:8px">Chọn HSBC, Citibank…: vẫn lưu được, máy báo "Ngân hàng này không tạo được mã QR".</p>
+      <div class="acts"><button class="btn">Hủy</button><button class="btn primary">Lưu</button></div>
+    </div>
+    <p class="hint">Ô chọn ngân hàng này dùng chung ở hồ sơ nhân viên (khối Giấy tờ, ngân hàng) và nhà cung cấp (ô ngân hàng mới).
+      Tên ngân hàng cũ gõ tay: máy tự khớp; không khớp thì hiện nhãn <span class="warn">chọn lại ngân hàng</span>.</p>
+    <h3>Tab Sổ quỹ (cùng trang Thiết lập)</h3>
+    <div class="fld" style="max-width:640px;grid-template-columns:220px 1fr"><span>Hạn mức phiếu chi của thu ngân</span><input class="t" placeholder="để trống: không giới hạn"></div>
+    <p class="hint">Loại chi: Xăng (chọn xe) · Sửa xe (chọn xe) · Lương · Tạm ứng lương (chọn nhân viên) · Hoa hồng (chọn thầu) · Tiền xe ngoài · Điện nước · Ăn uống · Khác. Loại thu: Bán phế liệu · Khác. <a>+ Thêm loại</a> · thôi dùng loại cũ (phiếu cũ giữ tên).</p>
+  </div>
+
+  <!-- 2. Ô trả tiền -->
+  <div data-pane="pay" class="hide">
+  <div class="sell">
+    <div class="lines"><p class="note" style="margin:0 0 10px">Cột trái giữ như bản vẽ 5. Chỉ đổi ô <b>Trả tiền</b>: chọn Chuyển khoản hoặc Cả hai thì hiện ô chọn tài khoản và mã QR ngay, khách quét trước khi bấm Thanh toán.</p>
+      <table><thead><tr><th>Hàng</th><th class="n">SL</th><th class="n">Thành tiền</th></tr></thead><tbody><tr><td>Xi măng PCB40</td><td class="n">20 bao</td><td class="n">1.900.000</td></tr></tbody></table></div>
+    <div class="right">
+      <div class="box"><div class="lbl">TIỀN</div><div class="row2"><span>Khách cần trả</span><b>1.900.000</b></div></div>
+      <div class="box"><div class="lbl">TRẢ TIỀN</div>
+        <div class="paytabs"><button data-pt="cash">Tiền mặt</button><button data-pt="transfer" class="on">Chuyển khoản</button><button data-pt="both">Cả hai</button></div>
+        <div class="row2" id="r-cash" style="display:none"><span>Tiền mặt khách đưa</span><input class="t" value="500.000"></div>
+        <div class="row2" id="r-tr"><span>Chuyển khoản</span><input class="t" id="tramt" value="1.900.000"></div>
+        <div class="row2" id="r-acc"><span>Vào tài khoản</span><select class="t" id="acc"><option>VCB công ty · 0000 1234 5678</option><option>Agribank anh Dũng · 0000 8765 4321</option></select></div>
+        <div class="qr" id="qr"><div class="code"></div><div><b id="qrb">Vietcombank · 0000 1234 5678</b><small>CÔNG TY TNHH THUẬN TIẾN</small><small>Số tiền <b id="qra">1.900.000</b> · nội dung <b>BH000123</b></small><small>Mã đơn giữ ngay khi chọn chuyển khoản.</small></div></div>
+        <p class="hint">Chỉ có một tài khoản: không có ô chọn, hiện tên tài khoản. Chưa có tài khoản: "Chưa có tài khoản ngân hàng: vào Thiết lập để thêm".</p>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <!-- 3. Sổ quỹ -->
+  <div data-pane="book" class="wrap hide">
+    <div class="bar"><h2>Sổ quỹ</h2><input class="t" type="date" value="2026-12-27" style="width:150px"> – <input class="t" type="date" value="2026-12-27" style="width:150px">
+      <select class="t" style="width:160px"><option>Mọi loại</option><option>Bán hàng</option><option>Thu nợ</option><option>Trả NCC</option><option>Xăng</option></select>
+      <span class="sp"></span><button class="btn">+ Phiếu thu khác</button><button class="btn">+ Phiếu chi</button><button class="btn">Chuyển quỹ</button><button class="btn primary">Chốt quỹ hôm nay</button></div>
+    <div class="funds">
+      <div class="fund on"><small>Tiền mặt (két)</small><b>12.450.000</b><small>chưa chốt hôm nay</small></div>
+      <div class="fund"><small>VCB công ty</small><b>85.300.000</b><small>0000 1234 5678</small></div>
+      <div class="fund"><small>Agribank anh Dũng</small><b>4.200.000</b><small>0000 8765 4321</small></div>
+      <div class="fund"><small>Tổng các quỹ</small><b>101.950.000</b><small>&nbsp;</small></div>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Lúc</th><th>Phiếu</th><th>Loại</th><th>Nội dung</th><th>Người</th><th class="n">Thu</th><th class="n">Chi</th><th class="n">Tồn quỹ</th></tr></thead>
+      <tbody>
+        <tr><td colspan="7"><b>Tồn đầu ngày 27/12</b></td><td class="n"><b>10.000.000</b></td></tr>
+        <tr><td>08:12</td><td><a>BH000120</a></td><td>Bán hàng</td><td>KH000045</td><td>thungan</td><td class="n in">1.250.000</td><td></td><td class="n">11.250.000</td></tr>
+        <tr><td>09:40</td><td><a>TN000088</a></td><td>Thu nợ</td><td>KH000012 · 2 đơn</td><td>thungan</td><td class="n in">3.000.000</td><td></td><td class="n">14.250.000</td></tr>
+        <tr><td>10:05</td><td><a>PC000031</a></td><td>Xăng</td><td>xe 67C-000.01 · đổ dầu</td><td>thungan</td><td></td><td class="n out">500.000</td><td class="n">13.750.000</td></tr>
+        <tr class="void"><td>10:30</td><td><a>PC000032</a></td><td>Ăn uống</td><td>đã hủy: ghi nhầm</td><td>thungan</td><td></td><td class="n out">200.000</td><td class="n"></td></tr>
+        <tr><td>11:00</td><td><a>PC000033</a></td><td>Trả NCC</td><td>NCC000003 · PN000020</td><td>chu</td><td></td><td class="n out">1.800.000</td><td class="n">11.950.000</td></tr>
+        <tr><td>15:20</td><td><a>CQ000004</a></td><td>Chuyển quỹ</td><td>nộp vào VCB công ty</td><td>chu</td><td></td><td class="n out">5.000.000</td><td class="n">6.950.000</td></tr>
+        <tr><td>16:45</td><td><a>TR000009</a></td><td>Hoàn tiền trả hàng</td><td>BH000101</td><td>thungan</td><td></td><td class="n out">150.000</td><td class="n">6.800.000</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Bấm thẻ quỹ để xem quỹ đó. Thu ngân chỉ thấy quỹ Tiền mặt của hôm nay; chủ, quản lý thấy đủ, chọn ngày bất kỳ. Phiếu đã hủy gạch ngang, không tính.</p>
+  </div>
+
+  <!-- 4. Phiếu -->
+  <div data-pane="slip" class="hide" style="display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding:0 16px">
+    <div class="sheet">
+      <h2>Phiếu chi</h2>
+      <div class="fld"><span>Loại <b class="req">*</b></span><select class="t"><option>Xăng</option><option>Sửa xe</option><option>Lương</option><option>Tạm ứng lương</option><option>Hoa hồng</option><option>Điện nước</option></select></div>
+      <div class="fld"><span>Xe <b class="req">*</b></span><select class="t"><option>67C-000.01 · xe tải nhỏ</option></select></div>
+      <div class="fld"><span>Số tiền <b class="req">*</b></span><input class="t" value="500.000"></div>
+      <div class="fld"><span>Chi từ quỹ <b class="req">*</b></span><select class="t"><option>Tiền mặt (két)</option><option>VCB công ty</option></select></div>
+      <div class="fld"><span>Người nhận</span><input class="t" placeholder="vd cây xăng Bình Mỹ"></div>
+      <div class="fld"><span>Ghi chú</span><input class="t" placeholder="đổ dầu chuyến Mỹ Đức"></div>
+      <p class="hint">Loại Lương, Tạm ứng lương: chọn nhân viên. Hoa hồng: chọn thầu. Vượt hạn mức (nếu có): "Phiếu chi trên … cần chủ hoặc quản lý lập".</p>
+      <div class="acts"><button class="btn">Hủy</button><button class="btn">Lưu và in</button><button class="btn primary">Lưu</button></div>
+    </div>
+    <div>
+      <div class="sheet">
+        <h2>Phiếu thu khác</h2>
+        <div class="fld"><span>Loại <b class="req">*</b></span><select class="t"><option>Bán phế liệu</option><option>Khác</option></select></div>
+        <div class="fld"><span>Số tiền <b class="req">*</b></span><input class="t" value="350.000"></div>
+        <div class="fld"><span>Vào quỹ <b class="req">*</b></span><select class="t"><option>Tiền mặt (két)</option></select></div>
+        <div class="fld"><span>Người nộp</span><input class="t"></div>
+        <div class="acts"><button class="btn">Hủy</button><button class="btn primary">Lưu</button></div>
+      </div>
+      <div class="sheet">
+        <h2>Chuyển quỹ</h2>
+        <div class="fld"><span>Từ quỹ</span><select class="t"><option>Tiền mặt (két)</option></select></div>
+        <div class="fld"><span>Sang quỹ</span><select class="t"><option>VCB công ty</option></select></div>
+        <div class="fld"><span>Số tiền</span><input class="t" value="5.000.000"></div>
+        <p class="hint">Nộp tiền mặt vào ngân hàng, rút về két: không tính thu chi.</p>
+        <div class="acts"><button class="btn">Hủy</button><button class="btn primary">Lưu</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Chốt quỹ -->
+  <div data-pane="close" class="hide">
+    <div class="sheet">
+      <h2>Chốt quỹ tiền mặt · 27/12/2026</h2>
+      <div class="close-grid">
+        <span>Tồn đầu ngày</span><span>10.000.000</span>
+        <span>Thu trong ngày</span><span class="in">+ 4.250.000</span>
+        <span>Chi trong ngày</span><span class="out">− 7.450.000</span>
+        <span>Tồn trên sổ</span><b>6.800.000</b>
+      </div>
+      <div class="fld"><span>Đếm được <b class="req">*</b></span><input class="t" id="cnt" value="6.750.000"></div>
+      <div class="fld"><span>Lệch</span><span class="diff" id="dif">− 50.000</span></div>
+      <div class="fld"><span>Lý do lệch <b class="req">*</b></span><input class="t" placeholder="bắt buộc khi lệch"></div>
+      <p class="hint">Chốt là ghi lại số đếm lúc đó, không khóa sổ: tiền vào ra sau khi chốt vẫn ghi bình thường, hôm sau so tiếp. Mỗi ngày chốt một lần; chủ, quản lý chốt lại được (giữ cả lần cũ trong nhật ký). Lệch không tự sửa sổ: chủ xem, lập phiếu thu, chi điều chỉnh nếu cần. Lịch sử chốt xem ở Sổ quỹ.</p>
+      <div class="acts"><button class="btn">Hủy</button><button class="btn primary">Chốt quỹ</button></div>
+    </div>
+  </div>
+
+  <!-- 6. Công nợ -->
+  <div data-pane="debt" class="wrap hide">
+    <div class="bar"><h2>Công nợ</h2><span class="tag def">Khách nợ mình</span><span class="tag">Mình nợ nhà cung cấp</span><span class="sp"></span><input class="t" placeholder="tìm mã, tên, SĐT" style="width:220px"></div>
+    <table class="tbl">
+      <thead><tr><th>Khách</th><th class="n">Số đơn nợ</th><th class="n">Tổng nợ</th><th>Đơn cũ nhất</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><b>KH000012</b> · thầu</td><td class="n">5</td><td class="n out">23.400.000</td><td>BH000031 · <b class="out">62 ngày</b></td><td class="n"><a>Thu nợ</a></td></tr>
+        <tr><td><b>KH000045</b></td><td class="n">1</td><td class="n out">1.200.000</td><td>BH000118 · 3 ngày</td><td class="n"><a>Thu nợ</a></td></tr>
+        <tr><td colspan="2"><b>Tổng</b></td><td class="n"><b>24.600.000</b></td><td colspan="2"></td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Sắp theo nợ lâu nhất trước (đổi được: tổng nợ). "Thu nợ" mở khung chi tiết khách ở đúng ô thu nợ. Tab Nhà cung cấp: NCC, số phiếu nhập còn nợ, tổng, phiếu cũ nhất, nút "Trả nợ".</p>
+  </div>
+
+  <!-- 7. Quy tắc -->
+  <div data-pane="rule" class="wrap hide">
+    <ol>
+      <li><b>Quỹ</b>: một quỹ Tiền mặt (két) và mỗi tài khoản ngân hàng đang dùng một quỹ. Tài khoản thôi dùng thì quỹ ẩn khỏi ô chọn, sổ cũ giữ.</li>
+      <li><b>Mọi tiền vào, ra đều vào sổ</b>, lấy từ chứng từ đã có: tiền thu lúc bán, phiếu thu (thu nợ, thu khi giao), trả trước đơn đặt và hoàn tiền, khách trả thêm và hoàn tiền khi đổi trả, hoàn tiền khi hủy đơn, phiếu chi trả nhà cung cấp, tiền xe nhập; cộng phiếu thu khác, phiếu chi, chuyển quỹ mới.</li>
+      <li><b>Chuyển khoản</b> nào cũng ghi tài khoản nhận hay chi: chọn ở ô chọn tài khoản; chỉ một tài khoản thì tự lấy; dữ liệu cũ (trước khi có tài khoản) vào tài khoản mặc định.</li>
+      <li><b>Số dư đầu</b>: nhập một lần mỗi quỹ (chủ); sổ tính từ lúc đó. Chưa nhập thì sổ báo "chưa có số dư đầu".</li>
+      <li><b>Phiếu chi, thu khác</b>: thu ngân lập, vào sổ ngay; hạn mức (thiết lập, trống = không giới hạn); không sửa, chỉ chủ, quản lý hủy kèm lý do; in khổ hóa đơn có chỗ ký.</li>
+      <li><b>Chốt quỹ</b>: mỗi ngày một lần cho quỹ Tiền mặt; lệch ghi lý do. Tiền gửi ngân hàng không chốt (đối chiếu sao kê ở GĐ2, TC-04).</li>
+      <li><b>Mã QR</b>: chọn chuyển khoản ở ô trả tiền thì hiện ngay QR theo tài khoản đã chọn, số tiền chuyển, nội dung mã đơn; xem trước F9 và hóa đơn in dùng cùng tài khoản.</li>
+      <li><b>Công nợ</b>: khách nợ theo đơn (như cũ); trang tổng xem ai nợ, bao lâu; nhà cung cấp mình nợ.</li>
+    </ol>
+  </div>
+</div>
+</div>
+<script>
+function $(i) { return document.getElementById(i); }
+document.querySelectorAll(".tabs button").forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll(".tabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    document.querySelectorAll("[data-pane]").forEach(function (p) { p.classList.toggle("hide", p.dataset.pane !== b.dataset.tab); });
+  };
+});
+document.querySelectorAll("[data-pt]").forEach(function (b) {
+  b.onclick = function () {
+    document.querySelectorAll("[data-pt]").forEach(function (x) { x.classList.toggle("on", x === b); });
+    var t = b.dataset.pt;
+    $("r-cash").style.display = t === "transfer" ? "none" : "";
+    ["r-tr", "r-acc", "qr"].forEach(function (i) { $(i).style.display = t === "cash" ? "none" : ""; });
+    $("tramt").value = t === "both" ? "1.400.000" : "1.900.000"; $("qra").textContent = $("tramt").value;
+  };
+});
+$("acc").onchange = function () { $("qrb").textContent = $("acc").value.indexOf("Agri") === 0 ? "Agribank · 0000 8765 4321" : "Vietcombank · 0000 1234 5678"; };
+$("bq").onfocus = function () { $("bdrop").classList.remove("hide"); };
+$("bdrop").onclick = function (e) { var d = e.target.closest("div div"); if (d) { $("bq").value = d.querySelector("b").textContent; $("bdrop").classList.add("hide"); } };
+$("cnt").oninput = function () { var v = +$("cnt").value.replace(/\D/g, "") - 6800000; $("dif").textContent = (v < 0 ? "− " : v > 0 ? "+ " : "") + Math.abs(v).toLocaleString("vi-VN"); };
+</script>
+</body>
+</html>

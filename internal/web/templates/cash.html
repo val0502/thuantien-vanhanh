@@ -1,0 +1,44 @@
+{{define "content"}}
+{{/* Sổ quỹ (specs/009-so-quy câu chuyện 2, bản vẽ 16 tab 3) [TC-01]. */}}
+{{with .Data}}{{$d := .}}<div class="pn-page cash-page">
+<div class="pn-head"><h1>Sổ quỹ</h1>
+  {{if .Manage}}<form class="cash-filter" method="get" action="/cash">
+    <input type="hidden" name="fund" value="{{.Fund.Key}}">
+    <input type="date" name="from" value="{{.From}}" aria-label="Từ ngày"> – <input type="date" name="to" value="{{.To}}" aria-label="Đến ngày">
+    <select name="kind" aria-label="Loại"><option value="">Mọi loại</option>{{range .Kinds}}<option value="{{.Kind}}"{{if eq .Kind $d.Kind}} selected{{end}}>{{.Label}}</option>{{end}}</select>
+    <button class="btn" type="submit">Xem</button>
+  </form>{{else}}<span class="muted">Quỹ tiền mặt hôm nay ({{vndate .FromT}})</span>{{end}}
+  <span class="cash-acts">{{if .CanSlip}}<a class="btn" href="/cash/slips/new?kind=in">+ Phiếu thu khác</a><a class="btn" href="/cash/slips/new?kind=out">+ Phiếu chi</a>{{end}}{{if .Manage}}<a class="btn" href="/cash/transfers/new">Chuyển quỹ</a><a class="btn" href="/cash/closings">Lịch sử chốt</a>{{end}}{{if .CanClose}}<a class="btn primary" href="/cash/close">Chốt quỹ hôm nay</a>{{end}}</span>
+</div>
+{{with .Error}}<p class="field-error" role="alert">{{.}}</p>{{end}}
+{{with .Sum}}<div class="cash-funds">
+  {{range .Funds}}<a class="cash-fund{{if eq .Fund $d.Fund}} on{{end}}{{if not .Active}} off{{end}}" href="{{$d.Href .Fund}}" data-fund="{{.Fund.Key}}">
+    <small>{{.Name}}</small><b>{{vnd .Amount}}</b><small>{{if not .Active}}đã thôi dùng{{else if .Fund.Cash}}{{$d.CloseText}}{{else if .NoOpening}}chưa có số dư đầu{{else}}&nbsp;{{end}}</small></a>{{end}}
+  {{if $d.Manage}}<div class="cash-fund total"><small>Tổng các quỹ</small><b>{{vnd .Total}}</b><small>&nbsp;</small></div>{{end}}
+</div>{{end}}
+{{with .Book}}
+{{if .NoOpening}}<p class="note" data-no-opening>{{$d.FundName}}: chưa có số dư đầu, tồn tính từ 0.{{if $d.CanSetting}} <a href="/settings/cash">Nhập số dư đầu</a>{{end}}</p>{{end}}
+<div class="pn-card">
+<table class="pn-lines cash-book">
+  <thead><tr><th>Lúc</th><th>Phiếu</th><th>Loại</th><th>Nội dung</th><th>Người</th><th class="num">Thu</th><th class="num">Chi</th><th class="num">Tồn quỹ</th></tr></thead>
+  <tbody>
+  <tr class="cash-sum"><td colspan="7"><b>Tồn đầu {{if eq $d.From $d.To}}ngày {{vndate $d.FromT}}{{else}}kỳ {{vndate $d.FromT}} – {{vndate $d.ToT}}{{end}}</b></td><td class="num"><b>{{vnd .Opening}}</b></td></tr>
+  {{range $d.Rows}}<tr data-entry="{{.E.Code}}"{{if .E.Voided}} class="void"{{end}}>
+    <td class="nowrap">{{vnclock .E.At}}</td>
+    <td>{{if .Href}}<a href="{{.Href}}">{{.E.Code}}</a>{{else}}{{.E.Code}}{{end}}</td>
+    <td>{{.Label}}</td>
+    <td>{{if .E.Voided}}đã hủy: {{.E.VoidReason}}{{else}}{{.E.Detail}}{{end}}</td>
+    <td>{{.E.Actor}}</td>
+    <td class="num in">{{with .E.In}}{{vnd .}}{{end}}</td>
+    <td class="num out">{{with .E.Out}}{{vnd .}}{{end}}</td>
+    <td class="num">{{if not .E.Voided}}{{vnd .E.Balance}}{{end}}</td>
+  </tr>{{else}}<tr><td colspan="8" class="muted">Chưa có khoản nào.</td></tr>{{end}}
+  <tr class="cash-sum"><td colspan="5"><b>Cộng</b></td><td class="num in"><b>{{vnd .In}}</b></td><td class="num out"><b>{{vnd .Out}}</b></td><td></td></tr>
+  <tr class="cash-sum"><td colspan="7"><b>Tồn cuối</b></td><td class="num"><b>{{vnd .Closing}}</b></td></tr>
+  </tbody>
+</table>
+</div>
+{{end}}
+<p class="hint">{{if .Manage}}Bấm thẻ quỹ để xem quỹ đó.{{else}}Thu ngân xem quỹ tiền mặt của hôm nay.{{end}} Phiếu đã hủy gạch ngang, không tính.</p>
+</div>{{end}}
+{{end}}

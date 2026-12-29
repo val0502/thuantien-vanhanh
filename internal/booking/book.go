@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"thuantien/internal/audit"
+	"thuantien/internal/bankacct"
 	"thuantien/internal/auth"
 	"thuantien/internal/db"
 	"thuantien/internal/delivery"
@@ -20,8 +21,10 @@ const MsgRetailPrepay = sales.MsgRetailPrepay
 // BookInput là tiền khách trả lúc đặt (trả trước, HD-01) và revision, ngày bán, số cần trả khung xem trước đã thấy
 // (nil, trống = không kiểm; như sales.Payment).
 type BookInput struct {
-	Cash      int64
-	Transfer  int64
+	Cash     int64
+	Transfer int64
+	// BankAccountID: tài khoản nhận phần chuyển khoản (specs/009-so-quy FR-903); nil = mặc định.
+	BankAccountID *int64
 	Revision  *int
 	Day       string
 	AmountDue *int64
@@ -75,7 +78,7 @@ func Book(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, draft
 			if p.amount == 0 {
 				continue
 			}
-			if _, err := insertPayment(ctx, tx, actor.ID, now, id, "in", p.method, p.amount, "Trả trước lúc đặt"); err != nil {
+			if _, err := insertPayment(ctx, tx, actor.ID, now, id, "in", p.method, p.amount, "Trả trước lúc đặt", in.BankAccountID); err != nil {
 				return err
 			}
 		}
@@ -161,14 +164,27 @@ func insertPart(ctx context.Context, tx pgx.Tx, bookingID int64, col string, run
 	return id, err
 }
 
-func insertPayment(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, bookingID int64, kind, method string, amount int64, note string) (string, error) {
+func insertPayment(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, bookingID int64, kind, method string, amount int64, note string,
+	acctID *int64) (string, error) {
+	var xfer int64
+	if method == sales.MethodTransfer {
+		xfer = amount
+	}
+	acct, err := bankacct.Resolve(ctx, tx, acctID, xfer)
+	var ie *bankacct.InputError
+	if errors.As(err, &ie) {
+		return "", inputErr("%s", ie.Msg)
+	}
+	if err != nil {
+		return "", err
+	}
 	code, err := sales.NextCode(ctx, tx, "TN")
 	if err != nil {
 		return "", err
 	}
 	var id int64
-	if err := tx.QueryRow(ctx, `INSERT INTO booking_payments (code, booking_id, kind, method, amount, note, created_at, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`, code, bookingID, kind, method, amount, note, now, actor).Scan(&id); err != nil {
+	if err := tx.QueryRow(ctx, `INSERT INTO booking_payments (code, booking_id, kind, method, amount, note, created_at, created_by, bank_account_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`, code, bookingID, kind, method, amount, note, now, actor, acct).Scan(&id); err != nil {
 		return "", err
 	}
 	return code, audit.Record(ctx, tx, audit.Entry{ActorID: actor, Action: audit.Create, EntityType: audit.BookingPayment,

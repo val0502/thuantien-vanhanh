@@ -40,6 +40,8 @@ type CustomerReceiptInput struct {
 	// Expect: PlanKey của cách chia đang hiện ("Sẽ trừ…"); khác cách chia lúc lưu thì ErrPlanChanged. Trống:
 	// không kiểm (đặc tả 003 tiêu chí 4.7).
 	Expect string
+	// BankAccountID: tài khoản nhận khi chuyển khoản (specs/009-so-quy FR-903); nil = mặc định.
+	BankAccountID *int64
 }
 
 // ErrPlanChanged: nợ của khách vừa đổi (người khác vừa thu), cách chia khác cái đã hiện.
@@ -187,7 +189,7 @@ func AddCustomerReceipt(ctx context.Context, c db.Conn, actor *auth.User, now ti
 			return ErrPlanChanged
 		}
 		for _, a := range plan {
-			r, err := AddReceipt(ctx, tx, actor, now, a.OrderID, ReceiptInput{Method: in.Method, Amount: a.Amount})
+			r, err := AddReceipt(ctx, tx, actor, now, a.OrderID, ReceiptInput{Method: in.Method, Amount: a.Amount, BankAccountID: in.BankAccountID})
 			if err != nil {
 				return err
 			}

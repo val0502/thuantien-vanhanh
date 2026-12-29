@@ -25,6 +25,8 @@ type PayInput struct {
 	Amount int64
 	Method string // sales.MethodCash, sales.MethodTransfer
 	Note   string
+	// BankAccountID: tài khoản nhận khi chuyển khoản (009 FR-903); nil = mặc định.
+	BankAccountID *int64
 }
 
 // ReduceInput là hộp Bớt hàng chưa giao (tiêu chí 5.5): số bớt từng món trên thẻ, lý do, tiền trả trước dư hoàn
@@ -34,6 +36,8 @@ type ReduceInput struct {
 	Reason       string
 	Refund       int64
 	RefundMethod string
+	// RefundAccountID: tài khoản chi hoàn chuyển khoản (009 FR-903); nil = mặc định.
+	RefundAccountID *int64
 }
 
 // NoTakeInput là Khách không lấy (tiêu chí 5.8).
@@ -41,6 +45,8 @@ type NoTakeInput struct {
 	Reason       string
 	Refund       int64
 	RefundMethod string
+	// RefundAccountID: tài khoản chi hoàn chuyển khoản (009 FR-903); nil = mặc định.
+	RefundAccountID *int64
 }
 
 // Payment là một phiếu thu (in) hay phiếu chi hoàn (refund) của đơn đặt.
@@ -131,7 +137,7 @@ func Pay(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int
 		if left := b.AmountDue - paid - other; in.Amount > left {
 			return inputErr("Đơn chỉ còn phải trả %s", money.Format(max(left, 0)))
 		}
-		code, err = insertPayment(ctx, tx, actor.ID, now, id, "in", in.Method, in.Amount, note)
+		code, err = insertPayment(ctx, tx, actor.ID, now, id, "in", in.Method, in.Amount, note, in.BankAccountID)
 		return err
 	})
 	return code, err
@@ -169,7 +175,7 @@ func Reduce(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, par
 		if err := takeFromPart(ctx, tx, actor.ID, rid, p, in.Qty, whole); err != nil {
 			return err
 		}
-		return settle(ctx, tx, actor.ID, now, b.ID, reason, in.Refund, in.RefundMethod)
+		return settle(ctx, tx, actor.ID, now, b.ID, reason, in.Refund, in.RefundMethod, in.RefundAccountID)
 	})
 }
 
@@ -217,7 +223,7 @@ func NoTake(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 					}
 				}
 			}
-			return settle(ctx, tx, actor.ID, now, id, reason, in.Refund, in.RefundMethod)
+			return settle(ctx, tx, actor.ID, now, id, reason, in.Refund, in.RefundMethod, in.RefundAccountID)
 		})
 	})
 }
@@ -301,7 +307,7 @@ func takeFromPart(ctx context.Context, tx pgx.Tx, actor, rid int64, p *Part, q m
 // settle sau bớt hàng: đơn không còn hóa đơn phần nào và đã bớt hết thì tổng về 0 (không thu phụ thu, làm tròn);
 // hoàn trả trước dư nếu chọn (không quá phần dư, không quá trả trước còn); không còn thẻ chưa giao thì đóng đơn
 // (chưa giao phần nào: Khách không lấy; có phần đã giao: giao xong).
-func settle(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, id int64, reason string, refund int64, method string) error {
+func settle(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, id int64, reason string, refund int64, method string, acct *int64) error {
 	var invoices, open int
 	var allCut bool
 	if err := tx.QueryRow(ctx, `SELECT (SELECT count(*) FROM sale_orders WHERE booking_id = $1 AND status = 'completed'),
@@ -335,7 +341,7 @@ func settle(ctx context.Context, tx pgx.Tx, actor int64, now time.Time, id int64
 		if limit := min(paid-due, paid-applied); refund > limit {
 			return inputErr("Chỉ hoàn được tối đa %s (phần trả trước dư)", money.Format(max(limit, 0)))
 		}
-		if _, err := insertPayment(ctx, tx, actor, now, id, "refund", method, refund, "Hoàn trả trước: "+reason); err != nil {
+		if _, err := insertPayment(ctx, tx, actor, now, id, "refund", method, refund, "Hoàn trả trước: "+reason, acct); err != nil {
 			return err
 		}
 	}

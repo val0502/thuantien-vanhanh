@@ -134,8 +134,8 @@ func returnErrMsg(err error) string {
 // new_unit, new_qty, new_price; cash, transfer, refund_cash, refund_transfer; reason. Trả cả các dòng hàng
 // mới như đã gõ (kèm tên) để vẽ lại; lời báo khi sai.
 func (s *Server) parseReturnForm(r *http.Request) (sales.ReturnInput, []retNewRow, string) {
-	var in sales.ReturnInput
 	f := r.PostForm
+	in := sales.ReturnInput{BankAccountID: formAcct(f, "bank_account")}
 	lines, qtys := f["line"], f["qty"]
 	if len(lines) != len(qtys) {
 		return in, nil, "Dòng trả và số lượng không khớp"
