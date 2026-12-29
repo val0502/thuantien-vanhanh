@@ -50,6 +50,8 @@ hệ thống mới.
 
 ## Để hỏi khi viết đặc tả 11 (nhập hóa đơn cũ)
 
+Đã trả lời 29/12/2026: xem docs/yeu-cau.md, mục "Đặc tả 011".
+
 - Hóa đơn cũ có trừ tồn kho không? Đề xuất: không; tồn lấy từ kiểm kê (KH-05), hóa đơn cũ chỉ để
   tra cứu, báo cáo và công nợ.
 - "Thông tin dùng được" gồm những gì: khách, công nợ, hàng đã bán, người bán, giá…?

@@ -328,6 +328,17 @@ Những điều này quyết định nhân viên có chịu dùng hay không, v�
 
 Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳng dưới từng câu hoặc bình luận vào đây.
 
+**Đặc tả 011: chuyển dữ liệu sang, chạy song song (QT-04, KH-05; trả lời 29/12/2026)**
+
+- [x] Hóa đơn cũ không trừ tồn kho. Giai đoạn đầu tồn kho theo kiểm kê; hóa đơn nhập vào có ngày sau ngày kiểm kê đợt
+  đầu của mặt hàng đó mới trừ tồn kho (29/12/2026).
+- [x] Lấy từ hóa đơn cũ: khách, công nợ, hàng, giá. Người bán để dạng chữ, không tạo nhân viên mới, không nối với
+  nhân viên; nối sau (29/12/2026).
+- [x] Hóa đơn cũ có món đã ngừng bán thì vẫn nhập, nối tới món đó (ngừng bán vẫn nối được, chỉ món đã xóa mới không).
+  Khách cũng vậy (29/12/2026).
+- [x] Quỹ tiền mặt: đợt nhập đầu tiên anh Dũng tự tạo (29/12/2026).
+- [x] Trước khi nhập phải làm sạch dữ liệu: dữ liệu cũ rất loạn dù được nhập trên KiotViet (29/12/2026).
+
 **Đặc tả 010: báo cáo, sao lưu, xuất Excel (QT-03, QT-05; hỏi và trả lời 28/12/2026)**
 
 - [x] Báo cáo xem theo thầu, theo khách, theo món hàng, theo thời gian; mỗi kiểu một công thức. Có ô lọc, ô chọn:
