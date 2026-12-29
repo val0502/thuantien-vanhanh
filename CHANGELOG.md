@@ -16,13 +16,18 @@ Báo cáo, trang chính, xuất Excel (đặc tả specs/010-bao-cao).
   gọn cho nhân viên (đơn, tiền mình thu, két) [QT-03]
 - Sau đăng nhập vào trang theo quyền (thu ngân vào màn bán hàng) [QT-03]
 - Nút Xuất Excel ở báo cáo và các danh sách (đơn bán, đơn còn nợ, khách, thầu, chờ giao, phiếu nhập, nhà cung cấp,
-  kiểm kho, sổ quỹ, công nợ, nhân viên); trang Hàng hóa thêm "Xuất bảng đang xem" theo cột đang hiện [QT-05]
+  kiểm kho, sổ quỹ, công nợ, nhân viên) [QT-05]
+- Thủ kho (quyền Xem danh mục) xem được Chờ giao, chỉ xem, không thao tác [QT-03]
 - Quyền mới: Xem báo cáo (Giám đốc, Quản lý) [QT-03]
 - Lệnh `thuantien reports rebuild [-check]`: tính lại số liệu báo cáo từ chứng từ, hoặc chỉ báo chỗ lệch [QT-03]
 
 ### Thay đổi
 
 - Bỏ trang chính tạm (danh sách đường dẫn); thiết lập vào bằng nút ⚙ [QT-03]
+- Trang Hàng hóa còn một nút Xuất Excel: ra đúng các cột đang hiện, nhập lại được; tên file hang-hoa-<ngày>.xlsx
+  (trước: DanhMucHangHoa_<ngày-giờ>.xlsx) [QT-05]
+- Nhập file hàng hóa thiếu cột không bắt buộc thì giữ nguyên trường đó; cột chỉ xem được bỏ qua
+  [QT-05]
 
 ## [0.10.0] - 2026-12-29
 
