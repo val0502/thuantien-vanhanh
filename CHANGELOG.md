@@ -3,7 +3,7 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
-## [0.10.0] - chưa phát hành
+## [0.10.0] - 2026-12-29
 
 Sổ quỹ, tài khoản ngân hàng, công nợ (đặc tả specs/009-so-quy).
 
