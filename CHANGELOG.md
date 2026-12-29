@@ -24,7 +24,7 @@ Báo cáo, trang chính, xuất Excel (đặc tả specs/010-bao-cao).
 
 - Bỏ trang chính tạm (danh sách đường dẫn); thiết lập vào bằng nút ⚙ [QT-03]
 
-## [0.10.0] - chưa phát hành
+## [0.10.0] - 2026-12-29
 
 Sổ quỹ, tài khoản ngân hàng, công nợ (đặc tả specs/009-so-quy).
 
