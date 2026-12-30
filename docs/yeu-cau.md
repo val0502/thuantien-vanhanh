@@ -352,6 +352,8 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
 - [x] Chuyến tự đi lấy hàng tính vào giá vốn: công, dầu, hao mòn xe; chia theo kg của chuyến (NH-01) (30/12/2026).
 - [x] Mặt hàng còn thiếu kg, giá nhập (anh Dũng chưa tìm được số): để trống. Sau này AI agent nhập phiếu nhập giúp
   (QT-09), gặp món còn thiếu thì phải hỏi lại anh Dũng, không tự đoán, không lấy barem thay (30/12/2026).
+- [x] Mã ghi "chưa nhập" = 3 tháng gần đây không nhập nhưng trên kệ còn, hàng bán chậm: giữ đang bán, không đổi
+  ngừng bán (30/12/2026).
 
 **Đặc tả 010: báo cáo, sao lưu, xuất Excel (QT-03, QT-05; hỏi và trả lời 28/12/2026)**
 
