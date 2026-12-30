@@ -338,6 +338,12 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   Khách cũng vậy (29/12/2026).
 - [x] Quỹ tiền mặt: đợt nhập đầu tiên anh Dũng tự tạo (29/12/2026).
 - [x] Trước khi nhập phải làm sạch dữ liệu: dữ liệu cũ rất loạn dù được nhập trên KiotViet (29/12/2026).
+- [x] Dữ liệu xuất lại 30/12/2026 (bản gốc ở docs/du-lieu-nhay-cam/du-lieu-30-12/). Đặt hàng trên KiotViet là nhân
+  viên nhập sai: không nhập (30/12/2026).
+- [x] Gộp khách: chỉ gộp khách không có số điện thoại. Khách cùng tên mà khác số thường là người khác nhau, không gộp
+  (30/12/2026).
+- [x] Giá nhập và số kg: làm tôn, sắt trước. Anh Dũng gửi giá nhập tôn sắt gần đây và số kg trên phiếu nhập
+  (30/12/2026).
 
 **Đặc tả 010: báo cáo, sao lưu, xuất Excel (QT-03, QT-05; hỏi và trả lời 28/12/2026)**
 
