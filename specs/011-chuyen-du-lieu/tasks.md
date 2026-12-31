@@ -74,6 +74,8 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   Nhập thử CSDL test: 20 giây; nợ khớp 553/553; doanh thu 61 ngày khớp KiotViet từng ngày (tổng 5.720.463.759);
   HANG-CU-KV 204 dòng, doanh thu 371.392.860, không giá vốn, không tồn. Còn chờ: giá vốn đầu kỳ (file kg sắt),
   40 dòng gộp khách trống; file làm sạch thật của anh phải ghi CÂN cho 4 đơn.
+  Xong 31/12: "40 dòng trống" là dòng thành viên của nhóm, quyết định ghi ở dòng đầu nhóm, không thiếu gì; file nháp
+  của anh đã ghi CÂN cho 4 đơn (anh Dũng đồng ý em ghi). File hóa đơn ẩn danh 12/12 trong docs/du-lieu-mau/ giữ lại.
 - [x] T023 Trang "Gia von dau ky" (anh Dũng trả lời 31/12): chỉ tôn, sắt; nhóm khác để trống (máy hiện "chưa có
   giá vốn", không ghi 0); 8 mã Đông Á không có barem, chưa bán, để trống tới khi nhập. Tôn 5 dem lấy giá đã cộng
   tiền chuyến (quy tắc giá nội bộ), mã lẻ theo tỷ lệ tấc. Hàng chế biến (tôn sóng) không ghi: máy từ chối, giá vốn
