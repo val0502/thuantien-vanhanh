@@ -53,7 +53,11 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 ## Giai đoạn cuối
 
-- [ ] T015 Chạy thật trên máy (không lên repo): kvhoadon với file 30/12 + lam-sach.xlsx; nhập vào cơ sở dữ liệu
+- [x] T015 Chạy thật trên máy (không lên repo): kvhoadon với file 30/12 + lam-sach.xlsx; nhập vào cơ sở dữ liệu
   thử; nợ 554 khách so KiotViet (SC-1101); đo thời gian nhập.
+  Kết quả chạy thử 31/12 (file làm sạch NHÁP, schema thử đã xóa): 2.143 hóa đơn nhập không lỗi trong 6 giây; nhập
+  lại 2.143 giống, 0 lệch; 137 phiếu chi, 1 phiếu trả; so nợ khớp 553/553 khách (554 trừ 1 khách gộp). Chỗ phải
+  chờ anh: 4 khách số sai dạng; 4 đơn khách lẻ (T5, nháp để GIỮ); ĐVT và nhóm của 10 mã đã xóa (4 mã KiotViet để
+  trống ĐVT); SP000188 thiếu đơn vị cơ bản trong danh mục KiotViet; 40 dòng gộp khách còn trống.
 - [ ] T016 Review toàn nhánh (subagent), sửa; cả bộ CI; CHANGELOG 0.12.0; docs/tai-lieu-chot/giao-dien.md mục ô
   Khách, trang Dữ liệu KiotViet. Chưa release khi anh chưa duyệt.

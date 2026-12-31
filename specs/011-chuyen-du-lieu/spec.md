@@ -186,7 +186,8 @@ xử trước khi ra file mẫu nhập.
   số trước, xem giả định).
 - Hai người nhập cùng lúc: lần sau chờ lần trước xong.
 - Số điện thoại khách cũ trong file nhập trùng nhau hoặc sai dạng: báo lỗi dòng như đặc tả 003 tiêu chí 6.2;
-  file 30/12 không có trường hợp này.
+  chạy thử 31/12 thấy file 30/12 có 4 khách số sai dạng (KH000130, KH000217, KH000252: 11 chữ số hoặc hai số
+  trong một ô; KH000496: 9 chữ số): chờ anh sửa số trên file trước khi nhập.
 - Hóa đơn cũ có món dùng đơn vị quy đổi (vd mét của sắt hộp): nối theo đơn vị đã chuyển ở danh mục (đặc tả 001).
 - Hóa đơn trả dư: đã trả lớn hơn cần trả thì nợ âm của khách đó (như KiotViet), hiện ở trang Công nợ là "khách
   dư".
