@@ -276,7 +276,7 @@ func SetLine(ctx context.Context, c db.Conn, actor *auth.User, countID, lineID i
 		}
 		if in.Qty == nil {
 			tag, err := tx.Exec(ctx, `UPDATE stock_count_lines SET qty = NULL, base_qty = NULL, system_qty = NULL, product_unit_id = NULL,
-				by_kg = false, estimate = false, reason = '' WHERE id = $1 AND count_id = $2`, lineID, countID)
+				by_kg = false, estimate = false, reason = '', counted_at = NULL WHERE id = $1 AND count_id = $2`, lineID, countID)
 			if err == nil && tag.RowsAffected() == 0 {
 				err = ErrNotFound
 			}
@@ -297,7 +297,7 @@ func SetLine(ctx context.Context, c db.Conn, actor *auth.User, countID, lineID i
 			return inputErr("Số đếm khác tồn máy: chọn lý do lệch")
 		}
 		_, err = tx.Exec(ctx, `UPDATE stock_count_lines SET qty = $2, base_qty = $3, system_qty = $4, product_unit_id = $5, by_kg = $6,
-			estimate = $7, reason = $8 WHERE id = $1`,
+			estimate = $7, reason = $8, counted_at = now() WHERE id = $1`,
 			lineID, db.Dec(in.Qty), db.Dec(base), db.Dec(system), unitID, in.ByKg, in.Estimate, reason)
 		return err
 	})

@@ -211,13 +211,16 @@ func (im *importer) check(ctx context.Context) error {
 	return nil
 }
 
-// firstCounts đọc giờ kiểm kê đầu tiên của các hàng có trong dòng hàng.
+// firstCounts đọc giờ kiểm kê đầu tiên của các hàng có trong dòng hàng: giờ ghi số đếm của dòng phiếu kiểm (kể cả
+// đếm khớp, phiếu chưa duyệt: duyệt cộng đếm − tồn máy lúc đếm, nên bán sau giờ đếm trừ ngay vẫn đúng).
 func (im *importer) firstCounts(ctx context.Context) (map[int64]time.Time, error) {
 	var ids []int64
 	for _, r := range im.lines {
 		ids = append(ids, r.id)
 	}
-	rows, err := im.tx.Query(ctx, `SELECT product_id, min(at) FROM stock_moves WHERE kind = 'count' AND product_id = ANY($1) GROUP BY product_id`, ids)
+	rows, err := im.tx.Query(ctx, `SELECT l.product_id, min(coalesce(l.counted_at, c.sent_at, c.created_at))
+		FROM stock_count_lines l JOIN stock_counts c ON c.id = l.count_id
+		WHERE l.qty IS NOT NULL AND l.product_id = ANY($1) GROUP BY l.product_id`, ids)
 	if err != nil {
 		return nil, err
 	}

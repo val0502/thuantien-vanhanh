@@ -37,7 +37,9 @@ Go + PostgreSQL + htmx như cũ. **Không thêm thư viện** (excelize đã có
      ghi `legacy_diffs`, không sửa (T9). Đơn mới: ghi đơn + dòng + thu khác; chép khách lúc nhập; `cost` dòng = giá
      vốn bình quân hiện tại của món (T12, NULL nếu chưa có).
    - **Trừ tồn** (câu chuyện 3): dòng của đơn hoàn thành có `created_at` > lần kiểm kê đầu tiên của món
-     (`min(stock_moves.at) WHERE kind = 'count'`) thì trừ tồn qua `inventory` như bán thường (move `sale`).
+     (giờ ghi số đếm sớm nhất của dòng phiếu kiểm, cột mới `stock_count_lines.counted_at`; sửa 31/12 theo review:
+     sổ kho không có dòng khi đếm khớp, và giờ sổ kho là giờ duyệt. Duyệt cộng đếm − tồn máy lúc đếm nên phiếu chưa
+     duyệt cũng tính) thì trừ tồn qua `inventory` như bán thường (move `sale`).
    - Phiếu chi cũ, trả hàng cũ: thêm vào `legacy_expenses`, `legacy_returns` (bỏ qua mã đã có).
    - Giá vốn đầu kỳ (T8): trang "Gia von dau ky" của mẫu: đặt `product_stock.avg_cost` khi đang trống; đã có thì
      ghi vào kết quả "giữ giá vốn đang có" (không ghi đè giá vốn từ phiếu nhập). Kg đi qua mẫu nhập danh mục đang có.

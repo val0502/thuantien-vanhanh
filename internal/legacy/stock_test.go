@@ -75,3 +75,72 @@ func TestQT11_3_TruTonSauKiemKe(t *testing.T) {
 		t.Errorf("sau khi KiotViet hủy: tồn Y = %s, muốn giữ 7", got)
 	}
 }
+
+// countY mở phiếu kiểm SH-2X4-12, ghi số đếm qty (giờ kiểm = now() của giao dịch); approve: gửi và duyệt.
+func countY(t *testing.T, fx *importFx, qty string, approve bool) (int64, time.Time) {
+	t.Helper()
+	ctx := context.Background()
+	var y int64
+	var at time.Time
+	if err := fx.tx.QueryRow(ctx, `SELECT id, now() FROM products WHERE code = 'SH-2X4-12'`).Scan(&y, &at); err != nil {
+		t.Fatal(err)
+	}
+	c, err := stockcount.Start(ctx, fx.tx, fx.owner, fx.now, stockcount.StartInput{ProductIDs: []int64{y}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, err = stockcount.Get(ctx, fx.tx, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.SetLine(ctx, fx.tx, fx.owner, c.ID, c.Lines[0].ID, stockcount.LineInput{Qty: units.MustDecimal(qty), Reason: stockcount.ReasonUnknown}); err != nil {
+		t.Fatal(err)
+	}
+	if approve {
+		if err := stockcount.Send(ctx, fx.tx, fx.owner, fx.now, c.ID); err != nil {
+			t.Fatal(err)
+		}
+		if err := stockcount.Approve(ctx, fx.tx, fx.owner, fx.now, c.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return c.ID, at
+}
+
+func yStock(t *testing.T, fx *importFx) string {
+	t.Helper()
+	return scalar[string](t, fx.tx, `SELECT coalesce((SELECT trim_scale(s.qty)::text FROM product_stock s JOIN products p ON p.id = s.product_id WHERE p.code = 'SH-2X4-12'), '0')`)
+}
+
+// 3.2: đếm khớp tồn máy (duyệt không ghi sổ kho) vẫn là đã kiểm: đơn sau giờ kiểm trừ tồn.
+func TestQT11_3_KiemKhopVanLaDaKiem(t *testing.T) {
+	fx := newImportFx(t)
+	_, at := countY(t, fx, yStock(t, fx), true)
+	f := &legacy.File{Orders: []legacy.Order{{Row: 2, Code: "HD000211", At: at.Add(time.Hour), GoodsTotal: 120000, Due: 120000,
+		Lines: []legacy.Line{ln("SH-2X4-12", "cây", "1", 120000, 120000)}}}}
+	if r, err := legacy.Import(context.Background(), fx.tx, fx.owner, fx.now, "hd.xlsx", f); err != nil || len(r.Errors) > 0 {
+		t.Fatalf("nhập: %v %v", err, r.Errors)
+	}
+	if got := yStock(t, fx); got != "-1" {
+		t.Errorf("tồn Y = %s, muốn -1 (đếm khớp 0 rồi bán 1)", got)
+	}
+}
+
+// 3.2: đã đếm, chưa duyệt: đơn sau giờ đếm vẫn trừ; duyệt sau đó cộng (đếm − tồn máy lúc đếm) nên tồn = đếm − bán.
+func TestQT11_3_DemChuaDuyet(t *testing.T) {
+	fx := newImportFx(t)
+	id, at := countY(t, fx, "10", false)
+	f := &legacy.File{Orders: []legacy.Order{{Row: 2, Code: "HD000212", At: at.Add(time.Hour), GoodsTotal: 360000, Due: 360000,
+		Lines: []legacy.Line{ln("SH-2X4-12", "cây", "3", 120000, 360000)}}}}
+	if r, err := legacy.Import(context.Background(), fx.tx, fx.owner, fx.now, "hd.xlsx", f); err != nil || len(r.Errors) > 0 {
+		t.Fatalf("nhập: %v %v", err, r.Errors)
+	}
+	if err := stockcount.Send(context.Background(), fx.tx, fx.owner, fx.now, id); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.Approve(context.Background(), fx.tx, fx.owner, fx.now, id); err != nil {
+		t.Fatal(err)
+	}
+	if got := yStock(t, fx); got != "7" {
+		t.Errorf("tồn Y sau duyệt = %s, muốn 7", got)
+	}
+}

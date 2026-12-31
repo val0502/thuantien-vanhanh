@@ -76,6 +76,12 @@ CREATE INDEX legacy_returns_code_idx ON legacy_returns (code);
 ALTER TABLE purchases ADD COLUMN opening BOOLEAN NOT NULL DEFAULT false;
 CREATE UNIQUE INDEX purchases_opening_one ON purchases (supplier_id) WHERE opening AND status = 'done';
 
+-- Giờ đếm của dòng kiểm kê (câu chuyện 3: hóa đơn cũ sau giờ kiểm đầu tiên của món thì trừ tồn). Duyệt cộng
+-- (đếm − tồn máy lúc đếm), nên giờ kiểm là lúc ghi số đếm, không phải lúc duyệt; đếm khớp cũng là đã kiểm.
+ALTER TABLE stock_count_lines ADD COLUMN counted_at TIMESTAMPTZ;
+UPDATE stock_count_lines l SET counted_at = coalesce(c.sent_at, c.created_at) FROM stock_counts c
+    WHERE c.id = l.count_id AND l.qty IS NOT NULL;
+
 -- Sổ quỹ: tiền trả lúc bán của hóa đơn cũ không vào quỹ (quỹ tính từ số dư đầu anh tự nhập).
 CREATE OR REPLACE VIEW cash_entries AS
 SELECT o.created_at AS at, NULL::bigint AS account_id, true AS is_cash, o.paid_cash AS amount, 'sale'::text AS kind,
@@ -183,6 +189,7 @@ UNION ALL
 SELECT t.created_at, t.to_account_id, t.to_account_id IS NULL, t.amount, 'transfer_in', 'fund_transfer', t.id, t.code, NULL,
        t.note, t.created_by, EXISTS (SELECT 1 FROM cash_voids v WHERE v.doc_type = 'fund_transfer' AND v.doc_id = t.id)
   FROM fund_transfers t;
+ALTER TABLE stock_count_lines DROP COLUMN counted_at;
 DROP INDEX purchases_opening_one;
 ALTER TABLE purchases DROP COLUMN opening;
 DROP TABLE legacy_returns;
