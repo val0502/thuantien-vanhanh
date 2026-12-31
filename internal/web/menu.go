@@ -93,9 +93,10 @@ func siteMenu(demo bool) menuDef {
 		},
 		Settings: []menuPage{
 			{Label: "Nhật ký đăng nhập", Path: "/admin/login-log", Perm: auth.PermAdmin},
-			// Các tab Cửa hàng, Bán hàng (đặc tả 007 câu chuyện 7), Tài khoản ngân hàng (009) đánh dấu cùng mục.
+			// Các tab Cửa hàng, Bán hàng (đặc tả 007 câu chuyện 7), Tài khoản ngân hàng, Sổ quỹ (009), Dữ liệu KiotViet
+			// (011) đánh dấu cùng mục.
 			{Label: "Thiết lập cửa hàng", Path: "/settings/store", Prefix: "/settings/sales", Perm: auth.PermAdmin,
-				Also: []string{"/settings/banks", "/settings/cash"}},
+				Also: []string{"/settings/banks", "/settings/cash", "/legacy"}}, // /legacy: Dữ liệu KiotViet (đặc tả 011)
 			{Label: "Xe giao hàng", Path: "/settings/delivery", Perm: auth.PermManageStaff},
 			{Label: "Tài khoản", Path: "/accounts", Prefix: "/accounts/", Perm: auth.PermManageAccess},
 			{Label: "Vai trò và quyền", Path: "/roles", Prefix: "/roles/", Perm: auth.PermManageAccess},

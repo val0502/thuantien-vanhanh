@@ -87,7 +87,7 @@ func List(ctx context.Context, c db.Conn, q ListQuery) (*OrderList, error) {
 		where = append(where, `EXISTS (SELECT 1 FROM sale_lines l LEFT JOIN products p ON p.id = l.product_id
 			WHERE l.order_id = o.id AND (upper(l.product_code) = upper(`+p+`) OR upper(p.code) = upper(`+p+`)))`)
 	}
-	from := `FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN sale_order_balances b ON b.order_id = o.id`
+	from := `FROM sale_orders o LEFT JOIN users u ON u.id = o.seller_id JOIN sale_order_balances b ON b.order_id = o.id`
 	if len(where) > 0 {
 		from += " WHERE " + strings.Join(where, " AND ")
 	}
@@ -100,7 +100,7 @@ func List(ctx context.Context, c db.Conn, q ListQuery) (*OrderList, error) {
 		size = DefaultPageSize
 	}
 	page := max(q.Page, 1)
-	rows, err := c.Query(ctx, `SELECT o.id, o.code, o.created_at, u.username, o.amount_due,
+	rows, err := c.Query(ctx, `SELECT o.id, o.code, o.created_at, coalesce(u.username, o.seller_name, ''), o.amount_due,
 			b.paid_at_sale + b.receipts_total + b.returns_to_debt, b.debt, o.status `+from+
 		fmt.Sprintf(" ORDER BY o.created_at DESC, o.id DESC LIMIT %d OFFSET %d", size, (page-1)*size), args...)
 	if err != nil {

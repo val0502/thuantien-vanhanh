@@ -187,7 +187,9 @@ var dimSQLs = map[Dim]dimSQL{
 		"t.code || ' · ' || t.name", "coalesce(u.name, '')", "t.code || ' ' || t.name", "''"},
 	DimCategory: {"coalesce(s.category_id, -1)", "LEFT JOIN categories t ON t.id = a.key",
 		"coalesce(t.name, '(chưa có nhóm)')", "''", "coalesce(t.name, 'chưa có nhóm')", "''"},
-	DimSeller: {"s.seller_id", "LEFT JOIN users t ON t.id = a.key", "t.username", "''", "t.username", "''"},
+	// Hóa đơn cũ KiotViet không có người bán (đặc tả 011): gộp một dòng, khóa -1.
+	DimSeller: {"coalesce(s.seller_id, -1)", "LEFT JOIN users t ON t.id = a.key", "coalesce(t.username, 'Hóa đơn cũ KiotViet')", "''",
+		"coalesce(t.username, 'hoa don cu kiotviet')", "''"},
 }
 
 // By tính báo cáo "Bán hàng theo…" (câu chuyện 3).

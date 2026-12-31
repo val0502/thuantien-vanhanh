@@ -214,8 +214,8 @@ func Debts(ctx context.Context, c db.Conn, f DebtFilter) (*DebtList, error) {
 		d := dayStart(f.To).AddDate(0, 0, 1)
 		to = &d
 	}
-	rows, err := c.Query(ctx, `SELECT o.id, o.code, o.created_at, u.username, b.amount_due, b.amount_due - b.debt, b.debt
-		FROM sale_order_balances b JOIN sale_orders o ON o.id = b.order_id JOIN users u ON u.id = o.seller_id
+	rows, err := c.Query(ctx, `SELECT o.id, o.code, o.created_at, coalesce(u.username, o.seller_name, ''), b.amount_due, b.amount_due - b.debt, b.debt
+		FROM sale_order_balances b JOIN sale_orders o ON o.id = b.order_id LEFT JOIN users u ON u.id = o.seller_id
 		WHERE b.debt > 0 AND ($1::timestamptz IS NULL OR o.created_at >= $1) AND ($2::timestamptz IS NULL OR o.created_at < $2)
 		ORDER BY o.created_at DESC, o.id DESC`, from, to)
 	if err != nil {
