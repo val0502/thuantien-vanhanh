@@ -95,6 +95,7 @@ type importer struct {
 	lines     map[*Line]lineRef
 	products  map[string]int64 // mã hàng (trang trả hàng, giá vốn) → id
 	old       map[string]existing
+	counted   map[int64]time.Time // hàng → giờ kiểm kê đầu tiên (câu chuyện 3)
 }
 
 func (im *importer) fail(sheet string, row int, format string, args ...any) {
@@ -180,6 +181,9 @@ func (im *importer) check(ctx context.Context) error {
 			im.lines[l] = lineRef{product: p, base: units.ToBase(l.Qty, p.bigSide, p.factor)}
 		}
 	}
+	if im.counted, err = im.firstCounts(ctx); err != nil {
+		return err
+	}
 	for _, r := range im.f.Returns {
 		if r.CustomerCode != "" && im.customers[r.CustomerCode] == 0 {
 			im.fail(SheetReturns, r.Row, "không có mã khách %s", r.CustomerCode)
@@ -194,6 +198,35 @@ func (im *importer) check(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// firstCounts đọc giờ kiểm kê đầu tiên của các hàng có trong dòng hàng.
+func (im *importer) firstCounts(ctx context.Context) (map[int64]time.Time, error) {
+	var ids []int64
+	for _, r := range im.lines {
+		ids = append(ids, r.id)
+	}
+	rows, err := im.tx.Query(ctx, `SELECT product_id, min(at) FROM stock_moves WHERE kind = 'count' AND product_id = ANY($1) GROUP BY product_id`, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]time.Time{}
+	for rows.Next() {
+		var id int64
+		var at time.Time
+		if err := rows.Scan(&id, &at); err != nil {
+			return nil, err
+		}
+		out[id] = at
+	}
+	return out, rows.Err()
+}
+
+// deducts: dòng của đơn hoàn thành, thời gian sau lần kiểm kê đầu tiên của hàng thì trừ tồn (3.2, 3.3).
+func (im *importer) deducts(o *Order, r lineRef) bool {
+	at, ok := im.counted[r.id]
+	return ok && !o.Cancelled && o.At.After(at)
 }
 
 func (im *importer) loadCustomers(ctx context.Context, codes []string) (map[string]int64, error) {
@@ -478,6 +511,17 @@ func (im *importer) insert(ctx context.Context, o *Order, editedFrom int64) (int
 	if err != nil {
 		return 0, err
 	}
+	var lock []int64
+	for i := range o.Lines {
+		if r := im.lines[&o.Lines[i]]; im.deducts(o, r) {
+			lock = append(lock, r.id)
+		}
+	}
+	if len(lock) > 0 {
+		if err := inventory.Lock(ctx, im.tx, lock); err != nil {
+			return 0, err
+		}
+	}
 	for i := range o.Lines {
 		l := &o.Lines[i]
 		r := im.lines[l]
@@ -495,13 +539,20 @@ func (im *importer) insert(ctx context.Context, o *Order, editedFrom int64) (int
 		if r.unitID != 0 {
 			unitID, bigSide = &r.unitID, &r.bigSide
 		}
-		if _, err := im.tx.Exec(ctx, `INSERT INTO sale_lines (order_id, position, product_id, product_unit_id, product_code,
+		var lineID int64
+		if err := im.tx.QueryRow(ctx, `INSERT INTO sale_lines (order_id, position, product_id, product_unit_id, product_code,
 				product_name, unit_name, unit_big_side, unit_factor, qty, unit_price, discount_per_unit, amount,
 				order_discount_share, note, cost)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING id`,
 			id, i+1, r.id, unitID, r.code, r.name, r.unitName, bigSide, db.Dec(r.factor), db.Dec(l.Qty), l.UnitPrice,
-			l.Discount, l.Amount, shares[i], l.Note, costV); err != nil {
+			l.Discount, l.Amount, shares[i], l.Note, costV).Scan(&lineID); err != nil {
 			return 0, err
+		}
+		if im.deducts(o, r) {
+			if _, err := inventory.Apply(ctx, im.tx, im.actor.ID, []inventory.Move{{ProductID: r.id, Kind: inventory.KindSale,
+				Qty: new(big.Rat).Neg(r.base), SaleLineID: lineID}}); err != nil {
+				return 0, err
+			}
 		}
 	}
 	if o.Charges > 0 {

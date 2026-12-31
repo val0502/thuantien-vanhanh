@@ -1,0 +1,77 @@
+package legacy_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"thuantien/internal/legacy"
+	"thuantien/internal/stockcount"
+	"thuantien/internal/units"
+)
+
+// Câu chuyện 3: món đã kiểm kê thì hóa đơn cũ sau giờ kiểm trừ tồn; trước hoặc đúng giờ kiểm, món chưa kiểm: không.
+// X = NANO9-394 (chưa kiểm), Y = SH-2X4-12 (kiểm 10 cây). Giờ kiểm = giờ của giao dịch test (now() của sổ kho).
+func TestQT11_3_TruTonSauKiemKe(t *testing.T) {
+	ctx := context.Background()
+	fx := newImportFx(t)
+	tx := fx.tx
+	var y int64
+	var countAt time.Time
+	if err := tx.QueryRow(ctx, `SELECT id, now() FROM products WHERE code = 'SH-2X4-12'`).Scan(&y, &countAt); err != nil {
+		t.Fatal(err)
+	}
+	c, err := stockcount.Start(ctx, tx, fx.owner, fx.now, stockcount.StartInput{ProductIDs: []int64{y}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, err = stockcount.Get(ctx, tx, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.SetLine(ctx, tx, fx.owner, c.ID, c.Lines[0].ID, stockcount.LineInput{Qty: units.MustDecimal("10"), Reason: stockcount.ReasonUnknown}); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.Send(ctx, tx, fx.owner, fx.now, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.Approve(ctx, tx, fx.owner, fx.now, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	qty := func(code string) string {
+		return scalar[string](t, tx, `SELECT coalesce((SELECT trim_scale(s.qty)::text FROM product_stock s JOIN products p ON p.id = s.product_id WHERE p.code = $1), '-')`, code)
+	}
+	xBefore := qty("NANO9-394")
+	f := &legacy.File{Orders: []legacy.Order{
+		{Row: 2, Code: "HD000201", At: countAt.Add(-time.Hour), GoodsTotal: 120000, Due: 120000,
+			Lines: []legacy.Line{ln("SH-2X4-12", "cây", "1", 120000, 120000)}},
+		{Row: 3, Code: "HD000202", At: countAt.Add(time.Hour), GoodsTotal: 560000, Due: 560000,
+			Lines: []legacy.Line{ln("NANO9-394", "mét", "2", 100000, 200000), ln("SH-2X4-12", "cây", "3", 120000, 360000)}},
+		{Row: 4, Code: "HD000203", At: countAt, GoodsTotal: 120000, Due: 120000,
+			Lines: []legacy.Line{ln("SH-2X4-12", "cây", "1", 120000, 120000)}},
+		{Row: 5, Code: "HD000204", At: countAt.Add(2 * time.Hour), Cancelled: true, GoodsTotal: 120000, Due: 120000,
+			Lines: []legacy.Line{ln("SH-2X4-12", "cây", "1", 120000, 120000)}},
+	}}
+	if r, err := legacy.Import(ctx, tx, fx.owner, fx.now, "hd.xlsx", f); err != nil || len(r.Errors) > 0 {
+		t.Fatalf("nhập: %v %v", err, r.Errors)
+	}
+	if got := qty("SH-2X4-12"); got != "7" {
+		t.Errorf("tồn Y = %s, muốn 7 (chỉ đơn sau giờ kiểm, hoàn thành)", got)
+	}
+	if got := qty("NANO9-394"); got != xBefore {
+		t.Errorf("tồn X = %s, muốn giữ %s (chưa kiểm)", got, xBefore)
+	}
+	// 3.2: giá vốn dòng trừ tồn lấy giá vốn lúc đó; sổ kho nối dòng hóa đơn.
+	if got := scalar[int64](t, tx, `SELECT count(*) FROM stock_moves m JOIN sale_lines l ON l.id = m.sale_line_id
+		JOIN sale_orders o ON o.id = l.order_id WHERE m.kind = 'sale' AND o.code = 'HD000202'`); got != 1 {
+		t.Errorf("sổ kho HD000202: %d dòng, muốn 1 (chỉ Y)", got)
+	}
+	// 3.4: KiotViet hủy đơn đã trừ: báo lệch, không tự cộng lại tồn.
+	f.Orders[1].Cancelled = true
+	r, err := legacy.Import(ctx, tx, fx.owner, fx.now, "hd2.xlsx", f)
+	if err != nil || r.Diff != 1 {
+		t.Fatalf("nhập lại: %+v %v", r, err)
+	}
+	if got := qty("SH-2X4-12"); got != "7" {
+		t.Errorf("sau khi KiotViet hủy: tồn Y = %s, muốn giữ 7", got)
+	}
+}
