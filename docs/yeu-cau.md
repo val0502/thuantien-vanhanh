@@ -354,6 +354,15 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   (QT-09), gặp món còn thiếu thì phải hỏi lại anh Dũng, không tự đoán, không lấy barem thay (30/12/2026).
 - [x] Mã ghi "chưa nhập" = 3 tháng gần đây không nhập nhưng trên kệ còn, hàng bán chậm: giữ đang bán, không đổi
   ngừng bán (30/12/2026).
+- [x] Xi măng: trước đây Hà Tiên An Giang và Hà Tiên Kiên Giang gộp chung mã `ximang-hatien`. Mã cũ giữ cho hóa đơn
+  cũ rồi để ngừng bán; tạo 2 mã mới, tồn theo kiểm kê (31/12/2026).
+- [x] Gộp khách không số: chỉ gộp KH000374 vào KH000048 (anh Dũng xác nhận cùng một người); các khách khác giữ
+  nguyên, vì không phân biệt được (31/12/2026).
+- [x] Tìm khách theo số điện thoại thay vì theo tên (đổi luật đặc tả 003, làm trong đặc tả 011): thu ngân gõ số; có
+  thì chọn, chưa có thì thêm khách mới với số đó. Khách mới bắt buộc có số; khách không cho số thì bán khách lẻ (trả
+  đủ, không nợ). Một số chỉ thuộc một khách: không cho lưu số trùng, máy chỉ ra khách đang giữ số đó. Người nhà dùng
+  chung số thì là một khách, mua riêng hay chung là chuyện nhà họ. Khách cũ không số vẫn dùng, chọn tới thì máy nhắc
+  xin số (31/12/2026; dữ liệu 30/12: 438/554 khách có số, không số nào trùng; 116 khách không số).
 
 **Đặc tả 010: báo cáo, sao lưu, xuất Excel (QT-03, QT-05; hỏi và trả lời 28/12/2026)**
 
