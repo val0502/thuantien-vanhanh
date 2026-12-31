@@ -21,7 +21,7 @@
   <div class="sup-grid"><div>
     <div class="pn-card"><h3>Phiếu nhập</h3>
     <table class="pn-lines"><thead><tr><th>Mã</th><th>Ngày</th><th class="num">Tiền hàng</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th></th><th class="num">Tiền xe (vào giá vốn)</th></tr></thead>
-    <tbody>{{range .Purchases}}<tr data-pn="{{.Code}}"><td>{{.Code}}</td><td>{{vndate .ReceivedOn}}</td><td class="num">{{vnd .GoodsTotal}}</td>
+    <tbody>{{range .Purchases}}<tr data-pn="{{.Code}}"><td>{{.Code}}{{if .Opening}} <span class="tag" data-opening>Nợ đầu kỳ</span>{{end}}</td><td>{{vndate .ReceivedOn}}</td><td class="num">{{vnd .GoodsTotal}}</td>
       {{if eq .Status "cancelled"}}<td></td><td></td><td><span class="tag tag-off">đã hủy</span></td>
       {{else}}<td class="num">{{vnd .Paid}}</td><td class="num{{if .Debt}} pn-owe{{end}}">{{vnd .Debt}}</td>
       <td>{{if not .Debt}}<span class="tag sup-tag-ok">đã trả hết</span>{{else if .Paid}}<span class="tag sup-tag-part">trả một phần</span>{{else}}<span class="tag sup-tag-no">chưa trả</span>{{end}}</td>{{end}}
@@ -49,6 +49,15 @@
       <p class="hint sup-span">Mặc định trừ vào phiếu nhập cũ nhất trước; chọn "Trừ vào" để trả đúng một phiếu.</p>
     </form>{{else}}<p class="muted">Không còn nợ nhà cung cấp này.</p>{{end}}
     </section>
+    {{if .CanOpening}}<section class="sup-opening pn-card"><h3>Nợ đầu kỳ</h3>
+    <p class="hint">Số còn nợ nhà cung cấp lúc chuyển từ KiotViet (sổ tay, giấy nợ). Mỗi nhà cung cấp một khoản; trả bằng phiếu chi như phiếu nhập.</p>
+    <form method="post" action="/suppliers/{{.S.ID}}/opening" class="pn-kv">
+      <span>Ngày nợ</span><span><input type="date" name="day" value="{{.Opening.Day}}" required></span>
+      <span>Số nợ</span><span><input class="pn-num pn-money" name="amount" value="{{.Opening.Amount}}" inputmode="numeric" required></span>
+      <span>Ghi chú</span><span><input name="note" value="{{.Opening.Note}}" maxlength="300"></span>
+      {{if .Opening.Error}}<p class="error save-err sup-span" role="alert">{{.Opening.Error}}</p>{{end}}
+      <button class="btn sup-span">Lưu nợ đầu kỳ</button>
+    </form></section>{{end}}
   </div></div>
 </div>{{end}}
 <script src="/static/suppliers.js" defer></script>

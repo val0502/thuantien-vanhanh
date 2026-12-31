@@ -112,6 +112,7 @@ type Purchase struct {
 	FreightPaid     int64
 	CreatedAt       time.Time
 	CreatedByName   string
+	Opening         bool // nợ đầu kỳ (đặc tả 011 T7): không dòng hàng, tiền hàng = số nợ
 	Lines           []Line
 }
 
@@ -427,12 +428,12 @@ func GetPurchase(ctx context.Context, c db.Conn, id int64) (*Purchase, error) {
 			p.freight_mode, p.freight_per_kg, p.freight_total, p.goods_total, p.status, p.cancel_reason, p.created_at, u.username,
 			p.cancelled_at, COALESCE(cu.username, ''),
 			p.goods_total - `+purchaseDebt+`, `+purchaseDebt+`,
-			COALESCE((SELECT sum(o.amount) FROM payouts o WHERE o.kind = 'freight' AND o.purchase_id = p.id), 0)
+			COALESCE((SELECT sum(o.amount) FROM payouts o WHERE o.kind = 'freight' AND o.purchase_id = p.id), 0), p.opening
 		FROM purchases p JOIN suppliers s ON s.id = p.supplier_id JOIN users u ON u.id = p.created_by
 			LEFT JOIN users cu ON cu.id = p.cancelled_by WHERE p.id = $1`, id).Scan(
 		&pu.ID, &pu.Code, &pu.SupplierID, &pu.SupplierCode, &pu.SupplierName, &pu.ReceivedOn, &pu.SupplierInvoice, &pu.Note,
 		&pu.FreightMode, &pu.FreightPerKg, &pu.FreightTotal, &pu.GoodsTotal, &pu.Status, &pu.CancelReason, &pu.CreatedAt,
-		&pu.CreatedByName, &pu.CancelledAt, &pu.CancelledByName, &pu.Paid, &pu.Debt, &pu.FreightPaid)
+		&pu.CreatedByName, &pu.CancelledAt, &pu.CancelledByName, &pu.Paid, &pu.Debt, &pu.FreightPaid, &pu.Opening)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

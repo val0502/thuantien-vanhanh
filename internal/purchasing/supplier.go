@@ -236,6 +236,7 @@ type PurchaseRow struct {
 	Debt         int64
 	FreightTotal int64
 	Status       string
+	Opening      bool  // nợ đầu kỳ (đặc tả 011 T7)
 	SupplierID   int64 // ListPurchases
 	SupplierCode string
 	SupplierName string
@@ -244,7 +245,7 @@ type PurchaseRow struct {
 // SupplierPurchases: các phiếu nhập của NCC, mới nhất trước (câu chuyện 3 tiêu chí 2).
 func SupplierPurchases(ctx context.Context, c db.Conn, supplierID int64) ([]PurchaseRow, error) {
 	rows, err := c.Query(ctx, `SELECT p.id, p.code, p.received_on, p.goods_total, p.goods_total - `+purchaseDebt+`, `+purchaseDebt+`,
-			p.freight_total, p.status
+			p.freight_total, p.status, p.opening
 		FROM purchases p WHERE p.supplier_id = $1 ORDER BY p.received_on DESC, p.id DESC`, supplierID)
 	if err != nil {
 		return nil, err
@@ -253,7 +254,7 @@ func SupplierPurchases(ctx context.Context, c db.Conn, supplierID int64) ([]Purc
 	var out []PurchaseRow
 	for rows.Next() {
 		var r PurchaseRow
-		if err := rows.Scan(&r.ID, &r.Code, &r.ReceivedOn, &r.GoodsTotal, &r.Paid, &r.Debt, &r.FreightTotal, &r.Status); err != nil {
+		if err := rows.Scan(&r.ID, &r.Code, &r.ReceivedOn, &r.GoodsTotal, &r.Paid, &r.Debt, &r.FreightTotal, &r.Status, &r.Opening); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

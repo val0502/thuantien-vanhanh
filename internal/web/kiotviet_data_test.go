@@ -12,6 +12,7 @@ import (
 
 	"thuantien/internal/catalog"
 	"thuantien/internal/legacy"
+	"thuantien/internal/purchasing"
 	"thuantien/internal/testkit"
 	"thuantien/internal/units"
 )
@@ -120,5 +121,32 @@ func TestQT11_Web_DuLieuKiotViet(t *testing.T) {
 	body = owner.do("GET", fmt.Sprintf("/sales/%d/print", id), nil).Body.String()
 	if !strings.Contains(body, "HÓA ĐƠN CŨ KIOTVIET") || strings.Contains(body, `<div class="pay-qr">`) || strings.Contains(body, "Chưa có thông tin tài khoản") {
 		t.Errorf("bản in hóa đơn cũ sai")
+	}
+}
+
+// T7: nợ đầu kỳ nhà cung cấp ở trang NCC: chủ nhập (ngày, số nợ), một khoản; người không có quyền Sửa thiết lập không có nút, gửi bị chặn.
+func TestQT11_Web_NoDauKyNCC(t *testing.T) {
+	s, owner, staff := newTestServer(t)
+	sup, err := purchasing.CreateSupplier(context.Background(), s.DB, chuUser(t, s), s.Now(), purchasing.SupplierInput{Name: "NCC cũ"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/suppliers/%d", sup.ID)
+	if body := owner.do("GET", path, nil).Body.String(); !strings.Contains(body, `action="`+path+`/opening"`) {
+		t.Error("trang NCC thiếu khung Nợ đầu kỳ cho chủ")
+	}
+	if rec := staff.do("POST", path+"/opening", url.Values{"day": {"2026-12-31"}, "amount": {"1.000.000"}}); rec.Code != http.StatusForbidden {
+		t.Errorf("nhân viên nhập nợ đầu kỳ: %d", rec.Code)
+	}
+	if rec := owner.do("POST", path+"/opening", url.Values{"day": {"2026-12-31"}, "amount": {"abc"}}); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("số nợ sai: %d", rec.Code)
+	}
+	rec := owner.do("POST", path+"/opening", url.Values{"day": {"2026-12-31"}, "amount": {"5.000.000"}, "note": {"theo sổ"}})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("nhập nợ đầu kỳ: %d %s", rec.Code, rec.Body.String())
+	}
+	body := owner.do("GET", path, nil).Body.String()
+	if !strings.Contains(body, "Nợ đầu kỳ") || !strings.Contains(body, "5.000.000") || strings.Contains(body, `action="`+path+`/opening"`) {
+		t.Error("trang NCC sau khi nhập: phải có dòng Nợ đầu kỳ 5.000.000, hết khung nhập")
 	}
 }
