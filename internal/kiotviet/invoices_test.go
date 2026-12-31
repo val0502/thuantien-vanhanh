@@ -309,3 +309,58 @@ func TestQT11_5_DocHoaDonMau(t *testing.T) {
 		t.Errorf("dòng 2: %+v", l)
 	}
 }
+
+// 5.3: khách gộp không nhập vào danh mục khách: file khách KiotViet bỏ dòng KH000374, nợ của KH000374 cộng vào
+// KH000048 (để so nợ sau khi nhập khớp); các cột khác giữ nguyên.
+func TestQT11_5_3_FileKhachBoKhachGop(t *testing.T) {
+	in := [][]string{{"Mã khách hàng", "Tên khách hàng", "Điện thoại", "Nợ cần thu hiện tại"},
+		{"KH000048", "Khách A", "0900000048", "100000"}, {"KH000374", "Khách B", "", "50.000"}, {"KH000010", "Khách C", "0900000010", ""}}
+	var buf bytes.Buffer
+	n, err := MergeCustomerFile(sheet(t, in), &buf, map[string]string{"KH000374": "KH000048"})
+	if err != nil || n != 1 {
+		t.Fatalf("gộp file khách: %d %v", n, err)
+	}
+	text := cellsOf(t, buf.Bytes())
+	if strings.Contains(text, "KH000374") || !strings.Contains(text, "Khách A\t0900000048") || !strings.Contains(text, "KH000010\tKhách C") {
+		t.Errorf("file khách sau gộp:\n%s", text)
+	}
+	ds, err := ReadCustomerDebts(bytes.NewReader(buf.Bytes()))
+	if err != nil || len(ds) != 2 || ds[0].Code != "KH000048" || ds[0].Debt != 150000 || ds[1].Debt != 0 {
+		t.Errorf("nợ sau gộp: %+v %v", ds, err)
+	}
+	if _, err := MergeCustomerFile(sheet(t, in), &buf, map[string]string{"KH000374": "KH000999"}); err == nil || !strings.Contains(err.Error(), "KH000999") {
+		t.Errorf("gộp vào mã không có trong file: %v", err)
+	}
+	if _, err := MergeCustomerFile(sheet(t, in), &buf, map[string]string{"KH000375": "KH000048"}); err == nil || !strings.Contains(err.Error(), "KH000375") {
+		t.Errorf("mã gộp không có trong file: %v", err)
+	}
+}
+
+// File khách sau gộp vẫn nhập được: ô ngày tạo (ô ngày thật của Excel) đọc lại ra đúng ngày.
+func TestQT11_5_3_FileKhachGiuNgay(t *testing.T) {
+	x := excelize.NewFile()
+	for i, h := range []string{ColCustCode, ColCustName, ColCustPhone, ColCustAddress, ColCustCreated, ColCustDebt} {
+		c, _ := excelize.CoordinatesToCellName(i+1, 1)
+		x.SetCellStr("Sheet1", c, h)
+	}
+	x.SetSheetRow("Sheet1", "A2", &[]any{"KH000048", "Khách A", "0900000048", "", time.Date(2026, 7, 17, 9, 30, 0, 0, time.UTC), 100000})
+	x.SetSheetRow("Sheet1", "A3", &[]any{"KH000374", "Khách B", "", "", time.Date(2026, 8, 1, 10, 0, 0, 0, time.UTC), 50000})
+	// Như file thật 30/12: ô ngày, định dạng dd/mm/yyyy hh:mm.
+	f := "dd/mm/yyyy hh:mm"
+	st, err := x.NewStyle(&excelize.Style{CustomNumFmt: &f})
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.SetCellStyle("Sheet1", "E2", "E3", st)
+	var src, buf bytes.Buffer
+	if err := x.Write(&src); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := MergeCustomerFile(bytes.NewReader(src.Bytes()), &buf, map[string]string{"KH000374": "KH000048"}); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := ReadCustomers(bytes.NewReader(buf.Bytes()))
+	if err != nil || len(rows) != 1 || rows[0].CreatedAt.Format("02/01/2006 15:04") != "17/07/2026 09:30" || rows[0].Phone != "0900000048" {
+		t.Errorf("đọc lại file khách: %+v %v", rows, err)
+	}
+}

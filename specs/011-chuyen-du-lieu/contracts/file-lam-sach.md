@@ -30,4 +30,8 @@ Lệnh (mã thoát 0 xong, 1 không chạy được, 2 sai tham số, 3 còn ch�
 
     go run ./cmd/kvhoadon -in DanhSachChiTietHoaDon_KV….xlsx -cash SoQuy_KV….xlsx -cash SoQuy_KV….xlsx \
       -returns DanhSachChiTietTraHang_KV….xlsx -clean lam-sach.xlsx -catalog DanhMuc.xlsx \
-      -out MauNhapHoaDonCu.xlsx -report BaoCao.xlsx -deleted MauNhapMaDaXoa.xlsx
+      -out MauNhapHoaDonCu.xlsx -report BaoCao.xlsx -deleted MauNhapMaDaXoa.xlsx \
+      -customers DanhSachKhachHang_KV….xlsx -customers-out KhachDeNhap.xlsx
+
+`-customers-out` (tiêu chí 5.3): file khách KiotViet bỏ các khách gộp, nợ hiện tại của họ cộng vào khách được gộp
+vào; các ô khác giữ nguyên. Nhập khách bằng file này, so nợ (trang Dữ liệu KiotViet) cũng bằng file này.

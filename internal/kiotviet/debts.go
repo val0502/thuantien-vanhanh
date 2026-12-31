@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -90,4 +91,87 @@ func ReadCustomerDebts(r io.Reader) ([]CustomerDebt, error) {
 		out = append(out, d)
 	}
 	return out, nil
+}
+
+// MergeCustomerFile chép file khách KiotViet (trang đầu) sang w, bỏ các khách gộp (merge: mã → gộp vào mã) và cộng
+// nợ hiện tại của họ vào khách được gộp vào (đặc tả 011 tiêu chí 5.3). Trả số khách đã bỏ. Mã gộp hoặc mã gộp vào
+// không có trong file: lỗi.
+func MergeCustomerFile(r io.Reader, w io.Writer, merge map[string]string) (int, error) {
+	x, err := excelize.OpenReader(r, excelize.Options{UnzipSizeLimit: 200 << 20, UnzipXMLSizeLimit: 64 << 20})
+	if err != nil {
+		return 0, fmt.Errorf("không đọc được file Excel: %w", err)
+	}
+	defer x.Close()
+	sheets := x.GetSheetList()
+	if len(sheets) == 0 {
+		return 0, fmt.Errorf("file không có trang nào")
+	}
+	rows, err := x.GetRows(sheets[0], excelize.Options{RawCellValue: true})
+	if err != nil || len(rows) == 0 {
+		return 0, fmt.Errorf("file khách trống hoặc hỏng: %v", err)
+	}
+	ci, di := -1, -1
+	for i, h := range rows[0] {
+		switch strings.TrimSpace(h) {
+		case ColCustCode:
+			ci = i
+		case ColCustDebt:
+			di = i
+		}
+	}
+	if ci < 0 || di < 0 {
+		return 0, fmt.Errorf("không phải file danh sách khách KiotViet: thiếu cột %s hoặc %s", ColCustCode, ColCustDebt)
+	}
+	cell := func(r []string, i int) string {
+		if i < len(r) {
+			return strings.TrimSpace(r[i])
+		}
+		return ""
+	}
+	at := map[string]int{}
+	debt := make([]int64, len(rows))
+	for i, r := range rows[1:] {
+		at[strings.ToUpper(cell(r, ci))] = i + 1
+		v, ok := parseDebt(cell(r, di))
+		if !ok && cell(r, di) != "" {
+			return 0, fmt.Errorf("dòng %d: nợ %q không phải số đồng nguyên", i+2, cell(r, di))
+		}
+		debt[i+1] = v
+	}
+	drop := map[int]bool{}
+	for from, to := range merge {
+		fi, ok := at[from]
+		if !ok {
+			return 0, fmt.Errorf("khách gộp %s không có trong file khách", from)
+		}
+		ti, ok := at[to]
+		if !ok {
+			return 0, fmt.Errorf("khách %s (gộp %s vào) không có trong file khách", to, from)
+		}
+		debt[ti] += debt[fi]
+		drop[fi] = true
+	}
+	// Sửa ngay trên file gốc để mọi ô giữ kiểu, định dạng (ngày tạo là ô ngày của Excel).
+	for i := range rows {
+		if i == 0 || drop[i] {
+			continue
+		}
+		if v, _ := parseDebt(cell(rows[i], di)); v != debt[i] {
+			c, _ := excelize.CoordinatesToCellName(di+1, i+1)
+			if err := x.SetCellInt(sheets[0], c, debt[i]); err != nil {
+				return 0, err
+			}
+		}
+	}
+	idx := make([]int, 0, len(drop))
+	for i := range drop {
+		idx = append(idx, i)
+	}
+	sort.Sort(sort.Reverse(sort.IntSlice(idx)))
+	for _, i := range idx {
+		if err := x.RemoveRow(sheets[0], i+1); err != nil {
+			return 0, err
+		}
+	}
+	return len(drop), x.Write(w)
 }

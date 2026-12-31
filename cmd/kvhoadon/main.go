@@ -3,7 +3,8 @@
 //
 //	kvhoadon -in DanhSachChiTietHoaDon_KV….xlsx -cash SoQuy_KV….xlsx [-cash SoQuy_KV….xlsx] \
 //	         -returns DanhSachChiTietTraHang_KV….xlsx -clean lam-sach.xlsx -catalog DanhMuc.xlsx \
-//	         -out MauNhapHoaDonCu.xlsx -report BaoCao.xlsx [-deleted MauNhapMaDaXoa.xlsx]
+//	         -out MauNhapHoaDonCu.xlsx -report BaoCao.xlsx [-deleted MauNhapMaDaXoa.xlsx] \
+//	         [-customers DanhSachKhachHang_KV….xlsx -customers-out KhachDeNhap.xlsx]
 //
 // Mã thoát: 0 xong; 1 không chạy được; 2 sai tham số; 3 còn chỗ chưa xử (chỉ ghi báo cáo, trang Can xu).
 // Màn hình và báo cáo chỉ ghi mã, không ghi tên, số điện thoại khách.
@@ -45,6 +46,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	out := fs.String("out", "", "file mẫu nhập hóa đơn cũ sẽ tạo (.xlsx)")
 	report := fs.String("report", "", "file báo cáo sẽ tạo (.xlsx)")
 	deleted := fs.String("deleted", "", "file mẫu nhập danh mục cho mã đã xóa (cần -clean), không bắt buộc")
+	custIn := fs.String("customers", "", "file danh sách khách KiotViet (.xlsx), không bắt buộc")
+	custOut := fs.String("customers-out", "", "file khách để nhập: bỏ khách gộp, cộng nợ vào khách được gộp vào (cần -customers)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -57,8 +60,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "-deleted cần -clean (mã đã xóa lấy ở trang Ma da xoa).")
 		return 2
 	}
-	inputs := append([]string{*in, *returns, *clean, *catalog}, cash...)
-	outputs := []string{*out, *report, *deleted}
+	if (*custIn == "") != (*custOut == "") {
+		fmt.Fprintln(stderr, "-customers và -customers-out đi cùng nhau.")
+		return 2
+	}
+	inputs := append([]string{*in, *returns, *clean, *catalog, *custIn}, cash...)
+	outputs := []string{*out, *report, *deleted, *custOut}
 	abs := func(p string) string {
 		a, err := filepath.Abs(p)
 		if err != nil {
@@ -130,7 +137,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	file, rep := kiotviet.ConvertInvoices(input)
 	// Dựng xong trong bộ nhớ rồi mới ghi, để lỗi giữa chừng không để lại file dở.
-	var rb, ob, db bytes.Buffer
+	var rb, ob, db, cb bytes.Buffer
+	dropped := 0
 	if err := kiotviet.WriteInvoiceReport(&rb, rep); err != nil {
 		return fail("Ghi báo cáo: %v", err)
 	}
@@ -141,6 +149,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if *deleted != "" {
 			if err := catalogfile.Write(&db, kiotviet.DeletedCatalog(input.Clean)); err != nil {
 				return fail("Ghi mẫu danh mục mã đã xóa: %v", err)
+			}
+		}
+		if *custIn != "" {
+			var merge map[string]string
+			if input.Clean != nil {
+				merge = input.Clean.Merge
+			}
+			if err := read(*custIn, func(r io.Reader) (err error) { dropped, err = kiotviet.MergeCustomerFile(r, &cb, merge); return }); err != nil {
+				return fail("%v", err)
 			}
 		}
 	}
@@ -161,6 +178,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		if err := os.WriteFile(*deleted, db.Bytes(), 0o644); err != nil {
 			return fail("Ghi %s: %v", *deleted, err)
 		}
+	}
+	if *custOut != "" {
+		if err := os.WriteFile(*custOut, cb.Bytes(), 0o644); err != nil {
+			return fail("Ghi %s: %v", *custOut, err)
+		}
+		fmt.Fprintf(stdout, "File khách để nhập %s: bỏ %d khách gộp (nợ cộng vào khách được gộp vào).\n", *custOut, dropped)
 	}
 	fmt.Fprintf(stdout, "Ra mẫu nhập %s: %d hóa đơn, %d phiếu chi, %d phiếu trả hàng, %d giá vốn đầu kỳ. Lưu ý: %d (xem %s).\n",
 		*out, len(file.Orders), rep.Expenses, rep.Returns, rep.Costs, len(rep.Warnings), *report)

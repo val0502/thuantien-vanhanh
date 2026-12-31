@@ -111,10 +111,13 @@ func TestQT11_5_ChayDu(t *testing.T) {
 	if err := os.WriteFile(cat, cb.Bytes(), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	cust := xlsx(t, dir, "khach.xlsx", []string{"K"}, map[string][][]string{"K": {
+		{"Mã khách hàng", "Tên khách hàng", "Nợ cần thu hiện tại"}, {"KH000048", "Khách A", "0"}, {"KH000374", "Khách B", "50000"}}})
 	out, rep, del := filepath.Join(dir, "mau.xlsx"), filepath.Join(dir, "bao-cao.xlsx"), filepath.Join(dir, "ma-da-xoa.xlsx")
+	custOut := filepath.Join(dir, "khach-nhap.xlsx")
 	var stdout, stderr bytes.Buffer
-	code := run([]string{"-in", in, "-cash", cash, "-clean", clean, "-catalog", cat, "-out", out, "-report", rep, "-deleted", del},
-		&stdout, &stderr)
+	code := run([]string{"-in", in, "-cash", cash, "-clean", clean, "-catalog", cat, "-out", out, "-report", rep, "-deleted", del,
+		"-customers", cust, "-customers-out", custOut}, &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("mã thoát %d; %s %s", code, stdout.String(), stderr.String())
 	}
@@ -136,6 +139,22 @@ func TestQT11_5_ChayDu(t *testing.T) {
 	dh.Close()
 	if err != nil || len(df.Products) != 1 || df.Products[0].Code != "OLD1-CU" || df.Products[0].Active || df.Products[0].BaseUnit != "cái" {
 		t.Fatalf("mẫu danh mục mã đã xóa: %+v %v", df, err)
+	}
+	ch, err := os.Open(custOut)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cx, err := excelize.OpenReader(ch)
+	ch.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	crows, _ := cx.GetRows(cx.GetSheetList()[0])
+	if len(crows) != 2 || crows[1][0] != "KH000048" || crows[1][2] != "50000" {
+		t.Errorf("file khách để nhập (bỏ khách gộp, cộng nợ): %v", crows)
+	}
+	if !strings.Contains(stdout.String(), "bỏ 1 khách gộp") {
+		t.Errorf("màn hình: %s", stdout.String())
 	}
 	for _, bad := range []string{"Nguyễn", "0912345678"} {
 		if strings.Contains(stdout.String()+stderr.String(), bad) {
