@@ -55,8 +55,11 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 - [x] T017 [TDD] `kvhoadon`: cách xử `CÂN` ở trang "Don dac biet" (quyết định 10): đã trả = cần trả, ghi chú giữ
   số KiotViet gốc; còn nợ thì cộng vào tiền mặt, trả dư thì bớt tiền mặt trước. internal/kiotviet.
-- [ ] T018 [TDD] `kvhoadon -customers-out`: bỏ trống số sai dạng, giữ khách, báo mã khách đã bỏ số (quyết định 11).
-- [ ] T019 Chạy lại file 30/12 với `CÂN` cho 4 đơn; kiểm nợ vẫn khớp, file khách nhập được.
+- [x] T018 [TDD] `kvhoadon -customers-out`: bỏ trống số sai dạng, giữ khách, báo mã khách đã bỏ số (quyết định 11).
+- [x] T019 Chạy lại file 30/12 với `CÂN` cho 4 đơn; kiểm nợ vẫn khớp, file khách nhập được.
+  Kết quả 31/12 (bản sao file làm sạch nháp, 4 đơn để `CÂN`): 2.143 hóa đơn ra mẫu nhập; 4 đơn khách lẻ còn nợ 0,
+  ghi chú giữ số gốc; nợ khách không đổi (đơn khách lẻ không thuộc khách nào); file khách 553 khách, bỏ số của
+  KH000130, KH000217, KH000252, KH000496, không còn số sai dạng hay trùng.
 
 ## Giai đoạn cuối
 

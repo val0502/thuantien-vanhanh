@@ -47,7 +47,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	report := fs.String("report", "", "file báo cáo sẽ tạo (.xlsx)")
 	deleted := fs.String("deleted", "", "file mẫu nhập danh mục cho mã đã xóa (cần -clean), không bắt buộc")
 	custIn := fs.String("customers", "", "file danh sách khách KiotViet (.xlsx), không bắt buộc")
-	custOut := fs.String("customers-out", "", "file khách để nhập: bỏ khách gộp, cộng nợ vào khách được gộp vào (cần -customers)")
+	custOut := fs.String("customers-out", "", "file khách để nhập: bỏ khách gộp, cộng nợ vào khách được gộp vào, bỏ số sai dạng (cần -customers)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -139,6 +139,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	// Dựng xong trong bộ nhớ rồi mới ghi, để lỗi giữa chừng không để lại file dở.
 	var rb, ob, db, cb bytes.Buffer
 	dropped := 0
+	var noPhone []string
 	if err := kiotviet.WriteInvoiceReport(&rb, rep); err != nil {
 		return fail("Ghi báo cáo: %v", err)
 	}
@@ -156,7 +157,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 			if input.Clean != nil {
 				merge = input.Clean.Merge
 			}
-			if err := read(*custIn, func(r io.Reader) (err error) { dropped, err = kiotviet.MergeCustomerFile(r, &cb, merge); return }); err != nil {
+			var merged bytes.Buffer
+			if err := read(*custIn, func(r io.Reader) (err error) { dropped, err = kiotviet.MergeCustomerFile(r, &merged, merge); return }); err != nil {
+				return fail("%v", err)
+			}
+			// Số sai dạng: bỏ số, giữ khách (đặc tả 011 quyết định 11).
+			var err error
+			if noPhone, err = kiotviet.ClearBadPhones(&merged, &cb); err != nil {
 				return fail("%v", err)
 			}
 		}
@@ -184,6 +191,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return fail("Ghi %s: %v", *custOut, err)
 		}
 		fmt.Fprintf(stdout, "File khách để nhập %s: bỏ %d khách gộp (nợ cộng vào khách được gộp vào).\n", *custOut, dropped)
+		if len(noPhone) > 0 {
+			fmt.Fprintf(stdout, "File khách để nhập: bỏ số sai dạng của %d khách (giữ khách): %s.\n", len(noPhone), strings.Join(noPhone, ", "))
+		}
 	}
 	fmt.Fprintf(stdout, "Ra mẫu nhập %s: %d hóa đơn, %d phiếu chi, %d phiếu trả hàng, %d giá vốn đầu kỳ. Lưu ý: %d (xem %s).\n",
 		*out, len(file.Orders), rep.Expenses, rep.Returns, rep.Costs, len(rep.Warnings), *report)

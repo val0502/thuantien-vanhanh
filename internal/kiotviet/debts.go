@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/xuri/excelize/v2"
+
+	"thuantien/internal/customers"
 )
 
 // ColCustDebt: cột nợ hiện tại của file khách KiotViet (đặc tả 011 câu chuyện 2.2).
@@ -174,4 +176,55 @@ func MergeCustomerFile(r io.Reader, w io.Writer, merge map[string]string) (int, 
 		}
 	}
 	return len(drop), x.Write(w)
+}
+
+// ClearBadPhones chép file khách KiotViet (trang đầu) sang w, bỏ trống ô số điện thoại sai dạng theo luật số của hệ
+// thống (customers.NormalizePhone: 10 chữ số, một số một ô), giữ khách và mọi ô khác (đặc tả 011 quyết định 11).
+// Trả mã các khách đã bỏ số, theo thứ tự dòng. File không có cột số điện thoại: chép nguyên.
+func ClearBadPhones(r io.Reader, w io.Writer) ([]string, error) {
+	x, err := excelize.OpenReader(r, excelize.Options{UnzipSizeLimit: 200 << 20, UnzipXMLSizeLimit: 64 << 20})
+	if err != nil {
+		return nil, fmt.Errorf("không đọc được file Excel: %w", err)
+	}
+	defer x.Close()
+	sheets := x.GetSheetList()
+	if len(sheets) == 0 {
+		return nil, fmt.Errorf("file không có trang nào")
+	}
+	// Đọc như ReadCustomers (giá trị hiện trên ô), để kiểm đúng số mà lúc nhập file khách sẽ thấy.
+	rows, err := x.GetRows(sheets[0])
+	if err != nil || len(rows) == 0 {
+		return nil, fmt.Errorf("file khách trống hoặc hỏng: %v", err)
+	}
+	ci, pi := -1, -1
+	for i, h := range rows[0] {
+		switch strings.TrimSpace(h) {
+		case ColCustCode:
+			ci = i
+		case ColCustPhone:
+			pi = i
+		}
+	}
+	if ci < 0 {
+		return nil, fmt.Errorf("không phải file danh sách khách KiotViet: thiếu cột %s", ColCustCode)
+	}
+	var cleared []string
+	for i, row := range rows[1:] {
+		if pi < 0 || pi >= len(row) {
+			continue
+		}
+		if _, bad := customers.NormalizePhone(row[pi]); bad == nil {
+			continue
+		}
+		c, _ := excelize.CoordinatesToCellName(pi+1, i+2)
+		if err := x.SetCellStr(sheets[0], c, ""); err != nil {
+			return nil, err
+		}
+		code := ""
+		if ci < len(row) {
+			code = strings.ToUpper(strings.TrimSpace(row[ci]))
+		}
+		cleared = append(cleared, code)
+	}
+	return cleared, x.Write(w)
 }
