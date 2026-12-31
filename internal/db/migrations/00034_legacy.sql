@@ -60,7 +60,7 @@ CREATE INDEX legacy_expenses_at_idx ON legacy_expenses (at);
 
 CREATE TABLE legacy_returns (
     id           BIGSERIAL PRIMARY KEY,
-    code         TEXT NOT NULL UNIQUE CHECK (btrim(code) <> ''),
+    code         TEXT NOT NULL CHECK (btrim(code) <> ''), -- một phiếu nhiều dòng
     at           TIMESTAMPTZ NOT NULL,
     customer_id  BIGINT REFERENCES customers (id),
     product_code TEXT NOT NULL CHECK (btrim(product_code) <> ''),
@@ -69,6 +69,8 @@ CREATE TABLE legacy_returns (
     amount       BIGINT NOT NULL CHECK (amount >= 0),
     import_id    BIGINT NOT NULL REFERENCES legacy_imports (id)
 );
+
+CREATE INDEX legacy_returns_code_idx ON legacy_returns (code);
 
 -- Nợ đầu kỳ nhà cung cấp (T7): phiếu nhập không dòng hàng; mỗi NCC một khoản chưa hủy.
 ALTER TABLE purchases ADD COLUMN opening BOOLEAN NOT NULL DEFAULT false;

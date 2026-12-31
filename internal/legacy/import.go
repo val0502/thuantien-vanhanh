@@ -193,9 +193,19 @@ func (im *importer) check(ctx context.Context) error {
 		}
 	}
 	for _, c := range im.f.Costs {
-		if p, ok := im.resolve(codes, c.ProductCode, "", SheetCosts, c.Row); ok {
-			im.products[c.ProductCode] = p.id
+		p, ok := im.resolve(codes, c.ProductCode, "", SheetCosts, c.Row)
+		if !ok {
+			continue
 		}
+		var processed bool
+		if err := im.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM product_recipes WHERE product_id = $1)`, p.id).Scan(&processed); err != nil {
+			return err
+		}
+		if processed {
+			im.fail(SheetCosts, c.Row, "%s là hàng chế biến: giá vốn theo nguyên liệu", p.code)
+			continue
+		}
+		im.products[c.ProductCode] = p.id
 	}
 	return nil
 }
@@ -390,6 +400,16 @@ func (im *importer) write(ctx context.Context, fileName string) error {
 		im.now, im.actor.ID, fileName).Scan(&im.res.ImportID); err != nil {
 		return err
 	}
+	// Giá vốn đầu kỳ trước đơn: dòng hóa đơn cũ cùng file lấy giá vốn này (T12).
+	if err := im.writeCosts(ctx); err != nil {
+		return err
+	}
+	if err := im.writeExpenses(ctx); err != nil {
+		return err
+	}
+	if err := im.writeReturns(ctx); err != nil {
+		return err
+	}
 	ids := map[string]int64{}
 	for code, e := range im.old {
 		ids[code] = e.id
@@ -428,6 +448,67 @@ func (im *importer) write(ctx context.Context, fileName string) error {
 		expenses_added = $5, returns_added = $6, costs_set = $7 WHERE id = $1`, im.res.ImportID, im.res.Added, im.res.Same,
 		im.res.Diff, im.res.Expenses, im.res.Returns, im.res.Costs)
 	return err
+}
+
+// writeCosts đặt giá vốn bình quân cho món chưa có giá vốn (T8); món đã có thì giữ, ghi vào CostsKept.
+func (im *importer) writeCosts(ctx context.Context) error {
+	for _, c := range im.f.Costs {
+		id := im.products[c.ProductCode]
+		tag, err := im.tx.Exec(ctx, `INSERT INTO product_stock (product_id, qty, avg_cost) VALUES ($1, 0, $2)
+			ON CONFLICT (product_id) DO UPDATE SET avg_cost = EXCLUDED.avg_cost WHERE product_stock.avg_cost IS NULL`, id, c.Cost)
+		if err != nil {
+			return fmt.Errorf("giá vốn %s: %w", c.ProductCode, err)
+		}
+		if tag.RowsAffected() == 0 {
+			im.res.CostsKept = append(im.res.CostsKept, c.ProductCode)
+			continue
+		}
+		im.res.Costs++
+	}
+	return nil
+}
+
+// writeExpenses thêm phiếu chi cũ (T6), bỏ qua mã đã có.
+func (im *importer) writeExpenses(ctx context.Context) error {
+	for _, x := range im.f.Expenses {
+		tag, err := im.tx.Exec(ctx, `INSERT INTO legacy_expenses (code, at, category, amount, note, import_id) VALUES ($1, $2, $3, $4, $5, $6)
+			ON CONFLICT (code) DO NOTHING`, x.Code, x.At, x.Category, x.Amount, x.Note, im.res.ImportID)
+		if err != nil {
+			return fmt.Errorf("phiếu chi %s: %w", x.Code, err)
+		}
+		im.res.Expenses += int(tag.RowsAffected())
+	}
+	return nil
+}
+
+// writeReturns thêm phiếu trả hàng cũ (T6) làm lịch sử: không đổi tồn, quỹ, nợ. Một mã phiếu nhiều dòng: chỉ thêm
+// khi mã chưa có trong cơ sở dữ liệu.
+func (im *importer) writeReturns(ctx context.Context) error {
+	skip := map[string]bool{}
+	for _, r := range im.f.Returns {
+		if _, seen := skip[r.Code]; !seen {
+			var exists bool
+			if err := im.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM legacy_returns WHERE code = $1)`, r.Code).Scan(&exists); err != nil {
+				return err
+			}
+			skip[r.Code] = exists
+			if !exists {
+				im.res.Returns++
+			}
+		}
+		if skip[r.Code] {
+			continue
+		}
+		var cust *int64
+		if id := im.customers[r.CustomerCode]; id != 0 {
+			cust = &id
+		}
+		if _, err := im.tx.Exec(ctx, `INSERT INTO legacy_returns (code, at, customer_id, product_code, unit_name, qty, amount, import_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, r.Code, r.At, cust, r.ProductCode, r.Unit, db.Dec(r.Qty), r.Amount, im.res.ImportID); err != nil {
+			return fmt.Errorf("trả hàng %s: %w", r.Code, err)
+		}
+	}
+	return nil
 }
 
 func (im *importer) compare(ctx context.Context, o *Order, e existing) error {

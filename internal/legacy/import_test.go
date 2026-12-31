@@ -231,6 +231,7 @@ func TestQT11_2_6_LoiKhongGhiGi(t *testing.T) {
 		legacy.Order{Row: 11, Code: "BH000001", At: d("02/01/2027 08:00"), GoodsTotal: 10000, Due: 10000,
 			Lines: []legacy.Line{ln("NANO9-394", "mét", "0.1", 100000, 10000)}},
 	)}
+	f.Costs = []legacy.Cost{{Row: 2, ProductCode: "TON-DASC-DD-SLP-3D", Cost: 1000}}
 	r, err := legacy.Import(ctx, fx.tx, fx.owner, fx.now, "loi.xlsx", f)
 	if err != nil {
 		t.Fatal(err)
@@ -246,6 +247,7 @@ func TestQT11_2_6_LoiKhongGhiGi(t *testing.T) {
 		`Hoa don dòng 11: mã hóa đơn "BH000001" không phải mã KiotViet (HD…, HDO…)`,
 		`Dong hang dòng 3: không có mã hàng "XYZ-KHONG-CO"`,
 		`Dong hang dòng 9: hàng NANO9-394 không có đơn vị "thùng"`,
+		"Gia von dau ky dòng 2: TON-DASC-DD-SLP-3D là hàng chế biến: giá vốn theo nguyên liệu",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("lỗi:\n%s\nmuốn:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
