@@ -1900,6 +1900,14 @@
   });
   document.addEventListener('click', function (e) {
     if (!sheet) return;
+    // 011 tiêu chí 1.4: số đã là của khách khác: "Chọn <mã>" lấy khách đó cho nháp thay vì tạo mới.
+    var dp = e.target.closest && e.target.closest('[data-sheet] [data-dup-pick]');
+    if (dp) {
+      var s0 = sheet;
+      closeSheet(false);
+      if (s0.box && cur() && tabKey(cur()) === s0.key) setDraftCust(s0.box.dataset.cpick, s0.box.dataset.action, dp.dataset.dupPick);
+      return;
+    }
     if (e.target === sheet.el || (e.target.closest && e.target.closest('[data-sheet] [data-close]'))) closeSheet(sheet.kind === 'preview');
   });
   // Phím khi khung mở: Esc hủy; ở khung xem trước Enter, F9 là Hoàn thành; phím tắt khác không chạy.

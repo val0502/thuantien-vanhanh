@@ -277,14 +277,46 @@ func Search(ctx context.Context, c db.Conn, q SearchQuery) ([]Customer, error) {
 		limit = SearchLimit
 	}
 	f := buildFilter(q.Text, q.ContractorsOnly, false)
+	// Gõ đủ một số (011 tiêu chí 1.1): khách giữ đúng số đó đứng đầu.
+	var exact int64
+	if norm, err := NormalizePhone(q.Text); err == nil && norm != "" {
+		w := `WHERE ` + phoneDigitsSQL + ` = $1`
+		if q.ContractorsOnly {
+			w += ` AND c.is_contractor`
+		}
+		if err := c.QueryRow(ctx, `SELECT c.id FROM customers c `+w+` ORDER BY c.id LIMIT 1`, norm).Scan(&exact); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
+	}
 	// Bước 1: lọc, xếp, lấy mã số (mua gần nhất đọc bằng chỉ mục (customer_id, created_at)). Bước 2: đọc đủ
 	// (kèm nợ) cho các khách đã chọn: nợ chỉ tính cho tối đa limit khách.
 	ids, err := f.ids(ctx, c, limit, 0)
 	if err != nil {
 		return nil, err
 	}
+	if exact != 0 {
+		rest := []int64{exact}
+		for _, id := range ids {
+			if id != exact && len(rest) < limit {
+				rest = append(rest, id)
+			}
+		}
+		ids = rest
+	}
 	return byIDs(ctx, c, ids)
 }
+
+// PhoneOf trả số đã chuẩn của s nếu s là đúng một số điện thoại (để ô Khách biết chữ gõ là số), không thì "".
+func PhoneOf(s string) string {
+	norm, err := NormalizePhone(s)
+	if err != nil {
+		return ""
+	}
+	return norm
+}
+
+// SamePhone: số đã lưu stored là số norm (đã chuẩn).
+func SamePhone(stored, norm string) bool { return norm != "" && phoneKey(stored) == norm }
 
 // filter là điều kiện WHERE (đã đánh số tham số) của tìm khách, danh sách khách.
 type filter struct {

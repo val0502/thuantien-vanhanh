@@ -113,7 +113,8 @@
     <div class="t">Khách <span class="hint">(F4)</span></div>
     {{with $d.Customer}}<div class="cust-card" data-cust-card data-name="{{.Name}}">{{if $edit}}<form method="post" action="/drafts/{{$d.ID}}/customer"><input type="hidden" name="customer" value=""><button type="submit" class="x" title="Bỏ chọn" aria-label="Bỏ chọn khách">✕</button></form>{{end}}
       <b>{{.Code}}</b> · {{.Name}}{{if .IsContractor}} <span class="role">thầu</span>{{end}}<br><small>{{.Phone}}{{if and .Phone .Address}} · {{end}}{{.Address}}</small>
-      {{if .Debt}}<div class="owe">Còn nợ {{vnd .Debt}} ({{.DebtOrders}} đơn)</div>{{end}}</div>
+      {{if .Debt}}<div class="owe">Còn nợ {{vnd .Debt}} ({{.DebtOrders}} đơn)</div>{{end}}
+      {{if and $edit (not .Phone)}}<form class="ask-phone" method="post" action="/drafts/{{$d.ID}}/customer-phone" data-ask-phone><span class="warn">Khách chưa có số – xin số</span> <input name="phone" inputmode="tel" maxlength="30" aria-label="Số điện thoại khách" autocomplete="off"> <button type="submit" class="btn">Lưu số</button></form>{{end}}</div>
     {{else}}<div class="pick" data-cpick="customer" data-action="/drafts/{{$d.ID}}/customer"><input data-cpick-q placeholder="Khách lẻ · gõ mã, tên, số điện thoại" aria-label="Khách" autocomplete="off"{{if not $edit}} disabled{{end}}><div class="drop" data-cpick-hits hidden></div></div>{{end}}
     <div class="lbl">Thầu <span class="hint">(thầu dẫn khách; không bắt buộc)</span></div>
     {{with $d.Contractor}}<div class="cust-card" data-thau-card>{{if $edit}}<form method="post" action="/drafts/{{$d.ID}}/contractor"><input type="hidden" name="contractor" value=""><button type="submit" class="x" title="Bỏ chọn" aria-label="Bỏ chọn thầu">✕</button></form>{{end}}
@@ -211,7 +212,8 @@
 {{define "cust_picks"}}{{with .Data}}{{if .Q}}
 {{range .Hits}}<button type="button" class="o" data-cpick-id="{{.ID}}"><b>{{.Code}}</b> · {{.Name}}{{if .IsContractor}} <span class="role">thầu</span>{{end}}
   <small>{{.Phone}}{{if and .Phone .Address}} · {{end}}{{.Address}}{{if .Debt}} · <span class="debt">nợ {{vnd .Debt}}</span>{{end}}</small></button>{{end}}
-<button type="button" class="o new" data-cpick-new="{{.Q}}">+ {{if .Thau}}Thầu{{else}}Khách{{end}} mới "{{.Q}}"</button>
+{{if .Phone}}{{if not .Taken}}<button type="button" class="o new" data-cpick-new="{{.Q}}">+ Thêm {{if .Thau}}thầu{{else}}khách{{end}} mới với số này</button>{{end}}
+{{else}}<button type="button" class="o new" data-cpick-new="{{.Q}}">+ {{if .Thau}}Thầu{{else}}Khách{{end}} mới "{{.Q}}"</button>{{end}}
 {{end}}{{end}}{{end}}
 
 {{/* Khung Khách mới (003 tiêu chí 1.1–1.3, 2.4). */}}

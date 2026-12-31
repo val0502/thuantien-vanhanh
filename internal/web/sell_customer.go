@@ -21,6 +21,7 @@ func (s *Server) customerRoutes() {
 	s.route("POST /customers", auth.PermSell, s.customerCreate)
 	s.route("POST /drafts/{id}/customer", auth.PermSell, s.draftCustomer)
 	s.route("POST /drafts/{id}/contractor", auth.PermSell, s.draftContractor)
+	s.route("POST /drafts/{id}/customer-phone", auth.PermSell, s.draftCustomerPhone)
 	s.route("POST /drafts/{id}/preview", auth.PermSell, s.draftPreview)
 	s.route("POST /drafts/{id}/sale-date", auth.PermSell, s.draftSaleDate)
 }
@@ -49,6 +50,8 @@ type custPicks struct {
 	Q    string
 	Thau bool
 	Hits []customers.Customer
+	// Phone: chữ gõ là đúng một số (011 câu chuyện 1); Taken: số đó đã là của một khách trong Hits.
+	Phone, Taken bool
 }
 
 func (s *Server) customerSearch(w http.ResponseWriter, r *http.Request) {
@@ -61,6 +64,12 @@ func (s *Server) customerSearch(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		d.Hits = hits
+		if norm := customers.PhoneOf(q); norm != "" {
+			d.Phone = true
+			for _, h := range hits {
+				d.Taken = d.Taken || customers.SamePhone(h.Phone, norm)
+			}
+		}
 	}
 	s.renderBlock(w, r, http.StatusOK, "sell", "cust_picks", "", d)
 }
@@ -172,6 +181,33 @@ func (s *Server) draftCustomer(w http.ResponseWriter, r *http.Request) {
 	cust, err := idField(r, "customer", "Chưa chọn khách")
 	if err == nil {
 		err = sales.SetDraftCustomer(r.Context(), s.DB, currentUser(r), s.Now(), id, cust)
+	}
+	s.draftChanged(w, r, id, "", err)
+}
+
+// draftCustomerPhone: thêm số cho khách (đang không số) của nháp (011 tiêu chí 1.6). Lỗi số: 422 kèm lời báo.
+func (s *Server) draftCustomerPhone(w http.ResponseWriter, r *http.Request) {
+	id, ok := formFor(w, r)
+	if !ok {
+		return
+	}
+	d, err := sales.GetDraft(r.Context(), s.DB, id)
+	if err != nil {
+		s.draftFail(w, r, id, err)
+		return
+	}
+	if d.Customer == nil {
+		s.draftFail(w, r, id, &sales.InputError{Msg: "Nháp chưa có khách"})
+		return
+	}
+	_, err = customers.SetPhone(r.Context(), s.DB, currentUser(r), s.Now(), d.Customer.ID, r.PostForm.Get("phone"))
+	var ie *customers.InputError
+	var de *customers.DuplicatePhoneError
+	switch {
+	case errors.As(err, &ie):
+		err = &sales.InputError{Msg: ie.Msg}
+	case errors.As(err, &de):
+		err = &sales.InputError{Msg: de.Error()}
 	}
 	s.draftChanged(w, r, id, "", err)
 }
