@@ -48,13 +48,12 @@ type Customer struct {
 	LastOrderAt *time.Time
 }
 
-// Input là thông tin nhập khi tạo, sửa khách. ConfirmPhone: đã thấy lời nhắc trùng số mà vẫn lưu.
+// Input là thông tin nhập khi tạo, sửa khách.
 type Input struct {
 	Name         string
 	Phone        string
 	Address      string
 	IsContractor bool
-	ConfirmPhone bool
 }
 
 // InputError là lỗi dữ liệu nhập, Msg là lời báo cho người dùng.
@@ -62,18 +61,62 @@ type InputError struct{ Msg string }
 
 func (e *InputError) Error() string { return e.Msg }
 
-// DuplicatePhoneError: số điện thoại trùng khách khác (cho phép, quyết định 5): lưu lại với ConfirmPhone.
+// Lời báo về số điện thoại (specs/011-chuyen-du-lieu câu chuyện 1.3, 1.5).
+const (
+	MsgPhoneRequired = "Nhập số điện thoại khách. Khách không cho số thì bán khách lẻ"
+	MsgPhoneForm     = "Số điện thoại phải 10 chữ số, mỗi khách một số"
+)
+
+// DuplicatePhoneError: số đã là của khách khác. Một số chỉ một khách (011 FR-1101): lỗi chặn, không lưu.
 type DuplicatePhoneError struct {
-	Codes []string // mã các khách đã có số này, theo mã
-	Names []string
+	ID   int64
+	Code string
+	Name string
 }
 
 func (e *DuplicatePhoneError) Error() string {
-	var parts []string
-	for i, c := range e.Codes {
-		parts = append(parts, c+" ("+e.Names[i]+")")
+	return "Số này là của " + e.Code + " " + e.Name
+}
+
+// NormalizePhone trả 10 chữ số của s (T11): bỏ khoảng trắng, chấm, gạch, ngoặc; "+84"/"84" + 9 số đổi thành
+// "0" + 9 số. Trống trả "". Có dấu tách hai số (, ; /), chữ, hoặc không đúng "0" + 9 số: *InputError.
+func NormalizePhone(s string) (string, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return "", nil
 	}
-	return "Số này đã có ở " + strings.Join(parts, ", ") + ". Vẫn lưu?"
+	if strings.Trim(s, "0123456789 .-()+") != "" || strings.Count(s, "+") > 1 || strings.Contains(s[1:], "+") {
+		return "", &InputError{MsgPhoneForm}
+	}
+	d := digits(s)
+	if strings.HasPrefix(d, "84") && len(d) == 11 && (strings.HasPrefix(s, "+") || !strings.HasPrefix(d, "0")) {
+		d = "0" + d[2:]
+	}
+	if len(d) != 10 || d[0] != '0' {
+		return "", &InputError{MsgPhoneForm}
+	}
+	return d, nil
+}
+
+// phoneKey là chữ số của một số đã lưu, dạng +84 đổi về 0 (như phoneDigitsSQL); không kiểm dạng.
+func phoneKey(s string) string {
+	d := digits(s)
+	if strings.HasPrefix(d, "84") && len(d) == 11 {
+		return "0" + d[2:]
+	}
+	return d
+}
+
+// storedPhone là số lưu vào cơ sở dữ liệu: giữ cách gõ (khoảng trắng, chấm), riêng dạng +84/84 lưu dạng 0 để
+// cột phone_digits so trùng đúng.
+func storedPhone(typed, norm string) string {
+	if norm == "" {
+		return ""
+	}
+	if d := digits(typed); d != norm {
+		return norm
+	}
+	return strings.TrimSpace(typed)
 }
 
 // clean bỏ khoảng trắng đầu cuối và kiểm độ dài.
@@ -106,32 +149,28 @@ func digits(s string) string {
 	return b.String()
 }
 
-// checkPhone trả *DuplicatePhoneError nếu số đã có ở khách khác (trừ khách except) và chưa xác nhận.
-func checkPhone(ctx context.Context, c db.Conn, in Input, except int64) error {
-	d := digits(in.Phone)
-	if d == "" || in.ConfirmPhone {
+// phoneDigitsSQL là chữ số của customers.phone đã đổi +84 → 0 (khách cũ nhập từ file có thể lưu dạng +84).
+const phoneDigitsSQL = `(CASE WHEN c.phone_digits ~ '^84[0-9]{9}$' THEN '0' || substr(c.phone_digits, 3) ELSE c.phone_digits END)`
+
+// checkPhone khóa số norm tới hết giao dịch (hai người tạo cùng số thì người sau chờ, rồi thấy trùng) và trả
+// *DuplicatePhoneError nếu số đã là của khách khác (trừ khách except).
+func checkPhone(ctx context.Context, tx pgx.Tx, norm string, except int64) error {
+	if norm == "" {
 		return nil
 	}
-	rows, err := c.Query(ctx, `SELECT code, name FROM customers WHERE phone_digits = $1 AND id <> $2 ORDER BY code`, d, except)
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('customer_phone:' || $1))`, norm); err != nil {
+		return err
+	}
+	var e DuplicatePhoneError
+	err := tx.QueryRow(ctx, `SELECT c.id, c.code, c.name FROM customers c WHERE `+phoneDigitsSQL+` = $1 AND c.id <> $2
+		ORDER BY c.code LIMIT 1`, norm, except).Scan(&e.ID, &e.Code, &e.Name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
-	var e DuplicatePhoneError
-	for rows.Next() {
-		var code, name string
-		if err := rows.Scan(&code, &name); err != nil {
-			return err
-		}
-		e.Codes, e.Names = append(e.Codes, code), append(e.Names, name)
-	}
-	if err := rows.Err(); err != nil {
-		return err
-	}
-	if len(e.Codes) > 0 {
-		return &e
-	}
-	return nil
+	return &e
 }
 
 // nextCode lấy mã KH tiếp theo trong tx; dòng đếm khóa tới hết giao dịch nên tạo cùng lúc không trùng
@@ -151,8 +190,8 @@ func snapshot(c *Customer) *audit.Value {
 	})
 }
 
-// Create tạo khách (tiêu chí 1.1–1.3, 1.6): cần quyền bán hàng; mã KH tiếp theo; số trùng thì trả
-// *DuplicatePhoneError trừ khi in.ConfirmPhone; ghi nhật ký cùng giao dịch.
+// Create tạo khách (003 tiêu chí 1.1–1.2, 1.6; 011 câu chuyện 1): cần quyền bán hàng; mã KH tiếp theo; số
+// bắt buộc, đúng dạng, chưa là của khách khác (*DuplicatePhoneError); ghi nhật ký cùng giao dịch.
 func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in Input) (*Customer, error) {
 	if err := auth.Require(actor, auth.PermSell, "tạo khách"); err != nil {
 		return nil, err
@@ -160,9 +199,17 @@ func Create(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, in 
 	if err := in.clean(); err != nil {
 		return nil, err
 	}
+	norm, err := NormalizePhone(in.Phone)
+	if err != nil {
+		return nil, err
+	}
+	if norm == "" {
+		return nil, &InputError{MsgPhoneRequired}
+	}
+	in.Phone = storedPhone(in.Phone, norm)
 	var id int64
-	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
-		if err := checkPhone(ctx, tx, in, 0); err != nil {
+	err = db.WithTx(ctx, c, func(tx pgx.Tx) error {
+		if err := checkPhone(ctx, tx, norm, 0); err != nil {
 			return err
 		}
 		code, err := nextCode(ctx, tx)
@@ -422,9 +469,9 @@ func yesNo(b bool) string {
 	return "không"
 }
 
-// Update sửa tên, số điện thoại, địa chỉ, dấu thầu (tiêu chí 8.1): mọi tài khoản bán hàng; luật trùng số
-// như lúc tạo (trừ chính khách này); mỗi trường đổi một dòng nhật ký cũ → mới; không đổi gì thì không ghi.
-// Mã không đổi.
+// Update sửa tên, số điện thoại, địa chỉ, dấu thầu (tiêu chí 8.1): mọi tài khoản bán hàng; luật số như lúc
+// tạo (trừ chính khách này), riêng khách đang không số được để trống (011 tiêu chí 1.7); mỗi trường đổi một dòng
+// nhật ký cũ → mới; không đổi gì thì không ghi. Mã không đổi.
 func Update(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, in Input) (*Customer, error) {
 	if err := auth.Require(actor, auth.PermSell, "sửa khách"); err != nil {
 		return nil, err
@@ -432,7 +479,12 @@ func Update(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 	if err := in.clean(); err != nil {
 		return nil, err
 	}
-	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+	norm, err := NormalizePhone(in.Phone)
+	if err != nil {
+		return nil, err
+	}
+	in.Phone = storedPhone(in.Phone, norm)
+	err = db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		var old Customer
 		err := tx.QueryRow(ctx, `SELECT name, phone, address, is_contractor FROM customers WHERE id = $1 FOR UPDATE`, id).
 			Scan(&old.Name, &old.Phone, &old.Address, &old.IsContractor)
@@ -442,8 +494,11 @@ func Update(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 		if err != nil {
 			return err
 		}
-		if digits(in.Phone) != digits(old.Phone) {
-			if err := checkPhone(ctx, tx, in, id); err != nil {
+		if norm == "" && strings.TrimSpace(old.Phone) != "" {
+			return &InputError{MsgPhoneRequired}
+		}
+		if norm != phoneKey(old.Phone) {
+			if err := checkPhone(ctx, tx, norm, id); err != nil {
 				return err
 			}
 		}
@@ -473,6 +528,22 @@ func Update(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 		return nil, err
 	}
 	return Get(ctx, c, id)
+}
+
+// SetPhone thêm số cho khách (011 tiêu chí 1.6: chọn khách cũ không số, máy nhắc xin số): như Update chỉ đổi
+// số, số bắt buộc.
+func SetPhone(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id int64, phone string) (*Customer, error) {
+	if err := auth.Require(actor, auth.PermSell, "sửa khách"); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(phone) == "" {
+		return nil, &InputError{MsgPhoneRequired}
+	}
+	cu, err := Get(ctx, c, id)
+	if err != nil {
+		return nil, err
+	}
+	return Update(ctx, c, actor, now, id, Input{Name: cu.Name, Phone: phone, Address: cu.Address, IsContractor: cu.IsContractor})
 }
 
 // InUse cho biết khách đã có hóa đơn, đơn đặt (làm khách hoặc thầu) hoặc nháp đang mở chưa: có thì không xóa được.

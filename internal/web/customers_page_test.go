@@ -27,7 +27,7 @@ func newCustPageFx(t *testing.T, s *Server, pid int64) custPageFx {
 	t.Helper()
 	var fx custPageFx
 	fx.a = newCustomer(t, s, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", Address: "Ấp 1"})
-	fx.b = newCustomer(t, s, customers.Input{Name: "Chủ nhà B"})
+	fx.b = newCustomer(t, s, customers.Input{Name: "Chủ nhà B", Phone: "0915 000 034"})
 	fx.ba = newCustomer(t, s, customers.Input{Name: "Thầu Ba", Phone: "0900 000 003", IsContractor: true})
 	sell := func(cust, thau int64, at time.Time, price int64) *sales.Order {
 		o, err := sales.Create(context.Background(), s.DB, chuUser(t, s), at, sales.OrderInput{CustomerID: cust, ContractorID: thau,
@@ -150,12 +150,13 @@ func TestKH8_Web_SuaXoa(t *testing.T) {
 	if !strings.Contains(body, `action="`+path+`"`) || !strings.Contains(body, `name="name" value="Chủ nhà B"`) {
 		t.Errorf("khung sửa: %s", body)
 	}
-	// Sửa trùng số: nhắc, Vẫn lưu.
+	// Sửa sang số của khách khác: chặn (011 tiêu chí 1.4), trang khách không có nút "Chọn"; số khác thì lưu.
 	rec := staff.do("POST", path, url.Values{"name": {"Chủ nhà Bê"}, "phone": {"0900000019"}}, hxReq, "true")
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Số này đã có ở "+fx.a.Code) {
-		t.Errorf("sửa trùng số: %d", rec.Code)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Số này là của "+fx.a.Code) ||
+		strings.Contains(rec.Body.String(), "data-dup-pick") {
+		t.Errorf("sửa trùng số: %d %s", rec.Code, rec.Body.String())
 	}
-	rec = staff.do("POST", path, url.Values{"name": {"Chủ nhà Bê"}, "phone": {"0900000019"}, "confirm_phone": {"1"}}, hxReq, "true")
+	rec = staff.do("POST", path, url.Values{"name": {"Chủ nhà Bê"}, "phone": {"0900000029"}}, hxReq, "true")
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "Chủ nhà Bê") || !strings.Contains(rec.Body.String(), "Nhật ký") {
 		t.Errorf("sửa: %d %s", rec.Code, rec.Body.String())
 	}
@@ -214,7 +215,7 @@ func TestKH5_Web_Thau(t *testing.T) {
 // Link "Mở trang Đơn hàng lọc theo khách" phải ra cả đơn cũ hơn tháng này (review 003).
 func TestKH4_Web_LinkDonCuaKhach(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
-	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà Cũ"})
+	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà Cũ", Phone: "0915 000 035"})
 	price := int64(90000)
 	old, err := sales.Create(context.Background(), s.DB, chuUser(t, s), s.Now().AddDate(0, -3, 0),
 		sales.OrderInput{CustomerID: a.ID, Lines: []sales.LineInput{{ProductID: pid, Qty: ratOf("1"), Price: &price}}})

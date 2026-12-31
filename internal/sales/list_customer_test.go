@@ -14,7 +14,7 @@ import (
 
 func TestKH4_6_LocTheoKhach(t *testing.T) {
 	f := newFx(t)
-	a, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", ConfirmPhone: true})
+	a, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -31,7 +31,7 @@ func TestKH10_Web_DoiTraHaiBen(t *testing.T) {
 	s, owner, _, _ := draftWithPrice(t)
 	order10Clock(s)
 	retail := order10(t, s, 1000000) // 10 cây × 100.000, trả đủ
-	withCust := order10For(t, s, 1000000, newCustomer(t, s, customers.Input{Name: "Khách đổi hàng"}).ID)
+	withCust := order10For(t, s, 1000000, newCustomer(t, s, customers.Input{Name: "Khách đổi hàng", Phone: "0915 000 039"}).ID)
 	// Trả 2 cây (200.000), lấy 5 cây 100.000 (500.000): khách trả thêm 300.000.
 	form := func(o *sales.Order, cash string) url.Values {
 		return url.Values{"line": {fmt.Sprint(o.Lines[0].ID)}, "qty": {"2"}, "cash": {cash}, "new_code": {"SH-2X4-12"},

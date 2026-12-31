@@ -25,7 +25,7 @@ func cashBrowserData(t *testing.T, b *browser) *customers.Customer {
 			t.Fatal(err)
 		}
 		var err error
-		if c, err = customers.Create(ctx, b.s.DB, u, time.Now(), customers.Input{Name: "Thầu Chín", IsContractor: true}); err != nil {
+		if c, err = customers.Create(ctx, b.s.DB, u, time.Now(), customers.Input{Name: "Thầu Chín", Phone: "0900 000 209", IsContractor: true}); err != nil {
 			t.Fatal(err)
 		}
 		due := int64(900000)

@@ -84,7 +84,7 @@ func TestKH6_1_NhapCaFile(t *testing.T) {
 		}
 	}
 	// 6.5: khách mới lấy số sau mã KH lớn nhất; mã số điện thoại không tính.
-	if c := f.create(f.staff, customers.Input{Name: "Khách mới"}); c.Code != "KH000541" {
+	if c := f.create(f.staff, customers.Input{Name: "Khách mới", Phone: "0915 000 020"}); c.Code != "KH000541" {
 		t.Errorf("khách mới sau nhập: %s, muốn KH000541", c.Code)
 	}
 }
@@ -96,7 +96,7 @@ func TestKH6_5_BoDemKhongLui(t *testing.T) {
 	if _, err := customers.Import(f.ctx, f.tx, f.owner, f.now, []customers.ImportRow{{Line: 2, Code: "KH000540", Name: "A"}}); err != nil {
 		t.Fatal(err)
 	}
-	if c := f.create(f.staff, customers.Input{Name: "B"}); c.Code != "KH000601" {
+	if c := f.create(f.staff, customers.Input{Name: "B", Phone: "0915 000 021"}); c.Code != "KH000601" {
 		t.Errorf("sau nhập: %s, muốn KH000601", c.Code)
 	}
 }
@@ -133,7 +133,7 @@ func TestKH6_2_DongLoiKhongGhiGi(t *testing.T) {
 
 func TestKH6_3_MaDaCo(t *testing.T) {
 	f := newFx(t)
-	old := f.create(f.staff, customers.Input{Name: "Khách đang có"})
+	old := f.create(f.staff, customers.Input{Name: "Khách đang có", Phone: "0915 000 022"})
 	before := f.counter()
 	_, err := customers.Import(f.ctx, f.tx, f.owner, f.now, []customers.ImportRow{
 		{Line: 2, Code: "KH000500", Name: "A"},
@@ -187,7 +187,7 @@ func TestKH6_NhapFileThat(t *testing.T) {
 	if err != nil || n != 542 || f.countCustomers() != 542 {
 		t.Fatalf("nhập file thật: %d, %v (%s)", n, err, importErrs(err))
 	}
-	if c := f.create(f.staff, customers.Input{Name: "Khách mới"}); c.Code != "KH000541" {
+	if c := f.create(f.staff, customers.Input{Name: "Khách mới", Phone: "0915 000 023"}); c.Code != "KH000541" {
 		t.Errorf("khách mới: %s", c.Code)
 	}
 }
@@ -196,7 +196,7 @@ func TestKH6_NhapFileThat(t *testing.T) {
 // dòng (quyết định 21).
 func TestKH6_8_HoaThuongVaKhoangTrang(t *testing.T) {
 	f := newFx(t)
-	old := f.create(f.staff, customers.Input{Name: "Khách đang có"}) // KH000001
+	old := f.create(f.staff, customers.Input{Name: "Khách đang có", Phone: "0915 000 024"}) // KH000001
 	_, err := customers.Import(f.ctx, f.tx, f.owner, f.now, []customers.ImportRow{
 		{Line: 2, Code: "KH000007", Name: "A"},
 		{Line: 3, Code: "kh000007", Name: "B"},

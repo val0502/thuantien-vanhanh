@@ -73,7 +73,9 @@ type custForm struct {
 	Address      string
 	IsContractor bool
 	Error        string
-	Dup          string // lời nhắc trùng số; có thì gửi lại kèm confirm_phone=1
+	Dup          string // số đã là của khách khác (011 tiêu chí 1.4): lời báo; không lưu được
+	DupID        int64  // khách đang giữ số đó: nút "Chọn <mã>" ở màn bán hàng
+	DupCode      string
 	Edit         string // mã khách đang sửa; trống = tạo mới
 }
 
@@ -108,7 +110,7 @@ func (s *Server) customerNew(w http.ResponseWriter, r *http.Request) {
 
 func custInput(r *http.Request) customers.Input {
 	return customers.Input{Name: r.PostForm.Get("name"), Phone: r.PostForm.Get("phone"), Address: r.PostForm.Get("address"),
-		IsContractor: r.PostForm.Get("is_contractor") == "1", ConfirmPhone: r.PostForm.Get("confirm_phone") == "1"}
+		IsContractor: r.PostForm.Get("is_contractor") == "1"}
 }
 
 // custFail trả lời lỗi khi lưu khách: không quyền 403; dữ liệu sai, trùng số 422 kèm khung đã điền.
@@ -127,7 +129,7 @@ func (s *Server) custFail(w http.ResponseWriter, r *http.Request, f custForm, er
 		f.Error = ie.Msg
 		s.renderBlock(w, r, http.StatusUnprocessableEntity, "sell", "cust_form", "", f)
 	case errors.As(err, &de):
-		f.Dup = de.Error()
+		f.Dup, f.DupID, f.DupCode = de.Error(), de.ID, de.Code
 		s.renderBlock(w, r, http.StatusUnprocessableEntity, "sell", "cust_form", "", f)
 	default:
 		s.serverError(w, "lưu khách", err)

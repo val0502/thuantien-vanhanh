@@ -53,7 +53,7 @@ func draftCustomer(t *testing.T, b *browser, id int64) {
 	t.Helper()
 	b.locked(func() {
 		ctx := context.Background()
-		c, err := customers.Create(ctx, b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: "Khách nợ"})
+		c, err := customers.Create(ctx, b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: "Khách nợ", Phone: "0900 000 088"})
 		if err == nil {
 			err = sales.SetDraftCustomer(ctx, b.s.DB, chuUser(t, b.s), time.Now(), id, c.ID)
 		}

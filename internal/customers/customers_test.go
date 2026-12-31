@@ -78,12 +78,12 @@ func TestKH1_1_CapMaTiepTheo(t *testing.T) {
 	if c.CreatedBy != f.owner.ID || !c.CreatedAt.Equal(f.now) || c.IsContractor {
 		t.Errorf("người tạo, lúc tạo, dấu thầu sai: %+v", c)
 	}
-	if c2 := f.create(f.owner, customers.Input{Name: "Chủ nhà B"}); c2.Code != "KH000514" {
+	if c2 := f.create(f.owner, customers.Input{Name: "Chủ nhà B", Phone: "0915 000 002"}); c2.Code != "KH000514" {
 		t.Errorf("khách tiếp theo mã %s, muốn KH000514", c2.Code)
 	}
 	// Mã vượt 6 chữ số vẫn cấp được (KH + ít nhất 6 chữ số).
 	f.setCounter(999999)
-	if c3 := f.create(f.owner, customers.Input{Name: "Khách thứ một triệu"}); c3.Code != "KH1000000" {
+	if c3 := f.create(f.owner, customers.Input{Name: "Khách thứ một triệu", Phone: "0915 000 003"}); c3.Code != "KH1000000" {
 		t.Errorf("mã sau KH999999 = %s, muốn KH1000000", c3.Code)
 	}
 	// Nhật ký tạo có bản chép.
@@ -102,7 +102,7 @@ func TestKH1_2_TenBatBuoc(t *testing.T) {
 		{"   ", "Nhập tên khách"},
 		{strings.Repeat("ắ", 121), "Tên khách dài 121 ký tự, tối đa 120"},
 	} {
-		_, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: tc.name})
+		_, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: tc.name, Phone: "0915 000 004"})
 		var ie *customers.InputError
 		if !errors.As(err, &ie) || ie.Msg != tc.want {
 			t.Errorf("tên %q: lỗi %v, muốn %q", tc.name, err, tc.want)
@@ -122,45 +122,14 @@ func TestKH1_2_TenBatBuoc(t *testing.T) {
 		}
 	}
 	// Tên đúng 120 ký tự có dấu được; tạo hỏng không ăn số.
-	c := f.create(f.owner, customers.Input{Name: strings.Repeat("ắ", 120)})
+	c := f.create(f.owner, customers.Input{Name: strings.Repeat("ắ", 120), Phone: "0915 000 005"})
 	if c.Code != "KH000011" {
 		t.Errorf("sau các lần tạo hỏng, mã = %s, muốn KH000011", c.Code)
 	}
 }
 
-func TestKH1_3_TrungSoDienThoai(t *testing.T) {
-	f := newFx(t)
-	f.setCounter(52)
-	a := f.create(f.owner, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019"})
-	if a.Code != "KH000053" {
-		t.Fatalf("mã = %s", a.Code)
-	}
-	f.create(f.owner, customers.Input{Name: "Chủ nhà C", Phone: "0900000099"})
-	// Gõ khác khoảng trắng, dấu chấm vẫn là trùng.
-	for _, phone := range []string{"0900000019", "0900.000.019", " 0900-000-019"} {
-		_, err := customers.Create(f.ctx, f.tx, f.staff, f.now, customers.Input{Name: "Chủ nhà B", Phone: phone})
-		var de *customers.DuplicatePhoneError
-		if !errors.As(err, &de) {
-			t.Fatalf("số %q: lỗi %v, muốn DuplicatePhoneError", phone, err)
-		}
-		if len(de.Codes) != 1 || de.Codes[0] != "KH000053" {
-			t.Errorf("số %q: mã trùng %v, muốn [KH000053]", phone, de.Codes)
-		}
-		if !strings.HasPrefix(de.Error(), "Số này đã có ở KH000053") {
-			t.Errorf("lời nhắc %q", de.Error())
-		}
-	}
-	// Không có số: không phải trùng (hai khách không số).
-	f.create(f.owner, customers.Input{Name: "Không số 1"})
-	f.create(f.owner, customers.Input{Name: "Không số 2"})
-	// Xác nhận thì lưu, kể cả trùng hai khách.
-	b := f.create(f.staff, customers.Input{Name: "Chủ nhà B", Phone: "0900000019", ConfirmPhone: true})
-	_, err := customers.Create(f.ctx, f.tx, f.staff, f.now, customers.Input{Name: "Chủ nhà D", Phone: "0900000019"})
-	var de *customers.DuplicatePhoneError
-	if !errors.As(err, &de) || strings.Join(de.Codes, ",") != "KH000053,"+b.Code {
-		t.Errorf("trùng hai khách: %v", err)
-	}
-}
+// TestKH1_3_TrungSoDienThoai (003 quyết định 5 "cho trùng, chỉ nhắc") thay bằng TestKHG11_1_4_MotSoMotKhach
+// (011 FR-1101: một số một khách).
 
 func TestKH1_4_Tim(t *testing.T) {
 	f := newFx(t)
@@ -168,7 +137,7 @@ func TestKH1_4_Tim(t *testing.T) {
 	a := f.create(f.owner, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019"}) // KH000019
 	f.create(f.owner, customers.Input{Name: "Chủ nhà B", Phone: "0911222333"})        // KH000020
 	f.create(f.owner, customers.Input{Name: "Anh Tư Kênh", Phone: "0900000190"})      // KH000021
-	f.create(f.owner, customers.Input{Name: "Cô Ba 100%_x"})                          // KH000022
+	f.create(f.owner, customers.Input{Name: "Cô Ba 100%_x", Phone: "0915 000 006"})                          // KH000022
 	if a.Code != "KH000019" {
 		t.Fatalf("mã = %s", a.Code)
 	}
@@ -197,7 +166,7 @@ func TestKH1_4_Tim(t *testing.T) {
 	}
 	// Tối đa 20 kết quả.
 	for i := 0; i < 25; i++ {
-		f.create(f.owner, customers.Input{Name: "Khách Lô"})
+		f.create(f.owner, customers.Input{Name: "Khách Lô", Phone: fmt.Sprintf("0917 000 %03d", i)})
 	}
 	if got, _ := customers.Search(f.ctx, f.tx, customers.SearchQuery{Text: "lo"}); len(got) != 20 {
 		t.Errorf("tìm 'lo' ra %d, muốn tối đa 20", len(got))
@@ -207,8 +176,8 @@ func TestKH1_4_Tim(t *testing.T) {
 func TestKH1_5_ChiTimThau(t *testing.T) {
 	f := newFx(t)
 	f.setCounter(2)
-	thau := f.create(f.owner, customers.Input{Name: "Thầu Ba", IsContractor: true}) // KH000003
-	f.create(f.owner, customers.Input{Name: "Thầu giả (khách)"})
+	thau := f.create(f.owner, customers.Input{Name: "Thầu Ba", IsContractor: true, Phone: "0915 000 008"}) // KH000003
+	f.create(f.owner, customers.Input{Name: "Thầu giả (khách)", Phone: "0915 000 009"})
 	got, err := customers.Search(f.ctx, f.tx, customers.SearchQuery{Text: "thau", ContractorsOnly: true})
 	if err != nil || codes(got) != "KH000003" {
 		t.Errorf("ô Thầu tìm 'thau' = %q, %v; muốn KH000003", codes(got), err)
@@ -223,19 +192,19 @@ func TestKH1_5_ChiTimThau(t *testing.T) {
 
 func TestKH1_6_QuyenTao(t *testing.T) {
 	f := newFx(t)
-	f.create(f.staff, customers.Input{Name: "Nhân viên tạo"})
+	f.create(f.staff, customers.Input{Name: "Nhân viên tạo", Phone: "0915 000 010"})
 	locked := &auth.User{ID: f.staff.ID, Role: auth.RoleCashier, Perms: map[auth.Perm]bool{auth.PermView: true, auth.PermSell: true}, Active: false}
-	if _, err := customers.Create(f.ctx, f.tx, locked, f.now, customers.Input{Name: "X"}); err == nil {
+	if _, err := customers.Create(f.ctx, f.tx, locked, f.now, customers.Input{Name: "X", Phone: "0915 000 011"}); err == nil {
 		t.Error("tài khoản đã khóa tạo được khách")
 	}
-	if _, err := customers.Create(f.ctx, f.tx, nil, f.now, customers.Input{Name: "X"}); err == nil {
+	if _, err := customers.Create(f.ctx, f.tx, nil, f.now, customers.Input{Name: "X", Phone: "0915 000 012"}); err == nil {
 		t.Error("chưa đăng nhập tạo được khách")
 	}
 }
 
 func TestKH1_GetVaKhongCo(t *testing.T) {
 	f := newFx(t)
-	c := f.create(f.owner, customers.Input{Name: "Chủ nhà A", IsContractor: true})
+	c := f.create(f.owner, customers.Input{Name: "Chủ nhà A", IsContractor: true, Phone: "0915 000 013"})
 	got, err := customers.Get(f.ctx, f.tx, c.ID)
 	if err != nil || got.Code != c.Code || !got.IsContractor || got.Debt != 0 || got.Orders != 0 || got.LastOrderAt != nil {
 		t.Errorf("Get = %+v, %v", got, err)
@@ -278,7 +247,7 @@ func TestKH1_TaoCungLucKhongTrungMa(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			c, err := customers.Create(ctx, pool, owner, time.Now(), customers.Input{Name: "Cùng lúc"})
+			c, err := customers.Create(ctx, pool, owner, time.Now(), customers.Input{Name: "Cùng lúc", Phone: fmt.Sprintf("0918%05d%d", time.Now().UnixNano()/1000%100000, i)})
 			if err == nil {
 				got[i] = c.Code
 			}

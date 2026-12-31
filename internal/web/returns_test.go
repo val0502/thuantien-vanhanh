@@ -123,7 +123,7 @@ func TestUS6_TraHangQuaWeb(t *testing.T) {
 func TestUS6_DoiTraQuaWeb(t *testing.T) {
 	s, owner, staff, pid := draftWithPrice(t)
 	order10Clock(s)
-	o := order10For(t, s, 1000000, newCustomer(t, s, customers.Input{Name: "Khách đổi hàng"}).ID)
+	o := order10For(t, s, 1000000, newCustomer(t, s, customers.Input{Name: "Khách đổi hàng", Phone: "0915 000 038"}).ID)
 	path := fmt.Sprintf("/sales/%d", o.ID)
 	line := fmt.Sprint(o.Lines[0].ID)
 	// Mảnh đổi trả: có ô tìm hàng mới; chọn hàng mới đắt hơn hàng trả thì có ô tiền khách trả thêm.

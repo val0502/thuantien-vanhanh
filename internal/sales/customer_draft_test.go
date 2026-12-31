@@ -1,6 +1,7 @@
 package sales_test
 
 import (
+	"fmt"
 	"errors"
 	"testing"
 	"time"
@@ -12,10 +13,17 @@ import (
 // Tiêu chí nghiệm thu câu chuyện 2 phía máy chủ: khách, thầu trên nháp và hóa đơn (specs/003-khach-hang;
 // FR-103; quyết định 2–4). Ô Thầu tự điền theo hóa đơn chưa hủy gần nhất của khách (research R8).
 
+// nextPhone: số giả khác nhau cho mỗi khách tạo trong test (011: một số một khách).
+var phoneSeq int
+
+func nextPhone() string {
+	phoneSeq++
+	return fmt.Sprintf("0916%06d", phoneSeq)
+}
+
 func (f *fx) cust(name string, contractor bool) *customers.Customer {
 	f.t.Helper()
-	c, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: name, Phone: "", IsContractor: contractor,
-		ConfirmPhone: true})
+	c, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: name, Phone: nextPhone(), IsContractor: contractor})
 	if err != nil {
 		f.t.Fatal(err)
 	}

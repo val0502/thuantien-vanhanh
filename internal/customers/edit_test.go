@@ -1,6 +1,7 @@
 package customers_test
 
 import (
+	"fmt"
 	"errors"
 	"strings"
 	"testing"
@@ -87,10 +88,10 @@ func TestKH8_1_SuaCoNhatKy(t *testing.T) {
 	if h := history(f, c.ID); h != want {
 		t.Errorf("sửa không đổi gì vẫn ghi nhật ký:\n%s", h)
 	}
-	// Đổi số sang số của khách khác: nhắc như lúc tạo; số của chính mình không tính là trùng.
+	// Đổi số sang số của khách khác: chặn như lúc tạo (011); số của chính mình không tính là trùng.
 	_, err = customers.Update(f.ctx, f.tx, f.staff, f.now, c.ID, customers.Input{Name: "Chủ nhà A1", Phone: "0911 222 333"})
 	var de *customers.DuplicatePhoneError
-	if !errors.As(err, &de) || len(de.Codes) != 1 || de.Codes[0] != other.Code {
+	if !errors.As(err, &de) || de.Code != other.Code {
 		t.Errorf("đổi sang số trùng: %v", err)
 	}
 	if _, err := customers.Update(f.ctx, f.tx, f.staff, f.now, c.ID, customers.Input{Name: ""}); err == nil ||
@@ -108,10 +109,10 @@ func TestKH8_1_SuaCoNhatKy(t *testing.T) {
 // Trường hợp biên: đánh dấu thầu sau khi đã có đơn làm khách, các đơn vẫn là của khách đó.
 func TestKH8_1_DanhDauThauSauKhiCoDon(t *testing.T) {
 	f := newFx(t)
-	c := f.create(f.owner, customers.Input{Name: "Chủ nhà A"})
+	c := f.create(f.owner, customers.Input{Name: "Chủ nhà A", Phone: "0915 000 014"})
 	f.order("BH000001", c, 0)
 	f.order("BH000002", c, 0)
-	if _, err := customers.Update(f.ctx, f.tx, f.owner, f.now, c.ID, customers.Input{Name: "Chủ nhà A", IsContractor: true}); err != nil {
+	if _, err := customers.Update(f.ctx, f.tx, f.owner, f.now, c.ID, customers.Input{Name: "Chủ nhà A", Phone: "0915 000 014", IsContractor: true}); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := customers.Get(f.ctx, f.tx, c.ID)
@@ -133,16 +134,16 @@ func TestKH8_2_XoaKhachChuaCoDon(t *testing.T) {
 		{"có nháp đang mở", func(c *customers.Customer) { f.draft(c.ID, nil, "open") }, false},
 		{"có hóa đơn", func(c *customers.Customer) { f.order("BH000010", c, 0) }, false},
 		{"là thầu trên hóa đơn người khác", func(c *customers.Customer) {
-			k := f.create(f.owner, customers.Input{Name: "Khách khác"})
+			k := f.create(f.owner, customers.Input{Name: "Khách khác", Phone: "0915 000 015"})
 			f.order("BH000011", k, c.ID)
 		}, false},
 		{"là thầu trên nháp đang mở", func(c *customers.Customer) {
-			k := f.create(f.owner, customers.Input{Name: "Khách khác 2"})
+			k := f.create(f.owner, customers.Input{Name: "Khách khác 2", Phone: "0915 000 016"})
 			f.draft(k.ID, c.ID, "open")
 		}, false},
 	}
-	for _, tc := range cases {
-		c := f.create(f.owner, customers.Input{Name: "Tạo nhầm " + tc.name, IsContractor: true})
+	for i, tc := range cases {
+		c := f.create(f.owner, customers.Input{Name: "Tạo nhầm " + tc.name, IsContractor: true, Phone: fmt.Sprintf("0917 100 %03d", i)})
 		tc.setup(c)
 		err := customers.Delete(f.ctx, f.tx, f.owner, f.now, c.ID)
 		if tc.ok {
@@ -170,7 +171,7 @@ func TestKH8_2_XoaKhachChuaCoDon(t *testing.T) {
 		t.Errorf("xóa khách không có: %v", err)
 	}
 	// Dấu "có đơn" để màn hình làm mờ nút Xóa.
-	c := f.create(f.owner, customers.Input{Name: "Có nháp"})
+	c := f.create(f.owner, customers.Input{Name: "Có nháp", Phone: "0915 000 018"})
 	f.draft(c.ID, nil, "open")
 	if used, err := customers.InUse(f.ctx, f.tx, c.ID); err != nil || !used {
 		t.Errorf("InUse khách có nháp = %v, %v", used, err)
@@ -179,7 +180,7 @@ func TestKH8_2_XoaKhachChuaCoDon(t *testing.T) {
 
 func TestKH8_3_NhanVienKhongXoaDuoc(t *testing.T) {
 	f := newFx(t)
-	c := f.create(f.staff, customers.Input{Name: "Nhân viên tạo nhầm"})
+	c := f.create(f.staff, customers.Input{Name: "Nhân viên tạo nhầm", Phone: "0915 000 019"})
 	err := customers.Delete(f.ctx, f.tx, f.staff, f.now, c.ID)
 	var fe *auth.ForbiddenError
 	if !errors.As(err, &fe) || fe.Perm != auth.PermManageCustomers {

@@ -63,11 +63,11 @@ func TestTC9_3_LapPhieu(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	thau, err := customers.Create(f.ctx, f.tx, f.owner, day(1, 0, 0), customers.Input{Name: "Thầu B", IsContractor: true})
+	thau, err := customers.Create(f.ctx, f.tx, f.owner, day(1, 0, 0), customers.Input{Name: "Thầu B", Phone: "0900 000 201", IsContractor: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	khach, err := customers.Create(f.ctx, f.tx, f.owner, day(1, 0, 0), customers.Input{Name: "Khách C"})
+	khach, err := customers.Create(f.ctx, f.tx, f.owner, day(1, 0, 0), customers.Input{Name: "Khách C", Phone: "0900 000 202"})
 	if err != nil {
 		t.Fatal(err)
 	}

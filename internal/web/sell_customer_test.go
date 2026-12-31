@@ -32,9 +32,16 @@ func otherStaff(t *testing.T, s *Server) *client {
 // Câu chuyện 2, 3 của specs/003-khach-hang trên web: ô Khách, ô Thầu, khung Khách mới, khung xem trước
 // (contracts/man-hinh.md của 003). SH-2X4-12 giá lẻ 120.000 (draftWithPrice).
 
+// seqPhone: số giả khác nhau cho các khách tạo nhiều lần trong một test (011: một số một khách).
+var phoneSeq int
+
+func seqPhone() string {
+	phoneSeq++
+	return fmt.Sprintf("0921 %03d %03d", phoneSeq/1000, phoneSeq%1000)
+}
+
 func newCustomer(t *testing.T, s *Server, in customers.Input) *customers.Customer {
 	t.Helper()
-	in.ConfirmPhone = true
 	c, err := customers.Create(context.Background(), s.DB, chuUser(t, s), time.Now(), in)
 	if err != nil {
 		t.Fatal(err)
@@ -55,7 +62,7 @@ func draftWithLine(t *testing.T, s *Server, staff *client, pid int64) (string, i
 func TestKH2_Web_TimKhachThau(t *testing.T) {
 	s, _, staff, _ := draftWithPrice(t)
 	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", Address: "Ấp 1"})
-	th := newCustomer(t, s, customers.Input{Name: "Chủ thầu Ba", IsContractor: true})
+	th := newCustomer(t, s, customers.Input{Name: "Chủ thầu Ba", IsContractor: true, Phone: "0915 000 041"})
 	code, body := get(staff, "/customers/search", url.Values{"q": {"chu"}}, hxSell...)
 	if code != http.StatusOK {
 		t.Fatalf("tìm khách: %d", code)
@@ -99,24 +106,35 @@ func TestKH2_Web_KhungKhachMoi(t *testing.T) {
 		t.Error("5 chữ số phải vào ô Tên")
 	}
 
-	// Lưu: tên trống 422; trùng số 422 kèm nút Vẫn lưu; xác nhận thì 201.
+	// Lưu: tên trống 422; trùng số 422 kèm nút "Chọn <mã>", không lưu được (011 tiêu chí 1.4); số khác thì 201.
 	rec := staff.do("POST", "/customers", url.Values{"name": {" "}}, hxSell...)
 	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Nhập tên khách") ||
 		!strings.Contains(rec.Body.String(), `action="/customers"`) {
 		t.Errorf("tên trống: %d %s", rec.Code, rec.Body.String())
 	}
+	rec = staff.do("POST", "/customers", url.Values{"name": {"Không số"}, "phone": {" "}}, hxSell...)
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), customers.MsgPhoneRequired) {
+		t.Errorf("không số: %d %s", rec.Code, rec.Body.String())
+	}
 	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà A", Phone: "0900000019"})
 	form := url.Values{"name": {"Chủ nhà B"}, "phone": {"0900 000 019"}, "address": {"Ấp 2"}}
-	rec = staff.do("POST", "/customers", form, hxSell...)
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Số này đã có ở "+a.Code) ||
-		!strings.Contains(rec.Body.String(), `name="confirm_phone" value="1"`) || !strings.Contains(rec.Body.String(), `value="Ấp 2"`) {
-		t.Errorf("trùng số: %d %s", rec.Code, rec.Body.String())
+	for _, confirm := range []bool{false, true} {
+		if confirm {
+			form.Set("confirm_phone", "1") // ô xác nhận cũ (003) không còn tác dụng
+		}
+		rec = staff.do("POST", "/customers", form, hxSell...)
+		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "Số này là của "+a.Code+" Chủ nhà A") ||
+			!strings.Contains(rec.Body.String(), fmt.Sprintf(`data-dup-pick="%d"`, a.ID)) || !strings.Contains(rec.Body.String(), `value="Ấp 2"`) ||
+			strings.Contains(rec.Body.String(), "Vẫn lưu") {
+			t.Errorf("trùng số (confirm=%v): %d %s", confirm, rec.Code, rec.Body.String())
+		}
 	}
-	form.Set("confirm_phone", "1")
+	form.Del("confirm_phone")
+	form.Set("phone", "0900 000 020")
 	form.Set("is_contractor", "1")
 	rec = staff.do("POST", "/customers", form, hxSell...)
 	if rec.Code != http.StatusCreated {
-		t.Fatalf("xác nhận trùng số: %d %s", rec.Code, rec.Body.String())
+		t.Fatalf("số khác: %d %s", rec.Code, rec.Body.String())
 	}
 	got, _ := customers.Search(context.Background(), s.DB, customers.SearchQuery{Text: "chu nha b"})
 	if len(got) != 1 || !got[0].IsContractor || got[0].Address != "Ấp 2" ||
@@ -132,8 +150,8 @@ func TestKH2_Web_KhungKhachMoi(t *testing.T) {
 func TestKH2_Web_DatKhachThauChoNhap(t *testing.T) {
 	s, owner, staff, pid := draftWithPrice(t)
 	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà A", Phone: "0900000019", Address: "Ấp 1"})
-	th := newCustomer(t, s, customers.Input{Name: "Thầu Ba", IsContractor: true})
-	k := newCustomer(t, s, customers.Input{Name: "Khách thường"})
+	th := newCustomer(t, s, customers.Input{Name: "Thầu Ba", IsContractor: true, Phone: "0915 000 042"})
+	k := newCustomer(t, s, customers.Input{Name: "Khách thường", Phone: "0915 000 043"})
 	// A đã có hóa đơn ghi thầu Ba, còn nợ 20.000.
 	o, err := sales.Create(context.Background(), s.DB, chuUser(t, s), time.Now(), sales.OrderInput{CustomerID: a.ID, ContractorID: th.ID,
 		Lines: []sales.LineInput{{ProductID: pid, Qty: ratOf("1")}}, Cash: 100000})
@@ -195,7 +213,7 @@ func TestKH3_Web_XemTruocVaHoanThanh(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
 	setBank(t, s)
 	path, _ := draftWithLine(t, s, staff, pid)
-	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà A"})
+	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà A", Phone: "0915 000 044"})
 	other := otherStaff(t, s)
 
 	// Khách lẻ trả thiếu: khung có lời báo, không có nút Hoàn thành; gửi thẳng /pay thì 422.

@@ -41,7 +41,6 @@ func newCustFx(t *testing.T, b *browser) custFx {
 	b.locked(func() {
 		ctx, u := context.Background(), chuUser(t, b.s)
 		mk := func(in customers.Input) *customers.Customer {
-			in.ConfirmPhone = true
 			c, err := customers.Create(ctx, b.s.DB, u, time.Now(), in)
 			if err != nil {
 				t.Fatal(err)
@@ -50,7 +49,7 @@ func newCustFx(t *testing.T, b *browser) custFx {
 		}
 		fx.a = mk(customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", Address: "Ấp 1"})
 		fx.ba = mk(customers.Input{Name: "Thầu Ba", Phone: "0900 000 003", IsContractor: true})
-		fx.c = mk(customers.Input{Name: "Chủ tiệm Lan"})
+		fx.c = mk(customers.Input{Name: "Chủ tiệm Lan", Phone: "0900 000 033"})
 		if _, err := sales.Create(ctx, b.s.DB, u, time.Now(), sales.OrderInput{CustomerID: fx.a.ID, ContractorID: fx.ba.ID,
 			Lines: []sales.LineInput{{ProductID: productID(t, b.s, "NANO9-394"), Qty: units.MustDecimal("1")}}, Cash: 17000}); err != nil { // A còn nợ 20.000
 			t.Fatal(err)

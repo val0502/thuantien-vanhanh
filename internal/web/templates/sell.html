@@ -221,12 +221,12 @@
   {{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}</div>{{end}}
   <div class="fg">
     <label for="cf-name">Tên *</label><input id="cf-name" name="name" value="{{.Name}}" maxlength="120" autocomplete="off">
-    <label for="cf-phone">Điện thoại</label><input id="cf-phone" name="phone" value="{{.Phone}}" maxlength="30" inputmode="tel" autocomplete="off">
+    <label for="cf-phone">Điện thoại{{if not .Edit}} *{{end}}</label><input id="cf-phone" name="phone" value="{{.Phone}}" maxlength="30" inputmode="tel" autocomplete="off">
     <label for="cf-addr">Địa chỉ</label><input id="cf-addr" name="address" value="{{.Address}}" maxlength="300" autocomplete="off">
     <span>Là thầu</span><label><input type="checkbox" name="is_contractor" value="1"{{if .IsContractor}} checked{{end}}> có (hiện trong danh sách Thầu)</label>
   </div>
-  {{if .Dup}}<p class="warn" role="alert">{{.Dup}}</p><input type="hidden" name="confirm_phone" value="1">{{end}}
-  <div class="acts"><button type="button" class="btn" data-close>Hủy (Esc)</button><button type="submit" class="btn btn-primary">{{if .Dup}}Vẫn lưu{{else if .Edit}}Lưu{{else}}Lưu và chọn{{end}} (Enter)</button></div>
+  {{if .Dup}}<p class="warn" role="alert" data-dup>{{.Dup}}{{if not .Edit}} <button type="button" class="btn" data-dup-pick="{{.DupID}}" data-code="{{.DupCode}}">Chọn {{.DupCode}}</button>{{end}}</p>{{end}}
+  <div class="acts"><button type="button" class="btn" data-close>Hủy (Esc)</button><button type="submit" class="btn btn-primary">{{if .Edit}}Lưu{{else}}Lưu và chọn{{end}} (Enter)</button></div>
 </form>
 {{end}}{{end}}
 
