@@ -61,6 +61,14 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   ghi chú giữ số gốc; nợ khách không đổi (đơn khách lẻ không thuộc khách nào); file khách 553 khách, bỏ số của
   KH000130, KH000217, KH000252, KH000496, không còn số sai dạng hay trùng.
 
+## Giai đoạn 6: làm sạch mã cũ, phiếu chi (quyết định 12, 13; không code hệ thống)
+
+- [ ] T020 Danh mục: bản sao file danh mục KiotViet bỏ mã ngừng kinh doanh, nhóm GẠCH ỐP LÁT; thêm `HANG-CU-KV`
+  (ngừng bán, không giá vốn); đổi bằng công cụ danh mục như cũ.
+- [ ] T021 File làm sạch: trang "Doi ma hang" đổi mọi mã cũ trên hóa đơn (ngừng, đã xóa, gạch ốp lát) sang
+  `HANG-CU-KV`; trang "Ma da xoa" để trống. Bản sao sổ quỹ bỏ phiếu chi trả NCC, trả khách.
+- [ ] T022 Chạy lại file 30/12: 0 chỗ cần xử; doanh thu theo ngày như KiotViet; nợ khách vẫn khớp.
+
 ## Giai đoạn cuối
 
 - [x] T015 Chạy thật trên máy (không lên repo): kvhoadon với file 30/12 + lam-sach.xlsx; nhập vào cơ sở dữ liệu

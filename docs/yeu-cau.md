@@ -370,6 +370,16 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   nhân viên quên ghi (31/12/2026).
 - [x] Khách cũ số điện thoại sai dạng: bỏ số, giữ khách (xóa khách thì hóa đơn cũ lỗi); số nhập sau này phải đúng
   dạng 10 chữ số. File hóa đơn KiotViet (kể cả bản ẩn danh) không đưa lên repo công khai (31/12/2026).
+- [x] Mã ngừng kinh doanh trên KiotViet phần lớn là mã tạm (tồn kho chưa quản được, nhân viên chọn bừa): không gộp,
+  không đưa sang hệ thống mới; mã đã xóa và mẫu gạch ốp lát cũ cũng vậy. Hóa đơn cũ giữ để xem doanh thu, không
+  tính lợi nhuận. Gạch xây giữ (một mẫu, nhiều lò gạch, lò nào tiện lấy lò đó) (31/12/2026).
+- [x] Gạch mới: anh Dũng kiểm kho lại các mẫu tồn rồi nhập; bán theo thùng hay m², bán lẻ theo viên, mẫu tồn không
+  rõ nhà cung cấp, mẫu đặt (chỉ bán tiếp mẫu biết đặt được, đặt từ nhà cung cấp nào): đặc tả riêng sau (31/12/2026).
+- [x] Phiếu chi cũ: xăng dầu, nhân công là chi phí; trả nhà cung cấp, trả khách chỉ là dòng tiền (31/12/2026).
+- [x] Hàng cũ, phiếu chi cũ xử ở bước làm sạch ngoài hệ thống, chỉ đưa dữ liệu đã sạch vào; không làm chức năng
+  trên hệ thống chỉ để dùng một lần (31/12/2026).
+- [x] Hệ thống mới có ô "tính vào chi phí" trên phiếu chi như KiotViet, mặc định theo loại phiếu chi; có sẵn vài loại,
+  người lập thêm được loại khác. Làm sau đặc tả 011 (bổ sung đặc tả 009) (31/12/2026).
 
 **Đặc tả 010: báo cáo, sao lưu, xuất Excel (QT-03, QT-05; hỏi và trả lời 28/12/2026)**
 

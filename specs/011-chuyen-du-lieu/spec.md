@@ -32,7 +32,7 @@ docs/du-lieu-nhay-cam/du-lieu-30-12/ và docs/noi-bo/quy-tac-gia.md; đặc tả
 
 1. Hóa đơn cũ không trừ tồn. Tồn theo kiểm kê; hóa đơn có ngày sau ngày kiểm kê đầu tiên của món đó mới trừ tồn.
 2. Lấy từ hóa đơn cũ: khách, công nợ, hàng, giá. Người bán ghi dạng chữ, không tạo, không nối nhân viên.
-3. Hóa đơn có món, khách đã ngừng vẫn nhập và nối tới món, khách đó.
+3. Hóa đơn có món, khách đã ngừng vẫn nhập và nối tới món, khách đó. Món: xem thêm quyết định 12 (31/12).
 4. Quỹ tiền mặt: anh tự tạo số dư đầu ở đợt nhập đầu tiên.
 5. Làm sạch trước khi nhập. Gộp khách chỉ gộp khách không số: chỉ KH000374 gộp vào KH000048.
 6. Giá vốn theo kg trên phiếu nhập; món thiếu kg, giá nhập để trống (không lấy barem thay). Hàng bán chậm vẫn bán.
@@ -45,6 +45,19 @@ docs/du-lieu-nhay-cam/du-lieu-30-12/ và docs/noi-bo/quy-tac-gia.md; đặc tả
     là nhân viên quên ghi). Công cụ có cách xử `CÂN`; ghi chú đơn giữ số KiotViet gốc để tra.
 11. Khách cũ số sai dạng (31/12): bỏ số, giữ khách (xóa khách thì hóa đơn cũ mất khách). Khách thành khách
     không số, chọn tới thì máy nhắc xin số (tiêu chí 1.6). Số nhập sau này phải đúng dạng (tiêu chí 1.5).
+12. Mã cũ (31/12): mã ngừng kinh doanh trên KiotViet (phần lớn là mã tạm nhân viên chọn bừa khi tồn kho chưa quản
+    được), mã đã xóa, mọi mã nhóm GẠCH ỐP LÁT (mẫu cũ; gạch mới anh nhập lại sau kiểm kho, đặc tả riêng) không sang
+    danh mục mới. **Xử hết ở bước làm sạch, không thêm chức năng cho hệ thống**: danh mục mới có một món ngừng bán
+    `HANG-CU-KV` "Hàng cũ KiotViet", không giá vốn; trang "Doi ma hang" của file làm sạch đổi mọi mã cũ trên hóa
+    đơn sang món này. Hóa đơn cũ giữ doanh thu; lợi nhuận không tính (không giá vốn); không trừ tồn (không bao giờ
+    kiểm kê món này). Giữ: gạch xây (một mẫu, nhiều lò gạch: lò nào chọn theo phiếu nhập, như đặc tả 006), keo
+    dán, chà ron.
+13. Phiếu chi cũ (31/12): file sổ quỹ KiotViet không có cột "hạch toán vào kết quả kinh doanh". Xăng dầu, nhân công
+    là chi phí; trả nhà cung cấp (đã nằm trong giá vốn), trả khách (tiền trả của phiếu trả hàng) chỉ là dòng tiền:
+    bỏ ở bước làm sạch, không nhập (tiền cũ không vào sổ quỹ nên không mất gì). Phiếu trả hàng cũ vẫn là lịch sử,
+    không trừ doanh thu (340.000 ngày 30/09/2026; không làm chức năng chỉ cho một phiếu).
+14. Hệ thống mới có ô "tính vào chi phí" trên phiếu chi, mặc định theo loại phiếu chi; người lập thêm được loại
+    mới. Làm ở phần bổ sung đặc tả 009 sau 011 (không trong 011).
 
 ## Quyết định tự chọn (chờ anh duyệt)
 
@@ -65,7 +78,8 @@ docs/du-lieu-nhay-cam/du-lieu-30-12/ và docs/noi-bo/quy-tac-gia.md; đặc tả
   vào tiền mặt; trả dư thì bớt tiền mặt trước, chuyển khoản sau), ghi chú đơn thêm "KiotViet ghi còn nợ X / trả
   dư X, cân về 0 khi chuyển dữ liệu". Tiền cũ không vào sổ quỹ nên cân không đổi quỹ.
 - T6. Phiếu trả hàng cũ (1 phiếu) nhập làm lịch sử, nối tới khách; không đổi tồn, không vào quỹ. 137 phiếu chi cũ
-  nhập vào báo cáo chi phí theo loại (xăng dầu, nhân công, trả nhà cung cấp, trả khách), không vào sổ quỹ.
+  nhập vào báo cáo chi phí theo loại (xăng dầu, nhân công), không vào sổ quỹ. Trả nhà cung cấp, trả khách bỏ ở
+  bước làm sạch (quyết định 13).
 - T7. Nợ nhà cung cấp đầu kỳ (Vạn Đại Thành Châu Phú, các nơi khác anh cho số sau): chủ nhập một khoản "nợ đầu kỳ"
   cho nhà cung cấp, có ngày; trả bằng phiếu chi trả nhà cung cấp như phiếu nhập còn nợ.
 - T8. Giá vốn, kg đầu kỳ: anh duyệt file đề xuất (de-xuat-kg-ton-sat), công cụ đưa vào mẫu nhập danh mục đang có
