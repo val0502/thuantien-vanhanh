@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"thuantien/internal/legacy"
+	"thuantien/internal/sales"
 	"thuantien/internal/stockcount"
 	"thuantien/internal/units"
 )
@@ -142,5 +143,60 @@ func TestQT11_3_DemChuaDuyet(t *testing.T) {
 	}
 	if got := yStock(t, fx); got != "7" {
 		t.Errorf("tồn Y sau duyệt = %s, muốn 7", got)
+	}
+}
+
+// 3.4 (nửa sau), FR-1107: chủ hủy hóa đơn cũ trên hệ thống mới: cộng lại tồn; tiền đã trả lúc bán (thời KiotViet)
+// không vào sổ quỹ nên không phải hoàn, sổ quỹ không đổi.
+func TestQT11_3_4_HuyDonCuKhongHoanTienCu(t *testing.T) {
+	fx := newImportFx(t)
+	ctx := context.Background()
+	_, at := countY(t, fx, "10", true)
+	f := &legacy.File{Orders: []legacy.Order{{Row: 2, Code: "HD000221", At: at.Add(time.Hour), GoodsTotal: 240000, Due: 240000,
+		Cash: 140000, Transfer: 100000, Lines: []legacy.Line{ln("SH-2X4-12", "cây", "2", 120000, 240000)}}}}
+	if r, err := legacy.Import(ctx, fx.tx, fx.owner, fx.now, "hd.xlsx", f); err != nil || len(r.Errors) > 0 {
+		t.Fatalf("nhập: %v %v", err, r.Errors)
+	}
+	id := scalar[int64](t, fx.tx, `SELECT id FROM sale_orders WHERE code = 'HD000221'`)
+	before := scalar[int64](t, fx.tx, `SELECT count(*) FROM cash_entries`)
+	o, err := sales.Cancel(ctx, fx.tx, fx.owner, fx.now, id, sales.CancelInput{Reason: "KiotViet đã hủy"})
+	if err != nil {
+		t.Fatalf("hủy đơn cũ không chọn cách hoàn: %v", err)
+	}
+	if o.CancelRefund != 0 {
+		t.Errorf("phải hoàn %d, muốn 0", o.CancelRefund)
+	}
+	if got := scalar[int64](t, fx.tx, `SELECT count(*) FROM cash_entries`); got != before {
+		t.Errorf("sổ quỹ đổi: %d → %d dòng", before, got)
+	}
+	if got := yStock(t, fx); got != "10" {
+		t.Errorf("tồn Y sau hủy = %s, muốn 10", got)
+	}
+	if got, err := sales.Get(ctx, fx.tx, id); err != nil || got.Refundable != 0 {
+		t.Errorf("số phải hoàn khi hủy (màn hình): %v %v", got, err)
+	}
+}
+
+// Trả hàng trên hệ thống mới của dòng hóa đơn cũ không trừ tồn (bán trước giờ kiểm): hàng về kho vẫn cộng tồn.
+func TestQT11_3_TraHangDonCuCongTon(t *testing.T) {
+	fx := newImportFx(t)
+	ctx := context.Background()
+	_, at := countY(t, fx, "10", true)
+	f := &legacy.File{Orders: []legacy.Order{{Row: 2, Code: "HD000231", At: at.Add(-time.Hour), CustomerCode: "KH000010",
+		GoodsTotal: 240000, Due: 240000, Cash: 240000, Lines: []legacy.Line{ln("SH-2X4-12", "cây", "2", 120000, 240000)}}}}
+	if r, err := legacy.Import(ctx, fx.tx, fx.owner, fx.now, "hd.xlsx", f); err != nil || len(r.Errors) > 0 {
+		t.Fatalf("nhập: %v %v", err, r.Errors)
+	}
+	if got := yStock(t, fx); got != "10" {
+		t.Fatalf("đơn trước giờ kiểm không trừ: tồn %s", got)
+	}
+	id := scalar[int64](t, fx.tx, `SELECT id FROM sale_orders WHERE code = 'HD000231'`)
+	line := scalar[int64](t, fx.tx, `SELECT id FROM sale_lines WHERE order_id = $1`, id)
+	if _, err := sales.CreateReturn(ctx, fx.tx, fx.owner, fx.now, id, sales.ReturnInput{Reason: "khách trả",
+		Lines: []sales.ReturnLineInput{{SaleLineID: line, Qty: units.MustDecimal("1")}}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := yStock(t, fx); got != "11" {
+		t.Errorf("tồn Y sau khi khách trả 1 = %s, muốn 11", got)
 	}
 }

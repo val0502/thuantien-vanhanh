@@ -110,6 +110,9 @@ type Order struct {
 	Lines              []Line // dòng của đơn (không gồm hàng mới của phiếu đổi trả)
 	Charges            []Charge
 	Receipts           []Receipt
+	// Refundable: tiền phải hoàn nếu hủy đơn (FR-044): đã thu lúc bán + phiếu thu. Hóa đơn cũ KiotViet (011 FR-1107):
+	// chỉ phiếu thu trên hệ thống mới, vì tiền trả thời KiotViet không vào sổ quỹ.
+	Refundable int64
 	Returns            []ReturnRef
 	Log                []audit.Row    // nhật ký đơn, phiếu thu, phiếu đổi trả; cũ trước
 	Delivery           *delivery.Info // thông tin giao (specs/004-giao-hang); nil = Khách lấy
@@ -645,6 +648,9 @@ func Get(ctx context.Context, c db.Conn, id int64) (*Order, error) {
 	if o.Receipts, err = receipts(ctx, c, id); err != nil {
 		return nil, err
 	}
+	if o.Refundable, err = refundable(ctx, c, id); err != nil {
+		return nil, err
+	}
 	if err := loadHistory(ctx, c, o); err != nil {
 		return nil, err
 	}
@@ -694,4 +700,14 @@ func readLines(ctx context.Context, c db.Conn, cond string, arg int64) ([]Line, 
 		out[i].Pieces = pieces[out[i].ID]
 	}
 	return out, nil
+}
+
+// refundSQL: tiền phải hoàn khi hủy đơn $1 (xem Order.Refundable).
+const refundSQL = `SELECT CASE WHEN o.source = 'kiotviet' THEN 0 ELSE o.paid_cash + o.paid_transfer END + b.receipts_total
+	FROM sale_orders o JOIN sale_order_balances b ON b.order_id = o.id WHERE o.id = $1`
+
+func refundable(ctx context.Context, c db.Conn, id int64) (int64, error) {
+	var v int64
+	err := c.QueryRow(ctx, refundSQL, id).Scan(&v)
+	return v, err
 }
