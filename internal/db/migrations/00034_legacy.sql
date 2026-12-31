@@ -11,7 +11,7 @@ ALTER TABLE sale_orders
 ALTER TABLE sale_orders ALTER COLUMN seller_id DROP NOT NULL, ALTER COLUMN price_list_id DROP NOT NULL;
 ALTER TABLE sale_orders DROP CONSTRAINT sale_orders_code_check;
 ALTER TABLE sale_orders ADD CONSTRAINT sale_orders_code_check CHECK (
-    (source = 'app' AND code ~ '^BH[0-9]{6,}(-[0-9]+)?$') OR (source = 'kiotviet' AND code ~ '^HDO?[0-9]{6,}(\.[0-9]{2})?$'));
+    (source = 'app' AND code ~ '^BH[0-9]{6,}(-[0-9]+)?$') OR (source = 'kiotviet' AND code ~ '^(HD[0-9]{6,}|HDO[0-9]{6,}(_[0-9]+)?)(\.[0-9]{2})?$'));
 ALTER TABLE sale_orders DROP CONSTRAINT sale_orders_paid_check;
 ALTER TABLE sale_orders ADD CONSTRAINT sale_orders_paid_check CHECK (source = 'kiotviet' OR paid_cash + paid_transfer <= amount_due);
 ALTER TABLE sale_orders ADD CONSTRAINT sale_orders_source_check2 CHECK (source = 'kiotviet' OR (seller_id IS NOT NULL

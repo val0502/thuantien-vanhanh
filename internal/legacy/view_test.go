@@ -3,6 +3,7 @@ package legacy_test
 import (
 	"context"
 	"net/url"
+	"strings"
 	"testing"
 	"time"
 
@@ -80,5 +81,28 @@ func TestQT11_2_XemHoaDonCu(t *testing.T) {
 	}
 	if len(codes) != 3 { // HD000101, HD000103.01, HD000105 (khách lẻ)
 		t.Errorf("đơn còn nợ: %v", codes)
+	}
+}
+
+// Mã HDO thật của KiotViet (bán khi mất mạng): HDO + 13 số + "_" + 10 số, có thể kèm .NN (file 30/12).
+func TestQT11_MaHDOThat(t *testing.T) {
+	fx := newImportFx(t)
+	ctx := context.Background()
+	const code, edit = "HDO1766540000123_1766540000", "HDO1766540000123_1766540000.01"
+	f := &legacy.File{Orders: []legacy.Order{
+		{Row: 2, Code: code, At: d("22/12/2026 10:00"), Cancelled: true, GoodsTotal: 90000, Due: 90000,
+			Lines: []legacy.Line{ln("NANO9-394", "mét", "1", 90000, 90000)}},
+		{Row: 3, Code: edit, At: d("22/12/2026 10:05"), EditedFrom: code, GoodsTotal: 90000, Due: 90000, Cash: 90000,
+			Lines: []legacy.Line{ln("NANO9-394", "mét", "1", 90000, 90000)}},
+	}}
+	res, err := legacy.Import(ctx, fx.tx, fx.owner, fx.now, "hdo.xlsx", f)
+	if err != nil || len(res.Errors) > 0 || res.Added != 2 {
+		t.Fatalf("nhập mã HDO thật: %+v %v", res, err)
+	}
+	for _, q := range []string{code, edit, strings.ToLower(edit)} {
+		dl, err := sales.SearchDocs(ctx, fx.tx, sales.DocQuery{Kind: sales.KindSale, Code: q}, fx.now)
+		if err != nil || len(dl.Rows) != 1 {
+			t.Errorf("tìm %q: %v (%v), muốn 1 dòng", q, dl, err)
+		}
 	}
 }

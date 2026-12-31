@@ -111,8 +111,8 @@ type DocList struct {
 	AmountDue, Paid, Debt int64
 }
 
-// legacyCodeRe: mã hóa đơn cũ KiotViet gõ ở ô Mã (HD + số, đuôi .NN; HDO + số).
-var legacyCodeRe = regexp.MustCompile(`^(HDO|HD)(\d{1,})(\.\d{2})?$`)
+// legacyCodeRe: mã hóa đơn cũ KiotViet gõ ở ô Mã (HD + số, đuôi .NN; HDO + số, có thể "_" + số).
+var legacyCodeRe = regexp.MustCompile(`^(HDO|HD)(\d{1,}(?:_\d+)?)(\.\d{2})?$`)
 
 // SearchDocs tìm theo q lúc now (tiêu chí 9.3–9.11), mới nhất trước, chia trang.
 func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*DocList, error) {
@@ -126,9 +126,11 @@ func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*Doc
 		codePrefix = "HD"
 		if m[1] == "HDO" {
 			codeFull = m[1] + m[2] + m[3]
-		} else {
+		} else if !strings.Contains(m[2], "_") {
 			n, _ := strconv.Atoi(m[2])
 			codeFull = fmt.Sprintf("HD%06d%s", n, m[3])
+		} else {
+			codeFull = "HD" + m[2] + m[3] // HD…_… không phải mã KiotViet: tìm đúng chữ, không ra gì
 		}
 		q.Status = nil
 	} else if s != "" {

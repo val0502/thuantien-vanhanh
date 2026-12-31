@@ -30,7 +30,8 @@ type Result struct {
 // CancelReason: lý do hủy ghi trên hóa đơn cũ đã hủy.
 const CancelReason = "Hủy trên KiotViet"
 
-var codeRe = regexp.MustCompile(`^HDO?[0-9]{6,}(\.[0-9]{2})?$`)
+// HDO thật: HDO + số + "_" + số (bán khi mất mạng, file 30/12).
+var codeRe = regexp.MustCompile(`^(HD[0-9]{6,}|HDO[0-9]{6,}(_[0-9]+)?)(\.[0-9]{2})?$`)
 
 // product là hàng của một dòng sau khi tra mã.
 type product struct {

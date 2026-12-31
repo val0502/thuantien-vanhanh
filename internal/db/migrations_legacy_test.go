@@ -37,7 +37,7 @@ func TestMigrations_ChuyenDuLieu(t *testing.T) {
 		rounding_step, rounding_mode, rounding_adj, amount_due, paid_cash, paid_transfer, cash_given, created_at)
 		VALUES ($1, $2, $3, $4, $5, $6, 100000, 1, 'nearest', 0, 100000, $7, $8, $7, now() - interval '30 days')`
 	// Đơn cũ: không người bán (chữ), không bảng giá, mã HD, HDO, .01; trả dư.
-	for _, code := range []string{"HD001385", "HDO1790755284619", "HD000049.01"} {
+	for _, code := range []string{"HD001385", "HDO1790755284619", "HD000049.01", "HDO1766540000123_1766540000", "HDO1766540000123_1766540000.01"} {
 		if err := try(code, ins, code, "kiotviet", nil, "NV cũ", nil, "Bảng giá chung", 120000, 0); err != nil {
 			t.Errorf("đơn cũ %s: %v", code, err)
 		}
@@ -49,6 +49,7 @@ func TestMigrations_ChuyenDuLieu(t *testing.T) {
 	}{
 		{"kiotviet mã BH", []any{"BH000001", "kiotviet", nil, "x", nil, "x", 0, 0}},
 		{"kiotviet mã lạ", []any{"HD-1", "kiotviet", nil, "x", nil, "x", 0, 0}},
+		{"kiotviet HD có gạch dưới", []any{"HD000001_1", "kiotviet", nil, "x", nil, "x", 0, 0}},
 		{"app mã HD", []any{"HD000001", "app", sys, nil, retail, nil, 0, 0}},
 		{"app không người bán", []any{"BH990101", "app", nil, nil, retail, nil, 0, 0}},
 		{"app không bảng giá", []any{"BH990102", "app", sys, nil, nil, nil, 0, 0}},
