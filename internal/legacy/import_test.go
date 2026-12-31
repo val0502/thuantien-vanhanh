@@ -259,3 +259,23 @@ func TestQT11_2_6_LoiKhongGhiGi(t *testing.T) {
 		t.Errorf("có lỗi mà vẫn ghi lần nhập")
 	}
 }
+
+// 2.2: so nợ từng khách với file khách KiotViet: khớp, lệch (mã, số trong file, số trên hệ thống).
+func TestQT11_2_2_SoNoKhach(t *testing.T) {
+	ctx := context.Background()
+	fx := newImportFx(t)
+	if _, err := legacy.Import(ctx, fx.tx, fx.owner, fx.now, "hd.xlsx", storyFile()); err != nil {
+		t.Fatal(err)
+	}
+	r, err := legacy.CompareDebts(ctx, fx.tx, map[string]int64{"KH000010": 280000, "KH000048": -50000, "KH000077": 0, "KH000078": 15000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, x := range r.Diffs {
+		got = append(got, x.Code+" "+itoa(x.Want)+" "+itoa(x.Got))
+	}
+	if r.Match != 2 || strings.Join(got, ", ") != "KH000048 -50000 -60000, KH000078 15000 0" {
+		t.Errorf("so nợ: khớp %d, lệch %q", r.Match, strings.Join(got, ", "))
+	}
+}
