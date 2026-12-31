@@ -113,6 +113,7 @@ Không có API nên hệ thống mới không chạy cạnh KiotViet từng ph�
    - Cổng qua: tồn nhóm giá trị cao (sắt, tôn, xi măng, sơn, gạch) khớp thực tế; sổ quỹ khớp tiền thật.
 2. **GĐ1 – Bản chạy được đầu tiên:** chỉ những gì cần để thu ngân bỏ KiotViet và bán trên hệ thống mới. Làm theo thứ tự: bán hàng (khách, công trình, cách giao, chia chuyến, in phiếu) → hàng hóa và bảng giá → tồn kho (giá vốn bình quân), nhập hàng, công nợ theo đơn. Mỗi đơn ghi đủ thông tin giao (địa chỉ, khu vực, cách giao, xe, người đi giao) để GĐ2 có sẵn dữ liệu. Hóa đơn điện tử tạm làm tay.
    - Cổng qua: chạy thử 2–4 tuần, đối chiếu cuối ngày với KiotViet, lệch tồn và tiền = 0, thu ngân không chậm hơn. Sau đó thu ngân bán trên hệ thống mới; KiotViet còn dùng cho chấm công (chốt 12/12/2026).
+     Đổi 31/12/2026: không chạy hai nơi. Nhân viên bán bằng phiếu giấy, KiotViet chỉ nhập lại từ phiếu; từ ngày chốt chuyển, phiếu nhập vào hệ thống mới. Đối chiếu bằng đếm két, kiểm kho; sửa chỗ cần sửa; ổn rồi thu ngân bán trực tiếp trên máy (đặc tả 011, câu chuyện 4).
    - Tắt hẳn KiotViet khi GĐ2 làm xong chấm công (NS-03).
 3. **GĐ2 – Bổ sung từng phần:** điều phối giao hàng (bảng chuyến, danh mục xe), hóa đơn điện tử, nhân sự và lương, tồn theo lô và giá vốn theo lô, phiếu cắt và phần dư, hàng đặt theo lô, bảng giá theo công thức, sửa mẫu in, đối soát chuyển khoản, hoa hồng, cảnh báo giá.
 4. **GĐ3 – Mở rộng:** gợi ý xếp xe tự động theo khoảng cách và tải trọng, dự báo tồn kho, quản lý khách hàng, sale ngoài, Zalo OA, bán online, website.
@@ -363,6 +364,8 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   đủ, không nợ). Một số chỉ thuộc một khách: không cho lưu số trùng, máy chỉ ra khách đang giữ số đó. Người nhà dùng
   chung số thì là một khách, mua riêng hay chung là chuyện nhà họ. Khách cũ không số vẫn dùng, chọn tới thì máy nhắc
   xin số (31/12/2026; dữ liệu 30/12: 438/554 khách có số, không số nào trùng; 116 khách không số).
+- [x] Chạy song song: không chạy hai nơi. Từ ngày chốt chuyển, phiếu giấy nhập vào hệ thống mới thay KiotViet;
+  có chỗ cần sửa thì sửa, ổn rồi mới bán trực tiếp trên máy (31/12/2026).
 
 **Đặc tả 010: báo cáo, sao lưu, xuất Excel (QT-03, QT-05; hỏi và trả lời 28/12/2026)**
 
