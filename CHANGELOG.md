@@ -3,6 +3,27 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
+## [0.12.0] - chưa phát hành
+
+Chuyển dữ liệu KiotViet, khách theo số điện thoại (đặc tả specs/011-chuyen-du-lieu).
+
+### Thêm
+
+- Thiết lập cửa hàng, tab Dữ liệu KiotViet: ngày chốt chuyển, nhập hóa đơn cũ (nhập lại được tới ngày chốt; giống
+  thì bỏ qua, khác thì vào danh sách lệch), so nợ với file khách KiotViet, các lần nhập [QT-04]
+- Hóa đơn cũ xem, tìm (mã HD, HDO), in như hóa đơn, nhãn "Nhập từ KiotViet"; tính nợ khách, báo cáo; không vào sổ
+  quỹ; trừ tồn khi bán sau lần kiểm kê đầu của món [QT-04, KH-05]
+- Phiếu chi cũ vào báo cáo chi phí, phiếu trả hàng cũ, giá vốn đầu kỳ [QT-04]
+- Nợ đầu kỳ nhà cung cấp, trả bằng phiếu chi [QT-04]
+- Lệnh `kvhoadon`: đổi file hóa đơn, sổ quỹ, trả hàng KiotViet + file làm sạch sang mẫu nhập; báo chỗ chưa xử; mẫu
+  danh mục cho mã đã xóa; file khách bỏ khách gộp [QT-04]
+- Ô Khách màn bán hàng: tìm theo số trước, "Thêm khách mới với số này", xin số khách chưa có số [KHG-01]
+
+### Thay đổi
+
+- Mỗi số điện thoại một khách; số 10 chữ số bắt đầu bằng 0 (+84 coi như 0); thêm khách phải có số; nhập khách
+  KiotViet báo dòng số sai dạng, trùng [KHG-01]
+
 ## [0.11.0] - chưa phát hành
 
 Báo cáo, trang chính, xuất Excel (đặc tả specs/010-bao-cao).

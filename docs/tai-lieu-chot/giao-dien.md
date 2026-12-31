@@ -430,6 +430,24 @@ Bản vẽ: [giao-dien/ban-ve-17-bao-cao.html](giao-dien/ban-ve-17-bao-cao.html)
 10. **Chờ giao chỉ xem**: người có "Xem hàng hóa" không có "Bán hàng" (Thủ kho) vào Chờ giao sau đăng nhập, thấy
    thẻ, mở đơn, không có nút thao tác.
 
+## Khách theo số, dữ liệu KiotViet (đặc tả 011, bản 0.12.0, chờ anh Dũng xem)
+
+Không có bản vẽ mới: theo kiểu các trang đang có. Tiêu chí: đặc tả 011.
+
+1. **Ô Khách màn bán hàng**: gõ chữ số thì tìm số trước; đúng đủ số của một khách thì khách đó đứng đầu, Enter là
+   chọn. Số chưa có ai: dòng "+ Thêm khách mới với số này" (mở khung thêm khách, số điền sẵn); số đã có thì không có
+   dòng thêm. Trong khung thêm khách, gõ số của khách khác: "Số này là của KH…" kèm nút chọn khách đó (không tạo khách).
+2. **Xin số**: khách đã chọn chưa có số thì thẻ khách có dòng "Khách chưa có số – xin số", ô nhập số và nút "Lưu số".
+3. **Dữ liệu KiotViet** (tab của Thiết lập cửa hàng, chỉ Giám đốc): ngày chốt chuyển (Chưa đặt / ngày); khung Nhập
+   hóa đơn cũ (file mẫu do công cụ `kvhoadon` tạo; lỗi thì "File có lỗi, chưa nhập gì" và danh sách dòng lỗi); khung
+   So nợ với file khách KiotViet ("Khớp N khách · Lệch M khách" và bảng lệch theo mã); Danh sách lệch của lần nhập mới
+   nhất; Các lần nhập.
+4. **Hóa đơn cũ**: trong danh sách đơn và khi mở đơn có nhãn "Nhập từ KiotViet", dòng "Hóa đơn cũ KiotViet · Bảng giá
+   … · Sửa từ … / Đã sửa thành …"; bản in tiêu đề "HÓA ĐƠN CŨ KIOTVIET", không có mã QR.
+5. **Nợ đầu kỳ nhà cung cấp**: trang nhà cung cấp, Giám đốc thấy khung "Nợ đầu kỳ" (ngày nợ, số nợ, ghi chú) khi nhà
+   cung cấp chưa có khoản nào; khoản đã nhập hiện ở bảng phiếu nhập với nhãn "Nợ đầu kỳ", trả bằng Trả tiền như
+   phiếu nhập.
+
 ## Chưa chốt
 
 - Độ dày dòng, dòng nhóm cùng loại, phần chi tiết mở dưới dòng: giữ như hiện nay, anh Dũng chưa yêu cầu
