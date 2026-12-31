@@ -53,7 +53,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 ## Giai đoạn 5: quyết định sau chạy thử (31/12/2026)
 
-- [ ] T017 [TDD] `kvhoadon`: cách xử `CÂN` ở trang "Don dac biet" (quyết định 10): đã trả = cần trả, ghi chú giữ
+- [x] T017 [TDD] `kvhoadon`: cách xử `CÂN` ở trang "Don dac biet" (quyết định 10): đã trả = cần trả, ghi chú giữ
   số KiotViet gốc; còn nợ thì cộng vào tiền mặt, trả dư thì bớt tiền mặt trước. internal/kiotviet.
 - [ ] T018 [TDD] `kvhoadon -customers-out`: bỏ trống số sai dạng, giữ khách, báo mã khách đã bỏ số (quyết định 11).
 - [ ] T019 Chạy lại file 30/12 với `CÂN` cho 4 đơn; kiểm nợ vẫn khớp, file khách nhập được.

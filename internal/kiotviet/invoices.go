@@ -78,9 +78,11 @@ type ReturnRow struct {
 	Price, Discount         int64
 }
 
-// Special là cách xử một đơn khách lẻ còn nợ / trả dư: Keep (GIỮ khách lẻ) hoặc gán Customer (GÁN).
+// Special là cách xử một đơn khách lẻ còn nợ / trả dư: Keep (GIỮ khách lẻ), gán Customer (GÁN), hoặc Balance (CÂN:
+// giữ khách lẻ, đã trả = cần trả; đặc tả 011 quyết định 10).
 type Special struct {
 	Keep     bool
+	Balance  bool
 	Customer string
 }
 
@@ -311,6 +313,7 @@ func (cv *invConverter) order(v Invoice, codes map[string]bool) (legacy.Order, b
 		cv.problem(sh, v.Code, "khách đã xóa trên KiotViet (%s) ở đơn hoàn thành", cust)
 		ok = false
 	}
+	balance := false
 	if cust == "" && !o.Cancelled && v.Due != v.Paid {
 		what := "còn nợ " + money.Format(v.Due-v.Paid)
 		if v.Paid > v.Due {
@@ -321,6 +324,13 @@ func (cv *invConverter) order(v Invoice, codes map[string]bool) (legacy.Order, b
 		case !has:
 			cv.problem(sh, v.Code, "đơn khách lẻ %s: ghi cách xử ở trang Don dac biet", what)
 			ok = false
+		case sp.Balance:
+			balance = true
+			if o.Note = strings.TrimRight(o.Note, ". "); o.Note != "" {
+				o.Note += ". "
+			}
+			o.Note += "KiotViet ghi " + what + ", cân về 0 khi chuyển dữ liệu"
+			rep.Special++
 		case !sp.Keep:
 			cust = sp.Customer
 			rep.Special++
@@ -341,6 +351,14 @@ func (cv *invConverter) order(v Invoice, codes map[string]bool) (legacy.Order, b
 		rep.Warnings = append(rep.Warnings, Problem{Sheet: sh, Code: v.Code, Msg: fmt.Sprintf("chuyển khoản %s lớn hơn khách đã trả %s: ghi cả là chuyển khoản",
 			money.Format(v.Transfer), money.Format(v.Paid))})
 		o.Transfer, o.Cash = v.Paid, 0
+	}
+	if balance {
+		// Còn nợ: phần thiếu vào tiền mặt. Trả dư: bớt tiền mặt trước, chuyển khoản sau. Tiền cũ không vào sổ quỹ.
+		o.Cash += v.Due - v.Paid
+		if o.Cash < 0 {
+			o.Transfer += o.Cash
+			o.Cash = 0
+		}
 	}
 	var sum int64
 	for _, l := range v.Lines {
@@ -693,12 +711,14 @@ func ReadClean(r io.Reader) (*Clean, error) {
 		switch {
 		case how == "GIỮ":
 			cl.Special[code] = Special{Keep: true}
+		case how == "CÂN":
+			cl.Special[code] = Special{Balance: true}
 		case how == "GÁN" && cust != "":
 			cl.Special[code] = Special{Customer: cust}
 		case how == "GÁN":
 			return fmt.Errorf("GÁN mà chưa có mã khách")
 		default:
-			return fmt.Errorf("cách xử %q (chỉ nhận GÁN, GIỮ)", how)
+			return fmt.Errorf("cách xử %q (chỉ nhận GÁN, GIỮ, CÂN)", how)
 		}
 		return nil
 	}); err != nil {
