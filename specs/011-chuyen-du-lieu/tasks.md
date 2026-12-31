@@ -1,0 +1,59 @@
+# Việc: Chuyển dữ liệu từ KiotViet, khách theo số (011, 0.12.0)
+
+TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã test `TestQT11_…`, `TestKHG11_…` (gói),
+`TestTrinhDuyet_ChuyenDuLieu_…`. Dữ liệu test: mã khách, số giả `0900…`; không tên, số thật.
+
+## Giai đoạn 1: Câu chuyện 1 – khách theo số (P1)
+
+- [ ] T001 [US1] `customers.NormalizePhone` (T11) và luật Create/Update (FR-1101): bắt buộc số khi tạo, trống chỉ
+  được khi đang trống, trùng là lỗi chặn (bỏ ConfirmPhone), khóa theo số. Test 1.1 (chuẩn hóa `+84`, khoảng trắng,
+  chấm), 1.3, 1.4, 1.5, 1.7; hai giao dịch tạo cùng số thì một lỗi. Thay test cũ "trùng số vẫn lưu" (đặc tả 003
+  quyết định 5 đổi): ghi tên test trong commit.
+- [ ] T002 [US1] Nhập khách KiotViet: số sai dạng, trùng trong file, trùng khách đang có → dòng lỗi; số chuẩn hóa.
+  Test theo trường hợp biên của spec.
+- [ ] T003 [US1] `Search`: gõ đủ số → khách đó đầu tiên (1.1, 1.8). Ô Khách màn bán: dòng "Thêm khách mới với số
+  này" (1.2), lỗi trùng có nút "Chọn KH…" (1.4), nhắc xin số khách không số + `POST /customers/{id}/phone` (1.6).
+  Test web và test trình duyệt (gõ số → Enter chọn; số mới → thêm; khách không số → nhắc).
+
+## Giai đoạn 2: nền nhập hóa đơn cũ
+
+- [ ] T004 Migration 00034 theo data-model.md; `cash_entries` bỏ đơn kiotviet. Test: chèn đơn kiotviet (không
+  người bán, mã HD, trả dư) được; đơn app mã HD bị chặn; đơn kiotviet có tiền không vào sổ quỹ; phiếu thu nợ của
+  đơn kiotviet vào sổ quỹ; nợ đầu kỳ NCC thứ hai bị chặn.
+- [ ] T005 Gói `legacy`: `Parse` mẫu nhập (contracts/mau-nhap-hoa-don-cu.md). Test: file đủ trang đọc đúng; từng lỗi
+  ở mục "Lỗi" báo đúng trang, dòng.
+- [ ] T006 Thiết lập ngày chốt chuyển (`cutover.date`, quyền admin, sửa được khi chưa có đơn app từ ngày đó). Test
+  câu chuyện 4.1.
+
+## Giai đoạn 3: Câu chuyện 2, 3 (P1)
+
+- [ ] T007 [US2] `legacy.Import`: kiểm hết rồi ghi một giao dịch; đơn hoàn thành, hủy, sửa (nối hai chiều), HDO,
+  món ngừng bán, mã cũ của đơn vị, khách lẻ còn nợ, trả dư; chép khách; cost theo T12; đơn đã có giống → bỏ qua,
+  khác → legacy_diffs (T9); ngày từ ngày chốt → lỗi (4.2). Test 2.1, 2.3–2.8, 4.2; kịch bản độc lập câu chuyện 2.
+- [ ] T008 [US3] Trừ tồn đơn sau lần kiểm kê đầu tiên. Test kịch bản độc lập câu chuyện 3 (X, Y, 8:00, 10:00),
+  3.3 (đúng giờ kiểm không trừ), 3.4 (đã trừ rồi KiotViet hủy → diff, tồn giữ).
+- [ ] T009 [US2] Phiếu chi cũ, trả hàng cũ, giá vốn đầu kỳ (T6, T8): ghi, bỏ qua mã đã có; báo cáo chi phí cộng
+  phiếu chi cũ theo loại. Test: báo cáo chi phí tháng 12 có dòng "Xăng/Dầu (KiotViet)"; sổ quỹ không đổi; giá vốn
+  đầu kỳ không ghi đè giá vốn từ phiếu nhập.
+- [ ] T010 [US2] So nợ với file khách KiotViet (2.2): đọc cột "Nợ cần thu hiện tại", trả khớp/lệch theo mã.
+- [ ] T011 [US2] Web `/legacy`: ngày chốt, nhập file (multipart), kết quả, các lần nhập, danh sách lệch; 403 cho
+  người không có quyền admin (2.10). Xem đơn cũ: nhãn, người bán chữ, sửa từ / đã sửa thành; bản in "Hóa đơn cũ
+  KiotViet". Test web; test trình duyệt nhập một file mẫu nhỏ.
+- [ ] T012 [US2] Nợ đầu kỳ nhà cung cấp (T7): nút ở trang NCC, trả bằng phiếu chi. Test: nhập nợ đầu kỳ, trang Công
+  nợ có NCC đó, trả một phần còn đúng.
+
+## Giai đoạn 4: Câu chuyện 5 – công cụ `kvhoadon` (P2)
+
+- [ ] T013 [US5] `kiotviet.ReadInvoices`, `ReadClean` (contracts/file-lam-sach.md), `ConvertInvoices` ra mẫu nhập +
+  báo cáo: đổi mã, gộp khách, đơn đặc biệt, `.NN` → Sửa từ, đã trả = Khách đã trả (chuyển khoản theo cột, còn lại
+  tiền mặt), phiếu chi từ sổ quỹ, trả hàng; chỗ chưa xử → không ra mẫu (mã thoát 3). Không in tên, số. Test bằng
+  file ẩn danh docs/du-lieu-mau/ và file nhỏ tự tạo.
+- [ ] T014 [US5] Lệnh `cmd/kvhoadon` (tham số, mã thoát như kvconvert) và mẫu nhập danh mục cho mã đã xóa. Ẩn danh
+  file hóa đơn 30/12 bằng tools/an_danh_hoa_don.py vào docs/du-lieu-mau/; README cập nhật.
+
+## Giai đoạn cuối
+
+- [ ] T015 Chạy thật trên máy (không lên repo): kvhoadon với file 30/12 + lam-sach.xlsx; nhập vào cơ sở dữ liệu
+  thử; nợ 554 khách so KiotViet (SC-1101); đo thời gian nhập.
+- [ ] T016 Review toàn nhánh (subagent), sửa; cả bộ CI; CHANGELOG 0.12.0; docs/tai-lieu-chot/giao-dien.md mục ô
+  Khách, trang Dữ liệu KiotViet. Chưa release khi anh chưa duyệt.
