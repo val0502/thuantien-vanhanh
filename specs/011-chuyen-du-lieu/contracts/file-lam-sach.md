@@ -6,7 +6,7 @@ Nằm ở docs/du-lieu-nhay-cam/ (không vào repo). Em lập từ các file anh
 |-------|-----|------|
 | Doi ma hang | Mã KiotViet, Mã mới | đổi mã trên dòng hàng (gộp hàng thường, mã đã xóa `{DEL}` → mã tạo lại) |
 | Gop khach | Mã khách, Gộp vào | lấy từ cột M của gop-khach-khong-so.xlsx (GIỮ thì bỏ qua) |
-| Don dac biet | Mã hóa đơn, Cách xử, Mã khách | đơn khách lẻ còn nợ / trả dư: `GÁN` (kèm mã khách) hoặc `GIỮ` |
+| Don dac biet | Mã hóa đơn, Cách xử, Mã khách | đơn khách lẻ còn nợ / trả dư: `GÁN` (kèm mã khách), `GIỮ`, hoặc `CÂN` (đã trả = cần trả, ghi chú số gốc) |
 | Ma da xoa | Mã KiotViet, Mã tạo lại, Tên, ĐVT, Nhóm | tạo mẫu nhập danh mục (ngừng bán) cho mã đã xóa |
 
 Công cụ báo (trang "Can xu") mọi chỗ chưa có cách xử: mã hàng không có trong danh mục hệ thống (đọc từ file xuất

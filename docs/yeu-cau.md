@@ -366,6 +366,10 @@ Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳ
   xin số (31/12/2026; dữ liệu 30/12: 438/554 khách có số, không số nào trùng; 116 khách không số).
 - [x] Chạy song song: không chạy hai nơi. Từ ngày chốt chuyển, phiếu giấy nhập vào hệ thống mới thay KiotViet;
   có chỗ cần sửa thì sửa, ổn rồi mới bán trực tiếp trên máy (31/12/2026).
+- [x] Đơn khách lẻ còn nợ / trả dư (4 đơn trong file 30/12): cân cả 4 đơn về 0, coi như đã trả đủ; anh Dũng cho là
+  nhân viên quên ghi (31/12/2026).
+- [x] Khách cũ số điện thoại sai dạng: bỏ số, giữ khách (xóa khách thì hóa đơn cũ lỗi); số nhập sau này phải đúng
+  dạng 10 chữ số. File hóa đơn KiotViet (kể cả bản ẩn danh) không đưa lên repo công khai (31/12/2026).
 
 **Đặc tả 010: báo cáo, sao lưu, xuất Excel (QT-03, QT-05; hỏi và trả lời 28/12/2026)**
 

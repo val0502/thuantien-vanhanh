@@ -41,6 +41,10 @@ docs/du-lieu-nhay-cam/du-lieu-30-12/ và docs/noi-bo/quy-tac-gia.md; đặc tả
    dùng chung số là một khách. Khách cũ không số vẫn dùng, chọn tới thì máy nhắc xin số.
 9. Không chạy hai nơi (31/12): nhân viên bán bằng phiếu giấy, KiotViet chỉ nhập lại từ phiếu. Từ ngày chốt nhập
    phiếu vào hệ thống mới; sửa chỗ cần sửa; ổn rồi mới bán trực tiếp trên máy.
+10. Đơn khách lẻ còn nợ / trả dư (31/12, sau chạy thử): cân cả 4 đơn về 0 (coi như đã trả đúng cần trả; anh cho
+    là nhân viên quên ghi). Công cụ có cách xử `CÂN`; ghi chú đơn giữ số KiotViet gốc để tra.
+11. Khách cũ số sai dạng (31/12): bỏ số, giữ khách (xóa khách thì hóa đơn cũ mất khách). Khách thành khách
+    không số, chọn tới thì máy nhắc xin số (tiêu chí 1.6). Số nhập sau này phải đúng dạng (tiêu chí 1.5).
 
 ## Quyết định tự chọn (chờ anh duyệt)
 
@@ -57,7 +61,9 @@ docs/du-lieu-nhay-cam/du-lieu-30-12/ và docs/noi-bo/quy-tac-gia.md; đặc tả
   (hàng thường, xi măng) công cụ đổi theo bảng mã của file làm sạch.
 - T5. Hóa đơn khách lẻ còn nợ (3 đơn) và trả dư (1 đơn): công cụ báo, anh ghi cách xử trong file làm sạch (gán
   mã khách, hoặc giữ khách lẻ). Đơn nhập về giữ đúng số tiền như file; đơn khách lẻ còn nợ hiện ở trang Công nợ
-  dòng "Khách lẻ" để thu.
+  dòng "Khách lẻ" để thu. Thêm cách xử `CÂN` (quyết định 10): đã trả ghi bằng cần trả (còn nợ thì cộng phần thiếu
+  vào tiền mặt; trả dư thì bớt tiền mặt trước, chuyển khoản sau), ghi chú đơn thêm "KiotViet ghi còn nợ X / trả
+  dư X, cân về 0 khi chuyển dữ liệu". Tiền cũ không vào sổ quỹ nên cân không đổi quỹ.
 - T6. Phiếu trả hàng cũ (1 phiếu) nhập làm lịch sử, nối tới khách; không đổi tồn, không vào quỹ. 137 phiếu chi cũ
   nhập vào báo cáo chi phí theo loại (xăng dầu, nhân công, trả nhà cung cấp, trả khách), không vào sổ quỹ.
 - T7. Nợ nhà cung cấp đầu kỳ (Vạn Đại Thành Châu Phú, các nơi khác anh cho số sau): chủ nhập một khoản "nợ đầu kỳ"
@@ -187,7 +193,8 @@ xử trước khi ra file mẫu nhập.
 - Hai người nhập cùng lúc: lần sau chờ lần trước xong.
 - Số điện thoại khách cũ trong file nhập trùng nhau hoặc sai dạng: báo lỗi dòng như đặc tả 003 tiêu chí 6.2;
   chạy thử 31/12 thấy file 30/12 có 4 khách số sai dạng (KH000130, KH000217, KH000252: 11 chữ số hoặc hai số
-  trong một ô; KH000496: 9 chữ số): chờ anh sửa số trên file trước khi nhập.
+  trong một ô; KH000496: 9 chữ số). Quyết định 11: công cụ `kvhoadon` (khi ra file khách để nhập) bỏ trống số
+  sai dạng, giữ khách, báo mã các khách đã bỏ số (không in số). Nhập file khách vẫn chặn số sai dạng.
 - Hóa đơn cũ có món dùng đơn vị quy đổi (vd mét của sắt hộp): nối theo đơn vị đã chuyển ở danh mục (đặc tả 001).
 - Hóa đơn trả dư: đã trả lớn hơn cần trả thì nợ âm của khách đó (như KiotViet), hiện ở trang Công nợ là "khách
   dư".

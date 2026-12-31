@@ -51,6 +51,13 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 - [x] T014 [US5] Lệnh `cmd/kvhoadon` (tham số, mã thoát như kvconvert) và mẫu nhập danh mục cho mã đã xóa. (Ẩn danh file 30/12 chờ anh: repo công khai.) Ẩn danh
   file hóa đơn 30/12 bằng tools/an_danh_hoa_don.py vào docs/du-lieu-mau/; README cập nhật.
 
+## Giai đoạn 5: quyết định sau chạy thử (31/12/2026)
+
+- [ ] T017 [TDD] `kvhoadon`: cách xử `CÂN` ở trang "Don dac biet" (quyết định 10): đã trả = cần trả, ghi chú giữ
+  số KiotViet gốc; còn nợ thì cộng vào tiền mặt, trả dư thì bớt tiền mặt trước. internal/kiotviet.
+- [ ] T018 [TDD] `kvhoadon -customers-out`: bỏ trống số sai dạng, giữ khách, báo mã khách đã bỏ số (quyết định 11).
+- [ ] T019 Chạy lại file 30/12 với `CÂN` cho 4 đơn; kiểm nợ vẫn khớp, file khách nhập được.
+
 ## Giai đoạn cuối
 
 - [x] T015 Chạy thật trên máy (không lên repo): kvhoadon với file 30/12 + lam-sach.xlsx; nhập vào cơ sở dữ liệu
