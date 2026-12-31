@@ -48,7 +48,7 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   báo cáo: đổi mã, gộp khách, đơn đặc biệt, `.NN` → Sửa từ, đã trả = Khách đã trả (chuyển khoản theo cột, còn lại
   tiền mặt), phiếu chi từ sổ quỹ, trả hàng; chỗ chưa xử → không ra mẫu (mã thoát 3). Không in tên, số. Test bằng
   file ẩn danh docs/du-lieu-mau/ và file nhỏ tự tạo.
-- [x] T014 [US5] Lệnh `cmd/kvhoadon` (tham số, mã thoát như kvconvert) và mẫu nhập danh mục cho mã đã xóa. (Ẩn danh file 30/12 chờ anh: repo công khai.) Ẩn danh
+- [x] T014 [US5] Lệnh `cmd/kvhoadon` (tham số, mã thoát như kvconvert) và mẫu nhập danh mục cho mã đã xóa. (Anh Dũng 31/12: không đưa file hóa đơn 30/12 lên repo công khai, kể cả bản ẩn danh.) Ẩn danh
   file hóa đơn 30/12 bằng tools/an_danh_hoa_don.py vào docs/du-lieu-mau/; README cập nhật.
 
 ## Giai đoạn 5: quyết định sau chạy thử (31/12/2026)
@@ -63,11 +63,17 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
 
 ## Giai đoạn 6: làm sạch mã cũ, phiếu chi (quyết định 12, 13; không code hệ thống)
 
-- [ ] T020 Danh mục: bản sao file danh mục KiotViet bỏ mã ngừng kinh doanh, nhóm GẠCH ỐP LÁT; thêm `HANG-CU-KV`
+- [x] T020 Danh mục: bản sao file danh mục KiotViet bỏ mã ngừng kinh doanh, nhóm GẠCH ỐP LÁT; thêm `HANG-CU-KV`
   (ngừng bán, không giá vốn); đổi bằng công cụ danh mục như cũ.
-- [ ] T021 File làm sạch: trang "Doi ma hang" đổi mọi mã cũ trên hóa đơn (ngừng, đã xóa, gạch ốp lát) sang
+- [x] T021 File làm sạch: trang "Doi ma hang" đổi mọi mã cũ trên hóa đơn (ngừng, đã xóa, gạch ốp lát) sang
   `HANG-CU-KV`; trang "Ma da xoa" để trống. Bản sao sổ quỹ bỏ phiếu chi trả NCC, trả khách.
-- [ ] T022 Chạy lại file 30/12: 0 chỗ cần xử; doanh thu theo ngày như KiotViet; nợ khách vẫn khớp.
+- [x] T022 Chạy lại file 30/12: 0 chỗ cần xử; doanh thu theo ngày như KiotViet; nợ khách vẫn khớp.
+  Kết quả 31/12 (file trong docs/du-lieu-nhay-cam/du-lieu-30-12/lam-sach-31-12/, script ở script/): danh mục bỏ
+  313 mã (362 dòng) còn 2.325 hàng + HANG-CU-KV, 0 dòng lỗi; 71 mã cũ (gồm mã thùng, viên của gạch) đổi sang
+  HANG-CU-KV (292 dòng đổi mã); 0 chỗ cần xử; 2.143 hóa đơn, 135 phiếu chi (bỏ trả NCC, trả khách), 1 trả hàng.
+  Nhập thử CSDL test: 20 giây; nợ khớp 553/553; doanh thu 61 ngày khớp KiotViet từng ngày (tổng 5.720.463.759);
+  HANG-CU-KV 204 dòng, doanh thu 371.392.860, không giá vốn, không tồn. Còn chờ: giá vốn đầu kỳ (file kg sắt),
+  40 dòng gộp khách trống; file làm sạch thật của anh phải ghi CÂN cho 4 đơn.
 
 ## Giai đoạn cuối
 
