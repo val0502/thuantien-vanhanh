@@ -34,6 +34,7 @@ type Card struct {
 	Signed            bool
 	RunID             *int64
 	RunColor          int // màu chuyến (0 = không trên chuyến)
+	ReadOnly          bool // người xem chỉ xem (web đặt; specs/010-bao-cao FR-1012): không nút, không kéo
 	SaleOrderID       *int64
 	Debt              int64 // còn nợ của hóa đơn phần
 	HasChange         bool  // đơn có trả hàng hoặc bớt hàng
@@ -43,6 +44,7 @@ type Card struct {
 
 // RunBox là khung một chuyến trong cột.
 type RunBox struct {
+	ReadOnly bool // như Card.ReadOnly
 	Run      *Run
 	Helpers  string
 	Cards    []Card

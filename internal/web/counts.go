@@ -48,6 +48,10 @@ func (s *Server) renderCountList(w http.ResponseWriter, r *http.Request, status 
 		s.serverError(w, "đọc nhóm hàng", err)
 		return
 	}
+	if wantXLSX(r) {
+		s.exportCounts(w, r, d.Counts)
+		return
+	}
 	s.render(w, r, status, "counts", "Kiểm kho", d)
 }
 

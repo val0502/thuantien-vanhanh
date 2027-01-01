@@ -1,0 +1,35 @@
+{{/* Phần chung các trang báo cáo (specs/010-bao-cao, bản vẽ 17) [QT-03]: cột trái 5 báo cáo, ô lọc chung (FR-1003).
+   Ô lọc là form htmx: đổi ô nào thì thay #rp-body, đường dẫn mang lọc. */}}
+{{define "rp-nav"}}<nav class="rp-nav" aria-label="Báo cáo">
+  {{range .Navs}}<a href="{{$.Link .Path}}"{{if eq .Path $.Path}} class="on" aria-current="page"{{end}}>{{.Label}}</a>{{end}}
+</nav>{{end}}
+
+{{define "rp-filter"}}<form id="rp-filter" class="rp-filter" method="get" action="{{.Path}}" autocomplete="off"
+  hx-get="{{.Path}}" hx-trigger="change" hx-target="#rp-body" hx-swap="outerHTML" hx-push-url="true">
+  <label>Từ ngày<input type="date" name="from" value="{{.From}}"></label>
+  <label>Đến ngày<input type="date" name="to" value="{{.To}}"></label>
+  <label>Gộp theo<select name="by">{{range .Grains}}<option value="{{.Value}}"{{if .On}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  {{$f := .F}}
+  <label>Khách<select name="kh"><option value="">Tất cả</option><option value="le"{{if eq $f.Customer -1}} selected{{end}}>Khách lẻ</option>
+    {{range .Opts.Customers}}<option value="{{.ID}}"{{if eq .ID $f.Customer}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <label>Thầu<select name="thau"><option value="">Tất cả</option><option value="khong"{{if eq $f.Contractor -1}} selected{{end}}>(không thầu)</option>
+    {{range .Opts.Contractors}}<option value="{{.ID}}"{{if eq .ID $f.Contractor}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <label>Nhóm hàng<select name="nhom"><option value="">Tất cả</option>
+    {{range .Opts.Categories}}<option value="{{.ID}}"{{if eq .ID $f.Category}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <label>Món hàng<select name="mon"><option value="">Tất cả</option>
+    {{range .Opts.Products}}<option value="{{.ID}}"{{if eq .ID $f.Product}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  <label>Người bán<select name="nb"><option value="">Tất cả</option>
+    {{range .Opts.Sellers}}<option value="{{.ID}}"{{if eq .ID $f.Seller}} selected{{end}}>{{.Label}}</option>{{end}}</select></label>
+  {{range .Hidden}}<input type="hidden" name="{{.Name}}" value="{{.Value}}">{{end}}
+  <a class="rp-clear" href="{{.Path}}">Bỏ lọc</a>
+  <noscript><button class="btn" type="submit">Xem</button></noscript>
+</form>
+{{with .Error}}<p class="field-error" role="alert">{{.}}</p>{{end}}{{end}}
+
+{{define "rp-chart"}}{{with .Chart}}<script type="application/json" data-chart>{{.}}</script>{{end}}{{end}}
+
+{{define "rp-kpi"}}<div class="kpi" data-kpi="{{.Key}}"><small>{{.Label}}</small><b{{if lt .V 0}} class="neg"{{end}}>{{if .Dash}}—{{else}}{{vnd .V}}{{end}}</b>{{with .Extra}} <small class="kpi-x">{{.}}</small>{{end}}</div>{{end}}
+
+{{/* rp-hx: htmx đổi lọc thì chỉ vẽ phần thân của trang (mỗi trang báo cáo định nghĩa "rp-body"). */}}
+{{define "rp-hx"}}{{template "rp-body" .Data}}{{end}}
+

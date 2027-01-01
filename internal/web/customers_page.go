@@ -41,6 +41,7 @@ type custListData struct {
 	Q        string
 	DebtOnly bool
 	P        *customers.ListPage
+	XLSX     string // nút "Xuất Excel" (010 câu chuyện 6)
 	Led      map[int64]customers.Led
 	Open     string // ?xem={id}: địa chỉ khung chi tiết mở sẵn
 	// CanImport: hiện nút "Nhập từ KiotViet" (chỉ người quản lý khách, câu chuyện 6).
@@ -98,6 +99,11 @@ func (s *Server) renderCustList(w http.ResponseWriter, r *http.Request, thau boo
 	if id, err := strconv.ParseInt(q.Get("xem"), 10, 64); err == nil && id > 0 {
 		d.Open = fmt.Sprintf("/customers/%d", id)
 	}
+	if wantXLSX(r) {
+		s.exportCustomers(w, r, customers.ListQuery{Text: d.Q, ContractorsOnly: thau, DebtOnly: d.DebtOnly})
+		return
+	}
+	d.XLSX = xlsxHref(r)
 	page, _ := strconv.Atoi(q.Get("page")) // sai: trang 1
 	p, err := customers.List(r.Context(), s.DB, customers.ListQuery{Text: d.Q, ContractorsOnly: thau, DebtOnly: d.DebtOnly, Page: page})
 	if err != nil {

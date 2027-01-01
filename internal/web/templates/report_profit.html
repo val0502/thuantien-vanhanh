@@ -1,0 +1,37 @@
+{{define "content"}}
+{{/* Báo cáo Lợi nhuận (specs/010-bao-cao câu chuyện 2, bản vẽ 17 tab 1) [QT-03]. */}}
+{{with .Data}}<div class="rp-page" data-swap-errors>
+{{template "rp-nav" .}}
+{{template "rp-body" .}}
+</div>
+<script src="/static/charts.js" defer></script>{{end}}
+{{end}}
+
+{{define "rp-body"}}<div id="rp-body" class="rp-main">
+<div class="rp-head"><h1>Lợi nhuận</h1>{{if not .Notice}}{{template "xlsx-btn" .XLSX}}{{end}}</div>
+{{template "rp-filter" .}}
+{{with .Profit}}{{$p := .}}
+<div class="rp-kpis">{{range $.ProfitKPIs}}{{template "rp-kpi" .}}{{end}}</div>
+{{if .Narrowed}}<p class="warnline" data-narrowed>Đang lọc theo khách, thầu, nhóm, món hoặc người bán: chi phí chung (lương, xăng,
+  điện…) không chia được cho từng khách, món, nên báo cáo chỉ tính tới <b>lãi gộp</b>. Bỏ lọc để xem lợi nhuận cả cửa hàng.</p>{{end}}
+{{if .Total.NoCostLines}}<p class="warnline" data-no-cost>{{.Total.NoCostLines}} dòng chưa có giá vốn, doanh thu {{vnd .Total.NoCostRevenue}}:
+  không tính vào giá vốn, lãi gộp.</p>{{end}}
+<div class="rp-chart"><h3>Doanh thu, {{if .Narrowed}}lãi gộp{{else}}lợi nhuận{{end}} theo {{lower $.Unit}}{{if .Narrowed}} (đang lọc){{end}}</h3>
+  <div class="rp-legend"><span><i class="s1"></i>Doanh thu</span><span><i class="s2"></i>{{if .Narrowed}}Lãi gộp{{else}}Lợi nhuận{{end}}</span></div>
+  <svg class="rp-svg" viewBox="0 0 1000 230" role="img" aria-label="Biểu đồ doanh thu theo {{lower $.Unit}}"></svg>
+  {{template "rp-chart" $}}
+</div>
+<div class="rp-table"><table class="pn-lines rp-tbl">
+  <thead><tr><th>{{$.Unit}}</th><th class="num">Doanh thu</th><th class="num">Giá vốn</th><th class="num">Lãi gộp</th><th class="num">% lãi</th>
+    {{if not .Narrowed}}<th class="num">Chi phí</th><th class="num">Thu khác</th><th class="num">Lợi nhuận</th>{{end}}</tr></thead>
+  <tbody>
+  {{range .Rows}}<tr><td>{{.Label}}</td><td class="num">{{vnd .Revenue}}</td><td class="num">{{vnd .Cost}}</td><td class="num">{{vnd .Gross}}</td><td class="num">{{.GrossPct}}</td>
+    {{if not $p.Narrowed}}<td class="num">{{vnd .Expense}}</td><td class="num">{{vnd .AllOtherIn}}</td><td class="num{{if lt .Profit 0}} neg{{end}}">{{vnd .Profit}}</td>{{end}}</tr>{{end}}
+  {{with .Total}}<tr class="rp-sum"><td>Cộng</td><td class="num">{{vnd .Revenue}}</td><td class="num">{{vnd .Cost}}</td><td class="num">{{vnd .Gross}}</td><td class="num">{{.GrossPct}}</td>
+    {{if not $p.Narrowed}}<td class="num">{{vnd .Expense}}</td><td class="num">{{vnd .AllOtherIn}}</td><td class="num{{if lt .Profit 0}} neg{{end}}">{{vnd .Profit}}</td>{{end}}</tr>{{end}}
+  </tbody>
+</table></div>
+<p class="hint">Doanh thu đã trừ giảm giá và hàng trả (hàng trả tính vào ngày trả). Chi phí là phiếu chi chưa hủy, không gồm trả nhà
+  cung cấp, tiền xe nhập. Thu khác gồm phiếu thu khác và thu khác trên đơn (phí xe, làm tròn).</p>
+{{end}}
+</div>{{end}}

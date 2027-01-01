@@ -1,7 +1,7 @@
 {{define "content"}}
 {{/* Nhân viên (specs/007-tai-khoan-phan-quyen câu chuyện 4 tiêu chí 1, 2, 6; bản vẽ 14). */}}
 {{with .Data}}{{$d := .}}<div class="pn-page acc-page">
-  <div class="pn-head"><h1>Nhân viên</h1><span class="muted">Hồ sơ người làm ở cửa hàng; có hoặc không có tài khoản đăng nhập</span>
+  <div class="pn-head"><h1>Nhân viên</h1><span class="muted">Hồ sơ người làm ở cửa hàng; có hoặc không có tài khoản đăng nhập</span>{{template "xlsx-btn" .XLSX}}
     <span class="grow"></span><button type="button" class="btn primary" data-acc-new>+ Nhân viên</button></div>
   <nav class="acc-tabs"><a href="/staff"{{if not .Off}} class="on"{{end}}>Đang làm ({{.On}})</a><a href="/staff?tab=off"{{if .Off}} class="on"{{end}}>Đã nghỉ ({{.OffN}})</a></nav>
   <div class="pn-card">

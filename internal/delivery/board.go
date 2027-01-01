@@ -19,6 +19,7 @@ import (
 
 // Card là một thẻ trên bảng.
 type Card struct {
+	ReadOnly        bool // người xem chỉ xem (web đặt; specs/010-bao-cao FR-1012)
 	TripID, OrderID int64
 	OrderCode       string
 	Step            string

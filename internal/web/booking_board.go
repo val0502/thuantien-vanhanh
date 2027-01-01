@@ -22,10 +22,10 @@ import (
 // 422 kèm khung có câu báo. Thành công trả bảng mới; X-Part, X-Run cho deliveries.js biết thẻ, chuyến để mở lại khung.
 
 func (s *Server) bookingBoardRoutes() {
-	s.route("GET /deliveries/part/{id}", auth.PermSell, s.partSheet)
+	s.routeAny("GET /deliveries/part/{id}", boardViewPerms, s.partSheet)
 	s.route("POST /deliveries/part/{id}/{act}", auth.PermSell, s.partAct)
 	s.route("POST /deliveries/runs", auth.PermSell, s.runNew)
-	s.route("GET /deliveries/run/{id}", auth.PermSell, s.runSheet)
+	s.routeAny("GET /deliveries/run/{id}", boardViewPerms, s.runSheet)
 	s.route("POST /deliveries/run/{id}/{act}", auth.PermSell, s.runAct)
 	s.route("POST /deliveries/booking/{id}/{act}", auth.PermSell, s.bookingAct)
 }
@@ -80,6 +80,7 @@ type partView struct {
 	Bar      []barStep
 	Badge    string
 	Title    string
+	RO       bool // chỉ xem (FR-1012): không nút, không ô nhập
 	Edit     bool // bảng hàng có ô chọn số
 	Lines    []sheetLine
 	Others   []otherPart
@@ -347,6 +348,9 @@ func (s *Server) renderPart(w http.ResponseWriter, r *http.Request, status int, 
 	if fix != nil {
 		fix(v)
 	}
+	if v.RO = boardReadOnly(r); v.RO {
+		v.Edit = false
+	}
 	s.renderBlock(w, r, status, "deliveries", "deliv_part", "", v)
 }
 
@@ -580,6 +584,7 @@ type runView struct {
 	NotReady int
 	Crew     *assignView
 	Error    string
+	RO       bool // chỉ xem (FR-1012)
 }
 
 func (s *Server) renderRun(w http.ResponseWriter, r *http.Request, status int, id int64, form *assignView, msg string) {
@@ -623,6 +628,7 @@ func (s *Server) renderRun(w http.ResponseWriter, r *http.Request, status int, i
 			v.Crew.Focus = "driver"
 		}
 	}
+	v.RO = boardReadOnly(r)
 	s.renderBlock(w, r, status, "deliveries", "deliv_run", "", v)
 }
 

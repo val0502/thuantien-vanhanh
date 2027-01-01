@@ -1,7 +1,7 @@
 {{define "content"}}
 {{/* Công nợ (specs/009-so-quy câu chuyện 6, bản vẽ 16 tab 6) [TC-01]. */}}
 {{with .Data}}<div class="pn-page cash-page">
-<div class="pn-head"><h1>Công nợ</h1>
+<div class="pn-head"><h1>Công nợ</h1>{{template "xlsx-btn" .XLSX}}
   <nav class="tabs debt-tabs"><a href="/debts"{{if eq .Tab "customers"}} class="on" aria-current="page"{{end}}>Khách nợ mình</a><a href="/debts?tab=suppliers"{{if eq .Tab "suppliers"}} class="on" aria-current="page"{{end}}>Mình nợ nhà cung cấp</a></nav>
   {{if eq .Tab "customers"}}<form class="cash-filter" method="get" action="/debts">
     <input name="q" value="{{.Q}}" placeholder="tìm mã, tên, SĐT" aria-label="Tìm khách">

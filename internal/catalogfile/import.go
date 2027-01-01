@@ -289,6 +289,7 @@ func toInputs(f *File, bad map[string]bool) ([]catalog.ProductInput, map[string]
 		matsBy[m.ProductCode] = append(matsBy[m.ProductCode], catalog.MaterialLine{Code: m.Code, Qty: m.Qty})
 	}
 	rows := map[string]int{}
+	keep := f.keepFields()
 	var out []catalog.ProductInput
 	for _, p := range f.Products {
 		if _, ok := rows[p.Code]; !ok {
@@ -306,7 +307,7 @@ func toInputs(f *File, bad map[string]bool) ([]catalog.ProductInput, map[string]
 			Code: p.Code, Name: p.Name, CategoryPath: p.CategoryPath, Brand: p.Brand, BaseUnit: p.BaseUnit, Barcode: p.Barcode,
 			WeightKg: p.WeightKg, Description: p.Description, FamilyCode: p.FamilyCode,
 			Attributes: p.Attributes, Units: unitsBy[p.Code], OldCodes: p.OldCodes, Materials: mats,
-			MadeToOrder: p.MadeToOrder, Active: p.Active,
+			MadeToOrder: p.MadeToOrder, Active: p.Active, Keep: keep,
 		}
 		if pc := f.PriceColumns; pc.Any() {
 			in.Prices = &catalog.PriceInput{HasPrice: pc.Price, HasFloor: pc.Floor, HasAllow: pc.Allow,

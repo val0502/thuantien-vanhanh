@@ -46,6 +46,7 @@ func timeLabel(v string) string {
 type orderChip struct{ Key, Label, Value string }
 
 type orderPageData struct {
+	XLSX       string        // nút "Xuất Excel" (010 câu chuyện 6.1)
 	Detail     template.HTML // khung chi tiết mở sẵn (xem=, tiêu chí 9.13)
 	Q          sales.DocQuery
 	Preset     string // mốc của chấm tròn trên (giữ cả khi đang dùng khoảng ngày)
@@ -186,6 +187,15 @@ func (s *Server) saleOrders(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "đọc người đi giao", err)
 		return
 	}
+	if wantXLSX(r) {
+		if err := errors.Join(errs...); err != nil {
+			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+			return
+		}
+		s.exportOrders(w, r, dq, d.FeeCol)
+		return
+	}
+	d.XLSX = xlsxHref(r)
 	status := http.StatusOK
 	if err := errors.Join(errs...); err != nil {
 		d.Error = err.Error()

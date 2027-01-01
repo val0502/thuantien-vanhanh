@@ -100,6 +100,7 @@ func New(conn db.Conn) (*Server, error) {
 	s.cashTransferRoutes()
 	s.cashCloseRoutes()
 	s.debtRoutes()
+	s.reportRoutes()
 	s.productBookedRoutes()
 	s.deliveryRoutes()
 	s.deliveryEditRoutes()
@@ -365,12 +366,15 @@ func (s *Server) loadTemplates() error {
 	}
 	for _, e := range entries {
 		name := strings.TrimSuffix(e.Name(), ".html")
-		if name == "layout" || name == "print_parts" {
+		if name == "layout" || name == "print_parts" || name == "report_parts" {
 			continue
 		}
 		files := []string{"templates/layout.html", "templates/" + e.Name()}
 		if strings.HasPrefix(name, "print_") { // trang in: phần dùng chung (print_parts.html)
 			files = append(files, "templates/print_parts.html")
+		}
+		if strings.HasPrefix(name, "report_") { // trang báo cáo: khung, ô lọc chung (report_parts.html)
+			files = append(files, "templates/report_parts.html")
 		}
 		t, err := template.New("layout.html").Funcs(fm).ParseFS(templateFS, files...)
 		if err != nil {
@@ -404,6 +408,3 @@ func (s *Server) renderBlock(w http.ResponseWriter, r *http.Request, status int,
 	_, _ = w.Write([]byte(buf.String()))
 }
 
-func (s *Server) home(w http.ResponseWriter, r *http.Request) {
-	s.render(w, r, http.StatusOK, "home", "Trang chính", nil)
-}

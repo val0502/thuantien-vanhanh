@@ -13,8 +13,11 @@ import (
 )
 
 // Write ghi file mẫu một trang, sắp theo mã hàng; đơn vị quy đổi của hàng ở các dòng ngay dưới, chỉ ghi
-// Mã hàng và cột đơn vị; nguyên liệu thêm ở các dòng sau đó, chỉ ghi Mã hàng và hai cột nguyên liệu. Tiêu đề cột bắt buộc có dấu *. Số ghi dạng ô số với đúng chữ số đã lưu,
-// không làm tròn.
+// Mã hàng và cột đơn vị; nguyên liệu thêm ở các dòng sau đó, chỉ ghi Mã hàng và hai cột nguyên liệu. Tiêu đề cột bắt
+// buộc có dấu *. Số ghi dạng ô số với đúng chữ số đã lưu, không làm tròn.
+// f.Columns khác nil: chỉ ghi các cột đó của mẫu (luôn kèm 4 cột bắt buộc; dòng đơn vị khi có cột Đơn vị, dòng nguyên
+// liệu khi có cột Nguyên liệu); cột giá theo f.PriceColumns. f.View: cột chỉ xem ghi sau cùng, ở dòng hàng
+// (specs/010-bao-cao câu chuyện 6, FR-1011).
 func Write(w io.Writer, f *File) error {
 	x := excelize.NewFile()
 	defer x.Close()
@@ -40,78 +43,131 @@ func Write(w io.Writer, f *File) error {
 		}
 		matsOf[m.ProductCode] = append(matsOf[m.ProductCode], m)
 	}
-	materialCol := 0
-	for i, c := range productColumns {
-		if c == ColMaterial {
-			materialCol = i
-		}
-	}
 
-	sw := &sheetWriter{x: x, sheet: SheetProducts}
 	required := map[string]bool{}
 	for _, c := range requiredColumns {
 		required[c] = true
 	}
-	cols := append(append(append([]string(nil), productColumns...), unitColumns...), f.PriceColumns.columns()...)
-	head := make([]string, len(cols))
-	for i, c := range cols {
-		head[i] = c
-		if required[c] {
-			head[i] += "*"
+	var cols []string
+	for _, c := range append(append([]string(nil), productColumns...), unitColumns...) {
+		if f.Columns == nil || required[c] || f.Columns[c] {
+			cols = append(cols, c)
 		}
 	}
+	cols = append(cols, f.PriceColumns.columns()...)
+	has := map[string]bool{}
+	for _, c := range cols {
+		has[c] = true
+	}
+	head := make([]string, 0, len(cols)+len(f.View))
+	for _, c := range cols {
+		if required[c] {
+			c += "*"
+		}
+		head = append(head, c)
+	}
+	for _, v := range f.View {
+		head = append(head, v.Label)
+	}
+	sw := &sheetWriter{x: x, sheet: SheetProducts}
 	sw.header(head)
-	priceCol := len(productColumns) + len(unitColumns)
-	prices := func(price, floor *int64, allow *bool) {
-		sw.col = priceCol
-		pc := f.PriceColumns
-		if pc.Price {
-			sw.money(price)
-		}
-		if pc.Floor {
-			sw.money(floor)
-		}
-		if pc.Allow && allow != nil && *allow {
-			sw.text("Có")
+	// row ghi một dòng: mỗi cột gọi cell(tên cột) để ghi ô (không ghi gì = ô trống).
+	row := func(cell func(col string)) {
+		sw.next()
+		for i, c := range cols {
+			sw.col = i
+			cell(c)
 		}
 	}
 	for _, p := range prods {
-		sw.next()
-		sw.text(p.Code)
-		sw.text(p.Name)
-		sw.text(p.CategoryPath)
-		sw.text(p.Brand)
-		sw.text(p.BaseUnit)
-		sw.text(p.Barcode)
-		sw.number(p.WeightKg)
-		sw.text(attrString(p))
-		sw.text(p.FamilyCode)
-		sw.text(p.MaterialCode)
-		sw.number(p.MaterialQty)
-		sw.text(flag(p.MadeToOrder))
-		sw.text(flag(p.Active))
-		sw.text(strings.Join(p.ImageURLs, ","))
-		sw.text(p.Description)
-		sw.text(strings.Join(p.OldCodes, ","))
 		allow := p.AllowBelowFloor
-		prices(p.Price, p.Floor, &allow)
-		for _, u := range unitsOf[p.Code] {
-			sw.next()
-			sw.text(u.ProductCode)
-			sw.col = len(productColumns)
-			sw.text(u.Unit)
-			sw.text(u.BigUnit)
-			sw.number(u.N)
-			sw.text(u.Barcode)
-			sw.text(strings.Join(u.OldCodes, ","))
-			prices(u.Price, u.Floor, nil)
+		row(func(c string) {
+			switch c {
+			case ColCode:
+				sw.text(p.Code)
+			case ColName:
+				sw.text(p.Name)
+			case ColCategory:
+				sw.text(p.CategoryPath)
+			case ColBrand:
+				sw.text(p.Brand)
+			case ColBaseUnit:
+				sw.text(p.BaseUnit)
+			case ColBarcode:
+				sw.text(p.Barcode)
+			case ColWeight:
+				sw.number(p.WeightKg)
+			case ColAttributes:
+				sw.text(attrString(p))
+			case ColFamily:
+				sw.text(p.FamilyCode)
+			case ColMaterial:
+				sw.text(p.MaterialCode)
+			case ColMaterialQty:
+				sw.number(p.MaterialQty)
+			case ColMadeToOrder:
+				sw.text(flag(p.MadeToOrder))
+			case ColActive:
+				sw.text(flag(p.Active))
+			case ColImages:
+				sw.text(strings.Join(p.ImageURLs, ","))
+			case ColDescription:
+				sw.text(p.Description)
+			case ColOldCodes:
+				sw.text(strings.Join(p.OldCodes, ","))
+			case ColPrice:
+				sw.money(p.Price)
+			case ColFloor:
+				sw.money(p.Floor)
+			case ColAllowBelow:
+				if allow {
+					sw.text("Có")
+				}
+			}
+		})
+		for i, v := range f.ViewCells[p.Code] {
+			if i < len(f.View) {
+				sw.col = len(cols) + i
+				sw.view(f.View[i].Kind, v)
+			}
 		}
-		for _, m := range matsOf[p.Code] {
-			sw.next()
-			sw.text(m.ProductCode)
-			sw.col = materialCol
-			sw.text(m.Code)
-			sw.number(m.Qty)
+		if has[ColUnit] {
+			for _, u := range unitsOf[p.Code] {
+				row(func(c string) {
+					switch c {
+					case ColCode:
+						sw.text(u.ProductCode)
+					case ColUnit:
+						sw.text(u.Unit)
+					case ColBigUnit:
+						sw.text(u.BigUnit)
+					case ColN:
+						sw.number(u.N)
+					case ColUnitBarcode:
+						sw.text(u.Barcode)
+					case ColUnitOldCodes:
+						sw.text(strings.Join(u.OldCodes, ","))
+					case ColPrice:
+						sw.money(u.Price)
+					case ColFloor:
+						sw.money(u.Floor)
+					}
+				})
+			}
+		}
+		if has[ColMaterial] {
+			for _, m := range matsOf[p.Code] {
+				row(func(c string) {
+					switch c {
+					case ColCode:
+						sw.text(m.ProductCode)
+					case ColMaterial:
+						sw.text(m.Code)
+					case ColMaterialQty:
+						sw.number(m.Qty)
+					}
+				})
+			}
 		}
 	}
 	_ = x.SetPanes(SheetProducts, &excelize.Panes{Freeze: true, YSplit: 1, TopLeftCell: "A2", ActivePane: "bottomLeft"})
@@ -137,11 +193,12 @@ func flag(b bool) string {
 }
 
 type sheetWriter struct {
-	x     *excelize.File
-	sheet string
-	row   int
-	col   int
-	err   error
+	x      *excelize.File
+	sheet  string
+	row    int
+	col    int
+	err    error
+	styles map[ViewKind]int
 }
 
 func (sw *sheetWriter) header(cols []string) {
@@ -193,4 +250,29 @@ func (sw *sheetWriter) number(r *big.Rat) {
 		return
 	}
 	sw.err = sw.x.SetCellDefault(sw.sheet, c, s)
+}
+
+// view ghi ô cột chỉ xem: số là số, ngày là ngày (dd/mm/yyyy), tiền có dấu chấm nghìn.
+func (sw *sheetWriter) view(kind ViewKind, v any) {
+	c := sw.cell()
+	if v == nil || sw.err != nil {
+		return
+	}
+	if sw.styles == nil {
+		sw.styles = map[ViewKind]int{}
+		for k, f := range map[ViewKind]string{ViewDate: "dd/mm/yyyy", ViewMoney: "#,##0", ViewQty: "#,##0.###"} {
+			id, err := sw.x.NewStyle(&excelize.Style{CustomNumFmt: &f})
+			if err != nil {
+				sw.err = err
+				return
+			}
+			sw.styles[k] = id
+		}
+	}
+	if sw.err = sw.x.SetCellValue(sw.sheet, c, v); sw.err != nil {
+		return
+	}
+	if id, ok := sw.styles[kind]; ok {
+		sw.err = sw.x.SetCellStyle(sw.sheet, c, c, id)
+	}
 }

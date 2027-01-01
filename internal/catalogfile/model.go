@@ -87,6 +87,33 @@ var allColumns = append(append(append([]string(nil), productColumns...), unitCol
 // requiredColumns có dấu * ở tiêu đề khi ghi.
 var requiredColumns = []string{ColCode, ColName, ColCategory, ColBaseUnit}
 
+// keepIfMissing: cột không bắt buộc → trường giữ nguyên khi file không có cột đó (specs/001 câu chuyện 2, mục đổi từ
+// 010). Hình ảnh: ô trống đã giữ ảnh cũ (tiêu chí 2.14); giá: PriceColumns.
+var keepIfMissing = map[string]catalog.Keep{
+	ColBrand: catalog.KeepBrand, ColBarcode: catalog.KeepBarcode, ColWeight: catalog.KeepWeight,
+	ColAttributes: catalog.KeepAttributes, ColFamily: catalog.KeepFamily, ColMaterial: catalog.KeepMaterials,
+	ColMadeToOrder: catalog.KeepMadeToOrder, ColActive: catalog.KeepActive, ColDescription: catalog.KeepDescription,
+	ColOldCodes: catalog.KeepOldCodes, ColUnit: catalog.KeepUnits, ColUnitBarcode: catalog.KeepUnitBarcode,
+	ColUnitOldCodes: catalog.KeepUnitOldCodes,
+}
+
+// keepFields: các trường giữ nguyên của file f (nil khi file đủ cột).
+func (f *File) keepFields() map[catalog.Keep]bool {
+	if f.Columns == nil {
+		return nil
+	}
+	var k map[catalog.Keep]bool
+	for col, field := range keepIfMissing {
+		if !f.Columns[col] {
+			if k == nil {
+				k = map[catalog.Keep]bool{}
+			}
+			k[field] = true
+		}
+	}
+	return k
+}
+
 // File là nội dung một file mẫu đã đọc.
 type File struct {
 	Products []ProductRow
@@ -98,6 +125,12 @@ type File struct {
 	Materials []MaterialRow
 	// ExtraColumns: cột không thuộc mẫu, bỏ qua và báo trong xem trước ("Ghi chú").
 	ExtraColumns []string
+	// Columns: cột của mẫu có trong file (đọc), hoặc sẽ ghi (ghi; luôn kèm cột bắt buộc). nil = đủ mọi cột.
+	Columns map[string]bool
+	// View, ViewCells: cột chỉ xem (không thuộc mẫu) ghi sau cùng ở dòng hàng; ViewCells[mã hàng][i] là ô cột View[i]
+	// (chữ, số, time.Time; nil = trống). Chỉ dùng khi ghi; đọc lại thì thành ExtraColumns.
+	View      []ViewCol
+	ViewCells map[string][]any
 	// Errors: dòng có ô sai dạng (đọc được phần còn lại của file).
 	Errors []RowError
 }
@@ -154,4 +187,20 @@ type RowError struct {
 	Row    int
 	Code   string // mã hàng của dòng (dòng đơn vị: mã hàng mà đơn vị thuộc về)
 	Reason string
+}
+
+// ViewCol là một cột chỉ xem của file xuất từ danh sách hàng (Tồn, Giá vốn…).
+type ViewCol struct {
+	Label string
+	Kind  ViewKind
 }
+
+// ViewKind là cách ghi ô cột chỉ xem.
+type ViewKind int
+
+const (
+	ViewText ViewKind = iota
+	ViewQty
+	ViewMoney
+	ViewDate
+)

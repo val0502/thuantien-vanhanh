@@ -15,6 +15,7 @@
 {{end}}
 
 {{define "pnl_rows"}}{{with .Data}}<div id="pnl-rows" class="pn-card">
+<div class="list-acts">{{template "xlsx-btn" .XLSX}}</div>
 <table class="pn-lines pnl-table">
   <thead><tr><th>Mã</th><th>Ngày</th><th>Nhà cung cấp</th><th class="num">Tiền hàng</th><th class="num">Tiền xe</th><th class="num">Đã trả</th><th class="num">Còn nợ</th><th></th></tr></thead>
   <tbody>{{range .Rows}}<tr class="sup-row" data-pn="{{.Code}}" data-href="/purchases/{{.ID}}">

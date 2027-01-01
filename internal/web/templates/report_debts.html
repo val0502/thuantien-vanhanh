@@ -1,0 +1,35 @@
+{{define "content"}}
+{{/* Báo cáo Công nợ theo tuổi (specs/010-bao-cao câu chuyện 5.2, bản vẽ 17 tab 5) [QT-03]. */}}
+{{with .Data}}{{$v := .}}<div class="rp-page">
+{{template "rp-nav" .}}
+<div id="rp-body" class="rp-main">
+<div class="rp-head"><h1>Công nợ theo tuổi</h1>{{if not $v.Notice}}{{template "xlsx-btn" $v.XLSX}}{{end}}</div>
+{{if .Notice}}<p class="warnline">{{.Notice}}</p>{{else}}{{with .Debts}}
+<p class="seg2">{{range $v.DebtLinks}}<a href="{{.Href}}"{{if .On}} class="on" aria-current="page"{{end}}>{{.Label}}</a>{{end}}</p>
+<div class="rp-kpis rp-kpis-4">
+  <div class="kpi" data-kpi="total"><small>Tổng nợ</small><b>{{vnd .Total.Total}}</b></div>
+  <div class="kpi" data-kpi="count"><small>Số {{if eq .By "supplier"}}nhà cung cấp{{else if eq .By "contractor"}}thầu{{else}}khách{{end}} còn nợ</small><b>{{len .Rows}}</b></div>
+  <div class="kpi" data-kpi="b30"><small>0–30 ngày</small><b>{{vnd .Total.B30}}</b></div>
+  <div class="kpi" data-kpi="over"><small>Trên 90 ngày</small><b{{if .Total.Over}} class="neg"{{end}}>{{vnd .Total.Over}}</b></div>
+</div>
+{{if .Total.Total}}<div class="rp-chart"><h3>Tiền nợ theo tuổi</h3>
+  <svg class="rp-svg" viewBox="0 0 1000 200" role="img" aria-label="Biểu đồ tiền nợ theo tuổi"></svg>
+  {{template "rp-chart" $v}}
+</div>{{end}}
+<div class="rp-table"><table class="pn-lines rp-tbl">
+  <thead><tr><th>{{if eq .By "supplier"}}Nhà cung cấp{{else if eq .By "contractor"}}Thầu dẫn khách{{else}}Khách{{end}}</th>
+    <th class="num">0–30 ngày</th><th class="num">31–60 ngày</th><th class="num">61–90 ngày</th><th class="num">Trên 90 ngày</th><th class="num">Cộng</th></tr></thead>
+  <tbody>
+  {{range .Rows}}<tr><td>{{.Label}}{{if .Over}} <span class="tag bad">quá 90 ngày</span>{{end}}</td><td class="num">{{vnd .B30}}</td><td class="num">{{vnd .B60}}</td>
+    <td class="num">{{vnd .B90}}</td><td class="num">{{vnd .Over}}</td><td class="num">{{vnd .Total}}</td></tr>
+  {{else}}<tr><td colspan="6" class="hint">Không có ai còn nợ.</td></tr>{{end}}
+  <tr class="rp-sum"><td>Cộng</td><td class="num">{{vnd .Total.B30}}</td><td class="num">{{vnd .Total.B60}}</td><td class="num">{{vnd .Total.B90}}</td>
+    <td class="num">{{vnd .Total.Over}}</td><td class="num">{{vnd .Total.Total}}</td></tr>
+  </tbody>
+</table></div>
+<p class="hint">Khách tính tuổi nợ từ ngày đơn, nhà cung cấp từ ngày phiếu nhập. Tổng khớp trang <a href="/debts">Công nợ</a>.</p>
+{{end}}{{end}}
+</div>
+</div>
+<script src="/static/charts.js" defer></script>{{end}}
+{{end}}

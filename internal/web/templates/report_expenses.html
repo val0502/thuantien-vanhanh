@@ -1,0 +1,37 @@
+{{define "content"}}
+{{/* Báo cáo Chi phí (specs/010-bao-cao câu chuyện 4, bản vẽ 17 tab 3) [QT-03]. */}}
+{{with .Data}}<div class="rp-page" data-swap-errors>
+{{template "rp-nav" .}}
+{{template "rp-body" .}}
+</div>
+<script src="/static/charts.js" defer></script>{{end}}
+{{end}}
+
+{{define "rp-body"}}<div id="rp-body" class="rp-main">
+<div class="rp-head"><h1>Chi phí</h1>{{if not .Notice}}{{template "xlsx-btn" .XLSX}}{{end}}</div>
+{{template "rp-filter" .}}
+{{with .Expenses}}
+{{if .IgnoredFilter}}<p class="warnline">Ô lọc khách, thầu, nhóm, món, người bán không áp cho chi phí (chi phí không gắn với khách, món):
+  bảng dưới là chi phí cả cửa hàng trong khoảng ngày.</p>{{end}}
+<div class="rp-kpis rp-kpis-4">
+  <div class="kpi" data-kpi="expense"><small>Chi phí</small><b>{{vnd .Total}}</b></div>
+  <div class="kpi" data-kpi="revenue"><small>Doanh thu cùng kỳ</small><b>{{vnd .Revenue}}</b></div>
+  <div class="kpi" data-kpi="ratio"><small>Chi phí so doanh thu</small><b>{{.RevenuePct}}</b></div>
+  <div class="kpi" data-kpi="kinds"><small>Số loại chi</small><b>{{len .Rows}}</b></div>
+</div>
+{{if .Rows}}<div class="rp-chart"><h3>Chi phí theo loại</h3>
+  <svg class="rp-svg" viewBox="0 0 1000 60" role="img" aria-label="Biểu đồ chi phí theo loại"></svg>
+  {{template "rp-chart" $}}
+</div>{{end}}
+<div class="rp-table"><table class="pn-lines rp-tbl">
+  <thead><tr><th>Loại chi</th><th class="num">Số phiếu</th><th class="num">Tiền</th><th class="num">Tỷ lệ</th></tr></thead>
+  <tbody>
+  {{range .Rows}}<tr><td><a href="{{$.CashHref .CategoryID}}">{{.Name}}</a></td><td class="num">{{.Count}}</td><td class="num">{{vnd .Amount}}</td><td class="num">{{.Pct}}</td></tr>
+  {{else}}<tr><td colspan="4" class="hint">Không có phiếu chi nào trong khoảng ngày này.</td></tr>{{end}}
+  <tr class="rp-sum"><td>Cộng</td><td></td><td class="num">{{vnd .Total}}</td><td></td></tr>
+  </tbody>
+</table></div>
+<p class="hint">Chi phí là phiếu chi chưa hủy; không gồm trả nhà cung cấp, tiền xe nhập (đã tính vào giá vốn), không gồm chuyển quỹ.
+  Bấm tên loại để xem các phiếu chi loại đó trong sổ quỹ.</p>
+{{end}}
+</div>{{end}}

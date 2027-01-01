@@ -50,7 +50,7 @@ func siteMenu(demo bool) menuDef {
 			}},
 			// Chờ giao: thay bảng dán phiếu (đặc tả 004 tiêu chí 2.1), sau Đơn hàng.
 			{Label: "Chờ giao", Pages: []menuPage{
-				{Label: "Chờ giao", Path: "/deliveries", Prefix: "/deliveries/", Perm: auth.PermSell},
+				{Label: "Chờ giao", Path: "/deliveries", Prefix: "/deliveries/", Perm: auth.PermSell, Or: auth.PermView}, // Xem danh mục: chỉ xem (010 FR-1012)
 			}},
 			// Khách hàng, Thầu: một trang mỗi nhóm (đặc tả 003, giao-dien.md 24/12/2026). Prefix "/customers/" để
 			// khung chi tiết mở bằng địa chỉ riêng vẫn đánh dấu nhóm.
@@ -85,6 +85,10 @@ func siteMenu(demo bool) menuDef {
 			// Nhân sự (đặc tả 007 câu chuyện 4); Chấm công, Bảng lương ở GĐ2.
 			{Label: "Nhân sự", Pages: []menuPage{
 				{Label: "Nhân viên", Path: "/staff", Prefix: "/staff/", Perm: auth.PermManageStaff},
+			}},
+			// Báo cáo (specs/010-bao-cao): chủ, quản lý.
+			{Label: "Báo cáo", Pages: []menuPage{
+				{Label: "Báo cáo", Path: "/reports/profit", Prefix: "/reports/", Perm: auth.PermViewReports},
 			}},
 		},
 		Settings: []menuPage{
@@ -201,10 +205,7 @@ func withDemo(m menuDef) menuDef {
 		}
 		groups = append(groups, g)
 	}
-	// Không có nhóm ảo "Khách hàng", "Kho": các trang đó đã có thật (003, 006), nhóm ảo trùng tên làm thanh menu tràn.
-	groups = append(groups,
-		menuGroup{Label: "Báo cáo", Pages: []menuPage{demoPage("Báo cáo", "bao-cao")}},
-	)
+	// Không có nhóm ảo "Khách hàng", "Kho", "Báo cáo": các trang đó đã có thật (003, 006, 010).
 	m.Groups = groups
 	m.Settings = append([]menuPage{demoPage("Mẫu in", "mau-in")}, m.Settings...)
 	m.Account = append(m.Account, demoPage("Thông tin của tôi, ảnh đại diện", "thong-tin-cua-toi"))

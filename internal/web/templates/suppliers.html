@@ -2,7 +2,7 @@
 {{/* Trang Nhà cung cấp (specs/006-nhap-hang câu chuyện 3 tiêu chí 1; giao-dien.md mục nhập hàng 4). */}}
 {{with .Data}}<div class="pn-page sup-page">
   <div class="pn-head"><h1>Nhà cung cấp</h1><span class="grow"></span>
-    <button type="button" class="btn" data-sup-new>+ Nhà cung cấp</button><a class="btn primary" href="/purchases/new">+ Phiếu nhập</a></div>
+    <button type="button" class="btn" data-sup-new>+ Nhà cung cấp</button>{{template "xlsx-btn" "/suppliers?format=xlsx"}}<a class="btn primary" href="/purchases/new">+ Phiếu nhập</a></div>
   <div class="pn-card">
   <table class="pn-lines sup-list">
     <thead><tr><th>Mã</th><th>Tên</th><th>Điện thoại</th><th class="num">Số phiếu nhập</th><th class="num">Phiếu chưa trả hết</th><th class="num">Đang nợ</th></tr></thead>

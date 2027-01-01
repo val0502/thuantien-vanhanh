@@ -1,7 +1,7 @@
 {{define "content"}}
 {{/* Kiểm kho (specs/006-nhap-hang câu chuyện 5 tiêu chí 1; giao-dien.md mục nhập hàng 5) [KH-04]. */}}
 {{with .Data}}<div class="pn-page sup-page">
-  <div class="pn-head"><h1>Kiểm kho</h1><span class="pn-muted">Kiểm dần từng nhóm, đang kiểm vẫn bán bình thường</span><span class="grow"></span></div>
+  <div class="pn-head"><h1>Kiểm kho</h1><span class="pn-muted">Kiểm dần từng nhóm, đang kiểm vẫn bán bình thường</span><span class="grow"></span>{{template "xlsx-btn" "/counts?format=xlsx"}}</div>
   {{if .Error}}<p class="error save-err" role="alert">{{.Error}}</p>{{end}}
   <div class="sup-grid"><div>
     <div class="pn-card"><h3>Phiếu kiểm</h3>

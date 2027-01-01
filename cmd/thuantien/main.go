@@ -39,7 +39,8 @@ func usage() {
   thuantien migrate
   thuantien user add -username <tên> [-role "<tên vai trò>"]   (mặc định Giám đốc)
   thuantien user passwd -username <tên>
-  thuantien user disable|enable -username <tên>`)
+  thuantien user disable|enable -username <tên>
+  thuantien reports rebuild [-check]   (tính lại số liệu báo cáo từ chứng từ; -check: chỉ báo chỗ lệch)`)
 	os.Exit(2)
 }
 
@@ -75,6 +76,11 @@ func main() {
 		default:
 			usage()
 		}
+	case "reports":
+		if len(os.Args) < 3 || os.Args[2] != "rebuild" {
+			usage()
+		}
+		os.Exit(reportsRebuild(ctx, url, os.Args[3:], os.Stdout))
 	default:
 		usage()
 	}

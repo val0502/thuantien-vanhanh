@@ -26,6 +26,10 @@ func (s *Server) supplierList(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "đọc nhà cung cấp", err)
 		return
 	}
+	if wantXLSX(r) {
+		s.exportSuppliers(w, r, list.Suppliers)
+		return
+	}
 	s.render(w, r, http.StatusOK, "suppliers", "Nhà cung cấp", list)
 }
 

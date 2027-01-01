@@ -1,7 +1,7 @@
 {{define "content"}}
 {{/* Sổ quỹ (specs/009-so-quy câu chuyện 2, bản vẽ 16 tab 3) [TC-01]. */}}
 {{with .Data}}{{$d := .}}<div class="pn-page cash-page">
-<div class="pn-head"><h1>Sổ quỹ</h1>
+<div class="pn-head"><h1>Sổ quỹ</h1>{{with .XLSX}}{{template "xlsx-btn" .}}{{end}}
   {{if .Manage}}<form class="cash-filter" method="get" action="/cash">
     <input type="hidden" name="fund" value="{{.Fund.Key}}">
     <input type="date" name="from" value="{{.From}}" aria-label="Từ ngày"> – <input type="date" name="to" value="{{.To}}" aria-label="Đến ngày">

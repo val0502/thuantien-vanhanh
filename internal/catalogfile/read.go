@@ -192,6 +192,10 @@ func sheetRows(x *excelize.File, sheet string, f *File) ([]cells, error) {
 			continue
 		}
 		col[h] = i
+		if f.Columns == nil {
+			f.Columns = map[string]bool{}
+		}
+		f.Columns[h] = true
 		switch h {
 		case ColPrice:
 			f.PriceColumns.Price = true

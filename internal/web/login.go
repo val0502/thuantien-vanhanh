@@ -33,7 +33,7 @@ func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
 			SameSite: http.SameSiteLaxMode,
 		})
 	}
-	_, token, err := auth.Login(r.Context(), s.DB, auth.Attempt{
+	u, token, err := auth.Login(r.Context(), s.DB, auth.Attempt{
 		Username: username, Password: r.PostFormValue("password"), IP: s.clientIP(r), Device: device, At: s.Now(),
 	})
 	switch {
@@ -65,7 +65,7 @@ func (s *Server) loginSubmit(w http.ResponseWriter, r *http.Request) {
 		Secure:   s.SecureCookie,
 		SameSite: http.SameSiteLaxMode,
 	})
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	http.Redirect(w, r, landing(u), http.StatusSeeOther)
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {

@@ -11,11 +11,11 @@ import (
 	"thuantien/internal/testkit"
 )
 
-// specs/007-tai-khoan-phan-quyen FR-503: 18 quyền, mỗi quyền một mã, tên, nhóm. 009 T6 thêm 3 quyền nhóm "Quỹ, công nợ".
+// specs/007-tai-khoan-phan-quyen FR-503: 18 quyền, mỗi quyền một mã, tên, nhóm. 009 T6 thêm 3 quyền nhóm "Quỹ, công nợ"; 010 T1 thêm "Xem báo cáo" nhóm "Báo cáo".
 func TestQT3_DanhSachQuyen(t *testing.T) {
 	want := []auth.Perm{"view", "edit_catalog", "edit_price", "view_cost", "sell", "sell_below_floor", "return_any",
 		"cancel_sale", "manage_customers", "purchase", "cancel_purchase", "count", "approve_count", "manage_staff",
-		"view_staff_private", "manage_access", "admin", "view_audit", "cash_slip", "manage_cash", "view_debts"}
+		"view_staff_private", "manage_access", "admin", "view_audit", "cash_slip", "manage_cash", "view_debts", "view_reports"}
 	if len(auth.Perms) != len(want) {
 		t.Fatalf("có %d quyền; muốn %d", len(auth.Perms), len(want))
 	}
@@ -32,8 +32,8 @@ func TestQT3_DanhSachQuyen(t *testing.T) {
 			t.Errorf("KnownPerm(%q) = false", p.Code)
 		}
 	}
-	if len(groups) != 5 {
-		t.Errorf("có %d nhóm quyền; muốn 5 (Hàng hóa, Bán hàng khách, Kho, Nhân sự hệ thống, Quỹ công nợ)", len(groups))
+	if len(groups) != 6 {
+		t.Errorf("có %d nhóm quyền; muốn 6 (Hàng hóa, Bán hàng khách, Kho, Nhân sự hệ thống, Quỹ công nợ, Báo cáo)", len(groups))
 	}
 	if auth.KnownPerm("manage_delivery_setup") || auth.KnownPerm("") {
 		t.Error("mã quyền lạ phải không có trong danh sách")
