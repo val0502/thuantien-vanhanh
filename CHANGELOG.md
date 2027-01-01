@@ -24,7 +24,7 @@ Chuyển dữ liệu KiotViet, khách theo số điện thoại (đặc tả spe
 - Mỗi số điện thoại một khách; số 10 chữ số bắt đầu bằng 0 (+84 coi như 0); thêm khách phải có số; nhập khách
   KiotViet báo dòng số sai dạng, trùng [KHG-01]
 
-## [0.11.0] - chưa phát hành
+## [0.11.0] - 2027-01-01
 
 Báo cáo, trang chính, xuất Excel (đặc tả specs/010-bao-cao).
 
