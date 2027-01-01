@@ -70,7 +70,8 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   mẫu, cột chỉ xem sau cùng; cột Đơn vị bật thì có dòng đơn vị; chọn hàng thì chỉ hàng đó; xuất rồi nhập lại 0 sửa với
   vài bộ cột; quá 50.000 dòng báo. Sửa internal/web/products_xlsx.go, product_list.html (bỏ nút "Xuất bảng đang xem"),
   /catalog/export dùng chung đường mới. Thay test của nút cũ, liệt kê trong commit.
-- [ ] T017 Review toàn nhánh (đặc tả trước, chất lượng sau), sửa theo review; cả bộ CI; anh Dũng thử trên máy thử.
+- [x] T017 Review toàn nhánh (đặc tả trước, chất lượng sau), sửa theo review; cả bộ CI; anh Dũng thử trên máy thử.
+  Anh Dũng nói "release" 01/01/2027 (cùng 0.12.0); thử tiếp trên staging.
 
 ## Phụ thuộc
 

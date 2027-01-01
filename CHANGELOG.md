@@ -3,7 +3,7 @@
 Ghi theo từng bản phát hành: Thêm / Sửa / Thay đổi, kèm mã yêu cầu (docs/yeu-cau.md).
 Phiên bản 0.x.y tới ngày tắt hẳn KiotViet.
 
-## [0.11.0] - chưa phát hành
+## [0.11.0] - 2027-01-01
 
 Báo cáo, trang chính, xuất Excel (đặc tả specs/010-bao-cao).
 
