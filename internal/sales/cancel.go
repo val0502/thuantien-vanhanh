@@ -58,9 +58,9 @@ func Cancel(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, id 
 			return inputErr("Đơn %s đã có phiếu trả, không hủy được", code)
 		}
 		// Tiền đã thu: tiền mặt, chuyển khoản lúc bán và phiếu thu (FR-044; đơn có phiếu đổi trả đã bị chặn ở trên).
-		var refund int64
-		if err := tx.QueryRow(ctx, `SELECT o.paid_cash + o.paid_transfer + b.receipts_total
-			FROM sale_orders o JOIN sale_order_balances b ON b.order_id = o.id WHERE o.id = $1`, id).Scan(&refund); err != nil {
+		// Hóa đơn cũ KiotViet: chỉ phiếu thu trên hệ thống mới (011 FR-1107).
+		refund, err := refundable(ctx, tx, id)
+		if err != nil {
 			return err
 		}
 		var method *string

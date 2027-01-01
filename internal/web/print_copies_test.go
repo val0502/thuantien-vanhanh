@@ -149,7 +149,7 @@ func TestUS6_AC16_PhieuDoiTraKyNhan(t *testing.T) {
 	order10Clock(s)
 	// 10 cây × 100.000, trả đủ; có khách để phiếu đổi được để nợ (đặc tả 003 câu chuyện 10; anh Dũng đồng ý
 	// sửa test 24/12/2026).
-	o := order10For(t, s, 1000000, newCustomer(t, s, customers.Input{Name: "Khách đổi hàng"}).ID)
+	o := order10For(t, s, 1000000, newCustomer(t, s, customers.Input{Name: "Khách đổi hàng", Phone: "0915 000 036"}).ID)
 	// Chỉ trả 2 cây, hoàn tiền mặt.
 	r1, err := sales.CreateReturn(ctx, s.DB, owner, s.Now(), o.ID, sales.ReturnInput{
 		Lines: []sales.ReturnLineInput{{SaleLineID: o.Lines[0].ID, Qty: units.MustDecimal("2")}}, RefundCash: 200000})

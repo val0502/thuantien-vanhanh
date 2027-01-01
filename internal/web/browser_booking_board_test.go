@@ -81,7 +81,7 @@ var bookingCustN int
 func bookingCust(t *testing.T, b *browser) int64 {
 	t.Helper()
 	bookingCustN++
-	c, err := customers.Create(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: fmt.Sprintf("Khách đặt %d", bookingCustN)})
+	c, err := customers.Create(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: fmt.Sprintf("Khách đặt %d", bookingCustN), Phone: fmt.Sprintf("0920 000 %03d", bookingCustN)})
 	if err != nil {
 		t.Fatal(err)
 	}

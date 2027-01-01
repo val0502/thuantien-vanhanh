@@ -21,6 +21,7 @@ type fx struct {
 	tx    pgx.Tx
 	owner *auth.User
 	now   time.Time
+	nCust int // số khách đã tạo (mỗi khách một số giả)
 }
 
 func newFx(t *testing.T) *fx {

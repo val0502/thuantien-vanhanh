@@ -40,7 +40,7 @@ func webBookingUnit(t *testing.T, s *Server, staff *client, pid, unit int64, qty
 
 func webBookingFull(t *testing.T, s *Server, staff *client, pid, unit int64, qty, cash string, ship url.Values) int64 {
 	t.Helper()
-	c := newCustomer(t, s, customers.Input{Name: "Khách đặt", Phone: "0900 000 012", Address: "Ấp 1", ConfirmPhone: true})
+	c := newCustomer(t, s, customers.Input{Name: "Khách đặt", Phone: seqPhone(), Address: "Ấp 1"})
 	path := newDraftWeb(t, staff)
 	if rec := staff.do("POST", path+"/lines", url.Values{"product": {fmt.Sprint(pid)}, "unit": {fmt.Sprint(unit)}, "qty": {qty}}); rec.Code != http.StatusSeeOther {
 		t.Fatalf("thêm dòng: %d", rec.Code)

@@ -1,6 +1,7 @@
 package booking_test
 
 import (
+	"fmt"
 	"errors"
 	"math/big"
 	"testing"
@@ -41,7 +42,8 @@ func (f *fx) draft(cust int64, ship sales.ShippingInput) int64 {
 
 func (f *fx) customer() int64 {
 	f.t.Helper()
-	c, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: "Khách đặt", Phone: "0900 000 012", ConfirmPhone: true})
+	f.nCust++ // 011: một số một khách, mỗi khách một số giả
+	c, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: "Khách đặt", Phone: fmt.Sprintf("0900 000 %03d", 11+f.nCust)})
 	if err != nil {
 		f.t.Fatal(err)
 	}

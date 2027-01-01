@@ -1,0 +1,44 @@
+{{define "content"}}{{template "settings_tabs" "legacy"}}{{with .Data}}
+<section class="legacy">
+<h1>Dữ liệu KiotViet</h1>
+{{if .Error}}<div class="doc-msg error" role="alert">{{.Error}}{{if .Rows}}<ul class="import-errs">{{range .Rows}}<li>{{.}}</li>{{end}}</ul>{{end}}</div>{{end}}
+{{if .Notice}}<div class="doc-msg notice" role="status">{{.Notice}}</div>{{end}}
+{{with .Result}}<div class="doc-msg notice" role="status" data-legacy-result>Đã nhập: Thêm {{num .Added}} hóa đơn · giống {{num .Same}} · lệch {{num .Diff}} ·
+  phiếu chi {{num .Expenses}} · trả hàng {{num .Returns}} · giá vốn đầu kỳ {{num .Costs}}{{if .CostsKept}} (giữ giá vốn đang có: {{len .CostsKept}} món){{end}}</div>{{end}}
+
+<h2>Ngày chốt chuyển</h2>
+<p>Từ ngày chốt, phiếu giấy nhập trên hệ thống mới; hóa đơn cũ KiotViet từ ngày đó trở đi không nhập được. Hiện tại:
+  <b data-cutover>{{if .Cutover}}{{.Cutover}}{{else}}Chưa đặt{{end}}</b></p>
+<form method="post" action="/legacy/cutover">
+  <input type="date" name="date" value="{{.CutoverISO}}" required aria-label="Ngày chốt chuyển">
+  <button type="submit" class="btn">Lưu ngày chốt</button>
+</form>
+
+<h2>Nhập hóa đơn cũ</h2>
+<p>File mẫu nhập do công cụ chuyển đổi tạo (trang Hoa don, Dong hang; có thể kèm Phieu chi, Tra hang, Gia von dau ky).
+  Nhập lại được nhiều lần tới ngày chốt: hóa đơn đã có thì bỏ qua, khác thì báo ở danh sách lệch.</p>
+<form method="post" action="/legacy/import" enctype="multipart/form-data">
+  <input type="file" name="file" accept=".xlsx" required aria-label="File mẫu nhập hóa đơn cũ">
+  <button type="submit" class="btn primary">Nhập</button>
+</form>
+
+<h2>So nợ với file khách KiotViet</h2>
+<form method="post" action="/legacy/debts" enctype="multipart/form-data">
+  <input type="file" name="file" accept=".xlsx" required aria-label="File danh sách khách KiotViet">
+  <button type="submit" class="btn">So nợ</button>
+</form>
+{{with .Debts}}<p data-legacy-debts>Khớp {{num .Match}} khách · Lệch {{len .Diffs}} khách</p>
+{{if .Diffs}}<table class="list"><thead><tr><th>Mã khách</th><th class="num">Nợ KiotViet</th><th class="num">Nợ hệ thống</th></tr></thead>
+<tbody>{{range .Diffs}}<tr><td>{{.Code}}</td><td class="num">{{vnd .Want}}</td><td class="num">{{vnd .Got}}</td></tr>{{end}}</tbody></table>{{end}}{{end}}
+
+<h2>Danh sách lệch (lần nhập mới nhất)</h2>
+{{if .Diffs}}<table class="list" data-legacy-diffs><thead><tr><th>Hóa đơn</th><th>Lệch</th><th>Đã nhập</th><th>Trong file</th></tr></thead>
+<tbody>{{range .Diffs}}<tr><td><a href="/sales?xem=sale-{{.OrderID}}">{{.Code}}</a></td><td>{{.WhatText}}</td><td>{{.Old}}</td><td>{{.New}}</td></tr>{{end}}</tbody></table>
+{{else}}<p class="muted">Không có.</p>{{end}}
+
+<h2>Các lần nhập</h2>
+{{if .Imports}}<table class="list"><thead><tr><th>Lúc</th><th>Người nhập</th><th>File</th><th class="num">Thêm</th><th class="num">Giống</th><th class="num">Lệch</th><th class="num">Phiếu chi</th><th class="num">Trả hàng</th><th class="num">Giá vốn</th></tr></thead>
+<tbody>{{range .Imports}}<tr><td>{{vntime .At}}</td><td>{{.By}}</td><td>{{.File}}</td><td class="num">{{num .Added}}</td><td class="num">{{num .Same}}</td><td class="num">{{num .Diff}}</td><td class="num">{{num .Expenses}}</td><td class="num">{{num .Returns}}</td><td class="num">{{num .Costs}}</td></tr>{{end}}</tbody></table>
+{{else}}<p class="muted">Chưa nhập lần nào.</p>{{end}}
+</section>
+{{end}}{{end}}

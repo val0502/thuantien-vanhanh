@@ -113,6 +113,7 @@ Không có API nên hệ thống mới không chạy cạnh KiotViet từng ph�
    - Cổng qua: tồn nhóm giá trị cao (sắt, tôn, xi măng, sơn, gạch) khớp thực tế; sổ quỹ khớp tiền thật.
 2. **GĐ1 – Bản chạy được đầu tiên:** chỉ những gì cần để thu ngân bỏ KiotViet và bán trên hệ thống mới. Làm theo thứ tự: bán hàng (khách, công trình, cách giao, chia chuyến, in phiếu) → hàng hóa và bảng giá → tồn kho (giá vốn bình quân), nhập hàng, công nợ theo đơn. Mỗi đơn ghi đủ thông tin giao (địa chỉ, khu vực, cách giao, xe, người đi giao) để GĐ2 có sẵn dữ liệu. Hóa đơn điện tử tạm làm tay.
    - Cổng qua: chạy thử 2–4 tuần, đối chiếu cuối ngày với KiotViet, lệch tồn và tiền = 0, thu ngân không chậm hơn. Sau đó thu ngân bán trên hệ thống mới; KiotViet còn dùng cho chấm công (chốt 12/12/2026).
+     Đổi 31/12/2026: không chạy hai nơi. Nhân viên bán bằng phiếu giấy, KiotViet chỉ nhập lại từ phiếu; từ ngày chốt chuyển, phiếu nhập vào hệ thống mới. Đối chiếu bằng đếm két, kiểm kho; sửa chỗ cần sửa; ổn rồi thu ngân bán trực tiếp trên máy (đặc tả 011, câu chuyện 4).
    - Tắt hẳn KiotViet khi GĐ2 làm xong chấm công (NS-03).
 3. **GĐ2 – Bổ sung từng phần:** điều phối giao hàng (bảng chuyến, danh mục xe), hóa đơn điện tử, nhân sự và lương, tồn theo lô và giá vốn theo lô, phiếu cắt và phần dư, hàng đặt theo lô, bảng giá theo công thức, sửa mẫu in, đối soát chuyển khoản, hoa hồng, cảnh báo giá.
 4. **GĐ3 – Mở rộng:** gợi ý xếp xe tự động theo khoảng cách và tải trọng, dự báo tồn kho, quản lý khách hàng, sale ngoài, Zalo OA, bán online, website.
@@ -327,6 +328,58 @@ Những điều này quyết định nhân viên có chịu dùng hay không, v�
 ## Câu hỏi mở cho anh Dũng
 
 Cần trả lời trước khi sang bước 4 (phạm vi). Anh trả lời thẳng dưới từng câu hoặc bình luận vào đây.
+
+**Đặc tả 011: chuyển dữ liệu sang, chạy song song (QT-04, KH-05; trả lời 29/12/2026)**
+
+- [x] Hóa đơn cũ không trừ tồn kho. Giai đoạn đầu tồn kho theo kiểm kê; hóa đơn nhập vào có ngày sau ngày kiểm kê đợt
+  đầu của mặt hàng đó mới trừ tồn kho (29/12/2026).
+- [x] Lấy từ hóa đơn cũ: khách, công nợ, hàng, giá. Người bán để dạng chữ, không tạo nhân viên mới, không nối với
+  nhân viên; nối sau (29/12/2026).
+- [x] Hóa đơn cũ có món đã ngừng bán thì vẫn nhập, nối tới món đó (ngừng bán vẫn nối được, chỉ món đã xóa mới không).
+  Khách cũng vậy (29/12/2026).
+- [x] Quỹ tiền mặt: đợt nhập đầu tiên anh Dũng tự tạo (29/12/2026).
+- [x] Trước khi nhập phải làm sạch dữ liệu: dữ liệu cũ rất loạn dù được nhập trên KiotViet (29/12/2026).
+- [x] Dữ liệu xuất lại 30/12/2026 (bản gốc ở docs/du-lieu-nhay-cam/du-lieu-30-12/). Đặt hàng trên KiotViet là nhân
+  viên nhập sai: không nhập (30/12/2026).
+- [x] Gộp khách: chỉ gộp khách không có số điện thoại. Khách cùng tên mà khác số thường là người khác nhau, không gộp
+  (30/12/2026).
+- [x] Giá nhập và số kg: làm tôn, sắt trước. Anh Dũng gửi giá nhập tôn sắt gần đây và số kg trên phiếu nhập
+  (30/12/2026).
+- [x] Giá vốn tính theo kg trên phiếu nhập; barem dùng để nhân ra giá bán (công thức làm sau, HH-12). Lần này chỉ
+  ghi nhận giá nhập và kg. Số liệu, nơi nhập ghi ở docs/noi-bo/quy-tac-gia.md (30/12/2026).
+- [x] Hàng thường: sắt Cường Phát, Tây Nam, Titan gộp chung một mã, lấy barem Cường Phát làm chuẩn (30/12/2026).
+- [x] Thép vằn nhập theo cây, kg chỉ để tham khảo. Sắt la, sắt V nhập theo kg, không có barem. Tôn PU, tấm panel bán
+  theo mét, không có kg. Tôn các cuộn khác: ghi kg/m khi cuộn về kho (30/12/2026).
+- [x] Chuyến tự đi lấy hàng tính vào giá vốn: công, dầu, hao mòn xe; chia theo kg của chuyến (NH-01) (30/12/2026).
+- [x] Mặt hàng còn thiếu kg, giá nhập (anh Dũng chưa tìm được số): để trống. Sau này AI agent nhập phiếu nhập giúp
+  (QT-09), gặp món còn thiếu thì phải hỏi lại anh Dũng, không tự đoán, không lấy barem thay (30/12/2026).
+- [x] Mã ghi "chưa nhập" = 3 tháng gần đây không nhập nhưng trên kệ còn, hàng bán chậm: giữ đang bán, không đổi
+  ngừng bán (30/12/2026).
+- [x] Xi măng: trước đây Hà Tiên An Giang và Hà Tiên Kiên Giang gộp chung mã `ximang-hatien`. Mã cũ giữ cho hóa đơn
+  cũ rồi để ngừng bán; tạo 2 mã mới, tồn theo kiểm kê (31/12/2026).
+- [x] Gộp khách không số: chỉ gộp KH000374 vào KH000048 (anh Dũng xác nhận cùng một người); các khách khác giữ
+  nguyên, vì không phân biệt được (31/12/2026).
+- [x] Tìm khách theo số điện thoại thay vì theo tên (đổi luật đặc tả 003, làm trong đặc tả 011): thu ngân gõ số; có
+  thì chọn, chưa có thì thêm khách mới với số đó. Khách mới bắt buộc có số; khách không cho số thì bán khách lẻ (trả
+  đủ, không nợ). Một số chỉ thuộc một khách: không cho lưu số trùng, máy chỉ ra khách đang giữ số đó. Người nhà dùng
+  chung số thì là một khách, mua riêng hay chung là chuyện nhà họ. Khách cũ không số vẫn dùng, chọn tới thì máy nhắc
+  xin số (31/12/2026; dữ liệu 30/12: 438/554 khách có số, không số nào trùng; 116 khách không số).
+- [x] Chạy song song: không chạy hai nơi. Từ ngày chốt chuyển, phiếu giấy nhập vào hệ thống mới thay KiotViet;
+  có chỗ cần sửa thì sửa, ổn rồi mới bán trực tiếp trên máy (31/12/2026).
+- [x] Đơn khách lẻ còn nợ / trả dư (4 đơn trong file 30/12): cân cả 4 đơn về 0, coi như đã trả đủ; anh Dũng cho là
+  nhân viên quên ghi (31/12/2026).
+- [x] Khách cũ số điện thoại sai dạng: bỏ số, giữ khách (xóa khách thì hóa đơn cũ lỗi); số nhập sau này phải đúng
+  dạng 10 chữ số. File hóa đơn KiotViet (kể cả bản ẩn danh) không đưa lên repo công khai (31/12/2026).
+- [x] Mã ngừng kinh doanh trên KiotViet phần lớn là mã tạm (tồn kho chưa quản được, nhân viên chọn bừa): không gộp,
+  không đưa sang hệ thống mới; mã đã xóa và mẫu gạch ốp lát cũ cũng vậy. Hóa đơn cũ giữ để xem doanh thu, không
+  tính lợi nhuận. Gạch xây giữ (một mẫu, nhiều lò gạch, lò nào tiện lấy lò đó) (31/12/2026).
+- [x] Gạch mới: anh Dũng kiểm kho lại các mẫu tồn rồi nhập; bán theo thùng hay m², bán lẻ theo viên, mẫu tồn không
+  rõ nhà cung cấp, mẫu đặt (chỉ bán tiếp mẫu biết đặt được, đặt từ nhà cung cấp nào): đặc tả riêng sau (31/12/2026).
+- [x] Phiếu chi cũ: xăng dầu, nhân công là chi phí; trả nhà cung cấp, trả khách chỉ là dòng tiền (31/12/2026).
+- [x] Hàng cũ, phiếu chi cũ xử ở bước làm sạch ngoài hệ thống, chỉ đưa dữ liệu đã sạch vào; không làm chức năng
+  trên hệ thống chỉ để dùng một lần (31/12/2026).
+- [x] Hệ thống mới có ô "tính vào chi phí" trên phiếu chi như KiotViet, mặc định theo loại phiếu chi; có sẵn vài loại,
+  người lập thêm được loại khác. Làm sau đặc tả 011 (bổ sung đặc tả 009) (31/12/2026).
 
 **Đặc tả 010: báo cáo, sao lưu, xuất Excel (QT-03, QT-05; hỏi và trả lời 28/12/2026)**
 

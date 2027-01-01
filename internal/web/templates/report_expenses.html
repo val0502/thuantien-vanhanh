@@ -26,7 +26,7 @@
 <div class="rp-table"><table class="pn-lines rp-tbl">
   <thead><tr><th>Loại chi</th><th class="num">Số phiếu</th><th class="num">Tiền</th><th class="num">Tỷ lệ</th></tr></thead>
   <tbody>
-  {{range .Rows}}<tr><td><a href="{{$.CashHref .CategoryID}}">{{.Name}}</a></td><td class="num">{{.Count}}</td><td class="num">{{vnd .Amount}}</td><td class="num">{{.Pct}}</td></tr>
+  {{range .Rows}}<tr><td>{{if .CategoryID}}<a href="{{$.CashHref .CategoryID}}">{{.Name}}</a>{{else}}{{.Name}}{{end}}</td><td class="num">{{.Count}}</td><td class="num">{{vnd .Amount}}</td><td class="num">{{.Pct}}</td></tr>
   {{else}}<tr><td colspan="4" class="hint">Không có phiếu chi nào trong khoảng ngày này.</td></tr>{{end}}
   <tr class="rp-sum"><td>Cộng</td><td></td><td class="num">{{vnd .Total}}</td><td></td></tr>
   </tbody>

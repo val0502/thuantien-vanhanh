@@ -14,7 +14,8 @@ import (
 
 // Tồn kho chạy theo bán hàng (specs/006-nhap-hang câu chuyện 2): dòng hóa đơn trừ kho lúc ghi (insertLines), hủy
 // hóa đơn trả lại đúng số đã trừ, hàng trả của phiếu đổi trả nhập lại với giá vốn của dòng gốc. Hóa đơn trước 0.7.0
-// không có dòng sổ kho: hủy, đổi trả không cộng kho.
+// không có dòng sổ kho: hủy, đổi trả không cộng kho. Hóa đơn cũ KiotViet không trừ tồn (011): hủy không cộng, hàng
+// trả về kho thì cộng.
 
 // lineBase là số của dòng quy về đơn vị cơ bản theo quy đổi chép trên dòng.
 func lineBase(l Line) *big.Rat { return units.ToBase(l.Qty, string(l.UnitBigSide), l.UnitFactor) }
@@ -97,24 +98,31 @@ func restockOrder(ctx context.Context, tx pgx.Tx, actor, orderID int64) error {
 // restockReturn nhập lại kho hàng trả của phiếu đổi trả returnID: mỗi dòng trả lấy phần tương ứng của dòng sổ xuất
 // của dòng gốc, cùng hàng giữ tồn (nguyên liệu nếu là hàng chế biến), cùng giá vốn.
 func restockReturn(ctx context.Context, tx pgx.Tx, actor, returnID int64) error {
-	rows, err := tx.Query(ctx, `SELECT rl.id, rl.sale_line_id, rl.qty, l.qty FROM return_lines rl
-		JOIN sale_lines l ON l.id = rl.sale_line_id WHERE rl.return_id = $1 ORDER BY rl.id`, returnID)
+	rows, err := tx.Query(ctx, `SELECT rl.id, rl.sale_line_id, rl.qty, l.qty, l.product_id, coalesce(l.unit_big_side, ''),
+			l.unit_factor, o.source = 'kiotviet'
+		FROM return_lines rl JOIN sale_lines l ON l.id = rl.sale_line_id JOIN sale_orders o ON o.id = l.order_id
+		WHERE rl.return_id = $1 ORDER BY rl.id`, returnID)
 	if err != nil {
 		return err
 	}
 	type back struct {
-		id, saleLine int64
-		qty, sold    *big.Rat
+		id, saleLine, product int64
+		qty, sold, factor     *big.Rat
+		side                  string
+		legacy                bool
 	}
 	var bs []back
 	for rows.Next() {
 		var b back
-		var q, s db.Decimal
-		if err := rows.Scan(&b.id, &b.saleLine, &q, &s); err != nil {
+		var q, s, f db.Decimal
+		if err := rows.Scan(&b.id, &b.saleLine, &q, &s, &b.product, &b.side, &f, &b.legacy); err != nil {
 			rows.Close()
 			return err
 		}
 		b.qty, b.sold = q.Rat, s.Rat
+		if f.Valid {
+			b.factor = f.Rat
+		}
 		bs = append(bs, b)
 	}
 	rows.Close()
@@ -128,6 +136,12 @@ func restockReturn(ctx context.Context, tx pgx.Tx, actor, returnID int64) error 
 			return err
 		}
 		frac := new(big.Rat).Quo(b.qty, b.sold)
+		if len(ms) == 0 && b.legacy {
+			// Hóa đơn cũ KiotViet bán trước giờ kiểm (không trừ tồn, 011 câu chuyện 3): hàng trả về kho vẫn cộng tồn.
+			moves = append(moves, inventory.Move{ProductID: b.product, Kind: inventory.KindReturn,
+				Qty: units.ToBase(b.qty, b.side, b.factor), ReturnLineID: b.id})
+			continue
+		}
 		for _, m := range ms {
 			moves = append(moves, inventory.Move{ProductID: m.product, Kind: inventory.KindReturn,
 				Qty: new(big.Rat).Neg(new(big.Rat).Mul(m.qty, frac)), UnitCost: m.cost, ReturnLineID: b.id})

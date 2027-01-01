@@ -19,7 +19,7 @@ func TestKH7_InDongKhach(t *testing.T) {
 	s, _, staff, pid := draftWithPrice(t)
 	ctx := context.Background()
 	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", Address: "Ấp 1, Bình Mỹ"})
-	th := newCustomer(t, s, customers.Input{Name: "Chủ thầu Ba", IsContractor: true})
+	th := newCustomer(t, s, customers.Input{Name: "Chủ thầu Ba", IsContractor: true, Phone: "0915 000 037"})
 	price := int64(120000)
 	sell := func(cust, thau int64) *sales.Order {
 		o, err := sales.Create(ctx, s.DB, chuUser(t, s), time.Now(), sales.OrderInput{CustomerID: cust, ContractorID: thau, Cash: 2 * price,

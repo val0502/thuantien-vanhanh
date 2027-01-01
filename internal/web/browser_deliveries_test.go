@@ -63,7 +63,7 @@ func TestTrinhDuyet_GiaoHang_ChoGiao(t *testing.T) {
 	b.locked(func() {
 		car, tai, hau = setupFleet(t, b.s)
 		var err error
-		a, err = customers.Create(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", ConfirmPhone: true})
+		a, err = customers.Create(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -152,7 +152,7 @@ func TestTrinhDuyet_GiaoHang_SuaKhongLay(t *testing.T) {
 	var a *customers.Customer
 	b.locked(func() {
 		var err error
-		a, err = customers.Create(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", ConfirmPhone: true})
+		a, err = customers.Create(context.Background(), b.s.DB, chuUser(t, b.s), time.Now(), customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019"})
 		if err != nil {
 			t.Fatal(err)
 		}

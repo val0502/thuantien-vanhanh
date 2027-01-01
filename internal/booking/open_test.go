@@ -35,7 +35,7 @@ func TestDD1_7_DonDatDangMoCuaKhach(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Thầu dẫn khách đặt: thầu cũng không xóa được.
-	thau, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: "Thầu", IsContractor: true})
+	thau, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: "Thầu", IsContractor: true, Phone: "0915 000 001"})
 	if err != nil {
 		t.Fatal(err)
 	}

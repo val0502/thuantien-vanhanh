@@ -37,7 +37,7 @@ func TestTC9_Web_CongNo(t *testing.T) {
 		}
 		return o
 	}
-	a, b, paid := cust("Thầu Năm", "0900 000 111", true), cust("Chủ nhà Bảy", "0900 000 222", false), cust("Khách sòng phẳng", "", false)
+	a, b, paid := cust("Thầu Năm", "0900 000 111", true), cust("Chủ nhà Bảy", "0900 000 222", false), cust("Khách sòng phẳng", "0900 000 333", false)
 	oldA := order(a, time.Date(2026, 10, 26, 9, 0, 0, 0, vnZone), 3000000, 1000000) // nợ 2.000.000, 62 ngày
 	order(a, time.Date(2026, 12, 20, 9, 0, 0, 0, vnZone), 1500000, 0)
 	order(b, time.Date(2026, 12, 24, 9, 0, 0, 0, vnZone), 9000000, 0)

@@ -41,7 +41,6 @@ func newCustFx(t *testing.T, b *browser) custFx {
 	b.locked(func() {
 		ctx, u := context.Background(), chuUser(t, b.s)
 		mk := func(in customers.Input) *customers.Customer {
-			in.ConfirmPhone = true
 			c, err := customers.Create(ctx, b.s.DB, u, time.Now(), in)
 			if err != nil {
 				t.Fatal(err)
@@ -50,7 +49,7 @@ func newCustFx(t *testing.T, b *browser) custFx {
 		}
 		fx.a = mk(customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", Address: "Ấp 1"})
 		fx.ba = mk(customers.Input{Name: "Thầu Ba", Phone: "0900 000 003", IsContractor: true})
-		fx.c = mk(customers.Input{Name: "Chủ tiệm Lan"})
+		fx.c = mk(customers.Input{Name: "Chủ tiệm Lan", Phone: "0900 000 033"})
 		if _, err := sales.Create(ctx, b.s.DB, u, time.Now(), sales.OrderInput{CustomerID: fx.a.ID, ContractorID: fx.ba.ID,
 			Lines: []sales.LineInput{{ProductID: productID(t, b.s, "NANO9-394"), Qty: units.MustDecimal("1")}}, Cash: 17000}); err != nil { // A còn nợ 20.000
 			t.Fatal(err)
@@ -143,7 +142,7 @@ func TestTrinhDuyet_Khach_ChonKhach(t *testing.T) {
 }
 
 // 2.4: "+ Khách mới" điền chữ đã gõ vào Tên, hoặc Điện thoại khi là số từ 6 chữ số; lưu xong thì chọn luôn.
-// Ô Thầu: khung "Thầu mới" tick sẵn là thầu. Trùng số: nhắc, Vẫn lưu.
+// Ô Thầu: khung "Thầu mới" tick sẵn là thầu. 011: gõ số ra khách, số mới thì thêm, trùng số thì chọn khách đó.
 func TestTrinhDuyet_Khach_KhachMoi(t *testing.T) {
 	b := newBrowser(t, 1366, 900, true, false)
 	fx := newCustFx(t, b)
@@ -151,24 +150,49 @@ func TestTrinhDuyet_Khach_KhachMoi(t *testing.T) {
 	b.exec(custJS)
 	q := `#work .doc:not([hidden]) [data-cpick=customer] [data-cpick-q]`
 
+	// 011 tiêu chí 1.1: gõ đủ số của A: A đứng đầu, không có dòng khách mới (số đã có chủ); Enter lấy A.
 	b.run(chromedp.SendKeys(q, "0900 000 019"))
-	b.waitJS("danh sách", `K.hits('customer').length === 2`)
-	b.key(kb.ArrowDown) // tới "+ Khách mới"
+	b.waitJS("danh sách", `K.hits('customer').length === 1`)
+	if got := evalJS[[]string](b, `K.hits('customer')`); !strings.Contains(got[0], fx.a.Code) {
+		t.Errorf("gõ số A: %q", got)
+	}
+	b.key(kb.Enter)
+	b.waitJS("chọn A bằng số", `K.card('cust').indexOf('`+fx.a.Code+`') >= 0`)
+	b.exec(`document.querySelector('#work .doc:not([hidden]) [data-cust-card] .x').click()`)
+	b.waitJS("bỏ khách", `!!K.q('customer')`)
+	// 1.2: số chưa ai có: "+ Thêm khách mới với số này", khung có sẵn số.
+	b.run(chromedp.SendKeys(q, "0900 000 555"))
+	b.waitJS("danh sách số mới", `K.hits('customer').length === 1 && K.hits('customer')[0].indexOf('+ Thêm khách mới với số này') >= 0`)
 	b.key(kb.Enter)
 	b.waitJS("khung Khách mới", `!!K.form() && document.activeElement === K.form().querySelector('[name=name]')`)
-	if got := evalJS[string](b, `K.form().querySelector('[name=phone]').value + '|' + K.form().querySelector('[name=name]').value`); got != "0900 000 019|" {
+	if got := evalJS[string](b, `K.form().querySelector('[name=phone]').value + '|' + K.form().querySelector('[name=name]').value`); got != "0900 000 555|" {
 		t.Errorf("khung Khách mới từ số: %q, muốn số vào Điện thoại, Tên trống", got)
 	}
 	// Enter với tên trống: báo, khung còn.
 	b.key(kb.Enter)
 	b.waitJS("báo nhập tên", `!!K.form() && K.form().textContent.indexOf('Nhập tên khách') >= 0`)
 	b.run(chromedp.SendKeys(`[data-cust-form] [name=name]`, "Chủ nhà Mới"+kb.Enter))
-	b.waitJS("nhắc trùng số", `!!K.form() && K.form().textContent.indexOf('Số này đã có ở `+fx.a.Code+`') >= 0`)
-	b.key(kb.Enter) // Vẫn lưu
 	b.waitJS("khách mới được chọn", `!K.form() && K.card('cust').indexOf('Chủ nhà Mới') >= 0`)
 	if c, _ := draftCust(t, b, id); c == "" || c == fx.a.Code {
 		t.Errorf("nháp lưu khách %q, muốn khách mới", c)
 	}
+	// 1.4: khung Khách mới gõ số của A: báo của ai, nút "Chọn <mã A>" lấy A, không tạo khách.
+	b.exec(`document.querySelector('#work .doc:not([hidden]) [data-cust-card] .x').click()`)
+	b.waitJS("bỏ khách", `!!K.q('customer')`)
+	b.run(chromedp.SendKeys(q, "Chủ nhà Trùng"))
+	b.waitJS("danh sách", `K.hits('customer').length >= 1`)
+	b.exec(`document.querySelector('#work .doc:not([hidden]) [data-cpick=customer] [data-cpick-new]').click()`)
+	b.waitJS("khung", `!!K.form()`)
+	b.run(chromedp.SendKeys(`[data-cust-form] [name=phone]`, "0900.000.019"+kb.Enter))
+	b.waitJS("báo trùng số", `!!K.form() && K.form().textContent.indexOf('Số này là của `+fx.a.Code+`') >= 0 && !!K.form().querySelector('[data-dup-pick]')`)
+	b.exec(`K.form().querySelector('[data-dup-pick]').click()`)
+	b.waitJS("chọn A thay vì tạo", `!K.form() && K.card('cust').indexOf('`+fx.a.Code+`') >= 0`)
+	b.locked(func() {
+		var n int
+		if err := b.s.DB.QueryRow(context.Background(), `SELECT count(*) FROM customers WHERE name = 'Chủ nhà Trùng'`).Scan(&n); err != nil || n != 0 {
+			t.Errorf("đã tạo khách trùng số: %d %v", n, err)
+		}
+	})
 	// Esc đóng khung, không tạo.
 	b.exec(`document.querySelector('#work .doc:not([hidden]) [data-cust-card] .x').click()`)
 	b.waitJS("bỏ khách", `!!K.q('customer')`)
@@ -188,6 +212,7 @@ func TestTrinhDuyet_Khach_KhachMoi(t *testing.T) {
 	b.waitJS("danh sách thầu", `K.hits('contractor').length === 1`)
 	b.key(kb.Enter)
 	b.waitJS("khung Thầu mới", `!!K.form() && K.form().querySelector('h2').textContent === 'Thầu mới' && K.form().querySelector('[name=is_contractor]').checked`)
+	b.run(chromedp.SendKeys(`[data-cust-form] [name=phone]`, "0900 000 556")) // 011: khách, thầu mới phải có số
 	b.key(kb.Enter)
 	b.waitJS("thầu mới được chọn", `!K.form() && K.card('thau').indexOf('Thầu Năm') >= 0`)
 }
@@ -348,6 +373,7 @@ func TestTrinhDuyet_KhachHang_ThuNo(t *testing.T) {
 
 	b.exec(`document.querySelector('[data-cust-new]').click()`)
 	b.waitJS("khung khách mới", `!!document.querySelector('[data-cust-sheet] [data-cust-form]') && document.activeElement.name === 'name'`)
+	b.run(chromedp.SendKeys(`[data-cust-sheet] [name=phone]`, "0900 000 557")) // 011: khách mới phải có số
 	b.run(chromedp.SendKeys(`[data-cust-sheet] [name=name]`, "Chủ nhà Mới"+kb.Enter))
 	b.waitJS("mở khung khách vừa tạo, bảng có khách mới", sheet+`.querySelector('h2') && `+sheet+`.querySelector('h2').textContent.indexOf('Chủ nhà Mới') >= 0 && document.querySelector('#cust-rows').textContent.indexOf('Chủ nhà Mới') >= 0`)
 }
@@ -458,6 +484,37 @@ func TestTrinhDuyet_Khach_EnterMoKhungKhongLuu(t *testing.T) {
 		t.Fatal("khung Khách mới đóng mất")
 	}
 	send(ev[2])
+	b.run(chromedp.SendKeys(`[data-cust-form] [name=phone]`, "0900 000 558")) // 011: khách mới phải có số
+	b.run(chromedp.Focus(`[data-cust-form] [name=name]`))
 	b.key(kb.Enter)
 	b.waitJS("khách mới được chọn", `!K.form() && K.card('cust').indexOf('Chú Tư') >= 0`)
+}
+
+// 011 tiêu chí 1.6: chọn khách cũ không số: thẻ khách nhắc xin số; gõ số, Enter lưu, hết nhắc.
+func TestTrinhDuyet_Khach_XinSo(t *testing.T) {
+	b := newBrowser(t, 1366, 900, true, false)
+	var cid int64
+	b.locked(func() {
+		if err := b.s.DB.QueryRow(context.Background(), `INSERT INTO customers (code, name, phone, created_at, created_by)
+			VALUES ('KH000048', 'Khách cũ', '', now(), (SELECT id FROM users ORDER BY id LIMIT 1)) RETURNING id`).Scan(&cid); err != nil {
+			t.Fatal(err)
+		}
+	})
+	id := sellDraftWithLine(t, b)
+	b.exec(custJS)
+	b.run(chromedp.SendKeys(`#work .doc:not([hidden]) [data-cpick=customer] [data-cpick-q]`, "KH000048"))
+	b.waitJS("danh sách", `K.hits('customer').length >= 1`)
+	b.key(kb.Enter)
+	b.waitJS("nhắc xin số", `K.card('cust').indexOf('Khách chưa có số – xin số') >= 0`)
+	b.run(chromedp.SendKeys(`#work .doc:not([hidden]) [data-ask-phone] [name=phone]`, "0900 000 048"+kb.Enter))
+	b.waitJS("đã lưu số", `K.card('cust').indexOf('0900 000 048') >= 0 && K.card('cust').indexOf('xin số') < 0`)
+	b.locked(func() {
+		c, err := customers.Get(context.Background(), b.s.DB, cid)
+		if err != nil || c.Phone != "0900 000 048" {
+			t.Errorf("số lưu: %+v %v", c, err)
+		}
+	})
+	if c, _ := draftCust(t, b, id); c != "KH000048" {
+		t.Errorf("nháp lưu khách %q", c)
+	}
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -63,6 +64,8 @@ func Import(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, row
 	}
 	var bad []RowError
 	first := map[string]int{}
+	phoneLine := map[string]int{} // số đã chuẩn → dòng đầu tiên có số đó (011: một số một khách)
+	norms := make([]string, len(rows))
 	for i := range rows {
 		r := &rows[i]
 		r.Code, r.Name = strings.TrimSpace(r.Code), strings.TrimSpace(r.Name)
@@ -93,14 +96,39 @@ func Import(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, row
 			continue
 		}
 		r.Phone, r.Address = in.Phone, in.Address
+		norm, err := NormalizePhone(r.Phone)
+		if err != nil {
+			fail("%s", err.Error())
+			continue
+		}
+		if l, ok := phoneLine[norm]; ok && norm != "" {
+			fail("số điện thoại trùng dòng %d", l)
+			continue
+		}
+		if norm != "" {
+			phoneLine[norm] = r.Line
+		}
+		norms[i], r.Phone = norm, storedPhone(r.Phone, norm)
 		if r.CreatedAt.IsZero() && strings.TrimSpace(r.CreatedRaw) != "" {
 			fail("ngày tạo %q không đọc được", r.CreatedRaw)
 		}
 	}
+	// Số đã là của khách đang có (so dạng đã chuẩn, như khi tạo khách); báo cùng các lỗi trên.
+	owners, err := phoneOwners(ctx, c, norms)
+	if err != nil {
+		return 0, err
+	}
+	for i, r := range rows {
+		// Cùng mã: là chính khách đó (nhập lại), báo "mã đã có" ở dưới thay vì trùng số.
+		if code, ok := owners[norms[i]]; ok && norms[i] != "" && !strings.EqualFold(code, r.Code) {
+			bad = append(bad, RowError{Line: r.Line, Code: r.Code, Reason: "số điện thoại là của " + code})
+		}
+	}
+	sort.SliceStable(bad, func(i, j int) bool { return bad[i].Line < bad[j].Line })
 	if len(bad) > 0 {
 		return 0, &ImportError{Rows: bad}
 	}
-	err := db.WithTx(ctx, c, func(tx pgx.Tx) error {
+	err = db.WithTx(ctx, c, func(tx pgx.Tx) error {
 		codes := make([]string, len(rows))
 		for i, r := range rows {
 			codes[i] = strings.ToUpper(r.Code)
@@ -157,4 +185,22 @@ func Import(ctx context.Context, c db.Conn, actor *auth.User, now time.Time, row
 		return 0, err
 	}
 	return len(rows), nil
+}
+
+// phoneOwners: mã khách đang giữ từng số (dạng đã chuẩn) trong norms.
+func phoneOwners(ctx context.Context, c db.Conn, norms []string) (map[string]string, error) {
+	rs, err := c.Query(ctx, `SELECT `+phoneDigitsSQL+`, c.code FROM customers c WHERE `+phoneDigitsSQL+` = ANY($1)`, norms)
+	if err != nil {
+		return nil, err
+	}
+	defer rs.Close()
+	out := map[string]string{}
+	for rs.Next() {
+		var k, code string
+		if err := rs.Scan(&k, &code); err != nil {
+			return nil, err
+		}
+		out[k] = code
+	}
+	return out, rs.Err()
 }

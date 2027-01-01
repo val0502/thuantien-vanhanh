@@ -23,7 +23,21 @@ func (f *fx) book(draftID, cash int64) (*booking.Booking, error) {
 
 func (f *fx) custAt(name, phone, addr string) *customers.Customer {
 	f.t.Helper()
-	c, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: name, Phone: phone, Address: addr, ConfirmPhone: true})
+	if phone == "" {
+		// Khách cũ không số (011: khách mới phải có số; khách nhập từ KiotViet có thể không số).
+		var id int64
+		if err := f.tx.QueryRow(f.ctx, `INSERT INTO customers (code, name, phone, address, created_at, created_by)
+			VALUES ('KH' || lpad((900000 + (SELECT count(*) FROM customers))::text, 6, '0'), $1, '', $2, now(), $3) RETURNING id`,
+			name, addr, f.owner.ID).Scan(&id); err != nil {
+			f.t.Fatal(err)
+		}
+		c, err := customers.Get(f.ctx, f.tx, id)
+		if err != nil {
+			f.t.Fatal(err)
+		}
+		return c
+	}
+	c, err := customers.Create(f.ctx, f.tx, f.owner, f.now, customers.Input{Name: name, Phone: phone, Address: addr})
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -215,7 +229,7 @@ func TestGH1_6_HoanThanhTaoMotChuyen(t *testing.T) {
 		t.Error("phải đúng một chuyến, chưa có hóa đơn")
 	}
 	// FR-203: sửa danh bạ sau đó không đổi thông tin giao của đơn đặt.
-	if _, err := customers.Update(f.ctx, f.tx, f.staff, f.now, a.ID, customers.Input{Name: "Chủ nhà A", Phone: "0999", Address: "Ấp 9"}); err != nil {
+	if _, err := customers.Update(f.ctx, f.tx, f.staff, f.now, a.ID, customers.Input{Name: "Chủ nhà A", Phone: "0999 000 999", Address: "Ấp 9"}); err != nil {
 		t.Fatal(err)
 	}
 	if g, _ := booking.Get(f.ctx, f.tx, b.ID); g.Address != giao.Address || g.Phone != giao.Phone {

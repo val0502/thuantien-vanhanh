@@ -27,7 +27,7 @@ func acts(page string) string {
 // bookedDraft: nháp 1 cây SH-2X4-12 (120.000) của khách mới, Xe nhà; trả đường dẫn nháp, id khách.
 func bookedDraft(t *testing.T, s *Server, staff *client, pid int64) (string, int64) {
 	t.Helper()
-	c := newCustomer(t, s, customers.Input{Name: "Khách đặt", Phone: "0900 000 012", Address: "Ấp 1", ConfirmPhone: true})
+	c := newCustomer(t, s, customers.Input{Name: "Khách đặt", Phone: seqPhone(), Address: "Ấp 1"})
 	path, _ := draftWithLine(t, s, staff, pid)
 	staff.do("POST", path+"/customer", url.Values{"customer": {fmt.Sprint(c.ID)}}, hxSell...)
 	if rec := staff.do("POST", path+"/shipping", shipForm("own", "Ấp 3, gần cầu sắt", "0900 000 077"), hxSell...); rec.Code != http.StatusOK {
@@ -151,7 +151,7 @@ func TestDD1_7_Web_DonDatDangMo(t *testing.T) {
 	if err := s.DB.QueryRow(context.Background(), `SELECT b.code, c.code FROM bookings b JOIN customers c ON c.id = b.customer_id`).Scan(&code, &custCode); err != nil {
 		t.Fatal(err)
 	}
-	other := newCustomer(t, s, customers.Input{Name: "Khách khác", Phone: "0900 000 013", ConfirmPhone: true})
+	other := newCustomer(t, s, customers.Input{Name: "Khách khác", Phone: "0900 000 013"})
 	_, det := get(staff, fmt.Sprintf("/customers/%d", cust), nil, hxReq, "true")
 	box := section(det, "bookings")
 	for _, want := range []string{"Đơn đặt đang mở", code, "120.000", "50.000", "70.000", "Xe nhà"} {

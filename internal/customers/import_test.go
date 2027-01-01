@@ -84,7 +84,7 @@ func TestKH6_1_NhapCaFile(t *testing.T) {
 		}
 	}
 	// 6.5: khách mới lấy số sau mã KH lớn nhất; mã số điện thoại không tính.
-	if c := f.create(f.staff, customers.Input{Name: "Khách mới"}); c.Code != "KH000541" {
+	if c := f.create(f.staff, customers.Input{Name: "Khách mới", Phone: "0915 000 020"}); c.Code != "KH000541" {
 		t.Errorf("khách mới sau nhập: %s, muốn KH000541", c.Code)
 	}
 }
@@ -96,7 +96,7 @@ func TestKH6_5_BoDemKhongLui(t *testing.T) {
 	if _, err := customers.Import(f.ctx, f.tx, f.owner, f.now, []customers.ImportRow{{Line: 2, Code: "KH000540", Name: "A"}}); err != nil {
 		t.Fatal(err)
 	}
-	if c := f.create(f.staff, customers.Input{Name: "B"}); c.Code != "KH000601" {
+	if c := f.create(f.staff, customers.Input{Name: "B", Phone: "0915 000 021"}); c.Code != "KH000601" {
 		t.Errorf("sau nhập: %s, muốn KH000601", c.Code)
 	}
 }
@@ -133,7 +133,7 @@ func TestKH6_2_DongLoiKhongGhiGi(t *testing.T) {
 
 func TestKH6_3_MaDaCo(t *testing.T) {
 	f := newFx(t)
-	old := f.create(f.staff, customers.Input{Name: "Khách đang có"})
+	old := f.create(f.staff, customers.Input{Name: "Khách đang có", Phone: "0915 000 022"})
 	before := f.counter()
 	_, err := customers.Import(f.ctx, f.tx, f.owner, f.now, []customers.ImportRow{
 		{Line: 2, Code: "KH000500", Name: "A"},
@@ -187,7 +187,7 @@ func TestKH6_NhapFileThat(t *testing.T) {
 	if err != nil || n != 542 || f.countCustomers() != 542 {
 		t.Fatalf("nhập file thật: %d, %v (%s)", n, err, importErrs(err))
 	}
-	if c := f.create(f.staff, customers.Input{Name: "Khách mới"}); c.Code != "KH000541" {
+	if c := f.create(f.staff, customers.Input{Name: "Khách mới", Phone: "0915 000 023"}); c.Code != "KH000541" {
 		t.Errorf("khách mới: %s", c.Code)
 	}
 }
@@ -196,7 +196,7 @@ func TestKH6_NhapFileThat(t *testing.T) {
 // dòng (quyết định 21).
 func TestKH6_8_HoaThuongVaKhoangTrang(t *testing.T) {
 	f := newFx(t)
-	old := f.create(f.staff, customers.Input{Name: "Khách đang có"}) // KH000001
+	old := f.create(f.staff, customers.Input{Name: "Khách đang có", Phone: "0915 000 024"}) // KH000001
 	_, err := customers.Import(f.ctx, f.tx, f.owner, f.now, []customers.ImportRow{
 		{Line: 2, Code: "KH000007", Name: "A"},
 		{Line: 3, Code: "kh000007", Name: "B"},
@@ -213,5 +213,40 @@ func TestKH6_8_HoaThuongVaKhoangTrang(t *testing.T) {
 	}
 	if n := f.countCustomers(); n != 1 {
 		t.Errorf("có lỗi mà ghi: %d khách", n)
+	}
+}
+
+// 011 câu chuyện 1, trường hợp biên: nhập khách KiotViet cũng theo luật số (một số một khách, số đúng dạng);
+// khách không số vẫn nhập được.
+func TestKHG11_NhapKhachTheoLuatSo(t *testing.T) {
+	f := newFx(t)
+	old := f.create(f.staff, customers.Input{Name: "Khách đang có", Phone: "0900 000 300"})
+	_, err := customers.Import(f.ctx, f.tx, f.owner, f.now, []customers.ImportRow{
+		{Line: 2, Code: "KH000101", Name: "A", Phone: "0900 000 101"},
+		{Line: 3, Code: "KH000102", Name: "B", Phone: "0900.000.101"}, // trùng dòng 2
+		{Line: 4, Code: "KH000103", Name: "C", Phone: "0999"},        // sai dạng
+		{Line: 5, Code: "KH000104", Name: "D", Phone: "0900000101, 0911222333"},
+		{Line: 6, Code: "KH000105", Name: "E", Phone: "+84 900 000 300"}, // trùng khách đang có
+		{Line: 7, Code: "KH000106", Name: "F"},                          // không số: được
+	})
+	want := "Dòng 3: số điện thoại trùng dòng 2 | Dòng 4: " + customers.MsgPhoneForm + " | Dòng 5: " + customers.MsgPhoneForm +
+		" | Dòng 6: số điện thoại là của " + old.Code
+	if got := importErrs(err); got != want {
+		t.Errorf("lỗi: %v\n%s\nmuốn:\n%s", err, got, want)
+	}
+	if n := f.countCustomers(); n != 1 {
+		t.Errorf("có lỗi mà vẫn ghi: %d khách", n)
+	}
+	// File đúng: không số được, +84 lưu dạng 0.
+	n, err := customers.Import(f.ctx, f.tx, f.owner, f.now, []customers.ImportRow{
+		{Line: 2, Code: "KH000101", Name: "A", Phone: "+84 900 000 101"},
+		{Line: 3, Code: "KH000106", Name: "F"},
+	})
+	if err != nil || n != 2 {
+		t.Fatalf("nhập: %d %v", n, err)
+	}
+	got, _ := customers.Search(f.ctx, f.tx, customers.SearchQuery{Text: "0900000101"})
+	if len(got) != 1 || got[0].Code != "KH000101" || got[0].Phone != "0900000101" {
+		t.Errorf("tìm số: %+v", got)
 	}
 }

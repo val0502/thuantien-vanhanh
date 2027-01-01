@@ -1,6 +1,7 @@
 package sales_test
 
 import (
+	"fmt"
 	"context"
 	"errors"
 	"strconv"
@@ -242,7 +243,7 @@ func TestKH4_HaiNguoiCungThu(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, err := customers.Create(ctx, pool, owner, time.Now(), customers.Input{Name: "Chủ nhà A"})
+	a, err := customers.Create(ctx, pool, owner, time.Now(), customers.Input{Name: "Chủ nhà A", Phone: fmt.Sprintf("0919%06d", time.Now().UnixNano()/1000%1000000)})
 	if err != nil {
 		t.Fatal(err)
 	}

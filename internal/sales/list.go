@@ -3,6 +3,7 @@ package sales
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -110,13 +111,29 @@ type DocList struct {
 	AmountDue, Paid, Debt int64
 }
 
+// legacyCodeRe: mã hóa đơn cũ KiotViet gõ ở ô Mã (HD + số, đuôi .NN; HDO + số, có thể "_" + số).
+var legacyCodeRe = regexp.MustCompile(`^(HDO|HD)(\d{1,}(?:_\d+)?)(\.\d{2})?$`)
+
 // SearchDocs tìm theo q lúc now (tiêu chí 9.3–9.11), mới nhất trước, chia trang.
 func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*DocList, error) {
 	if err := checkDocQuery(&q); err != nil {
 		return nil, err
 	}
 	codePrefix, codeFull := "", ""
-	if s := strings.TrimSpace(q.Code); s != "" {
+	if s := strings.TrimSpace(q.Code); s != "" && legacyCodeRe.MatchString(strings.ToUpper(strings.ReplaceAll(s, " ", ""))) {
+		// Mã hóa đơn cũ KiotViet (011): hd12, HD000012.01, HDO…
+		m := legacyCodeRe.FindStringSubmatch(strings.ToUpper(strings.ReplaceAll(s, " ", "")))
+		codePrefix = "HD"
+		if m[1] == "HDO" {
+			codeFull = m[1] + m[2] + m[3]
+		} else if !strings.Contains(m[2], "_") {
+			n, _ := strconv.Atoi(m[2])
+			codeFull = fmt.Sprintf("HD%06d%s", n, m[3])
+		} else {
+			codeFull = "HD" + m[2] + m[3] // HD…_… không phải mã KiotViet: tìm đúng chữ, không ra gì
+		}
+		q.Status = nil
+	} else if s != "" {
 		m := docCodeRe.FindStringSubmatch(strings.ToUpper(strings.ReplaceAll(s, " ", "")))
 		if m == nil {
 			return nil, inputErr("Mã đơn chỉ nhận số, có thể kèm bh/tr ở đầu")
@@ -152,7 +169,7 @@ func SearchDocs(ctx context.Context, c db.Conn, q DocQuery, now time.Time) (*Doc
 	wantDrafts := (q.Kind == KindDraft || q.Kind == KindAll) && !onlySales &&
 		(len(q.Status) == 0 || has(q.Status, StatusCompleted))
 	if codeFull != "" {
-		wantSales, wantDrafts = codePrefix == "BH", false
+		wantSales, wantDrafts = codePrefix == "BH" || codePrefix == "HD", false
 		wantReturns = codePrefix == "TR" && !onlySales
 	}
 
@@ -433,7 +450,7 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 	if strings.TrimSpace(q.Note) != "" {
 		b.add(b.likeWords("o.note", q.Note))
 	}
-	from_ := `FROM sale_orders o JOIN users u ON u.id = o.seller_id JOIN sale_order_balances b ON b.order_id = o.id` + b.sql()
+	from_ := `FROM sale_orders o LEFT JOIN users u ON u.id = o.seller_id JOIN sale_order_balances b ON b.order_id = o.id` + b.sql()
 	var n int
 	if err := c.QueryRow(ctx, `SELECT count(*), COALESCE(sum(o.amount_due) FILTER (WHERE o.status <> 'cancelled'), 0),
 			COALESCE(sum(b.debt) FILTER (WHERE o.status <> 'cancelled'), 0) `+from_, b.args...).Scan(&n, &l.AmountDue, &l.Debt); err != nil {
@@ -445,7 +462,7 @@ func searchSales(ctx context.Context, c db.Conn, q DocQuery, code string, from, 
 	if paged {
 		lim, off = size, (page-1)*size
 	}
-	rows, err := c.Query(ctx, `SELECT o.id, o.code, o.created_at, u.username, o.amount_due,
+	rows, err := c.Query(ctx, `SELECT o.id, o.code, o.created_at, coalesce(u.username, o.seller_name, ''), o.amount_due,
 			CASE WHEN o.status = 'cancelled' THEN b.paid_at_sale + b.receipts_total ELSE o.amount_due - b.debt END, b.debt,
 			o.status = 'cancelled', EXISTS (SELECT 1 FROM sale_returns r WHERE r.order_id = o.id),
 			ARRAY(SELECT l.product_name FROM sale_lines l WHERE l.order_id = o.id AND l.return_id IS NULL ORDER BY l.position),

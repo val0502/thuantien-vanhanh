@@ -140,7 +140,7 @@ func (s *Server) salePrint(w http.ResponseWriter, r *http.Request) {
 		s.serverError(w, "đọc đơn đặt", err)
 		return
 	}
-	if o.Debt > 0 {
+	if o.Debt > 0 && o.Source != sales.SourceKiotViet { // hóa đơn cũ: bản xem, không QR (011 tiêu chí 2.8)
 		if data.QR, _, err = s.saleQR(r.Context(), o.BankAccountID, o.Debt, o.Code); err != nil {
 			s.serverError(w, "vẽ mã QR", err)
 			return

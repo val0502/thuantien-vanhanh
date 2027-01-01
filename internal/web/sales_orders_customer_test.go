@@ -18,7 +18,7 @@ import (
 func TestKH4_6_Web_DonHangCoKhach(t *testing.T) {
 	s, owner, _, pid := draftWithPrice(t)
 	a := newCustomer(t, s, customers.Input{Name: "Chủ nhà A", Phone: "0900 000 019", Address: "Ấp 1"})
-	th := newCustomer(t, s, customers.Input{Name: "Chủ thầu Ba", IsContractor: true})
+	th := newCustomer(t, s, customers.Input{Name: "Chủ thầu Ba", IsContractor: true, Phone: "0915 000 040"})
 	sell := func(cust, thau int64) *sales.Order {
 		price := int64(120000)
 		o, err := sales.Create(context.Background(), s.DB, chuUser(t, s), time.Now(), sales.OrderInput{CustomerID: cust, ContractorID: thau,

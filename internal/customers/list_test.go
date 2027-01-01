@@ -37,10 +37,10 @@ func (f *fx) cancel(id int64) {
 
 func TestKH4_1_DanhSach(t *testing.T) {
 	f := newFx(t)
-	a := f.create(f.staff, customers.Input{Name: "Chủ nhà A"})
-	b := f.create(f.staff, customers.Input{Name: "Chủ nhà B"})
-	c := f.create(f.staff, customers.Input{Name: "Chủ nhà C"})
-	th := f.create(f.staff, customers.Input{Name: "Thầu Tư", IsContractor: true})
+	a := f.create(f.staff, customers.Input{Name: "Chủ nhà A", Phone: "0915 000 025"})
+	b := f.create(f.staff, customers.Input{Name: "Chủ nhà B", Phone: "0915 000 026"})
+	c := f.create(f.staff, customers.Input{Name: "Chủ nhà C", Phone: "0915 000 027"})
+	th := f.create(f.staff, customers.Input{Name: "Thầu Tư", IsContractor: true, Phone: "0915 000 028"})
 	d0 := time.Date(2026, 12, 20, 9, 0, 0, 0, time.Local)
 	f.orderAt("BH900001", a, 0, d0)                    // A nợ 100.000, mua 20/12
 	f.orderAt("BH900002", c, 0, d0.Add(-24*time.Hour)) // C mua 19/12, nợ 100.000
@@ -97,10 +97,10 @@ func TestKH4_1_DanhSach(t *testing.T) {
 
 func TestKH5_ThauDaDan(t *testing.T) {
 	f := newFx(t)
-	a := f.create(f.staff, customers.Input{Name: "Chủ nhà A"})
-	b := f.create(f.staff, customers.Input{Name: "Chủ nhà B"})
-	th := f.create(f.staff, customers.Input{Name: "Thầu Tư", IsContractor: true})
-	th2 := f.create(f.staff, customers.Input{Name: "Thầu Năm", IsContractor: true})
+	a := f.create(f.staff, customers.Input{Name: "Chủ nhà A", Phone: "0915 000 029"})
+	b := f.create(f.staff, customers.Input{Name: "Chủ nhà B", Phone: "0915 000 030"})
+	th := f.create(f.staff, customers.Input{Name: "Thầu Tư", IsContractor: true, Phone: "0915 000 031"})
+	th2 := f.create(f.staff, customers.Input{Name: "Thầu Năm", IsContractor: true, Phone: "0915 000 032"})
 	d0 := time.Date(2026, 12, 20, 9, 0, 0, 0, time.Local)
 	f.orderAt("BH900001", a, th.ID, d0)
 	f.orderAt("BH900002", b, th.ID, d0.Add(time.Hour))
