@@ -91,5 +91,9 @@ TDD: mỗi việc viết test trước, chạy thấy đỏ, code cho xanh. Mã 
   lại 2.143 giống, 0 lệch; 137 phiếu chi, 1 phiếu trả; so nợ khớp 553/553 khách (554 trừ 1 khách gộp). Chỗ phải
   chờ anh: 4 khách số sai dạng; 4 đơn khách lẻ (T5, nháp để GIỮ); ĐVT và nhóm của 10 mã đã xóa (4 mã KiotViet để
   trống ĐVT); SP000188 thiếu đơn vị cơ bản trong danh mục KiotViet; 40 dòng gộp khách còn trống.
-- [ ] T016 Review toàn nhánh (subagent), sửa; cả bộ CI; CHANGELOG 0.12.0; docs/tai-lieu-chot/giao-dien.md mục ô
+- [x] T016 Review toàn nhánh (subagent), sửa; cả bộ CI; CHANGELOG 0.12.0; docs/tai-lieu-chot/giao-dien.md mục ô
   Khách, trang Dữ liệu KiotViet. Chưa release khi anh chưa duyệt.
+  Review 01/01/2027 (subagent, 5fd2b89..7e2b411): 0 nghiêm trọng; 1 quan trọng đã sửa (đơn cũ bán hàng chế biến
+  không trừ nguyên liệu đã kiểm, test TestQT11_3_HangCheBienTruNguyenLieu). Để sau (nhỏ): nhập khách chưa khóa theo
+  số trong giao dịch; chưa có chỉ mục duy nhất cho số; phiếu chi, trả hàng cũ chưa chặn theo ngày chốt; sửa khách số
+  sai dạng buộc sửa số. CI cả bộ: qua lần chạy staging trước khi đưa lên. Anh Dũng nói "release" 01/01/2027.
