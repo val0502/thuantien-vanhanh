@@ -200,3 +200,46 @@ func TestQT11_3_TraHangDonCuCongTon(t *testing.T) {
 		t.Errorf("tồn Y sau khi khách trả 1 = %s, muốn 11", got)
 	}
 }
+
+// 3.2 (review 01/01/2027): hàng chế biến (tôn sóng) không có tồn riêng, kiểm kho theo nguyên liệu (cuộn phẳng).
+// Đơn cũ bán tôn sóng sau giờ kiểm cuộn thì trừ cuộn theo hệ số; trước giờ kiểm thì không.
+func TestQT11_3_HangCheBienTruNguyenLieu(t *testing.T) {
+	ctx := context.Background()
+	fx := newImportFx(t)
+	tx := fx.tx
+	var sv, flat int64
+	var at time.Time
+	if err := tx.QueryRow(ctx, `SELECT r.product_id, r.material_id, now() FROM product_recipes r
+		JOIN products p ON p.id = r.product_id WHERE p.code = 'TON-HS-SV-4D'`).Scan(&sv, &flat, &at); err != nil {
+		t.Fatalf("mẫu thiếu TON-HS-SV-4D chế biến: %v", err)
+	}
+	c, err := stockcount.Start(ctx, tx, fx.owner, fx.now, stockcount.StartInput{ProductIDs: []int64{flat}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c, err = stockcount.Get(ctx, tx, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.SetLine(ctx, tx, fx.owner, c.ID, c.Lines[0].ID, stockcount.LineInput{Qty: units.MustDecimal("100"), Reason: stockcount.ReasonUnknown}); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.Send(ctx, tx, fx.owner, fx.now, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := stockcount.Approve(ctx, tx, fx.owner, fx.now, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	f := &legacy.File{Orders: []legacy.Order{
+		{Row: 2, Code: "HD000221", At: at.Add(-time.Hour), GoodsTotal: 200000, Due: 200000,
+			Lines: []legacy.Line{ln("TON-HS-SV-4D", "mét", "2", 100000, 200000)}},
+		{Row: 3, Code: "HD000222", At: at.Add(time.Hour), GoodsTotal: 500000, Due: 500000,
+			Lines: []legacy.Line{ln("TON-HS-SV-4D", "mét", "5", 100000, 500000)}},
+	}}
+	if r, err := legacy.Import(ctx, tx, fx.owner, fx.now, "hd.xlsx", f); err != nil || len(r.Errors) > 0 {
+		t.Fatalf("nhập: %v %v", err, r.Errors)
+	}
+	want := scalar[string](t, tx, `SELECT trim_scale(100 - 5 * material_qty)::text FROM product_recipes WHERE product_id = $1`, sv)
+	if got := scalar[string](t, tx, `SELECT trim_scale(qty)::text FROM product_stock WHERE product_id = $1`, flat); got != want {
+		t.Errorf("tồn cuộn phẳng = %s, muốn %s (chỉ đơn sau giờ kiểm cuộn trừ)", got, want)
+	}
+}

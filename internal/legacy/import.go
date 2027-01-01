@@ -218,9 +218,11 @@ func (im *importer) firstCounts(ctx context.Context) (map[int64]time.Time, error
 	for _, r := range im.lines {
 		ids = append(ids, r.id)
 	}
-	rows, err := im.tx.Query(ctx, `SELECT l.product_id, min(coalesce(l.counted_at, c.sent_at, c.created_at))
-		FROM stock_count_lines l JOIN stock_counts c ON c.id = l.count_id
-		WHERE l.qty IS NOT NULL AND l.product_id = ANY($1) GROUP BY l.product_id`, ids)
+	// Hàng chế biến không có tồn riêng (inventory.ErrProcessed): giờ kiểm là giờ kiểm nguyên liệu.
+	rows, err := im.tx.Query(ctx, `SELECT p.id, min(coalesce(l.counted_at, c.sent_at, c.created_at))
+		FROM unnest($1::bigint[]) AS p(id) LEFT JOIN product_recipes r ON r.product_id = p.id
+		JOIN stock_count_lines l ON l.product_id = coalesce(r.material_id, p.id) JOIN stock_counts c ON c.id = l.count_id
+		WHERE l.qty IS NOT NULL GROUP BY p.id`, ids)
 	if err != nil {
 		return nil, err
 	}
